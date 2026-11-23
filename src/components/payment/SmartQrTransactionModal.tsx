@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   Box,
   Button,
@@ -28,7 +28,8 @@ import {
   ShieldCheck,
   Receipt,
   Check,
-  X
+  X,
+  Building2
 } from 'lucide-react';
 import { useFinance } from '../../store';
 import { money, uid } from '../../lib/finance';
@@ -43,9 +44,9 @@ import {
 } from '../../lib/banking/merchantRecognitionEngine';
 import {
   BANK_APP_REGISTRY,
-  getBankAppById,
-  createPaymentHandoffPlan
+  getBankAppById
 } from '../../lib/banking/bankAppRegistry';
+import { launchBankingApp } from '../../lib/banking/bankAppLauncher';
 import {
   matchBankNotificationWithPendingIntents,
   executePaymentIntentConfirmation,
@@ -85,10 +86,39 @@ export function SmartQrTransactionModal({ open, onClose }: Props) {
 
   // Editable fields during review
   const [manualAmount, setManualAmount] = useState<number | null>(null);
-  const [selectedPayingBankId, setSelectedPayingBankId] = useState<string>('vcb');
+  const [selectedPayingBankId, setSelectedPayingBankId] = useState<string>(() => {
+    if (typeof localStorage !== 'undefined') {
+      try {
+        const saved = localStorage.getItem('finora:preferred_paying_bank_id');
+        if (saved && BANK_APP_REGISTRY.some(b => b.id === saved)) return saved;
+      } catch {}
+    }
+    return 'vcb';
+  });
+
+  const handleSelectPayingBank = (bankId: string) => {
+    setSelectedPayingBankId(bankId);
+    if (typeof localStorage !== 'undefined') {
+      try {
+        localStorage.setItem('finora:preferred_paying_bank_id', bankId);
+      } catch {}
+    }
+  };
+
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('');
   const [rememberClassification] = useState(true);
   const [userNote, setUserNote] = useState('');
+
+  // Beneficiary bank adapter & logo
+  const recipientBank = useMemo(() => {
+    if (!activeIntent) return null;
+    const dest = (activeIntent.destination_bank || '').toLowerCase();
+    return BANK_APP_REGISTRY.find(b =>
+      dest.includes(b.id) ||
+      dest.includes(b.shortName.toLowerCase()) ||
+      (b.bin && dest.includes(b.bin))
+    ) || null;
+  }, [activeIntent]);
 
   // Receipt Scanner states
   const [receiptText, setReceiptText] = useState('');
@@ -302,20 +332,15 @@ export function SmartQrTransactionModal({ open, onClose }: Props) {
     ];
     await update(prev => ({ ...prev, paymentIntents: nextIntents }));
 
-    // Generate Handoff Plan
-    const handoff = createPaymentHandoffPlan(selectedPayingBankId, updatedIntent);
-
-    // Copy to clipboard
-    try {
-      await navigator.clipboard.writeText(handoff.clipboardText);
-      notify({
-        message: 'Đã sao chép thông tin chuyển khoản vào bộ nhớ tạm! Chuyển tiếp tới app ngân hàng...',
-        severity: 'info'
-      });
-    } catch {}
-
-    // Open bank app
-    window.open(handoff.primaryDeeplink, '_blank');
+    // Launch bank app with fallback & safe navigation
+    launchBankingApp(selectedPayingBankId, {
+      amount: updatedIntent.amount || undefined,
+      accountNumber: updatedIntent.destination_account,
+      accountName: updatedIntent.beneficiary_name || undefined,
+      note: updatedIntent.transfer_description || undefined,
+      bankName: updatedIntent.destination_bank,
+      onNotice: (msg) => notify({ message: msg, severity: 'info' })
+    });
 
     setCurrentStep('AWAITING_CONFIRMATION');
   };
@@ -776,12 +801,49 @@ export function SmartQrTransactionModal({ open, onClose }: Props) {
                   />
                 )}
               </Box>
-              <Typography variant="h6" sx={{ fontWeight: 800, color: 'text.primary', lineHeight: 1.2 }}>
-                {activeIntent.beneficiary_name || 'Tài khoản người nhận'}
-              </Typography>
-              <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                STK: <strong>{activeIntent.destination_account}</strong> • {activeIntent.destination_bank}
-              </Typography>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, mt: 0.5 }}>
+                {recipientBank?.logo ? (
+                  <Box
+                    component="img"
+                    src={recipientBank.logo}
+                    alt={recipientBank.shortName}
+                    sx={{
+                      width: 32,
+                      height: 32,
+                      objectFit: 'contain',
+                      borderRadius: '6px',
+                      bgcolor: '#ffffff',
+                      p: 0.4,
+                      border: '1px solid rgba(0,0,0,0.08)',
+                      flexShrink: 0
+                    }}
+                    onError={(e: any) => { e.target.style.display = 'none'; }}
+                  />
+                ) : (
+                  <Box
+                    sx={{
+                      width: 32,
+                      height: 32,
+                      borderRadius: '6px',
+                      bgcolor: 'action.hover',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0
+                    }}
+                  >
+                    <Building2 size={16} />
+                  </Box>
+                )}
+                <Box sx={{ minWidth: 0, flex: 1 }}>
+                  <Typography variant="h6" noWrap sx={{ fontWeight: 800, color: 'text.primary', lineHeight: 1.2, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {activeIntent.beneficiary_name || 'Tài khoản người nhận'}
+                  </Typography>
+                  <Typography variant="body2" noWrap sx={{ color: 'text.secondary', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    STK: <strong>{activeIntent.destination_account}</strong> • {recipientBank?.name || activeIntent.destination_bank}
+                  </Typography>
+                </Box>
+              </Box>
             </Paper>
 
             {/* Amount Input */}
@@ -824,12 +886,21 @@ export function SmartQrTransactionModal({ open, onClose }: Props) {
                 Chọn ứng dụng ngân hàng thanh toán của bạn:
               </Typography>
               <MuiSelect
-                label="Ngân hàng thanh toán"
+                label="Ứng dụng ngân hàng thanh toán"
                 value={selectedPayingBankId}
-                onChange={v => setSelectedPayingBankId(v)}
+                onChange={v => handleSelectPayingBank(v)}
                 options={BANK_APP_REGISTRY.map(b => ({
                   value: b.id,
-                  label: b.name
+                  label: `${b.shortName} - ${b.name}`,
+                  icon: (
+                    <Box
+                      component="img"
+                      src={b.logo}
+                      alt={b.shortName}
+                      sx={{ width: 20, height: 20, objectFit: 'contain', borderRadius: '4px', bgcolor: '#ffffff', p: 0.25, border: '1px solid rgba(0,0,0,0.06)', flexShrink: 0 }}
+                      onError={(e: any) => { e.target.style.display = 'none'; }}
+                    />
+                  )
                 }))}
               />
             </Box>

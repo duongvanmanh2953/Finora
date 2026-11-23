@@ -337,7 +337,19 @@ export function UnifiedPortfolioDashboard({
       >
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
           {/* Strategy Tabs */}
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+          <Box
+            className="no-scrollbar"
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              overflowX: 'auto',
+              flexWrap: { xs: 'nowrap', sm: 'wrap' },
+              maxWidth: '100%',
+              minWidth: 0,
+              py: 0.25
+            }}
+          >
             <Chip
               label="Tất cả tài sản"
               clickable
@@ -347,12 +359,14 @@ export function UnifiedPortfolioDashboard({
                 setPage(1);
               }}
               sx={{
-                borderRadius: '4px',
+                borderRadius: '6px',
                 fontWeight: 750,
                 fontSize: '0.78rem',
-                bgcolor: strategyFilter === 'ALL' ? '#2563EB' : 'action.hover',
+                flexShrink: 0,
+                whiteSpace: 'nowrap',
+                bgcolor: strategyFilter === 'ALL' ? (isDark ? '#10B981' : '#1E5A48') : 'action.hover',
                 color: strategyFilter === 'ALL' ? '#FFFFFF' : 'text.primary',
-                '&:hover': { bgcolor: strategyFilter === 'ALL' ? '#1D4ED8' : 'action.selected' }
+                '&:hover': { bgcolor: strategyFilter === 'ALL' ? (isDark ? '#059669' : '#164638') : 'action.selected' }
               }}
             />
             <Chip
@@ -364,9 +378,11 @@ export function UnifiedPortfolioDashboard({
                 setPage(1);
               }}
               sx={{
-                borderRadius: '4px',
+                borderRadius: '6px',
                 fontWeight: 700,
                 fontSize: '0.78rem',
+                flexShrink: 0,
+                whiteSpace: 'nowrap',
                 bgcolor: strategyFilter === 'DCA' ? (isDark ? 'rgba(16, 185, 129, 0.2)' : '#DCFCE7') : 'action.hover',
                 color: strategyFilter === 'DCA' ? (isDark ? '#34D399' : '#15803D') : 'text.primary',
                 border: strategyFilter === 'DCA' ? '1px solid currentColor' : '1px solid transparent',
@@ -382,9 +398,11 @@ export function UnifiedPortfolioDashboard({
                 setPage(1);
               }}
               sx={{
-                borderRadius: '4px',
+                borderRadius: '6px',
                 fontWeight: 700,
                 fontSize: '0.78rem',
+                flexShrink: 0,
+                whiteSpace: 'nowrap',
                 bgcolor: strategyFilter === 'TRADE' ? (isDark ? 'rgba(239, 68, 68, 0.2)' : '#FEE2E2') : 'action.hover',
                 color: strategyFilter === 'TRADE' ? (isDark ? '#F87171' : '#B91C1C') : 'text.primary',
                 border: strategyFilter === 'TRADE' ? '1px solid currentColor' : '1px solid transparent',
@@ -401,9 +419,11 @@ export function UnifiedPortfolioDashboard({
                 setPage(1);
               }}
               sx={{
-                borderRadius: '4px',
+                borderRadius: '6px',
                 fontWeight: 700,
                 fontSize: '0.78rem',
+                flexShrink: 0,
+                whiteSpace: 'nowrap',
                 bgcolor: strategyFilter === 'SAFE' ? (isDark ? 'rgba(217, 119, 6, 0.2)' : '#FEF3C7') : 'action.hover',
                 color: strategyFilter === 'SAFE' ? (isDark ? '#FBBF24' : '#B45309') : 'text.primary',
                 border: strategyFilter === 'SAFE' ? '1px solid currentColor' : '1px solid transparent',
@@ -417,7 +437,7 @@ export function UnifiedPortfolioDashboard({
             <Box
               sx={{
                 display: 'inline-flex',
-                borderRadius: '4px',
+                borderRadius: '6px',
                 border: '1px solid',
                 borderColor: 'divider',
                 p: '2px',
@@ -463,12 +483,13 @@ export function UnifiedPortfolioDashboard({
                 startIcon={<SyncRounded sx={{ fontSize: 16 }} />}
                 onClick={onOpenSettings}
                 sx={{
-                  borderRadius: '4px',
+                  borderRadius: '6px',
                   textTransform: 'none',
                   fontWeight: 650,
                   fontSize: '0.78rem',
                   py: 0.5,
-                  px: 1.25
+                  px: 1.25,
+                  whiteSpace: 'nowrap'
                 }}
               >
                 Nguồn MCP / Broker
@@ -478,8 +499,20 @@ export function UnifiedPortfolioDashboard({
         </Box>
 
         {/* Secondary Category Filter Chips */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-          <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, mr: 0.5 }}>
+        <Box
+          className="no-scrollbar"
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '6px',
+            overflowX: 'auto',
+            flexWrap: { xs: 'nowrap', md: 'wrap' },
+            maxWidth: '100%',
+            minWidth: 0,
+            py: 0.25
+          }}
+        >
+          <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, mr: 0.5, whiteSpace: 'nowrap', flexShrink: 0 }}>
             Loại hình:
           </Typography>
           {[
@@ -501,10 +534,12 @@ export function UnifiedPortfolioDashboard({
                 setPage(1);
               }}
               sx={{
-                borderRadius: '4px',
+                borderRadius: '6px',
                 fontSize: '0.75rem',
                 fontWeight: 650,
-                height: 22,
+                height: 24,
+                flexShrink: 0,
+                whiteSpace: 'nowrap',
                 borderColor: assetClassFilter === c.id ? 'primary.main' : 'divider'
               }}
             />

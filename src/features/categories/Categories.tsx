@@ -117,7 +117,7 @@ export default function Categories() {
       />
 
       {/* Tabs */}
-      <Box sx={{ mb: 2.5 }}>
+      <Box sx={{ mb: 2.5, display: 'flex', alignItems: 'center' }}>
         <ToggleButtonGroup
           exclusive
           value={tab}
@@ -125,11 +125,37 @@ export default function Categories() {
             if (next) setTab(next);
           }}
           size="small"
+          sx={{
+            bgcolor: 'action.hover',
+            p: 0.5,
+            borderRadius: '8px',
+            border: '1px solid',
+            borderColor: 'divider',
+            width: { xs: '100%', sm: 'auto' },
+            '& .MuiToggleButtonGroup-grouped': {
+              border: 'none',
+              borderRadius: '6px !important',
+              flex: { xs: 1, sm: 'none' },
+              px: { xs: 1.5, sm: 2.5 },
+              py: 0.75,
+              fontSize: { xs: '0.82rem', sm: '0.86rem' },
+              fontWeight: 650,
+              textTransform: 'none',
+              whiteSpace: 'nowrap',
+              color: 'text.secondary',
+              '&.Mui-selected': {
+                bgcolor: 'background.paper',
+                color: 'text.primary',
+                fontWeight: 750,
+                boxShadow: 1
+              }
+            }
+          }}
         >
-          <ToggleButton value="expense" sx={{ px: 2.5, fontWeight: 700 }}>
+          <ToggleButton value="expense">
             Chi tiêu ({data.categories.filter(c => c.type === 'expense').length})
           </ToggleButton>
-          <ToggleButton value="income" sx={{ px: 2.5, fontWeight: 700 }}>
+          <ToggleButton value="income">
             Thu nhập ({data.categories.filter(c => c.type === 'income').length})
           </ToggleButton>
         </ToggleButtonGroup>

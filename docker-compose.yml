@@ -7,6 +7,8 @@ services:
     container_name: finora-app
     ports:
       - "7000:80"
+    volumes:
+      - ./public/downloads:/usr/share/nginx/html/downloads:ro
     restart: unless-stopped
     depends_on:
       - finora-api
@@ -21,6 +23,8 @@ services:
     container_name: finora-landing
     ports:
       - "7001:80"
+    volumes:
+      - ./public/downloads:/usr/share/nginx/html/downloads:ro
     restart: unless-stopped
     depends_on:
       - finora-api

@@ -3,6 +3,8 @@ import type {
   MarketQuote,
   MarketCandle,
   CompanyProfile,
+  FinancialProfile,
+  FinancialServicesOverview,
   MarketStatus,
   ProviderHealth
 } from '../server/marketData/types';
@@ -35,6 +37,19 @@ export class MarketApiClient {
         message: err?.message || 'Không thể kết nối đến máy chủ Finora Market API'
       };
     }
+  }
+
+  public async getOverview(): Promise<FinancialServicesOverview | null> {
+    try {
+      const res = await fetch(`${this.baseUrl}/overview`);
+      if (res.ok) {
+        const json = await res.json();
+        return json.data;
+      }
+    } catch {
+      // fallback
+    }
+    return null;
   }
 
   public async search(query: string): Promise<Instrument[]> {
@@ -109,6 +124,34 @@ export class MarketApiClient {
     return null;
   }
 
+  /**
+   * Batch quote fetch for multiple assets
+   */
+  public async getQuotes(symbols: string[]): Promise<Record<string, MarketQuote>> {
+    if (!symbols || symbols.length === 0) return {};
+
+    try {
+      const res = await fetch(`${this.baseUrl}/quotes`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ symbols })
+      });
+      if (res.ok) {
+        const json = await res.json();
+        return json.data || {};
+      }
+    } catch {
+      // fallback to individual fetches
+    }
+
+    const map: Record<string, MarketQuote> = {};
+    for (const s of symbols) {
+      const q = await this.getQuote(s);
+      if (q) map[s] = q;
+    }
+    return map;
+  }
+
   public async getCandles(
     symbol: string,
     resolution: string = 'D',
@@ -140,7 +183,7 @@ export class MarketApiClient {
       close: [],
       volume: [],
       timestamp: [],
-      source: 'finnhub',
+      source: 'yahoo',
       status: 'no_data'
     };
   }
@@ -175,6 +218,23 @@ export class MarketApiClient {
     return null;
   }
 
+  public async getFinancials(symbol: string): Promise<FinancialProfile | null> {
+    const s = (symbol || '').trim().toUpperCase();
+    if (!s) return null;
+
+    try {
+      const res = await fetch(`${this.baseUrl}/financials/${encodeURIComponent(s)}`);
+      if (res.ok) {
+        const json = await res.json();
+        return json.data;
+      }
+    } catch {
+      // fallback
+    }
+
+    return null;
+  }
+
   public async getMarketStatus(exchange: string = 'US'): Promise<MarketStatus> {
     try {
       const res = await fetch(`${this.baseUrl}/status?exchange=${encodeURIComponent(exchange)}`);
@@ -197,4 +257,3 @@ export class MarketApiClient {
 }
 
 export const marketApiClient = new MarketApiClient();
-

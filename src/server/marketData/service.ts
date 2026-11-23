@@ -1,74 +1,62 @@
-import { FinnhubClient, FinnhubApiError } from './finnhubClient';
+import { YahooFinanceClient } from './yahooFinanceClient';
+import { YahooValidator } from './yahooValidator';
+import { FinnhubClient } from './finnhubClient';
 import { MarketDataCache } from './cache';
-import { FinnhubValidator } from './validator';
 import type {
   MarketQuote,
   MarketCandle,
   CompanyProfile,
+  FinancialProfile,
   MarketStatus,
   Instrument,
-  ProviderHealth
+  ProviderHealth,
+  FinancialServicesOverview,
+  MarketOverviewItem
 } from './types';
 import { VERIFIED_VN_MARKET_CATALOG } from '../../lib/vietnamMarketService';
 
 export interface MarketDataServiceOptions {
-  client?: FinnhubClient;
+  yahooClient?: YahooFinanceClient;
+  finnhubClient?: FinnhubClient;
   cache?: MarketDataCache;
 }
 
 export class MarketDataService {
-  private client: FinnhubClient;
+  private yahooClient: YahooFinanceClient;
+  private finnhubClient: FinnhubClient;
   private cache: MarketDataCache;
 
-  // Operational metrics
-  private totalRequests = 0;
-  private rateLimitHits = 0;
-  private authErrorHits = 0;
-  private lastSuccessfulRequestAt: number | null = null;
-  private lastErrorAt: number | null = null;
-  private lastErrorMessage: string | null = null;
-  private latencySamples: number[] = [];
-
   constructor(options?: MarketDataServiceOptions) {
-    this.client = options?.client ?? new FinnhubClient();
+    this.yahooClient = options?.yahooClient ?? new YahooFinanceClient();
+    this.finnhubClient = options?.finnhubClient ?? new FinnhubClient();
     this.cache = options?.cache ?? new MarketDataCache();
   }
 
-  public getHealth(): ProviderHealth {
-    const isConfigured = this.client.isConfigured();
-    const avgLatency = this.latencySamples.length > 0
-      ? Math.round(this.latencySamples.reduce((a, b) => a + b, 0) / this.latencySamples.length)
-      : 0;
+  public getFinnhubClient(): FinnhubClient {
+    return this.finnhubClient;
+  }
 
+  public getHealth(): ProviderHealth {
+    const metrics = this.yahooClient.getMetrics();
     let status: ProviderHealth['status'] = 'healthy';
-    if (!isConfigured) {
-      status = 'unconfigured';
-    } else if (this.authErrorHits > 0) {
-      status = 'error';
-    } else if (this.rateLimitHits > 0 || this.lastErrorAt && (Date.now() - this.lastErrorAt < 30000)) {
+
+    if (metrics.lastErrorAt && (Date.now() - metrics.lastErrorAt < 30000)) {
       status = 'degraded';
     }
 
     return {
-      provider: 'finnhub',
+      provider: 'yahoo',
       status,
-      isKeyConfigured: isConfigured,
-      maskedKey: this.client.getMaskedKey(),
-      lastSuccessfulRequestAt: this.lastSuccessfulRequestAt,
-      lastErrorAt: this.lastErrorAt,
-      lastErrorMessage: this.lastErrorMessage,
-      totalRequests: this.totalRequests,
-      rateLimitHits: this.rateLimitHits,
-      authErrorHits: this.authErrorHits,
-      averageLatencyMs: avgLatency
+      isKeyConfigured: true,
+      maskedKey: 'YF-PublicEngine/Active',
+      lastSuccessfulRequestAt: metrics.lastSuccessfulRequestAt,
+      lastErrorAt: metrics.lastErrorAt,
+      lastErrorMessage: metrics.lastErrorMessage,
+      totalRequests: metrics.totalRequests,
+      rateLimitHits: metrics.rateLimitHits,
+      authErrorHits: 0,
+      averageLatencyMs: metrics.averageLatencyMs
     };
-  }
-
-  private recordLatency(ms: number) {
-    this.latencySamples.push(ms);
-    if (this.latencySamples.length > 25) {
-      this.latencySamples.shift();
-    }
   }
 
   public async testConnection(): Promise<{
@@ -77,60 +65,23 @@ export class MarketDataService {
     message: string;
     details?: any;
   }> {
-    if (!this.client.isConfigured()) {
-      return {
-        success: false,
-        latencyMs: 0,
-        message: 'Chưa cấu hình FINNHUB_API_KEY trong tệp backend .env'
-      };
-    }
-
-    const start = Date.now();
-    try {
-      this.totalRequests++;
-      // Probe US market status (lightweight verified endpoint)
-      const data = await this.client.request('/stock/market-status', { exchange: 'US' });
-      const latencyMs = Date.now() - start;
-      this.recordLatency(latencyMs);
-      this.lastSuccessfulRequestAt = Date.now();
-
-      return {
-        success: true,
-        latencyMs,
-        message: 'Kết nối Finnhub API v1 thành công! Trạng thái thị trường US đã xác thực.',
-        details: data
-      };
-    } catch (err: any) {
-      const latencyMs = Date.now() - start;
-      this.lastErrorAt = Date.now();
-      this.lastErrorMessage = err?.message || 'Lỗi kết nối';
-
-      if (err instanceof FinnhubApiError) {
-        if (err.isAuthError) this.authErrorHits++;
-        if (err.isRateLimit) this.rateLimitHits++;
-      }
-
-      return {
-        success: false,
-        latencyMs,
-        message: err?.message || 'Không thể kết nối đến Finnhub API'
-      };
-    }
+    return this.yahooClient.testConnection();
   }
 
   /**
-   * Search instruments across Finnhub global database and Finora verified Vietnamese catalog
+   * Search instruments across Yahoo Finance global database and verified Vietnamese catalog
    */
   public async search(query: string): Promise<Instrument[]> {
-    const q = (query || '').trim().toUpperCase();
+    const q = (query || '').trim();
     if (!q) return [];
 
-    const cacheKey = `search:${q}`;
+    const cacheKey = `search:${q.toUpperCase()}`;
     return this.cache.getOrFetch(cacheKey, 600, async () => {
       // 1. Search in verified local Vietnamese catalog first (instant match)
+      const upper = q.toUpperCase();
       const vnMatches: Instrument[] = VERIFIED_VN_MARKET_CATALOG
         .filter(item =>
-          item.symbol.includes(q) ||
+          item.symbol.includes(upper) ||
           item.name.toLowerCase().includes(q.toLowerCase())
         )
         .slice(0, 15)
@@ -148,32 +99,23 @@ export class MarketDataService {
           updatedAt: new Date().toISOString()
         }));
 
-      // 2. Query Finnhub symbol search if configured
-      let finnhubMatches: Instrument[] = [];
-      if (this.client.isConfigured()) {
-        try {
-          this.totalRequests++;
-          const start = Date.now();
-          const raw = await this.client.request('/search', { q });
-          this.recordLatency(Date.now() - start);
-          this.lastSuccessfulRequestAt = Date.now();
-          finnhubMatches = FinnhubValidator.normalizeSearchResult(raw);
-        } catch (err: any) {
-          this.lastErrorAt = Date.now();
-          this.lastErrorMessage = err?.message || 'Search error';
-          if (err instanceof FinnhubApiError) {
-            if (err.isAuthError) this.authErrorHits++;
-            if (err.isRateLimit) this.rateLimitHits++;
-          }
-        }
+      // 2. Query Yahoo Finance search
+      let yahooMatches: Instrument[] = [];
+      try {
+        const raw = await this.yahooClient.search(q);
+        yahooMatches = YahooValidator.normalizeSearchResults(raw);
+      } catch {
+        // preserve local results on external search failure
       }
 
       // Merge results with unique symbol deduplication
       const seen = new Set<string>();
       const combined: Instrument[] = [];
 
-      for (const item of [...vnMatches, ...finnhubMatches]) {
-        if (!seen.has(item.symbol)) {
+      for (const item of [...vnMatches, ...yahooMatches]) {
+        const baseKey = item.symbol.replace(/\.VN$/, '');
+        if (!seen.has(baseKey) && !seen.has(item.symbol)) {
+          seen.add(baseKey);
           seen.add(item.symbol);
           combined.push(item);
         }
@@ -184,7 +126,7 @@ export class MarketDataService {
   }
 
   /**
-   * Get latest stock quote
+   * Get latest stock / asset quote
    */
   public async getQuote(symbol: string): Promise<MarketQuote | null> {
     const s = (symbol || '').trim().toUpperCase();
@@ -192,8 +134,19 @@ export class MarketDataService {
 
     const cacheKey = `quote:${s}`;
     return this.cache.getOrFetch(cacheKey, 60, async () => {
-      // 1. Check verified Vietnamese catalog
-      const vnItem = VERIFIED_VN_MARKET_CATALOG.find(item => item.symbol === s);
+      // 1. Try Yahoo Finance first
+      try {
+        const raw = await this.yahooClient.quote(s);
+        const quote = YahooValidator.normalizeQuote(s, raw);
+        if (quote && quote.currentPrice > 0) {
+          return quote;
+        }
+      } catch {
+        // proceed to fallbacks
+      }
+
+      // 2. Check verified Vietnamese catalog
+      const vnItem = VERIFIED_VN_MARKET_CATALOG.find(item => item.symbol === s || item.symbol === s.replace(/\.VN$/, ''));
       if (vnItem) {
         return {
           symbol: vnItem.symbol,
@@ -212,30 +165,63 @@ export class MarketDataService {
         };
       }
 
-      // 2. Fetch from Finnhub if configured
-      if (!this.client.isConfigured()) {
-        return null;
-      }
-
-      try {
-        this.totalRequests++;
-        const start = Date.now();
-        const raw = await this.client.request('/quote', { symbol: s });
-        this.recordLatency(Date.now() - start);
-        this.lastSuccessfulRequestAt = Date.now();
-
-        const quote = FinnhubValidator.normalizeQuote(s, raw);
-        return quote;
-      } catch (err: any) {
-        this.lastErrorAt = Date.now();
-        this.lastErrorMessage = err?.message || 'Quote error';
-        if (err instanceof FinnhubApiError) {
-          if (err.isAuthError) this.authErrorHits++;
-          if (err.isRateLimit) this.rateLimitHits++;
-        }
-        return null;
-      }
+      return null;
     });
+  }
+
+  /**
+   * Batch fetch quotes for portfolio synchronization
+   */
+  public async getQuotes(symbols: string[]): Promise<Record<string, MarketQuote>> {
+    if (!symbols || symbols.length === 0) return {};
+
+    const result: Record<string, MarketQuote> = {};
+    const uncachedSymbols: string[] = [];
+
+    // Check cache first
+    for (const raw of symbols) {
+      const s = raw.trim().toUpperCase();
+      if (!s) continue;
+      const cached = this.cache.get<MarketQuote>(`quote:${s}`);
+      if (cached) {
+        result[s] = cached;
+      } else {
+        uncachedSymbols.push(s);
+      }
+    }
+
+    if (uncachedSymbols.length === 0) {
+      return result;
+    }
+
+    try {
+      const rawQuotes = await this.yahooClient.quotes(uncachedSymbols);
+      for (const raw of rawQuotes) {
+        if (!raw || !raw.symbol) continue;
+        const norm = YahooValidator.normalizeQuote(raw.symbol, raw);
+        if (norm) {
+          const cleanKey = norm.symbol.replace(/\.VN$/, '');
+          result[norm.symbol] = norm;
+          result[cleanKey] = norm;
+          this.cache.set(`quote:${norm.symbol}`, norm, 60);
+          this.cache.set(`quote:${cleanKey}`, norm, 60);
+        }
+      }
+    } catch {
+      // batch error
+    }
+
+    // Fill missing ones from catalog or individual lookup
+    for (const s of uncachedSymbols) {
+      if (!result[s]) {
+        const fallback = await this.getQuote(s);
+        if (fallback) {
+          result[s] = fallback;
+        }
+      }
+    }
+
+    return result;
   }
 
   /**
@@ -244,61 +230,37 @@ export class MarketDataService {
   public async getCandles(
     symbol: string,
     resolution: string = 'D',
-    from: number,
-    to: number
+    from?: number,
+    to?: number
   ): Promise<MarketCandle> {
     const s = (symbol || '').trim().toUpperCase();
-    const cacheKey = `candle:${s}:${resolution}:${from}:${to}`;
+    const nowSec = Math.floor(Date.now() / 1000);
+    const toSec = to || nowSec;
+    const fromSec = from || (toSec - 30 * 86400);
+
+    const cacheKey = `candle:${s}:${resolution}:${fromSec}:${toSec}`;
 
     return this.cache.getOrFetch(cacheKey, 300, async () => {
-      if (!this.client.isConfigured()) {
-        return {
-          symbol: s,
-          resolution,
-          open: [],
-          high: [],
-          low: [],
-          close: [],
-          volume: [],
-          timestamp: [],
-          source: 'finnhub',
-          status: 'no_data'
-        };
-      }
+      // Map resolutions to Yahoo interval ('1d', '1wk', '1mo', '15m', '60m')
+      let interval: any = '1d';
+      const r = resolution.toUpperCase();
+      if (r === '1' || r === '1M') interval = '1m';
+      else if (r === '5' || r === '5M') interval = '5m';
+      else if (r === '15' || r === '15M') interval = '15m';
+      else if (r === '30' || r === '30M') interval = '30m';
+      else if (r === '60' || r === '1H') interval = '60m';
+      else if (r === 'W' || r === '1W') interval = '1wk';
+      else if (r === 'M' || r === '1MO') interval = '1mo';
 
       try {
-        this.totalRequests++;
-        const start = Date.now();
-        const raw = await this.client.request('/stock/candle', {
-          symbol: s,
-          resolution,
-          from,
-          to
+        const raw = await this.yahooClient.chart(s, {
+          period1: new Date(fromSec * 1000),
+          period2: new Date(toSec * 1000),
+          interval
         });
-        this.recordLatency(Date.now() - start);
-        this.lastSuccessfulRequestAt = Date.now();
 
-        const candle = FinnhubValidator.normalizeCandle(s, resolution, raw);
-        return candle || {
-          symbol: s,
-          resolution,
-          open: [],
-          high: [],
-          low: [],
-          close: [],
-          volume: [],
-          timestamp: [],
-          source: 'finnhub',
-          status: 'no_data'
-        };
-      } catch (err: any) {
-        this.lastErrorAt = Date.now();
-        this.lastErrorMessage = err?.message || 'Candle error';
-        if (err instanceof FinnhubApiError) {
-          if (err.isAuthError) this.authErrorHits++;
-          if (err.isRateLimit) this.rateLimitHits++;
-        }
-
+        return YahooValidator.normalizeCandle(s, resolution, raw);
+      } catch {
         return {
           symbol: s,
           resolution,
@@ -308,7 +270,7 @@ export class MarketDataService {
           close: [],
           volume: [],
           timestamp: [],
-          source: 'finnhub',
+          source: 'yahoo',
           status: 'no_data'
         };
       }
@@ -316,7 +278,7 @@ export class MarketDataService {
   }
 
   /**
-   * Get company profile & official logo
+   * Get basic company profile
    */
   public async getProfile(symbol: string): Promise<CompanyProfile | null> {
     const s = (symbol || '').trim().toUpperCase();
@@ -324,8 +286,16 @@ export class MarketDataService {
 
     const cacheKey = `profile:${s}`;
     return this.cache.getOrFetch(cacheKey, 86400, async () => {
+      try {
+        const raw = await this.yahooClient.quoteSummary(s, ['assetProfile', 'price', 'defaultKeyStatistics']);
+        const profile = YahooValidator.normalizeProfile(s, raw);
+        if (profile) return profile;
+      } catch {
+        // fallback
+      }
+
       // Check domestic catalog
-      const vnItem = VERIFIED_VN_MARKET_CATALOG.find(item => item.symbol === s);
+      const vnItem = VERIFIED_VN_MARKET_CATALOG.find(item => item.symbol === s || item.symbol === s.replace(/\.VN$/, ''));
       if (vnItem) {
         return {
           symbol: vnItem.symbol,
@@ -338,25 +308,146 @@ export class MarketDataService {
         };
       }
 
-      if (!this.client.isConfigured()) return null;
+      return null;
+    });
+  }
+
+  /**
+   * Get comprehensive corporate financials, valuation, and balance-sheet metrics
+   */
+  public async getFinancialProfile(symbol: string): Promise<FinancialProfile | null> {
+    const s = (symbol || '').trim().toUpperCase();
+    if (!s) return null;
+
+    const cacheKey = `financials:${s}`;
+    return this.cache.getOrFetch(cacheKey, 3600, async () => {
+      try {
+        const [summary, quote] = await Promise.all([
+          this.yahooClient.quoteSummary(s),
+          this.yahooClient.quote(s).catch(() => null)
+        ]);
+
+        return YahooValidator.normalizeFinancialProfile(s, summary, quote);
+      } catch {
+        // Fall back to basic profile
+        const basic = await this.getProfile(s);
+        return basic ? { ...basic } : null;
+      }
+    });
+  }
+
+  /**
+   * Get comprehensive Financial Services and Market Overview:
+   * - Major stock indices (VN-Index, S&P 500, Dow Jones, Nasdaq)
+   * - Foreign Exchange (USD/VND, EUR/VND, JPY/VND)
+   * - Commodities (Gold, Silver, Crude Oil)
+   * - Crypto (Bitcoin, Ethereum, Solana)
+   * - Top gainers, losers, and trending symbols
+   */
+  public async getFinancialOverview(): Promise<FinancialServicesOverview> {
+    const cacheKey = 'market:financial_services_overview';
+
+    return this.cache.getOrFetch(cacheKey, 60, async () => {
+      const benchmarkSymbols = [
+        '^VNINDEX', '^GSPC', '^DJI', '^IXIC',
+        'USDVND=X', 'EURVND=X', 'JPYVND=X',
+        'GC=F', 'SI=F', 'CL=F',
+        'BTC-USD', 'ETH-USD', 'SOL-USD'
+      ];
+
+      const quotesMap = await this.getQuotes(benchmarkSymbols);
+
+      const makeItem = (
+        symbol: string,
+        name: string,
+        category: MarketOverviewItem['category']
+      ): MarketOverviewItem => {
+        const q = quotesMap[symbol] || quotesMap[symbol.toUpperCase()];
+        if (q) {
+          return YahooValidator.toOverviewItem(q, name, category);
+        }
+        return {
+          symbol,
+          name,
+          price: 0,
+          change: 0,
+          changePercent: 0,
+          currency: symbol.endsWith('=X') ? 'VND' : 'USD',
+          category
+        };
+      };
+
+      const indices: MarketOverviewItem[] = [
+        makeItem('^VNINDEX', 'VN-Index (Việt Nam)', 'index'),
+        makeItem('^GSPC', 'S&P 500 (Mỹ)', 'index'),
+        makeItem('^DJI', 'Dow Jones Industrial', 'index'),
+        makeItem('^IXIC', 'Nasdaq Composite', 'index')
+      ];
+
+      const currencies: MarketOverviewItem[] = [
+        makeItem('USDVND=X', 'Tỷ giá USD / VND', 'currency'),
+        makeItem('EURVND=X', 'Tỷ giá EUR / VND', 'currency'),
+        makeItem('JPYVND=X', 'Tỷ giá JPY / VND', 'currency')
+      ];
+
+      const commodities: MarketOverviewItem[] = [
+        makeItem('GC=F', 'Vàng Thế Giới (Gold Futures)', 'commodity'),
+        makeItem('SI=F', 'Bạc (Silver Futures)', 'commodity'),
+        makeItem('CL=F', 'Dầu Thô WTI (Crude Oil)', 'commodity')
+      ];
+
+      const crypto: MarketOverviewItem[] = [
+        makeItem('BTC-USD', 'Bitcoin (BTC)', 'crypto'),
+        makeItem('ETH-USD', 'Ethereum (ETH)', 'crypto'),
+        makeItem('SOL-USD', 'Solana (SOL)', 'crypto')
+      ];
+
+      // Trending symbols
+      let trending: { symbol: string }[] = [];
+      try {
+        const trendRes = await this.yahooClient.trendingSymbols('US');
+        if (Array.isArray(trendRes?.quotes)) {
+          trending = trendRes.quotes.slice(0, 8).map((t: any) => ({ symbol: String(t.symbol || '') }));
+        }
+      } catch {
+        trending = [{ symbol: 'BTC-USD' }, { symbol: 'NVDA' }, { symbol: 'AAPL' }, { symbol: 'TSLA' }];
+      }
+
+      // Gainers & Losers screeners
+      let gainers: MarketQuote[] = [];
+      let losers: MarketQuote[] = [];
 
       try {
-        this.totalRequests++;
-        const start = Date.now();
-        const raw = await this.client.request('/stock/profile2', { symbol: s });
-        this.recordLatency(Date.now() - start);
-        this.lastSuccessfulRequestAt = Date.now();
+        const [gainersRes, losersRes] = await Promise.all([
+          this.yahooClient.screener({ scrIds: 'day_gainers', count: 5 }).catch(() => null),
+          this.yahooClient.screener({ scrIds: 'day_losers', count: 5 }).catch(() => null)
+        ]);
 
-        return FinnhubValidator.normalizeProfile(s, raw);
-      } catch (err: any) {
-        this.lastErrorAt = Date.now();
-        this.lastErrorMessage = err?.message || 'Profile error';
-        if (err instanceof FinnhubApiError) {
-          if (err.isAuthError) this.authErrorHits++;
-          if (err.isRateLimit) this.rateLimitHits++;
+        if (gainersRes?.quotes && Array.isArray(gainersRes.quotes)) {
+          gainers = gainersRes.quotes
+            .map((q: any) => YahooValidator.normalizeQuote(q.symbol, q))
+            .filter((q: any): q is MarketQuote => q !== null);
         }
-        return null;
+
+        if (losersRes?.quotes && Array.isArray(losersRes.quotes)) {
+          losers = losersRes.quotes
+            .map((q: any) => YahooValidator.normalizeQuote(q.symbol, q))
+            .filter((q: any): q is MarketQuote => q !== null);
+        }
+      } catch {
+        // fallback
       }
+
+      return {
+        indices,
+        currencies,
+        commodities,
+        crypto,
+        trending,
+        gainers,
+        losers,
+        timestamp: Date.now()
+      };
     });
   }
 
@@ -368,32 +459,24 @@ export class MarketDataService {
     const cacheKey = `status:${ex}`;
 
     return this.cache.getOrFetch(cacheKey, 300, async () => {
-      if (!this.client.isConfigured()) {
-        return {
-          exchange: ex,
-          isOpen: false,
-          session: null,
-          holiday: null,
-          timestamp: Date.now()
-        };
-      }
+      // Check market benchmark quote regularMarketTime
+      const isVN = ex === 'VN' || ex === 'HOSE' || ex === 'HNX';
+      const probeSymbol = isVN ? '^VNINDEX' : '^GSPC';
 
       try {
-        this.totalRequests++;
-        const start = Date.now();
-        const raw = await this.client.request('/stock/market-status', { exchange: ex });
-        this.recordLatency(Date.now() - start);
-        this.lastSuccessfulRequestAt = Date.now();
+        const q = await this.yahooClient.quote(probeSymbol);
+        const marketState = String(q.marketState || '').toUpperCase();
+        const isOpen = marketState === 'REGULAR' || marketState === 'OPEN';
 
-        return FinnhubValidator.normalizeMarketStatus(ex, raw);
-      } catch (err: any) {
-        this.lastErrorAt = Date.now();
-        this.lastErrorMessage = err?.message || 'Market status error';
-        if (err instanceof FinnhubApiError) {
-          if (err.isAuthError) this.authErrorHits++;
-          if (err.isRateLimit) this.rateLimitHits++;
-        }
-
+        return {
+          exchange: ex,
+          isOpen,
+          session: marketState || (isOpen ? 'REGULAR' : 'CLOSED'),
+          holiday: null,
+          timezone: q.exchangeTimezoneName,
+          timestamp: Date.now()
+        };
+      } catch {
         return {
           exchange: ex,
           isOpen: false,
@@ -408,4 +491,3 @@ export class MarketDataService {
 
 // Singleton instance for server runtime
 export const marketDataService = new MarketDataService();
-

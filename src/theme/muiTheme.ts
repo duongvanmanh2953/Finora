@@ -307,6 +307,8 @@ export function getFinoraTheme(mode: 'light' | 'dark') {
             boxShadow: 'none',
             padding: '7px 14px',
             minHeight: 38,
+            whiteSpace: 'nowrap',
+            flexShrink: 0,
             transition: 'all 0.15s ease',
             '&:hover': {
               boxShadow: 'none'
@@ -476,28 +478,53 @@ export function getFinoraTheme(mode: 'light' | 'dark') {
       MuiTabs: {
         styleOverrides: {
           root: {
-            minHeight: 40
+            minHeight: 38,
+            maxWidth: '100%',
+            '& .MuiTabs-scroller': {
+              overflowX: 'auto !important',
+              WebkitOverflowScrolling: 'touch !important',
+              scrollbarWidth: 'none !important',
+              msOverflowStyle: 'none !important',
+              '&::-webkit-scrollbar': {
+                display: 'none !important',
+                width: '0 !important',
+                height: '0 !important'
+              }
+            },
+            '& .MuiTabs-flexContainer': {
+              gap: '4px',
+              alignItems: 'center'
+            }
           },
           indicator: {
-            backgroundColor: isDark ? '#10B981' : '#1E5A48',
-            height: 2.5,
-            borderRadius: '2px 2px 0 0'
+            display: 'none' // Modern pill segmented tabs don't use lagging underline bars
           }
         }
       },
       MuiTab: {
         styleOverrides: {
           root: {
-            minHeight: 40,
-            padding: '8px 16px',
+            minHeight: 34,
+            padding: '6px 14px',
             fontSize: 13,
-            fontWeight: 600,
+            fontWeight: 650,
             textTransform: 'none',
-            borderRadius: 4,
-            color: isDark ? '#94A3B8' : '#475569',
+            borderRadius: 6,
+            whiteSpace: 'nowrap',
+            flexShrink: 0,
+            border: '1px solid transparent',
+            color: isDark ? '#94A3B8' : '#64748B',
+            transition: 'all 0.16s ease-in-out',
+            '&:hover': {
+              color: isDark ? '#F1F5F9' : '#0F172A',
+              backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)'
+            },
             '&.Mui-selected': {
-              color: isDark ? '#F8FAFC' : '#1E5A48',
-              fontWeight: 700
+              color: isDark ? '#34D399' : '#1E5A48',
+              backgroundColor: isDark ? 'rgba(16, 185, 129, 0.16)' : 'rgba(30, 90, 72, 0.10)',
+              borderColor: isDark ? 'rgba(16, 185, 129, 0.35)' : 'rgba(30, 90, 72, 0.22)',
+              fontWeight: 750,
+              boxShadow: isDark ? '0 1px 3px rgba(0,0,0,0.25)' : '0 1px 3px rgba(30, 90, 72, 0.06)'
             }
           }
         }

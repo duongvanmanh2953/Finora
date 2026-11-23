@@ -195,10 +195,9 @@ class OutboxManager {
 
     if (conflicts > 0) {
       networkManager.setState('SYNC_CONFLICT');
-    } else if (failed > 0 && synced === 0) {
-      networkManager.setState('SYNC_FAILED');
     } else {
-      networkManager.setState('ONLINE');
+      const isOffline = typeof navigator !== 'undefined' && !navigator.onLine;
+      networkManager.setState(isOffline ? 'OFFLINE' : 'ONLINE');
     }
 
     return { synced, failed, conflicts, requiresPlan };

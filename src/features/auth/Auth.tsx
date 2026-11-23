@@ -324,7 +324,7 @@ export default function Auth() {
   return (
     <Box
       sx={{
-        minHeight: { xs: '100dvh', md: '100vh' },
+        minHeight: '100vh',
         display: { xs: 'flex', md: 'grid' },
         flexDirection: { xs: 'column', md: 'initial' },
         gridTemplateColumns: { md: '1.15fr 1fr' },
@@ -532,7 +532,7 @@ export default function Auth() {
           display: 'flex',
           flexDirection: 'column',
           justifyContent: { xs: 'space-between', md: 'center' },
-          minHeight: { xs: '100dvh', md: '100vh' },
+          minHeight: '100vh',
           bgcolor: 'background.paper',
           overflowY: 'auto',
           position: 'relative'

@@ -49,7 +49,7 @@ export default function Assets() {
   const [openDataSourceModal, setOpenDataSourceModal] = useState(false);
   const [openAddModal, setOpenAddModal] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [activeTab, setActiveTab] = useState<'overview' | 'ledger' | 'positions' | 'transactions'>('overview');
+  const [activeTab, setActiveTab] = useState<'positions' | 'ledger' | 'transactions' | 'projection'>('positions');
   const [showQuickForm, setShowQuickForm] = useState(false);
   const [txPage, setTxPage] = useState(0);
   const [txRowsPerPage, setTxRowsPerPage] = useState(10);
@@ -115,32 +115,33 @@ export default function Assets() {
   const handleRefreshMarketPrices = async () => {
     setRefreshing(true);
     try {
-      const refreshedInvestments = await Promise.all(
-        investments.map(async inv => {
-          const symbolKey = inv.symbol.toUpperCase();
-          const quote = await marketApiClient.getQuote(symbolKey);
-          if (quote && quote.currentPrice > 0) {
-            return {
-              ...inv,
-              currentUnitPrice: quote.currentPrice,
-              freshness: (quote.dataStatus as any) || 'realtime',
-              updatedAt: todayKey()
-            };
-          }
-          const catalogMatch = VIETNAMESE_ASSET_CATALOG.find(c => c.symbol.toUpperCase() === symbolKey);
+      const symbols = investments.map(inv => inv.symbol.toUpperCase());
+      const quotesMap = await marketApiClient.getQuotes(symbols);
+
+      const refreshedInvestments = investments.map(inv => {
+        const symbolKey = inv.symbol.toUpperCase();
+        const quote = quotesMap[symbolKey] || quotesMap[`${symbolKey}.VN`];
+        if (quote && quote.currentPrice > 0) {
           return {
             ...inv,
-            currentUnitPrice: catalogMatch?.referencePrice || inv.currentUnitPrice,
-            freshness: catalogMatch?.freshness || inv.freshness || 'reference',
+            currentUnitPrice: quote.currentPrice,
+            freshness: (quote.dataStatus as any) || 'realtime',
             updatedAt: todayKey()
           };
-        })
-      );
+        }
+        const catalogMatch = VIETNAMESE_ASSET_CATALOG.find(c => c.symbol.toUpperCase() === symbolKey);
+        return {
+          ...inv,
+          currentUnitPrice: catalogMatch?.referencePrice || inv.currentUnitPrice,
+          freshness: catalogMatch?.freshness || inv.freshness || 'reference',
+          updatedAt: todayKey()
+        };
+      });
 
       await update(d => ({
         ...d,
         investments: refreshedInvestments
-      }), 'Đã đồng bộ giá thị trường Finnhub & Sổ bộ thành công!');
+      }), 'Đã đồng bộ giá thị trường Yahoo Finance & Sổ bộ thành công!');
     } finally {
       setRefreshing(false);
     }
@@ -162,36 +163,37 @@ export default function Assets() {
         title="Quản Lý Tài Sản & Vốn Đầu Tư"
         subtitle="Theo dõi tổng tài sản, vốn chưa thu hồi và cơ cấu rủi ro danh mục"
         actions={
-          <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center', flexWrap: 'wrap' }}>
+          <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
             <HelpButton pageKey="assets" />
             <Button
               variant="outlined"
               onClick={() => setOpenDataSourceModal(true)}
               size="small"
-              sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 650 }}
+              sx={{ borderRadius: '6px', textTransform: 'none', fontWeight: 650, whiteSpace: 'nowrap' }}
             >
               Nguồn Finnhub / MCP
             </Button>
             <Button
               id="tour-market-sync-btn"
               variant="outlined"
-              startIcon={<RefreshCw size={16} className={refreshing ? 'spin' : ''} />}
+              startIcon={<RefreshCw size={15} className={refreshing ? 'spin' : ''} />}
               onClick={handleRefreshMarketPrices}
               size="small"
-              sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 650 }}
+              sx={{ borderRadius: '6px', textTransform: 'none', fontWeight: 650, whiteSpace: 'nowrap' }}
             >
               Đồng bộ giá thị trường
             </Button>
             <Button
               id="tour-add-asset-btn"
               variant="contained"
-              startIcon={<Plus size={16} />}
+              startIcon={<Plus size={15} />}
               onClick={() => setOpenAddModal(true)}
               size="small"
               sx={{
-                borderRadius: '8px',
+                borderRadius: '6px',
                 textTransform: 'none',
                 fontWeight: 750,
+                whiteSpace: 'nowrap',
                 bgcolor: 'var(--brand-primary, #355E52)',
                 '&:hover': { bgcolor: 'var(--brand-primary-hover, #2A4E44)' }
               }}
@@ -212,88 +214,38 @@ export default function Assets() {
       </Box>
 
       {/* 3. Navigation Tabs */}
-      <Box id="tour-asset-tabs" sx={{ borderBottom: 1, borderColor: 'divider' }}>
+      <Box
+        id="tour-asset-tabs"
+        sx={{
+          borderBottom: 1,
+          borderColor: 'divider',
+          pb: 0.5
+        }}
+      >
         <Tabs
           value={activeTab}
           onChange={(_, v) => { setActiveTab(v); setTxPage(0); }}
           variant="scrollable"
-          scrollButtons="auto"
-          allowScrollButtonsMobile
+          scrollButtons={false}
+          className="no-scrollbar"
           sx={{
-            minHeight: 40,
+            minHeight: 38,
             '& .MuiTabs-scroller': {
               overflowX: 'auto !important'
-            },
-            '& .MuiTab-root': {
-              minHeight: 40,
-              py: 0.5,
-              px: { xs: 1.5, sm: 2 },
-              fontWeight: 750,
-              fontSize: { xs: '0.8rem', sm: '0.85rem' },
-              textTransform: 'none',
-              whiteSpace: 'nowrap',
-              flexShrink: 0
             }
           }}
         >
-          <Tab value="overview" label="Tổng quan & Dự phóng" />
-          <Tab value="ledger" label={`Sổ vốn & Thu hồi (${notes.length})`} />
           <Tab value="positions" label={`Vị thế danh mục (${investments.length})`} />
+          <Tab value="ledger" label={`Sổ vốn & Thu hồi (${notes.length})`} />
           <Tab value="transactions" label={`Sổ cái giao dịch (${investmentTransactions.length})`} />
+          <Tab value="projection" label="Dự phóng tài sản & FIRE" />
         </Tabs>
       </Box>
 
-      {/* TAB 1: TỔNG QUAN & DỰ PHÓNG TÀI SẢN */}
-      {activeTab === 'overview' && (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
-          <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
-            <Button
-              variant="contained"
-              size="small"
-              startIcon={<Plus size={15} />}
-              onClick={() => setOpenAddModal(true)}
-              sx={{
-                borderRadius: '6px',
-                textTransform: 'none',
-                fontWeight: 700,
-                bgcolor: 'var(--brand-primary, #355E52)',
-                '&:hover': { bgcolor: 'var(--brand-primary-hover, #2A4E44)' }
-              }}
-            >
-              Thêm mục đầu tư mới
-            </Button>
-          </Box>
-          <AssetProjectionSection
-            currentNetWorth={netWorthSummary.headlineNetWorth}
-            initialMonthlySavings={5000000}
-            initialExpectedRate={8.5}
-          />
-        </Box>
-      )}
-
-      {/* TAB 2: SỔ THEO DÕI VỐN & THU HỒI */}
-      {activeTab === 'ledger' && (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <UnrecoveredAssetsTable notes={notes} onOpenAddModal={() => setOpenAddModal(true)} />
-          <Box sx={{ display: 'flex', justifyContent: 'flex-start' }}>
-            <Button
-              variant="text"
-              size="small"
-              startIcon={<Plus size={15} />}
-              onClick={() => setShowQuickForm(prev => !prev)}
-              sx={{ fontWeight: 650, fontSize: '0.82rem', textTransform: 'none', color: 'primary.main' }}
-            >
-              {showQuickForm ? 'Đóng biểu mẫu ghi nhanh' : '+ Ghi nhanh khoản đầu tư mới vào sổ'}
-            </Button>
-          </Box>
-          {showQuickForm && <QuickInvestmentNoteForm />}
-        </Box>
-      )}
-
-      {/* TAB 3: VỊ THẾ DANH MỤC ĐẦU TƯ CHỨNG KHOÁN / VÀNG */}
+      {/* TAB 1: VỊ THẾ DANH MỤC ĐẦU TƯ CHỨNG KHOÁN / VÀNG / CRYPTO */}
       {activeTab === 'positions' && (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
             <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
               Danh mục vị thế nắm giữ
             </Typography>
@@ -306,6 +258,7 @@ export default function Assets() {
                 borderRadius: '6px',
                 textTransform: 'none',
                 fontWeight: 700,
+                whiteSpace: 'nowrap',
                 bgcolor: 'var(--brand-primary, #355E52)',
                 '&:hover': { bgcolor: 'var(--brand-primary-hover, #2A4E44)' }
               }}
@@ -322,7 +275,26 @@ export default function Assets() {
         </Box>
       )}
 
-      {/* TAB 4: SỔ CÁI GIAO DỊCH KẾ TOÁN */}
+      {/* TAB 2: SỔ THEO DÕI VỐN & THU HỒI */}
+      {activeTab === 'ledger' && (
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <UnrecoveredAssetsTable notes={notes} onOpenAddModal={() => setOpenAddModal(true)} />
+          <Box sx={{ display: 'flex', justifyContent: 'flex-start' }}>
+            <Button
+              variant="text"
+              size="small"
+              startIcon={<Plus size={15} />}
+              onClick={() => setShowQuickForm(prev => !prev)}
+              sx={{ fontWeight: 650, fontSize: '0.82rem', textTransform: 'none', color: 'primary.main', whiteSpace: 'nowrap' }}
+            >
+              {showQuickForm ? 'Đóng biểu mẫu ghi nhanh' : '+ Ghi nhanh khoản đầu tư mới vào sổ'}
+            </Button>
+          </Box>
+          {showQuickForm && <QuickInvestmentNoteForm />}
+        </Box>
+      )}
+
+      {/* TAB 3: SỔ CÁI GIAO DỊCH KẾ TOÁN */}
       {activeTab === 'transactions' && (
         <Card sx={{ p: 0, overflow: 'hidden', borderRadius: '6px', border: '1px solid', borderColor: isDark ? 'rgba(255, 255, 255, 0.16)' : '#E2E8F0' }}>
           <TableContainer sx={{ overflowX: 'auto', width: '100%', WebkitOverflowScrolling: 'touch' }}>
@@ -409,6 +381,35 @@ export default function Assets() {
             labelRowsPerPage="Số hàng / trang:"
           />
         </Card>
+      )}
+
+      {/* TAB 4: DỰ PHÓNG TÀI SẢN & TỰ DO TÀI CHÍNH (FIRE) */}
+      {activeTab === 'projection' && (
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+          <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <Button
+              variant="contained"
+              size="small"
+              startIcon={<Plus size={15} />}
+              onClick={() => setOpenAddModal(true)}
+              sx={{
+                borderRadius: '6px',
+                textTransform: 'none',
+                fontWeight: 700,
+                whiteSpace: 'nowrap',
+                bgcolor: 'var(--brand-primary, #355E52)',
+                '&:hover': { bgcolor: 'var(--brand-primary-hover, #2A4E44)' }
+              }}
+            >
+              Thêm mục đầu tư mới
+            </Button>
+          </Box>
+          <AssetProjectionSection
+            currentNetWorth={netWorthSummary.headlineNetWorth}
+            initialMonthlySavings={5000000}
+            initialExpectedRate={8.5}
+          />
+        </Box>
       )}
 
       {/* Delete Confirmation */}

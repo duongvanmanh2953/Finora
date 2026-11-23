@@ -34,7 +34,126 @@ export function MuiTextField(props: TextFieldProps) {
   );
 }
 
-interface MuiCurrencyInputProps extends Omit<TextFieldProps, 'onChange'> {
+export interface MuiNumberInputProps extends Omit<TextFieldProps, 'value' | 'onChange'> {
+  value: number | string | null | undefined;
+  onChange: (value: number) => void;
+  showCurrencySymbol?: boolean;
+  currencySymbol?: string;
+  allowDecimal?: boolean;
+  decimalPlaces?: number;
+  placeholder?: string;
+}
+
+/**
+ * Universal formatted Number Input with toLocaleString comma separators (e.g. 1,000,000)
+ * Designed for inspecting and entering money amounts with clear readability.
+ */
+export function MuiNumberInput({
+  value,
+  onChange,
+  showCurrencySymbol = false,
+  currencySymbol = '₫',
+  allowDecimal = false,
+  decimalPlaces = 2,
+  placeholder = '0',
+  label,
+  ...rest
+}: MuiNumberInputProps) {
+  const [isFocused, setIsFocused] = useState(false);
+  const [localText, setLocalText] = useState<string | null>(null);
+
+  const formatDisplay = (val: number | string | null | undefined): string => {
+    if (val === null || val === undefined || val === '') return '';
+    const num = typeof val === 'number' ? val : parseFloat(String(val).replace(/,/g, ''));
+    if (isNaN(num)) return '';
+    if (allowDecimal) {
+      return new Intl.NumberFormat('en-US', {
+        maximumFractionDigits: decimalPlaces
+      }).format(num);
+    }
+    return new Intl.NumberFormat('en-US').format(Math.round(num));
+  };
+
+  const displayValue = isFocused && localText !== null ? localText : formatDisplay(value);
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    let input = e.target.value;
+    if (allowDecimal) {
+      input = input.replace(/[^\d.]/g, '');
+      const parts = input.split('.');
+      if (parts.length > 2) {
+        input = parts[0] + '.' + parts.slice(1).join('');
+      }
+      setLocalText(input);
+      const parsed = parseFloat(input);
+      onChange(isNaN(parsed) ? 0 : parsed);
+    } else {
+      const cleanDigits = input.replace(/\D/g, '');
+      const parsed = parseInt(cleanDigits, 10);
+      const num = isNaN(parsed) ? 0 : parsed;
+      const formatted = cleanDigits ? new Intl.NumberFormat('en-US').format(num) : '';
+      setLocalText(formatted);
+      onChange(num);
+    }
+  };
+
+  const handleFocus = (e: React.FocusEvent<HTMLInputElement>) => {
+    setIsFocused(true);
+    const num = typeof value === 'number' ? value : parseFloat(String(value ?? '').replace(/,/g, ''));
+    if (num === 0 || isNaN(num)) {
+      setLocalText('');
+    } else {
+      setLocalText(formatDisplay(value));
+    }
+    e.target.select();
+    rest.onFocus?.(e);
+  };
+
+  const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
+    setIsFocused(false);
+    setLocalText(null);
+    rest.onBlur?.(e);
+  };
+
+  return (
+    <TextField
+      fullWidth
+      size="small"
+      variant="outlined"
+      label={label}
+      value={displayValue}
+      onChange={handleChange}
+      onFocus={handleFocus}
+      onBlur={handleBlur}
+      placeholder={placeholder}
+      slotProps={{
+        ...rest.slotProps,
+        htmlInput: {
+          inputMode: allowDecimal ? 'decimal' : 'numeric',
+          ...((rest.slotProps?.htmlInput as Record<string, any>) || {})
+        },
+        input: {
+          ...((rest.slotProps?.input as Record<string, any>) || {}),
+          endAdornment: showCurrencySymbol ? (
+            <InputAdornment position="end">
+              <Box component="span" sx={{ fontWeight: 800, color: 'primary.main' }}>
+                {currencySymbol}
+              </Box>
+            </InputAdornment>
+          ) : (rest.slotProps?.input as any)?.endAdornment,
+          sx: {
+            fontVariantNumeric: 'tabular-nums',
+            fontWeight: 650,
+            ...((rest.slotProps?.input as any)?.sx || {})
+          }
+        }
+      }}
+      {...rest}
+    />
+  );
+}
+
+export interface MuiCurrencyInputProps extends Omit<TextFieldProps, 'onChange'> {
   value: string | number;
   onChange: (value: string) => void;
   showDenominations?: boolean;
@@ -48,13 +167,37 @@ export function MuiCurrencyInput({
   ...rest
 }: MuiCurrencyInputProps) {
   const [calcAnchor, setCalcAnchor] = useState<null | HTMLElement>(null);
+  const [isFocused, setIsFocused] = useState(false);
+  const [localText, setLocalText] = useState<string | null>(null);
+
   const strVal = String(value ?? '');
   const numericVal = parseInt(strVal.replace(/\D/g, ''), 10) || 0;
   const formattedDisplay = numericVal > 0 ? new Intl.NumberFormat('en-US').format(numericVal) : (strVal === '0' ? '0' : '');
+  const activeDisplay = isFocused && localText !== null ? localText : formattedDisplay;
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const rawDigits = e.target.value.replace(/\D/g, '');
+    const num = parseInt(rawDigits, 10) || 0;
+    const formatted = rawDigits ? new Intl.NumberFormat('en-US').format(num) : '';
+    setLocalText(formatted);
     onChange(rawDigits);
+  };
+
+  const handleFocus = (e: React.FocusEvent<HTMLInputElement>) => {
+    setIsFocused(true);
+    if (numericVal === 0) {
+      setLocalText('');
+    } else {
+      setLocalText(new Intl.NumberFormat('en-US').format(numericVal));
+    }
+    e.target.select();
+    rest.onFocus?.(e);
+  };
+
+  const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
+    setIsFocused(false);
+    setLocalText(null);
+    rest.onBlur?.(e);
   };
 
   // Smart VND Denomination Suggestions
@@ -84,10 +227,16 @@ export function MuiCurrencyInput({
         size="small"
         label={label}
         type="text"
-        value={formattedDisplay}
+        value={activeDisplay}
         onChange={handleChange}
+        onFocus={handleFocus}
+        onBlur={handleBlur}
         placeholder="0"
         slotProps={{
+          htmlInput: {
+            inputMode: 'numeric',
+            ...rest.slotProps?.htmlInput
+          },
           input: {
             endAdornment: (
               <InputAdornment position="end" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
@@ -258,18 +407,50 @@ export function MuiSelect({
           },
           ...(rest.MenuProps as any)
         }}
+        sx={{
+          '& .MuiSelect-select': {
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1,
+            minWidth: 0,
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+            pr: '30px !important'
+          },
+          ...(rest.sx as any)
+        }}
         {...rest}
       >
         {options.map(opt => (
-          <MenuItem key={opt.value} value={opt.value}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, width: '100%' }}>
+          <MenuItem key={opt.value} value={opt.value} sx={{ minWidth: 0, maxWidth: '100%', overflow: 'hidden' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, width: '100%', minWidth: 0, overflow: 'hidden' }}>
               {opt.icon}
-              <Box sx={{ flex: 1 }}>
-                <Box component="span" sx={{ fontWeight: 500, fontSize: 13 }}>
+              <Box sx={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
+                <Box
+                  component="span"
+                  sx={{
+                    fontWeight: 500,
+                    fontSize: 13,
+                    display: 'block',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap'
+                  }}
+                >
                   {opt.label}
                 </Box>
                 {opt.subtitle && (
-                  <Box component="div" sx={{ fontSize: 11, color: 'text.secondary' }}>
+                  <Box
+                    component="div"
+                    sx={{
+                      fontSize: 11,
+                      color: 'text.secondary',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap'
+                    }}
+                  >
                     {opt.subtitle}
                   </Box>
                 )}

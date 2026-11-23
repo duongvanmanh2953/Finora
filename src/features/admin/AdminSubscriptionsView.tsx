@@ -48,6 +48,7 @@ import { FinoraButton } from '../../components/ui/FinoraButton';
 import { money } from '../../lib/finance';
 import { GOLD_COLOR_TOKENS } from '../../lib/subscription';
 import { formatVnDate } from '../../lib/dateUtils';
+import { MuiNumberInput } from '../../components/mui/MuiInputs';
 
 export interface PlanDefinition {
   id: string;
@@ -915,32 +916,22 @@ export function AdminSubscriptionsView() {
               />
 
               <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
-                <TextField
-                  label="Giá Bán (VNĐ)"
-                  type="number"
+                <MuiNumberInput
+                  label="Giá Bán"
                   fullWidth
                   size="small"
+                  showCurrencySymbol
                   value={editingPlan.price}
-                  onChange={e => setEditingPlan({ ...editingPlan, price: Number(e.target.value) })}
-                  slotProps={{
-                    input: {
-                      endAdornment: <InputAdornment position="end">₫</InputAdornment>
-                    }
-                  }}
+                  onChange={val => setEditingPlan({ ...editingPlan, price: val })}
                 />
 
-                <TextField
-                  label="Giá Gốc / Gạch Chân (VNĐ)"
-                  type="number"
+                <MuiNumberInput
+                  label="Giá Gốc / Gạch Chân"
                   fullWidth
                   size="small"
-                  value={editingPlan.originalPrice || ''}
-                  onChange={e => setEditingPlan({ ...editingPlan, originalPrice: e.target.value ? Number(e.target.value) : undefined })}
-                  slotProps={{
-                    input: {
-                      endAdornment: <InputAdornment position="end">₫</InputAdornment>
-                    }
-                  }}
+                  showCurrencySymbol
+                  value={editingPlan.originalPrice || 0}
+                  onChange={val => setEditingPlan({ ...editingPlan, originalPrice: val > 0 ? val : undefined })}
                   helperText="Để trống nếu không áp dụng giảm giá"
                 />
               </Box>

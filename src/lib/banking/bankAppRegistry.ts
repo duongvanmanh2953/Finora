@@ -4,16 +4,18 @@
  * Configurable registry of Vietnamese commercial banks & digital wallets:
  * - Distinguishes Destination Bank (encoded in QR) vs Paying Bank (selected by user).
  * - Maps official Android package IDs, iOS URL schemes, and Universal deep links.
+ * - Provides official CDN logos for instant bank recognition and rich mobile handoff.
  * - Provides graceful clipboard fallback when prefilled deep links are restricted.
  */
 
 import type { PaymentIntent } from '../../types';
 
 export interface BankAppAdapter {
-  id: string; // Identifier: vcb, mb, tcb, ctg, bidv, vpb, tpb, acb, stb, vib, momo, zalopay, cake, timo
+  id: string; // Identifier: vcb, mb, tcb, ctg, bidv, vpb, tpb, acb, stb, vib, momo, zalopay, cake, timo, etc.
   name: string;
   shortName: string;
   bin?: string;
+  logo: string;
   brandColor: string;
   textColor: string;
   androidPackageId: string;
@@ -36,25 +38,11 @@ export interface PaymentHandoffPlan {
 
 export const BANK_APP_REGISTRY: BankAppAdapter[] = [
   {
-    id: 'vcb',
-    name: 'Vietcombank (VCB Digibank)',
-    shortName: 'Vietcombank',
-    bin: '970436',
-    brandColor: '#005f37',
-    textColor: '#ffffff',
-    androidPackageId: 'com.vcbmobile',
-    iosUrlScheme: 'vcb://',
-    universalLink: 'https://vcbdigibank.vietcombank.com.vn',
-    supportsDirectDeeplink: true,
-    supportsQrImport: true,
-    compatibilityStatus: 'SUPPORTED',
-    fallbackStrategy: 'CLIPBOARD_AND_OPEN'
-  },
-  {
     id: 'mb',
-    name: 'MBBank (Quân Đội)',
+    name: 'MBBank (Ngân hàng Quân Đội)',
     shortName: 'MBBank',
     bin: '970422',
+    logo: 'https://cdn.vietqr.io/img/MB.png',
     brandColor: '#1039bb',
     textColor: '#ffffff',
     androidPackageId: 'com.mbmobile',
@@ -66,10 +54,27 @@ export const BANK_APP_REGISTRY: BankAppAdapter[] = [
     fallbackStrategy: 'CLIPBOARD_AND_OPEN'
   },
   {
+    id: 'vcb',
+    name: 'Vietcombank (VCB Digibank)',
+    shortName: 'Vietcombank',
+    bin: '970436',
+    logo: 'https://cdn.vietqr.io/img/VCB.png',
+    brandColor: '#005f37',
+    textColor: '#ffffff',
+    androidPackageId: 'com.vcbmobile',
+    iosUrlScheme: 'vcb://',
+    universalLink: 'https://vcbdigibank.vietcombank.com.vn',
+    supportsDirectDeeplink: true,
+    supportsQrImport: true,
+    compatibilityStatus: 'SUPPORTED',
+    fallbackStrategy: 'CLIPBOARD_AND_OPEN'
+  },
+  {
     id: 'tcb',
     name: 'Techcombank Mobile',
     shortName: 'Techcombank',
     bin: '970407',
+    logo: 'https://cdn.vietqr.io/img/TCB.png',
     brandColor: '#e30613',
     textColor: '#ffffff',
     androidPackageId: 'vn.com.techcombank.bb.app',
@@ -85,6 +90,7 @@ export const BANK_APP_REGISTRY: BankAppAdapter[] = [
     name: 'VietinBank iPay',
     shortName: 'VietinBank',
     bin: '970415',
+    logo: 'https://cdn.vietqr.io/img/ICB.png',
     brandColor: '#004f9e',
     textColor: '#ffffff',
     androidPackageId: 'com.vietinbank.ipay',
@@ -100,6 +106,7 @@ export const BANK_APP_REGISTRY: BankAppAdapter[] = [
     name: 'BIDV SmartBanking',
     shortName: 'BIDV',
     bin: '970418',
+    logo: 'https://cdn.vietqr.io/img/BIDV.png',
     brandColor: '#1d428a',
     textColor: '#ffffff',
     androidPackageId: 'com.vnpay.bidv',
@@ -115,6 +122,7 @@ export const BANK_APP_REGISTRY: BankAppAdapter[] = [
     name: 'VPBank NEO',
     shortName: 'VPBank',
     bin: '970432',
+    logo: 'https://cdn.vietqr.io/img/VPB.png',
     brandColor: '#009a44',
     textColor: '#ffffff',
     androidPackageId: 'com.vnpay.vpbankonline',
@@ -130,6 +138,7 @@ export const BANK_APP_REGISTRY: BankAppAdapter[] = [
     name: 'TPBank Mobile',
     shortName: 'TPBank',
     bin: '970423',
+    logo: 'https://cdn.vietqr.io/img/TPB.png',
     brandColor: '#842284',
     textColor: '#ffffff',
     androidPackageId: 'com.tpb.mb.gprsandroid',
@@ -145,6 +154,7 @@ export const BANK_APP_REGISTRY: BankAppAdapter[] = [
     name: 'ACB ONE',
     shortName: 'ACB',
     bin: '970416',
+    logo: 'https://cdn.vietqr.io/img/ACB.png',
     brandColor: '#005baa',
     textColor: '#ffffff',
     androidPackageId: 'mobile.acb.com.vn',
@@ -160,6 +170,7 @@ export const BANK_APP_REGISTRY: BankAppAdapter[] = [
     name: 'Sacombank Pay',
     shortName: 'Sacombank',
     bin: '970403',
+    logo: 'https://cdn.vietqr.io/img/STB.png',
     brandColor: '#0054a6',
     textColor: '#ffffff',
     androidPackageId: 'com.vnpay.sacombank',
@@ -174,6 +185,7 @@ export const BANK_APP_REGISTRY: BankAppAdapter[] = [
     name: 'MyVIB 2.0',
     shortName: 'VIB',
     bin: '970441',
+    logo: 'https://cdn.vietqr.io/img/VIB.png',
     brandColor: '#00529c',
     textColor: '#ffffff',
     androidPackageId: 'com.vib.myvib2',
@@ -184,26 +196,90 @@ export const BANK_APP_REGISTRY: BankAppAdapter[] = [
     fallbackStrategy: 'CLIPBOARD_AND_OPEN'
   },
   {
-    id: 'momo',
-    name: 'Ví MoMo',
-    shortName: 'MoMo',
-    brandColor: '#a50064',
+    id: 'shb',
+    name: 'SHB Mobile',
+    shortName: 'SHB',
+    bin: '970443',
+    logo: 'https://cdn.vietqr.io/img/SHB.png',
+    brandColor: '#f15a24',
     textColor: '#ffffff',
-    androidPackageId: 'com.mservice.momotransfer',
-    iosUrlScheme: 'momo://',
+    androidPackageId: 'com.shb.mobile',
+    iosUrlScheme: 'shb://',
     supportsDirectDeeplink: true,
     supportsQrImport: true,
     compatibilityStatus: 'SUPPORTED',
     fallbackStrategy: 'CLIPBOARD_AND_OPEN'
   },
   {
-    id: 'zalopay',
-    name: 'Ví ZaloPay',
-    shortName: 'ZaloPay',
-    brandColor: '#0068ff',
+    id: 'hdb',
+    name: 'HDBank Mobile Banking',
+    shortName: 'HDBank',
+    bin: '970437',
+    logo: 'https://cdn.vietqr.io/img/HDB.png',
+    brandColor: '#ed1c24',
     textColor: '#ffffff',
-    androidPackageId: 'vn.com.vng.zalopay',
-    iosUrlScheme: 'zalopay://',
+    androidPackageId: 'com.vnpay.hdbank',
+    iosUrlScheme: 'hdbank://',
+    supportsDirectDeeplink: true,
+    supportsQrImport: true,
+    compatibilityStatus: 'SUPPORTED',
+    fallbackStrategy: 'CLIPBOARD_AND_OPEN'
+  },
+  {
+    id: 'msb',
+    name: 'MSB mBank',
+    shortName: 'MSB',
+    bin: '970426',
+    logo: 'https://cdn.vietqr.io/img/MSB.png',
+    brandColor: '#eb1c24',
+    textColor: '#ffffff',
+    androidPackageId: 'com.msb.mb.customer',
+    iosUrlScheme: 'msb://',
+    supportsDirectDeeplink: true,
+    supportsQrImport: true,
+    compatibilityStatus: 'SUPPORTED',
+    fallbackStrategy: 'CLIPBOARD_AND_OPEN'
+  },
+  {
+    id: 'ocb',
+    name: 'OCB OMNI',
+    shortName: 'OCB',
+    bin: '970448',
+    logo: 'https://cdn.vietqr.io/img/OCB.png',
+    brandColor: '#008542',
+    textColor: '#ffffff',
+    androidPackageId: 'com.vnpay.ocb',
+    iosUrlScheme: 'ocb://',
+    supportsDirectDeeplink: true,
+    supportsQrImport: true,
+    compatibilityStatus: 'SUPPORTED',
+    fallbackStrategy: 'CLIPBOARD_AND_OPEN'
+  },
+  {
+    id: 'lpb',
+    name: 'LPBank (Lộc Phát Việt Nam)',
+    shortName: 'LPBank',
+    bin: '970449',
+    logo: 'https://cdn.vietqr.io/img/LPB.png',
+    brandColor: '#f7941d',
+    textColor: '#ffffff',
+    androidPackageId: 'com.lpb.lienvietpostbank',
+    iosUrlScheme: 'lpbank://',
+    supportsDirectDeeplink: true,
+    supportsQrImport: true,
+    compatibilityStatus: 'SUPPORTED',
+    fallbackStrategy: 'CLIPBOARD_AND_OPEN'
+  },
+  {
+    id: 'seab',
+    name: 'SeAMobile (SeABank)',
+    shortName: 'SeABank',
+    bin: '970440',
+    logo: 'https://cdn.vietqr.io/img/SEAB.png',
+    brandColor: '#c8102e',
+    textColor: '#ffffff',
+    androidPackageId: 'vn.com.seabank.mb1',
+    iosUrlScheme: 'seabank://',
     supportsDirectDeeplink: true,
     supportsQrImport: true,
     compatibilityStatus: 'SUPPORTED',
@@ -213,6 +289,8 @@ export const BANK_APP_REGISTRY: BankAppAdapter[] = [
     id: 'cake',
     name: 'Cake by VPBank',
     shortName: 'Cake',
+    bin: '546034',
+    logo: 'https://cdn.vietqr.io/img/CAKE.png',
     brandColor: '#e0006f',
     textColor: '#ffffff',
     androidPackageId: 'xyz.be.cake',
@@ -226,10 +304,40 @@ export const BANK_APP_REGISTRY: BankAppAdapter[] = [
     id: 'timo',
     name: 'Timo Digital Bank',
     shortName: 'Timo',
+    bin: '963388',
+    logo: 'https://cdn.vietqr.io/img/TIMO.png',
     brandColor: '#7a3e9d',
     textColor: '#ffffff',
     androidPackageId: 'com.timo.bank',
     iosUrlScheme: 'timo://',
+    supportsDirectDeeplink: true,
+    supportsQrImport: true,
+    compatibilityStatus: 'SUPPORTED',
+    fallbackStrategy: 'CLIPBOARD_AND_OPEN'
+  },
+  {
+    id: 'momo',
+    name: 'Ví MoMo',
+    shortName: 'MoMo',
+    logo: 'https://cdn.vietqr.io/img/momo.png',
+    brandColor: '#a50064',
+    textColor: '#ffffff',
+    androidPackageId: 'com.mservice.momotransfer',
+    iosUrlScheme: 'momo://',
+    supportsDirectDeeplink: true,
+    supportsQrImport: true,
+    compatibilityStatus: 'SUPPORTED',
+    fallbackStrategy: 'CLIPBOARD_AND_OPEN'
+  },
+  {
+    id: 'zalopay',
+    name: 'Ví ZaloPay',
+    shortName: 'ZaloPay',
+    logo: 'https://cdn.vietqr.io/img/ZALOPAY.png',
+    brandColor: '#0068ff',
+    textColor: '#ffffff',
+    androidPackageId: 'vn.com.vng.zalopay',
+    iosUrlScheme: 'zalopay://',
     supportsDirectDeeplink: true,
     supportsQrImport: true,
     compatibilityStatus: 'SUPPORTED',
@@ -246,12 +354,13 @@ export function getBankAppById(idOrBin: string): BankAppAdapter | undefined {
   return (
     BANK_APP_REGISTRY.find(b => b.id === clean) ||
     BANK_APP_REGISTRY.find(b => b.bin === clean) ||
-    BANK_APP_REGISTRY.find(b => b.shortName.toLowerCase() === clean)
+    BANK_APP_REGISTRY.find(b => b.shortName.toLowerCase() === clean) ||
+    BANK_APP_REGISTRY.find(b => clean.includes(b.id) || b.id.includes(clean))
   );
 }
 
 /**
- * Creates structured handoff plan for transferring from Tích Sản to selected Bank Application
+ * Creates structured handoff plan for transferring from Finora to selected Bank Application
  */
 export function createPaymentHandoffPlan(
   payingBankId: string,
@@ -293,7 +402,7 @@ export function createPaymentHandoffPlan(
     primaryDeeplink,
     fallbackUrl,
     clipboardText,
-    instructions: `Đã sao chép thông tin thanh toán. Chuyển sang ứng dụng ${bank.shortName} để xác nhận chuyển tiền. Tích Sản sẽ tự động bắt biến động số dư và hoàn tất giao dịch.`,
+    instructions: `Đã sao chép thông tin thanh toán. Chuyển sang ứng dụng ${bank.shortName} để xác nhận chuyển tiền. Finora sẽ tự động bắt biến động số dư và hoàn tất giao dịch.`,
     canDirectLaunch: true
   };
 }

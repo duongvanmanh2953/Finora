@@ -32,6 +32,7 @@ import {
 } from '../../lib/currencyEngine';
 import { money } from '../../lib/finance';
 import { FINORA_TOKENS } from '../../theme/designTokens';
+import { MuiNumberInput } from '../mui/MuiInputs';
 
 interface TaxAndCurrencyModalProps {
   open: boolean;
@@ -122,12 +123,12 @@ export const TaxAndCurrencyModal: React.FC<TaxAndCurrencyModalProps> = ({ open, 
               </Typography>
 
               <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr 1fr' }, gap: 2, mb: 2 }}>
-                <TextField
-                  label="Lương Gross (₫)"
-                  type="number"
+                <MuiNumberInput
+                  label="Lương Gross"
                   size="small"
+                  showCurrencySymbol
                   value={grossSalary}
-                  onChange={e => setGrossSalary(Number(e.target.value) || 0)}
+                  onChange={val => setGrossSalary(val)}
                   fullWidth
                 />
                 <TextField
@@ -138,12 +139,12 @@ export const TaxAndCurrencyModal: React.FC<TaxAndCurrencyModalProps> = ({ open, 
                   onChange={e => setDependents(Math.max(0, Number(e.target.value) || 0))}
                   fullWidth
                 />
-                <TextField
+                <MuiNumberInput
                   label="Bảo hiểm SHUI (10.5%)"
-                  type="number"
                   size="small"
+                  showCurrencySymbol
                   value={insurance}
-                  onChange={e => setInsurance(Number(e.target.value) || 0)}
+                  onChange={val => setInsurance(val)}
                   fullWidth
                 />
               </Box>
@@ -192,12 +193,12 @@ export const TaxAndCurrencyModal: React.FC<TaxAndCurrencyModalProps> = ({ open, 
                 Khấu Trừ Thuế Vãng Lai / Freelance (10%)
               </Typography>
               <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap' }}>
-                <TextField
-                  label="Số tiền nhận thù lao (₫)"
-                  type="number"
+                <MuiNumberInput
+                  label="Số tiền nhận thù lao"
                   size="small"
+                  showCurrencySymbol
                   value={freelanceAmount}
-                  onChange={e => setFreelanceAmount(Number(e.target.value) || 0)}
+                  onChange={val => setFreelanceAmount(val)}
                   sx={{ width: 220 }}
                 />
                 <Box>
@@ -222,13 +223,12 @@ export const TaxAndCurrencyModal: React.FC<TaxAndCurrencyModalProps> = ({ open, 
               </Typography>
 
               <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap', mb: 2 }}>
-                <TextField
+                <MuiNumberInput
                   label="Số tiền"
-                  type="number"
                   size="small"
                   value={convertAmount}
-                  onChange={e => setConvertAmount(Number(e.target.value) || 0)}
-                  sx={{ width: 140 }}
+                  onChange={val => setConvertAmount(val)}
+                  sx={{ width: 150 }}
                 />
 
                 <TextField

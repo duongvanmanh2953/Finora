@@ -150,27 +150,21 @@ export default function Budgets() {
         }
       />
 
-      <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 3, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1.5 }}>
+      <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 3, pb: 0.5, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1.5 }}>
         <Tabs
           value={activeTab}
           onChange={(_, val) => { setActiveTab(val); setPage(0); }}
           variant="scrollable"
-          scrollButtons="auto"
-          allowScrollButtonsMobile
-          textColor="primary"
-          indicatorColor="primary"
+          scrollButtons={false}
+          className="no-scrollbar"
           sx={{
             '& .MuiTabs-scroller': {
               overflowX: 'auto !important'
-            },
-            '& .MuiTab-root': {
-              whiteSpace: 'nowrap',
-              flexShrink: 0
             }
           }}
         >
-          <Tab value="categories" label="Ngân sách danh mục" sx={{ fontWeight: 750, textTransform: 'none' }} />
-          <Tab value="jars" label="Phương pháp 6 chiếc hũ (6 Jars & ZBB)" sx={{ fontWeight: 750, textTransform: 'none' }} />
+          <Tab value="categories" label="Ngân sách danh mục" />
+          <Tab value="jars" label="Phương pháp 6 chiếc hũ (6 Jars & ZBB)" />
         </Tabs>
 
         {activeTab === 'categories' && (

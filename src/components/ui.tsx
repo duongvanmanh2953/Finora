@@ -148,9 +148,9 @@ export function PageHead({
         display: 'flex',
         flexWrap: 'wrap',
         justifyContent: 'space-between',
-        alignItems: 'flex-start',
-        gap: 2,
-        mb: 3
+        alignItems: { xs: 'stretch', sm: 'flex-start' },
+        gap: { xs: 1.5, sm: 2 },
+        mb: { xs: 2.25, sm: 3 }
       }}
     >
       <Box>

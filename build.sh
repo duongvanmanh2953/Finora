@@ -127,8 +127,9 @@ build_web_dist() {
 
 # 5. BIÊN DỊCH ANDROID APP (APK)
 build_android_apk() {
+  local FLAVOR="${1:-debug}"
   echo ""
-  echo -e "${C_BLUE}>>> Đang tiến hành build ứng dụng Android (.APK)...${C_RESET}"
+  echo -e "${C_BLUE}>>> Đang tiến hành build ứng dụng Android (.APK) - Flavor: $FLAVOR...${C_RESET}"
   detect_package_manager
   setup_android_env
 
@@ -149,9 +150,9 @@ build_android_apk() {
   echo "    [1/3] Biên dịch Web assets..."
   $RUN_CMD build
 
-  # Loại bỏ file .apk trong dist và android assets để tránh nhúng đệ quy làm phình to dung lượng
+  # Loại bỏ file .apk trong dist và dọn sạch assets cũ trước khi sync để không dính cache
   rm -f dist/downloads/*.apk
-  rm -f android/app/src/main/assets/public/downloads/*.apk
+  rm -rf android/app/src/main/assets/public
 
   echo "    [2/3] Đồng bộ Capacitor Android assets..."
   $EXEC_CMD cap sync android
@@ -159,11 +160,25 @@ build_android_apk() {
   # Dọn dẹp lại sau khi sync để đảm bảo APK không chứa file APK nào bên trong assets
   rm -f android/app/src/main/assets/public/downloads/*.apk
 
-  echo "    [3/3] Chạy Gradle assembleDebug để đóng gói APK..."
-  chmod +x ./android/gradlew
-  ./android/gradlew -p android assembleDebug
+  # Xóa sạch APK output cũ để tránh Gradle trả lại file cũ
+  rm -f android/app/build/outputs/apk/debug/*.apk
+  rm -f android/app/build/outputs/apk/release/*.apk
 
-  APK_SOURCE="android/app/build/outputs/apk/debug/app-debug.apk"
+  # Đọc versionName động từ android/app/build.gradle
+  BUILD_VERSION=$(grep -E '^\s*versionName' android/app/build.gradle | cut -d'"' -f2 | tr -d ' \r\n')
+  BUILD_VERSION="${BUILD_VERSION:-1.0.2}"
+
+  chmod +x ./android/gradlew
+  if [ "$FLAVOR" = "release" ]; then
+    echo "    [3/3] Chạy Gradle clean assembleRelease để đóng gói APK Release mới nhất..."
+    ./android/gradlew -p android clean assembleRelease
+    APK_SOURCE="android/app/build/outputs/apk/release/app-release.apk"
+  else
+    echo "    [3/3] Chạy Gradle clean assembleDebug để đóng gói APK Debug mới nhất..."
+    ./android/gradlew -p android clean assembleDebug
+    APK_SOURCE="android/app/build/outputs/apk/debug/app-debug.apk"
+  fi
+
   APK_TARGET="public/downloads/finora-latest.apk"
 
   if [ -f "$APK_SOURCE" ]; then
@@ -171,12 +186,29 @@ build_android_apk() {
     mkdir -p dist/downloads
     cp -f "$APK_SOURCE" "dist/downloads/finora-latest.apk"
 
-    # Nếu container finora-app hoặc finora-landing đang chạy, đồng bộ ngay file APK mới vào container
+    # Tự động tính toán dung lượng MB chính xác và cập nhật apk-info.json cho Landing Page
+    APK_BYTES=$(wc -c < "$APK_TARGET" | tr -d ' ')
+    APK_MB=$(node -e "console.log(($APK_BYTES / (1024 * 1024)).toFixed(1) + ' MB')")
+    cat <<EOF > public/downloads/apk-info.json
+{
+  "version": "$BUILD_VERSION",
+  "sizeBytes": $APK_BYTES,
+  "sizeMb": "$APK_MB",
+  "buildType": "$FLAVOR",
+  "fileName": "Finora-TichSan.apk",
+  "updatedAt": "$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
+}
+EOF
+    cp -f public/downloads/apk-info.json dist/downloads/apk-info.json
+
+    # Nếu container finora-app hoặc finora-landing đang chạy, đồng bộ ngay file APK và info mới vào container
     if docker ps --format '{{.Names}}' 2>/dev/null | grep -q "^finora-app$"; then
       docker cp "$APK_TARGET" finora-app:/usr/share/nginx/html/downloads/finora-latest.apk 2>/dev/null || true
+      docker cp "public/downloads/apk-info.json" finora-app:/usr/share/nginx/html/downloads/apk-info.json 2>/dev/null || true
     fi
     if docker ps --format '{{.Names}}' 2>/dev/null | grep -q "^finora-landing$"; then
       docker cp "$APK_TARGET" finora-landing:/usr/share/nginx/html/downloads/finora-latest.apk 2>/dev/null || true
+      docker cp "public/downloads/apk-info.json" finora-landing:/usr/share/nginx/html/downloads/apk-info.json 2>/dev/null || true
     fi
 
     APK_SIZE=$(ls -lh "$APK_TARGET" | awk '{print $5}')
@@ -185,7 +217,8 @@ build_android_apk() {
     echo -e "${C_GREEN}✓ BUILD ANDROID APK THÀNH CÔNG!${C_RESET}"
     echo -e "${C_GREEN}======================================================================${C_RESET}"
     echo -e "  • File APK hoàn tất : ${C_BOLD}$APK_TARGET${C_RESET}"
-    echo -e "  • Dung lượng        : ${C_BOLD}$APK_SIZE${C_RESET}"
+    echo -e "  • Dung lượng thực tế: ${C_BOLD}$APK_MB ($APK_SIZE)${C_RESET}"
+    echo -e "  • Metadata info     : public/downloads/apk-info.json"
     echo -e "  • File gốc Gradle   : $APK_SOURCE"
     echo -e "  • Lệnh cài nhanh ADB: ${C_CYAN}adb install -r $APK_TARGET${C_RESET}"
     echo -e "${C_GREEN}======================================================================${C_RESET}"
@@ -255,6 +288,9 @@ for arg in "$@"; do
     app|android|apk)
       TARGET_MODE="app"
       ;;
+    release|app-release)
+      TARGET_MODE="release"
+      ;;
     web|docker)
       TARGET_MODE="web"
       ;;
@@ -320,8 +356,12 @@ fi
 # Thực thi theo chế độ đã chọn
 case "$TARGET_MODE" in
   app)
-    echo -e "${C_CYAN}>>> Chế độ: CHỈ BUILD ANDROID APP (.APK)${C_RESET}"
-    build_android_apk
+    echo -e "${C_CYAN}>>> Chế độ: CHỈ BUILD ANDROID APP (.APK DEBUG)${C_RESET}"
+    build_android_apk "debug"
+    ;;
+  release)
+    echo -e "${C_CYAN}>>> Chế độ: CHỈ BUILD ANDROID APP (.APK RELEASE TỐI ƯU DUNG LƯỢNG)${C_RESET}"
+    build_android_apk "release"
     ;;
   web)
     echo -e "${C_CYAN}>>> Chế độ: CHỈ BUILD & CHẠY WEB DOCKER${C_RESET}"

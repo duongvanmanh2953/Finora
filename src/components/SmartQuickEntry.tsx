@@ -79,7 +79,7 @@ import {
 } from 'lucide-react';
 
 import { useFinance } from '../store';
-import { money, todayKey, uid, formatVnMonth, goalSaved } from '../lib/finance';
+import { money, todayKey, uid, formatVnMonth, formatVnDate, goalSaved } from '../lib/finance';
 import { syncSalaryToPayroll } from '../lib/payrollEngine';
 import { parseVietnameseCommand, type ParsedCommand } from '../lib/nlpParser';
 import { detectDuplicateTransaction } from '../lib/transactionParser';
@@ -93,6 +93,8 @@ import { CategoryAvatarBadge, BankLogoBadge } from '../lib/brandBadges';
 import { saveQuickNote } from '../lib/savedNotesStorage';
 import { BankSmsModal } from './BankSmsModal';
 import { CameraVietQrReceiptScanner, type CameraScanResult } from './camera/CameraVietQrReceiptScanner';
+import { decodeQrFromFile } from '../lib/qrDecoder';
+import { BANK_APP_REGISTRY } from '../lib/banking/bankAppRegistry';
 import type { TxType, Account, SavingsGoal, Transaction, InvestmentAsset, Category } from '../types';
 
 export type MainEntryMode = 'daily' | 'camera' | 'ai' | 'manual';
@@ -911,7 +913,7 @@ export function SmartQuickEntryModal({
   const handleCameraScanComplete = async (res: CameraScanResult) => {
     const isOffline = typeof navigator !== 'undefined' && !navigator.onLine;
     const catId = res.suggestedCategoryId || categories[0]?.id || 'food';
-    const accId = customAccountId || accounts[0]?.id || 'bank';
+    const accId = res.selectedAccountId || customAccountId || accounts[0]?.id || 'bank';
 
     const newTx: Transaction = {
       id: uid(),
@@ -973,6 +975,14 @@ export function SmartQuickEntryModal({
       if (initialText) {
         setInputText(initialText);
       }
+      const timer = setTimeout(() => {
+        if (defaultMode === 'daily') {
+          inputRef.current?.focus();
+        } else if (defaultMode === 'ai') {
+          aiInputRef.current?.focus();
+        }
+      }, 100);
+      return () => clearTimeout(timer);
     } else {
       voiceManager.stop();
       setVoiceStatus('idle');
@@ -980,6 +990,19 @@ export function SmartQuickEntryModal({
       setVoiceError(null);
     }
   }, [open, defaultMode, initialText]);
+
+  // Auto-focus input when mode switches
+  useEffect(() => {
+    if (!open) return;
+    const timer = setTimeout(() => {
+      if (mainMode === 'daily') {
+        inputRef.current?.focus();
+      } else if (mainMode === 'ai') {
+        aiInputRef.current?.focus();
+      }
+    }, 80);
+    return () => clearTimeout(timer);
+  }, [mainMode, open]);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const aiInputRef = useRef<HTMLInputElement>(null);
@@ -1239,12 +1262,24 @@ export function SmartQuickEntryModal({
     }
   };
 
-  // Phase 2.2: Receipt Scanner Handler
+  // Phase 2.2: Receipt & VietQR Scanner Handler
   const handleReceiptUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
       setIsScanningReceipt(true);
+      // 1. Check if the image contains a VietQR code
+      const qrDecoded = await decodeQrFromFile(file);
+      if (qrDecoded && qrDecoded.data) {
+        setMainMode('camera');
+        notify({
+          message: 'Đã nhận diện mã VietQR từ ảnh! Đang mở chi tiết hóa đơn thanh toán...',
+          severity: 'success'
+        });
+        return;
+      }
+
+      // 2. If not a QR code, process as receipt OCR
       const result = await processReceiptFile(file);
       setReceiptUrl(result.receiptDataUrl || null);
       if (result.amount > 0) {
@@ -1308,15 +1343,38 @@ export function SmartQuickEntryModal({
     const normalizedQuery = rawClean.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
 
     const pool = deduplicatedHabits;
+
+    // Check if user is typing bank keywords (e.g. vcb, mb, vietcombank, techcombank, ck, chuyen khoan)
+    const bankMatches: HabitChip[] = [];
+    if (normalizedQuery.length >= 2) {
+      BANK_APP_REGISTRY.forEach(b => {
+        const bNameNorm = b.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+        const bShortNorm = b.shortName.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+        if (b.id.includes(normalizedQuery) || bShortNorm.includes(normalizedQuery) || bNameNorm.includes(normalizedQuery)) {
+          bankMatches.push({
+            id: `bank-${b.id}`,
+            label: b.shortName,
+            name: `Chuyển khoản ${b.shortName}`,
+            amount: 50000,
+            categoryKey: 'transfer',
+            categoryName: 'Chuyển tiền',
+            type: 'expense'
+          });
+        }
+      });
+    }
+
     if (!rawClean) {
       return pool.slice(0, 6);
     }
 
-    return pool.filter(h => {
+    const filtered = pool.filter(h => {
       const hNorm = h.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
       const cNorm = h.categoryName.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
       return hNorm.includes(normalizedQuery) || cNorm.includes(normalizedQuery) || h.label.toLowerCase().includes(rawClean);
-    }).slice(0, 8);
+    });
+
+    return [...bankMatches, ...filtered].slice(0, 8);
   }, [inputText, deduplicatedHabits]);
 
   // Handle Habit click
@@ -2084,25 +2142,31 @@ export function SmartQuickEntryModal({
             }
           }
         }}
-        disableScrollLock={false}
+        disableScrollLock={isMobile}
         slots={{
           transition: isMobile ? TransitionUp : undefined
         }}
         slotProps={{
+          container: {
+            sx: {
+              p: 0,
+              alignItems: { xs: 'flex-end', sm: 'center' },
+              justifyContent: 'center'
+            }
+          },
           paper: {
+            className: isMobile ? 'mobile-bottom-sheet' : undefined,
             sx: {
               ...(isMobile
                 ? {
-                    m: 0,
-                    width: '100%',
-                    maxWidth: '100%',
-                    position: 'fixed',
-                    bottom: 0,
-                    left: 0,
-                    right: 0,
-                    borderRadius: '16px 16px 0 0',
+                    m: '0 !important',
+                    width: '100% !important',
+                    maxWidth: '100% !important',
+                    borderRadius: '24px 24px 0 0 !important',
+                    height: 'auto',
+                    minHeight: '65vh',
                     maxHeight: '92vh',
-                    pb: 'calc(env(safe-area-inset-bottom, 16px) + 12px)'
+                    pb: 'calc(env(safe-area-inset-bottom, 12px) + 6px)'
                   }
                 : {
                     m: 2,
@@ -2113,7 +2177,9 @@ export function SmartQuickEntryModal({
                   }),
               display: 'flex',
               flexDirection: 'column',
-              boxShadow: '0 20px 48px -10px rgba(15, 23, 42, 0.25), 0 0 0 1px var(--border-subtle)',
+              boxShadow: isMobile
+                ? '0 -10px 40px rgba(0, 0, 0, 0.28)'
+                : '0 20px 48px -10px rgba(15, 23, 42, 0.25), 0 0 0 1px var(--border-subtle)',
               bgcolor: 'background.paper',
               backgroundImage: 'none',
               overflow: 'hidden'
@@ -2125,14 +2191,14 @@ export function SmartQuickEntryModal({
         {isMobile && (
           <Box
             sx={{
-              width: 38,
-              height: 4,
-              borderRadius: '2px',
+              width: 44,
+              height: 5,
+              borderRadius: '3px',
               bgcolor: 'text.disabled',
               mx: 'auto',
               mt: 1.25,
-              mb: 0.25,
-              opacity: 0.5
+              mb: 0.5,
+              opacity: 0.45
             }}
           />
         )}
@@ -2140,7 +2206,7 @@ export function SmartQuickEntryModal({
         {/* SLEEK UNIFIED MODAL HEADER */}
         <DialogTitle
           sx={{
-            py: { xs: 1.5, sm: 1.75 },
+            py: { xs: 1.25, sm: 1.5 },
             px: { xs: 2, sm: 2.5 },
             borderBottom: '1px solid var(--border-subtle)',
             bgcolor: 'background.paper',
@@ -2171,12 +2237,12 @@ export function SmartQuickEntryModal({
                   height: 32,
                   borderRadius: '7px',
                   color: mainMode === 'daily' ? (isDark ? '#FFFFFF' : '#0F172A') : 'text.secondary',
-                  bgcolor: mainMode === 'daily' ? (isDark ? '#1E293B' : '#FFFFFF') : 'transparent',
+                  bgcolor: mainMode === 'daily' ? (isDark ? '#1E293B' : 'rgba(0, 0, 0, 0.08)') : 'transparent',
                   boxShadow: mainMode === 'daily' ? '0 1px 4px rgba(0,0,0,0.1)' : 'none',
                   border: mainMode === 'daily' ? '1px solid var(--border-subtle)' : '1px solid transparent',
                   transition: 'all 0.15s ease',
                   '&:hover': {
-                    bgcolor: mainMode === 'daily' ? (isDark ? '#1E293B' : '#FFFFFF') : 'action.hover'
+                    bgcolor: mainMode === 'daily' ? (isDark ? '#1E293B' : 'rgba(0, 0, 0, 0.08)') : 'action.hover'
                   }
                 }}
               >
@@ -2193,13 +2259,13 @@ export function SmartQuickEntryModal({
                   height: 32,
                   borderRadius: '7px',
                   color: mainMode === 'camera' ? '#3B82F6' : 'text.secondary',
-                  bgcolor: mainMode === 'camera' ? (isDark ? '#1E293B' : '#FFFFFF') : 'transparent',
+                  bgcolor: mainMode === 'camera' ? (isDark ? '#1E293B' : 'rgba(59, 130, 246, 0.12)') : 'transparent',
                   boxShadow: mainMode === 'camera' ? '0 1px 4px rgba(59, 130, 246, 0.2)' : 'none',
                   border: mainMode === 'camera' ? '1px solid rgba(59, 130, 246, 0.4)' : '1px solid transparent',
                   position: 'relative',
                   transition: 'all 0.15s ease',
                   '&:hover': {
-                    bgcolor: mainMode === 'camera' ? (isDark ? '#1E293B' : '#FFFFFF') : 'action.hover'
+                    bgcolor: mainMode === 'camera' ? (isDark ? '#1E293B' : 'rgba(59, 130, 246, 0.12)') : 'action.hover'
                   }
                 }}
               >
@@ -2227,12 +2293,12 @@ export function SmartQuickEntryModal({
                   height: 32,
                   borderRadius: '7px',
                   color: mainMode === 'ai' ? (isDark ? '#FFFFFF' : '#0F172A') : 'text.secondary',
-                  bgcolor: mainMode === 'ai' ? (isDark ? '#1E293B' : '#FFFFFF') : 'transparent',
+                  bgcolor: mainMode === 'ai' ? (isDark ? '#1E293B' : 'rgba(0, 0, 0, 0.08)') : 'transparent',
                   boxShadow: mainMode === 'ai' ? '0 1px 4px rgba(0,0,0,0.1)' : 'none',
                   border: mainMode === 'ai' ? '1px solid var(--border-subtle)' : '1px solid transparent',
                   transition: 'all 0.15s ease',
                   '&:hover': {
-                    bgcolor: mainMode === 'ai' ? (isDark ? '#1E293B' : '#FFFFFF') : 'action.hover'
+                    bgcolor: mainMode === 'ai' ? (isDark ? '#1E293B' : 'rgba(0, 0, 0, 0.08)') : 'action.hover'
                   }
                 }}
               >
@@ -2260,12 +2326,12 @@ export function SmartQuickEntryModal({
                   height: 32,
                   borderRadius: '7px',
                   color: mainMode === 'manual' ? (isDark ? '#FFFFFF' : '#0F172A') : 'text.secondary',
-                  bgcolor: mainMode === 'manual' ? (isDark ? '#1E293B' : '#FFFFFF') : 'transparent',
+                  bgcolor: mainMode === 'manual' ? (isDark ? '#1E293B' : 'rgba(0, 0, 0, 0.08)') : 'transparent',
                   boxShadow: mainMode === 'manual' ? '0 1px 4px rgba(0,0,0,0.1)' : 'none',
                   border: mainMode === 'manual' ? '1px solid var(--border-subtle)' : '1px solid transparent',
                   transition: 'all 0.15s ease',
                   '&:hover': {
-                    bgcolor: mainMode === 'manual' ? (isDark ? '#1E293B' : '#FFFFFF') : 'action.hover'
+                    bgcolor: mainMode === 'manual' ? (isDark ? '#1E293B' : 'rgba(0, 0, 0, 0.08)') : 'action.hover'
                   }
                 }}
               >
@@ -2320,39 +2386,39 @@ export function SmartQuickEntryModal({
 
         {/* MODAL DIALOG CONTENT */}
         <DialogContent
+          className={isMobile ? 'compact-modal-content' : undefined}
           sx={{
-            p: { xs: 2, sm: 2.5 },
+            px: { xs: 2, sm: 2.75 },
+            py: { xs: 1.5, sm: 2 },
             overflowY: 'auto',
             display: 'flex',
             flexDirection: 'column',
-            gap: 2
+            gap: { xs: 1.5, sm: 2 },
+            flex: 1
           }}
         >
           {/* =========================================================================
-              TAB 1: GHI CHÉP 1-CHẠM (STREAMLINED, ZERO CLUTTER, FOCUSED)
-              ========================================================================= */}
-                    {/* =========================================================================
               TAB 1: GHI CHÉP 1-CHẠM (STREAMLINED, SPACIOUS, ZERO CLUTTER)
               ========================================================================= */}
           {mainMode === 'daily' && (
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1.5, sm: 2 } }}>
               {/* 1. FINANCIAL INTENT SEGMENTED CONTROL (REDESIGNED ACTIVE PILLS) */}
               <Box
                 sx={{
                   display: 'grid',
                   gridTemplateColumns: 'repeat(4, 1fr)',
-                  p: 0.5,
-                  borderRadius: '10px',
+                  p: 0.6,
+                  borderRadius: '12px',
                   bgcolor: isDark ? 'rgba(30, 41, 59, 0.6)' : 'rgba(241, 245, 249, 0.85)',
                   border: '1px solid var(--border-subtle)',
-                  gap: 0.5
+                  gap: 0.6
                 }}
               >
                 {[
-                  { type: 'expense' as const, label: 'Chi tiêu', color: '#DC2626', bg: isDark ? 'rgba(220, 38, 38, 0.18)' : '#FFFFFF', icon: <TrendingDownRounded sx={{ fontSize: 16 }} /> },
-                  { type: 'income' as const, label: 'Thu nhập', color: '#16A34A', bg: isDark ? 'rgba(22, 163, 74, 0.18)' : '#FFFFFF', icon: <TrendingUpRounded sx={{ fontSize: 16 }} /> },
-                  { type: 'saving' as const, label: 'Tiết kiệm', color: '#7C3AED', bg: isDark ? 'rgba(124, 58, 237, 0.18)' : '#FFFFFF', icon: <SavingsRounded sx={{ fontSize: 16 }} /> },
-                  { type: 'invest' as const, label: 'Đầu tư', color: '#2563EB', bg: isDark ? 'rgba(37, 99, 235, 0.18)' : '#FFFFFF', icon: <ShowChartRounded sx={{ fontSize: 16 }} /> }
+                  { type: 'expense' as const, label: 'Chi tiêu', color: '#DC2626', bg: isDark ? 'rgba(220, 38, 38, 0.2)' : 'rgba(220, 38, 38, 0.1)', icon: <TrendingDownRounded sx={{ fontSize: 16 }} /> },
+                  { type: 'income' as const, label: 'Thu nhập', color: '#16A34A', bg: isDark ? 'rgba(22, 163, 74, 0.2)' : 'rgba(22, 163, 74, 0.1)', icon: <TrendingUpRounded sx={{ fontSize: 16 }} /> },
+                  { type: 'saving' as const, label: 'Tiết kiệm', color: '#7C3AED', bg: isDark ? 'rgba(124, 58, 237, 0.2)' : 'rgba(124, 58, 237, 0.1)', icon: <SavingsRounded sx={{ fontSize: 16 }} /> },
+                  { type: 'invest' as const, label: 'Đầu tư', color: '#2563EB', bg: isDark ? 'rgba(37, 99, 235, 0.2)' : 'rgba(37, 99, 235, 0.1)', icon: <ShowChartRounded sx={{ fontSize: 16 }} /> }
                 ].map(tab => {
                   const isSelected = entryType === tab.type;
                   return (
@@ -2375,16 +2441,17 @@ export function SmartQuickEntryModal({
                       startIcon={tab.icon}
                       sx={{
                         flex: 1,
-                        fontSize: { xs: '0.74rem', sm: '0.8rem' },
-                        fontWeight: isSelected ? 800 : 600,
-                        py: { xs: 0.65, sm: 0.75 },
+                        fontSize: { xs: '0.78rem', sm: '0.82rem' },
+                        fontWeight: isSelected ? 800 : 650,
+                        py: { xs: 0.75, sm: 0.8 },
                         px: { xs: 0.5, sm: 1 },
                         minWidth: 0,
+                        minHeight: 40,
                         whiteSpace: 'nowrap',
                         textTransform: 'none',
                         color: isSelected ? tab.color : 'text.secondary',
                         bgcolor: isSelected ? tab.bg : 'transparent',
-                        borderRadius: '7px',
+                        borderRadius: '8px',
                         border: isSelected ? `1px solid ${tab.color}40` : '1px solid transparent',
                         boxShadow: isSelected
                           ? isDark
@@ -2393,8 +2460,11 @@ export function SmartQuickEntryModal({
                           : 'none',
                         transition: 'all 0.15s ease',
                         '& .MuiButton-startIcon': {
-                          mr: { xs: 0.35, sm: 0.6 },
-                          ml: 0
+                          mr: { xs: 0.35, sm: 0.5 },
+                          ml: 0,
+                          '& .MuiSvgIcon-root': {
+                            fontSize: { xs: 15, sm: 17 }
+                          }
                         },
                         '&:hover': {
                           bgcolor: isSelected ? tab.bg : 'action.hover',
@@ -2476,14 +2546,14 @@ export function SmartQuickEntryModal({
                 variant="outlined"
                 sx={{
                   position: 'relative',
-                  p: { xs: 1.75, sm: 2 },
+                  p: { xs: 1.25, sm: 1.75 },
                   borderRadius: '10px',
                   border: '1.5px solid',
                   borderColor: showSuggestions ? activeTheme.accent : 'var(--border-subtle)',
                   bgcolor: isDark ? '#1E293B' : '#F8FAFC',
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: 1.5,
+                  gap: { xs: 1, sm: 1.25 },
                   boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)',
                   transition: 'border-color 0.15s ease, background-color 0.15s ease'
                 }}
@@ -2496,8 +2566,10 @@ export function SmartQuickEntryModal({
                     autoFocus
                     value={inputText}
                     onChange={e => {
-                      setInputText(e.target.value);
+                      const val = e.target.value;
+                      setInputText(val);
                       setOverrideAmount(null);
+                      setShowSuggestions(val.trim().length > 0);
                     }}
                     onKeyDown={e => {
                       if (e.key === 'Enter') {
@@ -2603,9 +2675,9 @@ export function SmartQuickEntryModal({
                       startIcon={<Lightbulb size={14} style={{ color: activeTheme.accent }} />}
                       endIcon={<ChevronDown size={13} style={{ transform: showSuggestions ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />}
                       sx={{
-                        fontSize: '0.76rem',
+                        fontSize: '0.78rem',
                         fontWeight: 750,
-                        py: 0.4,
+                        py: 0.45,
                         px: 1.25,
                         borderRadius: '7px',
                         textTransform: 'none',
@@ -2618,7 +2690,7 @@ export function SmartQuickEntryModal({
                         }
                       }}
                     >
-                      Gợi ý thông minh
+                      Gợi ý
                     </Button>
 
                     {/* Hidden receipt file input */}
@@ -2719,27 +2791,26 @@ export function SmartQuickEntryModal({
 
                 {/* THE FLOATING INTELLIGENT DROPDOWN WITH DISTINCT DEDICATED BACKGROUND */}
                 <Popper
-                  open={showSuggestions}
+                  open={showSuggestions && inputText.trim().length > 0}
                   anchorEl={inputWrapperRef.current}
                   placement="bottom-start"
                   style={{ width: inputWrapperRef.current?.clientWidth, zIndex: 1450 }}
                 >
                   <ClickAwayListener onClickAway={() => setShowSuggestions(false)}>
                     <Paper
-                      elevation={10}
+                      elevation={8}
                       sx={{
                         mt: 0.75,
                         borderRadius: '12px',
-                        border: '1.5px solid var(--border-subtle)',
-                        bgcolor: isDark ? 'rgba(24, 32, 47, 0.98)' : '#FFFFFF',
-                        backdropFilter: 'blur(16px)',
-                        boxShadow: '0 20px 48px -8px rgba(15, 23, 42, 0.3)',
-                        maxHeight: 340,
+                        border: '1px solid var(--border-subtle)',
+                        bgcolor: isDark ? '#1E293B' : '#FFFFFF',
+                        boxShadow: isDark ? '0 12px 32px rgba(0, 0, 0, 0.45)' : '0 12px 32px rgba(15, 23, 42, 0.12)',
+                        maxHeight: 320,
                         overflowY: 'auto',
-                        p: 1.5,
+                        p: 1.25,
                         display: 'flex',
                         flexDirection: 'column',
-                        gap: 1.5
+                        gap: 1.25
                       }}
                     >
                       {/* Section A: Quick Amount Presets (Inside Suggestions Dropdown) */}
@@ -2873,9 +2944,9 @@ export function SmartQuickEntryModal({
                     variant="text"
                     onClick={() => setShowQuickNumpad(prev => !prev)}
                     startIcon={<KeyboardRounded sx={{ fontSize: 14 }} />}
-                    sx={{ fontSize: '0.74rem', fontWeight: 700, py: 0.2, textTransform: 'none', color: showQuickNumpad ? 'var(--brand-primary)' : 'text.secondary' }}
+                    sx={{ fontSize: '0.76rem', fontWeight: 700, py: 0.25, textTransform: 'none', color: showQuickNumpad ? 'var(--brand-primary)' : 'text.secondary' }}
                   >
-                    {showQuickNumpad ? 'Ẩn phím số' : 'Bật phím số nhanh'}
+                    Phím số
                   </Button>
                 </Box>
 
@@ -3448,7 +3519,7 @@ export function SmartQuickEntryModal({
                               <Box>
                                 <Typography variant="body2" sx={{ fontWeight: 700 }}>{m.name}</Typography>
                                 <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                                  {m.categoryName || (m.type === 'income' ? 'Thu nhập' : 'Chi tiêu')} • {m.date}
+                                  {m.categoryName || (m.type === 'income' ? 'Thu nhập' : 'Chi tiêu')} • {formatVnDate(m.date)}
                                 </Typography>
                               </Box>
                               <Typography variant="subtitle2" sx={{ fontWeight: 900, color: m.type === 'income' ? '#16A34A' : '#DC2626' }}>
@@ -3707,30 +3778,51 @@ export function SmartQuickEntryModal({
               Hủy
             </Button>
             {mainMode === 'daily' && (
-              <Button
-                variant="contained"
-                onClick={handleOpenConfirmModal}
-                disabled={parsed.amount <= 0}
-                startIcon={<Eye size={16} />}
-                sx={{
-                  flex: { xs: 1, sm: 'initial' },
-                  height: 44,
-                  bgcolor: parsed.amount > 0 ? activeColor : 'action.disabledBackground',
-                  color: parsed.amount > 0 ? '#FFFFFF' : 'text.disabled',
-                  '&:hover': {
-                    bgcolor: activeColor,
-                    filter: 'brightness(0.92)'
-                  },
-                  fontWeight: 750,
-                  borderRadius: '8px',
-                  px: 2.75,
-                  fontSize: { xs: '0.84rem', sm: '0.88rem' },
-                  textTransform: 'none',
-                  boxShadow: 'none'
-                }}
-              >
-                Xem trước giao dịch
-              </Button>
+              <Box sx={{ display: 'flex', gap: 1, width: { xs: '100%', sm: 'auto' }, flex: 1, justifyContent: 'flex-end' }}>
+                <Button
+                  variant="outlined"
+                  onClick={handleOpenConfirmModal}
+                  disabled={parsed.amount <= 0}
+                  startIcon={<Eye size={15} />}
+                  sx={{
+                    height: 44,
+                    borderRadius: '8px',
+                    fontSize: '0.84rem',
+                    textTransform: 'none',
+                    borderColor: 'var(--border-subtle)',
+                    color: 'text.primary',
+                    px: { xs: 1.5, sm: 2 },
+                    whiteSpace: 'nowrap'
+                  }}
+                >
+                  Xem trước
+                </Button>
+                <Button
+                  variant="contained"
+                  onClick={handleConfirmSave}
+                  disabled={parsed.amount <= 0}
+                  startIcon={<Check size={16} />}
+                  sx={{
+                    flex: { xs: 1, sm: 'initial' },
+                    height: 44,
+                    bgcolor: parsed.amount > 0 ? activeColor : 'action.disabledBackground',
+                    color: parsed.amount > 0 ? '#FFFFFF' : 'text.disabled',
+                    '&:hover': {
+                      bgcolor: activeColor,
+                      filter: 'brightness(0.92)'
+                    },
+                    fontWeight: 750,
+                    borderRadius: '8px',
+                    px: { xs: 2.5, sm: 3 },
+                    fontSize: '0.86rem',
+                    textTransform: 'none',
+                    boxShadow: 'none',
+                    whiteSpace: 'nowrap'
+                  }}
+                >
+                  Lưu
+                </Button>
+              </Box>
             )}
 
             {mainMode === 'manual' && (
@@ -3747,12 +3839,13 @@ export function SmartQuickEntryModal({
                   fontWeight: 800,
                   borderRadius: '8px',
                   px: 3,
-                  fontSize: { xs: '0.84rem', sm: '0.88rem' },
+                  fontSize: '0.86rem',
                   textTransform: 'none',
-                  boxShadow: 'none'
+                  boxShadow: 'none',
+                  whiteSpace: 'nowrap'
                 }}
               >
-                Lưu Giao Dịch
+                Lưu
               </Button>
             )}
 
@@ -3769,12 +3862,13 @@ export function SmartQuickEntryModal({
                   fontWeight: 750,
                   borderRadius: '8px',
                   px: 2.75,
-                  fontSize: { xs: '0.84rem', sm: '0.88rem' },
+                  fontSize: '0.86rem',
                   textTransform: 'none',
-                  boxShadow: 'none'
+                  boxShadow: 'none',
+                  whiteSpace: 'nowrap'
                 }}
               >
-                Thực hiện lệnh AI
+                Thực hiện
               </Button>
             )}
           </Box>
@@ -3938,7 +4032,7 @@ export function SmartQuickEntryModal({
                 Ngày ghi nhận
               </Typography>
               <Typography variant="body2" sx={{ fontWeight: 750, fontSize: '0.82rem', color: 'text.primary', mt: 0.25 }} noWrap>
-                {parsed.date === todayKey() ? 'Hôm nay' : parsed.date || todayKey()}
+                {parsed.date === todayKey() ? 'Hôm nay' : formatVnDate(parsed.date || todayKey())}
               </Typography>
             </Box>
 
@@ -3990,10 +4084,11 @@ export function SmartQuickEntryModal({
               px: 2,
               textTransform: 'none',
               borderColor: 'var(--border-subtle)',
-              color: 'text.primary'
+              color: 'text.primary',
+              whiteSpace: 'nowrap'
             }}
           >
-            Trở về sửa giao dịch
+            Quay lại
           </Button>
 
           <Button
@@ -4005,18 +4100,19 @@ export function SmartQuickEntryModal({
               borderRadius: '8px',
               fontSize: '0.84rem',
               height: 44,
-              px: 2.5,
+              px: 3,
               textTransform: 'none',
               bgcolor: activeColor,
               color: '#FFFFFF',
               boxShadow: 'none',
+              whiteSpace: 'nowrap',
               '&:hover': {
                 bgcolor: activeColor,
                 filter: 'brightness(0.92)'
               }
             }}
           >
-            Lưu giao dịch
+            Lưu
           </Button>
         </DialogActions>
       </Dialog>
@@ -4031,7 +4127,7 @@ export function SmartQuickEntryModal({
       >
         <DialogTitle sx={{ fontWeight: 800, fontSize: '1rem', display: 'flex', alignItems: 'center', gap: 1 }}>
           <PiggyBank size={20} color="#8B5CF6" />
-          Tạo Sổ tiết kiệm mới
+          Tạo sổ mới
         </DialogTitle>
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: '12px !important' }}>
           <MuiTextField
@@ -4140,7 +4236,7 @@ export function SmartQuickEntryModal({
             color="primary"
             sx={{ fontWeight: 750, px: 2.5 }}
           >
-            Xác nhận thực hiện
+            Xác nhận
           </Button>
         </DialogActions>
       </Dialog>

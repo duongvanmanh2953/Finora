@@ -33,6 +33,7 @@ import {
   BellOff,
   AlertTriangle,
   Calendar,
+  CalendarDays,
   Sparkles,
   Briefcase
 } from 'lucide-react';
@@ -60,8 +61,9 @@ import {
   GOLD_COLOR_TOKENS
 } from '../lib/subscription';
 import { updateStreak, autoExecuteRecurring } from '../lib/habit';
-import { todayKey, uid } from '../lib/finance';
+import { todayKey, uid, formatVnDate } from '../lib/finance';
 import { PricingDialog } from './PricingDialog';
+import { SmartQuickEntryModal } from './SmartQuickEntry';
 import { TierBadgeIcon } from './subscription/TierBadgeIcon';
 import { AiAssistantDrawer } from './AiAssistantDrawer';
 import { CloudSyncModal } from './CloudSyncModal';
@@ -85,6 +87,7 @@ const navOverview: NavItemConfig[] = [
 
 const navFinance: NavItemConfig[] = [
   { url: '/transactions', label: 'Giao dịch', icon: ArrowLeftRight },
+  { url: '/calendar', label: 'Lịch thu chi', icon: CalendarDays },
   { url: '/accounts', label: 'Tài khoản & Ví', icon: Wallet },
   { url: '/income', label: 'Thu nhập & Hợp đồng', icon: Briefcase },
   { url: '/budgets', label: 'Ngân sách', icon: ChartPie },
@@ -141,6 +144,7 @@ export function Layout() {
 
   const notifications = data?.notifications || [];
   const unreadNotiCount = notifications.filter(n => !n.read).length;
+  const [quickAddOpen, setQuickAddOpen] = useState(false);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -1364,7 +1368,7 @@ export function Layout() {
                                 )}
                               </Box>
                               <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.72rem' }}>
-                                {n.date || 'Hôm nay'}
+                                {n.date ? formatVnDate(n.date) : 'Hôm nay'}
                               </Typography>
                             </Box>
 
@@ -1587,19 +1591,21 @@ export function Layout() {
               <ArrowLeftRight size={20} />
               <span>Giao dịch</span>
             </NavLink>
-            <NavLink
-              to="/transactions?add=1"
+            <button
+              type="button"
               className="mobile-bottom-add-btn"
+              onClick={() => setQuickAddOpen(true)}
               aria-label="Thêm giao dịch mới nhanh"
+              style={{ border: 'none', cursor: 'pointer' }}
             >
               <Plus size={22} />
-            </NavLink>
+            </button>
             <NavLink
-              to="/accounts"
+              to="/calendar"
               className={({ isActive }) => `mobile-bottom-item ${isActive ? 'active' : ''}`}
             >
-              <Wallet size={20} />
-              <span>Tài khoản</span>
+              <CalendarDays size={20} />
+              <span>Lịch</span>
             </NavLink>
             <button
               type="button"
@@ -1616,6 +1622,7 @@ export function Layout() {
           {/* Dedicated Floating AI Chatbot Button (Mobile) - Fixed above bottom bar on right */}
           <Tooltip title="Mở Trợ lý AI Tích Sản (WebMCP)">
             <Box
+              className="mobile-ai-float-btn"
               onClick={() => setAiDrawerOpen(true)}
               sx={{
                 display: { xs: 'flex', md: 'none' },
@@ -1654,6 +1661,13 @@ export function Layout() {
           open={pricingOpen}
           onClose={closePricing}
           initialFeatureHighlight={pricingFeature}
+        />
+
+        {/* Global Smart Quick Entry Modal */}
+        <SmartQuickEntryModal
+          open={quickAddOpen}
+          onClose={() => setQuickAddOpen(false)}
+          onOpenPricing={openPricing}
         />
 
         {/* AI Assistant Drawer */}

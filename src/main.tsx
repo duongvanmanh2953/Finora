@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Route, Routes, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { BrowserRouter, Route, Routes, Navigate, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ThemeProvider, CssBaseline } from '@mui/material';
 import { LocalizationProvider } from '@mui/x-date-pickers';
@@ -10,6 +10,7 @@ import { SplashScreen } from './components/ui/SplashScreen';
 import { Layout } from './components/Layout';
 import { GlobalNotificationToast } from './components/common/GlobalNotificationToast';
 import { CookieConsentBanner } from './components/common/CookieConsentBanner';
+import { GlobalModalAutoFocus } from './components/common/GlobalModalAutoFocus';
 import Dashboard from './features/dashboard/Dashboard';
 import Transactions from './features/transactions/Transactions';
 import Accounts from './features/accounts/Accounts';
@@ -26,6 +27,7 @@ import IncomeManagementView from './features/income/IncomeManagementView';
 import LegalPublicView from './features/legal/LegalPublicView';
 import PricingPage from './features/subscription/PricingPage';
 import LandingPage from './features/landing/LandingPage';
+import { SmartBankGatewayView } from './features/payment/SmartBankGatewayView';
 import { AdminLegalView } from './features/admin/AdminLegalView';
 import {
   AdminLayout,
@@ -69,6 +71,22 @@ if (typeof window !== 'undefined' && Capacitor.isNativePlatform()) {
       console.warn('[Capacitor] Lỗi phân tích deep link:', err);
     }
   });
+}
+
+function ScrollToTop() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+    const content = document.querySelector('.content');
+    if (content) content.scrollTop = 0;
+    const main = document.querySelector('.main');
+    if (main) main.scrollTop = 0;
+  }, [pathname]);
+
+  return null;
 }
 
 function RedirectToLanding() {
@@ -296,6 +314,8 @@ function App() {
       <LocalizationProvider dateAdapter={AdapterDayjs}>
         <CssBaseline />
         <BrowserRouter>
+          <ScrollToTop />
+          <GlobalModalAutoFocus />
           <GlobalNotificationToast />
           <CookieConsentBanner />
 
@@ -311,6 +331,8 @@ function App() {
               <Route path="auth" element={<AuthRoute />} />
               <Route path="auth/:mode" element={<AuthRoute />} />
               <Route path="legal" element={<LegalPublicView />} />
+              <Route path="open-bank" element={<SmartBankGatewayView />} />
+              <Route path="pay" element={<SmartBankGatewayView />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           )}
@@ -326,6 +348,8 @@ function App() {
               <Route path="auth" element={<AuthRoute />} />
               <Route path="auth/:mode" element={<AuthRoute />} />
               <Route path="legal" element={<LegalPublicView />} />
+              <Route path="open-bank" element={<SmartBankGatewayView />} />
+              <Route path="pay" element={<SmartBankGatewayView />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           )}
@@ -351,6 +375,8 @@ function App() {
               <Route path="auth" element={<AuthRoute />} />
               <Route path="auth/:mode" element={<AuthRoute />} />
               <Route path="legal" element={<LegalPublicView />} />
+              <Route path="open-bank" element={<SmartBankGatewayView />} />
+              <Route path="pay" element={<SmartBankGatewayView />} />
 
               {/* SEPARATE INDEPENDENT ADMIN CONSOLE ENVIRONMENT */}
               <Route path="admin" element={<AdminLayout />}>
@@ -371,6 +397,7 @@ function App() {
               <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
                 <Route index element={<Dashboard />} />
                 <Route path="transactions" element={<Transactions />} />
+                <Route path="calendar" element={<Transactions defaultViewMode="calendar" />} />
                 <Route path="accounts" element={<Accounts />} />
                 <Route path="assets" element={<Assets />} />
                 <Route path="payroll" element={<Payroll />} />

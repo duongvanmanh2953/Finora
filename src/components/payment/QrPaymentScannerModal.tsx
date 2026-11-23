@@ -23,6 +23,7 @@ import {
 import { useFinance } from '../../store';
 import { money, todayKey, uid } from '../../lib/finance';
 import { parseVietQr, type ParsedVietQrData } from '../../lib/vietQrScanner';
+import { launchBankingApp } from '../../lib/banking/bankAppLauncher';
 import { MuiTextField, MuiCurrencyInput, MuiSelect, MuiDatePicker } from '../mui/MuiInputs';
 import type { Transaction } from '../../types';
 
@@ -92,8 +93,16 @@ export function QrPaymentScannerModal({ open, onClose }: Props) {
 
   // Open banking app intent deep link
   const handleOpenBankApp = () => {
-    if (!parsed?.deepLink) return;
-    window.open(parsed.deepLink, '_blank');
+    if (!parsed) return;
+    const bankKey = parsed.bankBin || parsed.bankShortName || 'vcb';
+    launchBankingApp(bankKey, {
+      amount: parseFloat(editableAmount) || parsed.amount,
+      accountNumber: parsed.accountNumber,
+      accountName: parsed.accountName,
+      note: editableContent,
+      bankName: parsed.bankName,
+      onNotice: (msg) => notify({ message: msg, severity: 'info' })
+    });
   };
 
   // Save as Expense Transaction
@@ -243,9 +252,9 @@ export function QrPaymentScannerModal({ open, onClose }: Props) {
                 onClick={handleCopyInfo}
                 sx={{ textTransform: 'none', fontWeight: 700 }}
               >
-                Sao chép thông tin
+                Sao chép
               </Button>
-              {parsed.deepLink && (
+              {parsed.isValidVietQr && (
                 <Button
                   variant="outlined"
                   size="small"
@@ -254,7 +263,7 @@ export function QrPaymentScannerModal({ open, onClose }: Props) {
                   onClick={handleOpenBankApp}
                   sx={{ textTransform: 'none', fontWeight: 700 }}
                 >
-                  Mở App Ngân hàng
+                  Mở app
                 </Button>
               )}
             </Box>
@@ -308,7 +317,7 @@ export function QrPaymentScannerModal({ open, onClose }: Props) {
             onClick={handleSaveExpense}
             sx={{ fontWeight: 800 }}
           >
-            Xác nhận Lưu Chi Tiêu
+            Lưu chi tiêu
           </Button>
         )}
       </DialogActions>

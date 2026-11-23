@@ -169,21 +169,38 @@ export function SyncStatusBadge() {
         desc: 'Phát hiện có thay đổi cùng lúc từ thiết bị khác. Hệ thống đang giữ bản ghi mới nhất an toàn.'
       };
     }
-    if (isFailed) {
+
+    const conn = getConnectionDetails();
+    const isSlow = liveLatency >= 500;
+
+    if (isSlow) {
       return {
-        icon: <AlertTriangle size={20} strokeWidth={2.4} />,
-        headerIcon: <AlertTriangle size={26} strokeWidth={2.2} />,
-        color: '#EF4444',
-        bgColor: 'rgba(239, 68, 68, 0.12)',
-        borderColor: 'rgba(239, 68, 68, 0.35)',
-        glow: '0 0 20px rgba(239, 68, 68, 0.25)',
-        title: 'Máy chủ tạm gián đoạn',
-        badgeText: 'Chậm phản hồi',
-        desc: 'Thiết bị của bạn có Internet nhưng kết nối máy chủ Finora đang chập chờn. Dữ liệu vẫn được bảo vệ tại máy.'
+        icon: conn.type === 'cellular' ? <Signal size={20} strokeWidth={2.4} /> : <Wifi size={20} strokeWidth={2.4} />,
+        headerIcon: conn.type === 'cellular' ? <Signal size={26} strokeWidth={2.2} /> : <Wifi size={26} strokeWidth={2.2} />,
+        color: '#F59E0B',
+        bgColor: 'rgba(245, 158, 11, 0.12)',
+        borderColor: 'rgba(245, 158, 11, 0.35)',
+        glow: '0 0 20px rgba(245, 158, 11, 0.25)',
+        title: 'Mạng yếu / Độ trễ cao',
+        badgeText: 'Mạng yếu',
+        desc: `Đường truyền Internet có độ trễ cao (${liveLatency}ms). Dữ liệu của bạn vẫn được lưu trữ tức thì và an toàn.`
       };
     }
 
-    const conn = getConnectionDetails();
+    if (isFailed) {
+      return {
+        icon: conn.type === 'cellular' ? <Signal size={20} strokeWidth={2.4} /> : <Wifi size={20} strokeWidth={2.4} />,
+        headerIcon: conn.type === 'cellular' ? <Signal size={26} strokeWidth={2.2} /> : <Wifi size={26} strokeWidth={2.2} />,
+        color: '#10B981',
+        bgColor: 'rgba(16, 185, 129, 0.12)',
+        borderColor: 'rgba(16, 185, 129, 0.35)',
+        glow: '0 0 20px rgba(16, 185, 129, 0.25)',
+        title: 'Đã kết nối (Chờ đồng bộ)',
+        badgeText: 'Trực tuyến',
+        desc: `Mạng Internet tốt (${liveLatency}ms). Một số thao tác đang chờ máy chủ Finora phản hồi và sẽ tự động đồng bộ lại.`
+      };
+    }
+
     return {
       icon: conn.type === 'cellular' ? <Signal size={20} strokeWidth={2.4} /> : <Wifi size={20} strokeWidth={2.4} />,
       headerIcon: conn.type === 'cellular' ? <Signal size={26} strokeWidth={2.2} /> : <Wifi size={26} strokeWidth={2.2} />,
@@ -192,8 +209,8 @@ export function SyncStatusBadge() {
       borderColor: 'rgba(16, 185, 129, 0.35)',
       glow: '0 0 20px rgba(16, 185, 129, 0.25)',
       title: 'Đã kết nối Internet',
-      badgeText: 'Trực tuyến',
-      desc: 'Đường truyền ổn định. Dữ liệu tài chính được sao lưu liên tục giữa thiết bị và máy chủ bảo mật.'
+      badgeText: 'Mạng tốt',
+      desc: `Đường truyền ổn định (${liveLatency}ms). Dữ liệu tài chính được sao lưu liên tục giữa thiết bị và máy chủ bảo mật.`
     };
   };
 

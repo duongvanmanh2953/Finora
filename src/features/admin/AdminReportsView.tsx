@@ -148,16 +148,16 @@ export function AdminReportsView() {
       </Box>
 
       {/* Tabs */}
-      <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
+      <Box sx={{ borderBottom: 1, borderColor: 'divider', pb: 0.5 }}>
         <Tabs
           value={reportCategory}
           onChange={(_, v) => setReportCategory(v)}
           variant="scrollable"
-          scrollButtons="auto"
-          allowScrollButtonsMobile
+          scrollButtons={false}
+          className="no-scrollbar"
           sx={{
-            '& .MuiTabs-scroller': { overflowX: 'auto !important' },
-            '& .MuiTab-root': { whiteSpace: 'nowrap', flexShrink: 0, fontWeight: 750 }
+            minHeight: 38,
+            '& .MuiTabs-scroller': { overflowX: 'auto !important' }
           }}
         >
           <Tab value="users" label="1. Lượt Người Dùng & Lưu Lượng Traffic" />

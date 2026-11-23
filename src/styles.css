@@ -169,13 +169,13 @@ body {
   --radius-dropdown: 6px;
 
   /* Mobile Design Tokens - Compact, balanced, preventing text crowding */
-  --mobile-card-padding: 10px 12px;
-  --mobile-card-gap: 8px;
-  --mobile-container-px: 12px;
+  --mobile-card-padding: 12px 14px;
+  --mobile-card-gap: 10px;
+  --mobile-container-px: 16px;
   --mobile-input-height: 40px;
   --mobile-btn-height: 38px;
-  --mobile-modal-padding: 14px;
-  --mobile-form-gap: 9px;
+  --mobile-modal-padding: 16px;
+  --mobile-form-gap: 10px;
   --mobile-touch-target: 40px;
 
   /* Spacing Tokens (4px System) */
@@ -1085,7 +1085,7 @@ td,
 /* Small Screens Adjustments (< 460px: 360px, 375px, 390px, 430px) */
 @media (max-width: 460px) {
   .content {
-    padding: 16px 14px calc(90px + env(safe-area-inset-bottom, 0px));
+    padding: 14px var(--mobile-container-px) calc(90px + env(safe-area-inset-bottom, 0px));
   }
 
   .grid-stats {
@@ -1116,10 +1116,6 @@ td,
 
   .topactions {
     gap: 8px;
-  }
-
-  .content {
-    padding: 12px var(--mobile-container-px) calc(84px + env(safe-area-inset-bottom, 0px));
   }
 
   /* Compact Premium Fintech UI for Mobile */
@@ -1178,7 +1174,20 @@ td,
     -webkit-overflow-scrolling: touch !important;
     width: 100% !important;
     max-width: 100% !important;
-    scrollbar-width: thin;
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+  }
+
+  .MuiTableContainer-root::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+  }
+
+  .MuiTabScrollButton-root {
+    display: none !important;
+    width: 0 !important;
+    visibility: hidden !important;
   }
 
   .MuiTableContainer-root .MuiTable-root {
@@ -1209,7 +1218,20 @@ table th {
   padding: 7px 10px !important;
 }
 
-/* Horizontal scrollable tabs & chips across mobile */
+/* Horizontal scrollable tabs & chips across mobile without visible scrollbars */
+.no-scrollbar {
+  overflow-x: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
 .MuiTabs-root {
   max-width: 100%;
 }
@@ -1217,11 +1239,14 @@ table th {
 .MuiTabs-scroller {
   overflow-x: auto !important;
   -webkit-overflow-scrolling: touch !important;
-  scrollbar-width: none;
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
 }
 
 .MuiTabs-scroller::-webkit-scrollbar {
-  display: none;
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
 }
 
 .MuiTabs-flexContainer {
@@ -1419,4 +1444,60 @@ div[class*="MuiPopover"] .MuiBackdrop-root {
   to {
     transform: rotate(360deg);
   }
+}
+
+/* Compact Form Controls on Mobile (<600px): ~70% of standard size for higher information density */
+@media (max-width: 600px) {
+  .MuiInputBase-root.MuiOutlinedInput-root {
+    min-height: 31px !important;
+    border-radius: 6px !important;
+  }
+  .MuiInputBase-input.MuiOutlinedInput-input:not(textarea) {
+    padding: 4px 8px !important;
+    font-size: 12px !important;
+    min-height: auto !important;
+    line-height: 1.3 !important;
+  }
+  .MuiSelect-select.MuiOutlinedInput-input {
+    padding: 4px 28px 4px 8px !important;
+    font-size: 12px !important;
+    min-height: auto !important;
+    display: flex !important;
+    align-items: center !important;
+  }
+  .MuiInputLabel-root.MuiInputLabel-outlined {
+    font-size: 11.5px !important;
+    transform: translate(10px, 7px) scale(1) !important;
+  }
+  .MuiInputLabel-root.MuiInputLabel-outlined.MuiInputLabel-shrink {
+    transform: translate(10px, -6px) scale(0.78) !important;
+  }
+  .MuiInputAdornment-root {
+    font-size: 11.5px !important;
+  }
+  .MuiInputAdornment-root .MuiTypography-root {
+    font-size: 11.5px !important;
+  }
+  .MuiFormControl-root {
+    margin-top: 1px !important;
+    margin-bottom: 1px !important;
+  }
+}
+
+/* Prevent layout squishing & bottom nav popping up when virtual keyboard is active or when modal is open */
+body:has(.MuiDialog-root:not([aria-hidden="true"])) .mobile-bottom-bar,
+body:has(.MuiDrawer-root:not([aria-hidden="true"])) .mobile-bottom-bar,
+body:has([role="dialog"]:not([aria-hidden="true"])) .mobile-bottom-bar,
+body:has(.MuiDialog-root:not([aria-hidden="true"])) .mobile-ai-float-btn,
+body:has(.MuiDrawer-root:not([aria-hidden="true"])) .mobile-ai-float-btn,
+body:has([role="dialog"]:not([aria-hidden="true"])) .mobile-ai-float-btn,
+body:has(input:focus) .mobile-bottom-bar,
+body:has(textarea:focus) .mobile-bottom-bar,
+body:has(input:focus) .mobile-ai-float-btn,
+body:has(textarea:focus) .mobile-ai-float-btn {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transform: translateY(100%) !important;
+  transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s ease !important;
 }

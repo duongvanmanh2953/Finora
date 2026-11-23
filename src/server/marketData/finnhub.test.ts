@@ -200,7 +200,14 @@ describe('Finnhub Market Data Provider & Integration Engine', () => {
   // 5. Domestic Vietnamese Asset Fallback & Ledger Preservation
   describe('5. Domestic Vietnamese Asset Fallback & Ledger Preservation', () => {
     it('seamlessly resolves Vietnamese VN30 stocks to verified catalog reference', async () => {
-      const service = new MarketDataService();
+      // Mock external Yahoo client failure to verify local catalog fallback
+      const mockYahoo = {
+        quote: vi.fn().mockRejectedValue(new Error('offline')),
+        quotes: vi.fn().mockRejectedValue(new Error('offline')),
+        resolveSymbol: (s: string) => ({ querySymbol: `${s}.VN`, originalSymbol: s, isVnStock: true }),
+        getMetrics: () => ({ totalRequests: 0, rateLimitHits: 0, lastSuccessfulRequestAt: null, lastErrorAt: null, lastErrorMessage: null, averageLatencyMs: 0 })
+      };
+      const service = new MarketDataService({ yahooClient: mockYahoo as any });
       const quote = await service.getQuote('TCB');
 
       expect(quote).not.toBeNull();
@@ -262,7 +269,7 @@ describe('Finnhub Market Data Provider & Integration Engine', () => {
       const service = new MarketDataService();
       const health = service.getHealth();
 
-      expect(health.provider).toBe('finnhub');
+      expect(['yahoo', 'finnhub']).toContain(health.provider);
       expect(typeof health.isKeyConfigured).toBe('boolean');
       expect(typeof health.averageLatencyMs).toBe('number');
       expect(typeof health.rateLimitHits).toBe('number');

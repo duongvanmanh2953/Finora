@@ -199,6 +199,40 @@ export default function LandingPage() {
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState<boolean>(false);
   const [installGuideOpen, setInstallGuideOpen] = useState<boolean>(false);
   const [guideModalPlatform, setGuideModalPlatform] = useState<'android' | 'ios'>('android');
+  const [apkSizeMb, setApkSizeMb] = useState<string>('9.5 MB');
+
+  // Lấy chính xác dung lượng MB thực tế của file APK tải về
+  useEffect(() => {
+    let isMounted = true;
+    // 1. Thử đọc từ apk-info.json do script build tạo ra
+    fetch('/downloads/apk-info.json')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.sizeMb && isMounted) {
+          setApkSizeMb(data.sizeMb);
+          return;
+        }
+        // 2. Fallback: gửi HEAD request để lấy Content-Length trực tiếp từ file APK
+        return fetch('/downloads/finora-latest.apk', { method: 'HEAD' })
+          .then((headRes) => {
+            const contentLength = headRes.headers.get('content-length');
+            if (contentLength && isMounted) {
+              const bytes = parseInt(contentLength, 10);
+              if (!isNaN(bytes) && bytes > 0) {
+                const mb = (bytes / (1024 * 1024)).toFixed(1);
+                setApkSizeMb(`${mb} MB`);
+              }
+            }
+          });
+      })
+      .catch(() => {
+        // Giữ fallback mặc định
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   // Auto detect user OS on load (Android / iOS)
   useEffect(() => {
@@ -628,7 +662,7 @@ export default function LandingPage() {
               }
             }}
           >
-            Tải APK Android (12 MB)
+            Tải APK Android ({apkSizeMb})
           </Button>
           <Button
             fullWidth
@@ -1530,7 +1564,7 @@ export default function LandingPage() {
                       />
                     </Box>
                     <Typography variant="caption" sx={{ color: '#94A3B8', display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', fontSize: { xs: '0.78rem', sm: '0.85rem' } }}>
-                      <span>Dung lượng: <strong style={{ color: '#34D399' }}>12 MB</strong></span>
+                      <span>Dung lượng: <strong style={{ color: '#34D399' }}>{apkSizeMb}</strong></span>
                       <span>•</span>
                       <span>Hỗ trợ: <strong>Android 7.0+ & iOS 15+</strong></span>
                       <span>•</span>
@@ -1580,7 +1614,7 @@ export default function LandingPage() {
                         Tải cho Android
                       </Typography>
                       <Typography sx={{ fontSize: '0.78rem', color: '#94A3B8', mt: 0.2 }}>
-                        Bản APK • <strong style={{ color: '#34D399' }}>12 MB</strong>
+                        Bản APK • <strong style={{ color: '#34D399' }}>{apkSizeMb}</strong>
                       </Typography>
                     </Box>
                     <DownloadCloud size={20} color="#34D399" style={{ flexShrink: 0 }} />
@@ -1631,7 +1665,7 @@ export default function LandingPage() {
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <CheckCircle2 size={14} color="#10B981" />
                     <Typography variant="caption" sx={{ color: '#CBD5E1', fontSize: '0.78rem' }}>
-                      File APK chính thức 12 MB, ký số sạch, không quảng cáo hay mã theo dõi.
+                      File APK chính thức {apkSizeMb}, ký số sạch, không quảng cáo hay mã theo dõi.
                     </Typography>
                   </Box>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -1799,7 +1833,7 @@ export default function LandingPage() {
               <Box sx={{ width: '100%', textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 1 }}>
                 {[
                   { step: '1', title: 'Quét mã QR', desc: 'Mở camera điện thoại quét mã' },
-                  { step: '2', title: 'Tải file APK (12 MB)', desc: 'Chọn "Vẫn tải xuống"' },
+                  { step: '2', title: `Tải file APK (${apkSizeMb})`, desc: 'Chọn "Vẫn tải xuống"' },
                   { step: '3', title: 'Cài đặt và sử dụng', desc: 'Mở app và bắt đầu quản lý' }
                 ].map((s, idx) => (
                   <Box
@@ -2470,7 +2504,7 @@ export default function LandingPage() {
                 '&:hover': { bgcolor: '#059669' }
               }}
             >
-              Tải Bản APK (12 MB)
+              Tải Bản APK ({apkSizeMb})
             </Button>
           ) : (
             <Button

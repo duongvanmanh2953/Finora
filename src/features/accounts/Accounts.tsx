@@ -216,39 +216,47 @@ export default function Accounts() {
         title="Tài khoản"
         subtitle="Theo dõi số dư từ số dư đầu kỳ và lịch sử giao dịch."
         actions={
-          <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+          <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
             <Button
               variant="outlined"
               color="inherit"
+              size="small"
               startIcon={<Coins size={14} />}
               onClick={() => setTaxCurrencyModalOpen(true)}
+              sx={{ borderRadius: '6px', whiteSpace: 'nowrap', textTransform: 'none', fontWeight: 650 }}
             >
               Đa tiền tệ & Thuế
             </Button>
             <Button
               variant="outlined"
               color="inherit"
+              size="small"
               startIcon={<Users size={14} />}
               onClick={() => setFamilyModalOpen(true)}
+              sx={{ borderRadius: '6px', whiteSpace: 'nowrap', textTransform: 'none', fontWeight: 650 }}
             >
               Ví chung & Quyết toán
             </Button>
             <Button
               variant="outlined"
               color="inherit"
+              size="small"
               startIcon={<ArrowLeftRight size={14} />}
               onClick={() => {
                 setTransfer(true);
                 setError('');
               }}
+              sx={{ borderRadius: '6px', whiteSpace: 'nowrap', textTransform: 'none', fontWeight: 650 }}
             >
               Chuyển tiền
             </Button>
             <Button
               variant="contained"
               color="primary"
+              size="small"
               startIcon={<Plus size={14} />}
               onClick={() => start()}
+              sx={{ borderRadius: '6px', whiteSpace: 'nowrap', textTransform: 'none', fontWeight: 750 }}
             >
               Thêm tài khoản
             </Button>

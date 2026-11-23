@@ -26,6 +26,7 @@ class NetworkManager {
   // Correctly detect initial offline state from browser navigator
   private currentState: NetworkState =
     typeof navigator !== 'undefined' && !navigator.onLine ? 'OFFLINE' : 'ONLINE';
+  private lastNotifiedState: NetworkState = this.currentState;
   private listeners: Set<NetworkListener> = new Set();
   private pendingCount = 0;
   private pingIntervalId: any = null;
@@ -38,14 +39,10 @@ class NetworkManager {
     if (typeof window !== 'undefined') {
       window.addEventListener('online', () => this.handleNetworkEvent(true));
       window.addEventListener('offline', () => this.handleNetworkEvent(false));
-      // Periodic health check ping every 30 seconds
-      this.pingIntervalId = setInterval(() => {
-        void this.checkRealConnection({ silent: true });
-      }, 30000);
-      // Initial ping check via real API call
+      // Only do a single silent startup verification after page load
       setTimeout(() => {
         void this.checkRealConnection({ silent: true });
-      }, 800);
+      }, 1200);
     }
   }
 
@@ -54,13 +51,17 @@ class NetworkManager {
 
     if (!isOnline) {
       // Immediate offline transition when OS / browser triggers offline event
+      const stateChanged = this.currentState !== 'OFFLINE';
       this.setState('OFFLINE');
-      dispatchNetworkToast({
-        type: 'offline',
-        title: 'Mất kết nối mạng',
-        message: 'Thiết bị đang ngoại tuyến. Chế độ Offline-First đang ghi nhớ an toàn các thao tác.',
-        duration: 3000
-      });
+      if (stateChanged && this.lastNotifiedState !== 'OFFLINE') {
+        this.lastNotifiedState = 'OFFLINE';
+        dispatchNetworkToast({
+          type: 'offline',
+          title: 'Mất kết nối mạng',
+          message: 'Thiết bị đang ngoại tuyến. Chế độ Offline-First đang lưu an toàn các thao tác.',
+          duration: 3000
+        });
+      }
       if (typeof window !== 'undefined') {
         window.dispatchEvent(
           new CustomEvent('finora:network-check-completed', {
@@ -216,7 +217,7 @@ class NetworkManager {
       this.lastPingSuccessTime = Date.now();
       const previousState = this.currentState;
 
-      if (previousState === 'OFFLINE' || previousState === 'SYNC_FAILED') {
+      if (previousState === 'OFFLINE') {
         this.setState('ONLINE');
         if (typeof window !== 'undefined') {
           window.dispatchEvent(new CustomEvent('finora:reconnected'));
@@ -225,27 +226,35 @@ class NetworkManager {
         this.setState('ONLINE');
       }
 
-      let label = 'Trực tuyến (Máy chủ Finora)';
-      let summary = `Đường truyền trực tuyến ổn định (${measuredLatency}ms) • Máy chủ Finora sẵn sàng.`;
+      const isSlow = measuredLatency >= 500;
+      let label = 'Trực tuyến';
+      let summary = '';
       let toastTitle = options?.userInitiated ? 'Kiểm tra mạng: Trực tuyến' : 'Đã kết nối';
-      let toastMessage = `Độ trễ phản hồi: ${measuredLatency}ms • Máy chủ đồng bộ sẵn sàng`;
-      let toastType: 'online' | 'warning' = 'online';
+      let toastMessage = '';
+      let toastType: 'online' | 'warning' = isSlow ? 'warning' : 'online';
 
       if (serverOk) {
-        label = 'Trực tuyến (Máy chủ Finora)';
-        summary = `Đường truyền trực tuyến ổn định (${measuredLatency}ms) • Máy chủ Finora sẵn sàng.`;
+        label = isSlow ? 'Mạng chậm (Máy chủ Finora)' : 'Trực tuyến (Máy chủ Finora)';
+        summary = `Đường truyền ${isSlow ? 'chậm' : 'ổn định'} (${measuredLatency}ms) • Máy chủ Finora sẵn sàng.`;
         toastMessage = `Độ trễ phản hồi: ${measuredLatency}ms • Máy chủ đồng bộ sẵn sàng`;
+        if (isSlow) {
+          toastTitle = 'Mạng yếu / Độ trễ cao';
+          toastMessage = `Độ trễ cao (${measuredLatency}ms) • Thao tác vẫn được lưu an toàn.`;
+        }
       } else if (internetReachable) {
-        label = 'Trực tuyến (Internet)';
+        label = isSlow ? 'Mạng yếu (Internet)' : 'Trực tuyến (Internet)';
         summary = `Có kết nối Internet (${measuredLatency}ms) • Chế độ Offline-First bảo vệ dữ liệu.`;
-        toastMessage = `Kết nối Internet ổn định (${measuredLatency}ms) • Chế độ Offline-First bảo vệ dữ liệu`;
+        toastMessage = `Kết nối Internet ổn định (${measuredLatency}ms)`;
+        if (isSlow) {
+          toastTitle = 'Mạng yếu / Độ trễ cao';
+          toastMessage = `Độ trễ Internet cao (${measuredLatency}ms) • Dữ liệu lưu an toàn tại máy.`;
+        }
       } else {
-        // Browser is online, but both server and public probes failed (e.g. adblocker, strict firewall, or internal LAN)
-        label = 'Trực tuyến (Mạng nội bộ)';
-        summary = 'Thiết bị đang có kết nối mạng. Máy chủ Finora tạm thời chờ phản hồi.';
+        label = 'Mạng chập chờn';
+        summary = 'Thiết bị đang có kết nối mạng nhưng máy chủ tạm thời không phản hồi.';
         toastType = 'warning';
-        toastTitle = options?.userInitiated ? 'Kiểm tra mạng: Đã kết nối' : 'Đã kết nối';
-        toastMessage = 'Thiết bị đang có kết nối mạng Internet. Chế độ Offline-First đang lưu an toàn dữ liệu.';
+        toastTitle = options?.userInitiated ? 'Kiểm tra mạng: Chập chờn' : 'Mạng chập chờn';
+        toastMessage = 'Kết nối mạng đang yếu. Dữ liệu đang được lưu an toàn trên máy.';
       }
 
       const result: NetworkCheckResult = {
@@ -259,7 +268,10 @@ class NetworkManager {
         summary
       };
 
-      if (!options?.silent) {
+      // Only notify when user explicitly tests, or when state actually transitioned from OFFLINE -> ONLINE
+      const shouldNotify = options?.userInitiated || (!options?.silent && this.lastNotifiedState === 'OFFLINE');
+      if (shouldNotify) {
+        this.lastNotifiedState = 'ONLINE';
         dispatchNetworkToast({
           type: toastType,
           title: toastTitle,
@@ -288,7 +300,9 @@ class NetworkManager {
         summary: 'Không có kết nối Internet.'
       };
 
-      if (!options?.silent) {
+      const shouldNotify = options?.userInitiated || (!options?.silent && this.lastNotifiedState !== 'OFFLINE');
+      if (shouldNotify) {
+        this.lastNotifiedState = 'OFFLINE';
         dispatchNetworkToast({
           type: 'offline',
           title: options?.userInitiated ? 'Kiểm tra mạng: Ngoại tuyến' : 'Mất kết nối mạng',

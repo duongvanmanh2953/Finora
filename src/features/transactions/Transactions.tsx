@@ -20,11 +20,11 @@ import {
   List,
   LayoutGrid,
   RotateCcw,
-  Zap,
   ArrowRight,
   ChevronUp,
   Paperclip,
-  QrCode
+  Camera,
+  Filter
 } from 'lucide-react';
 import {
   Box,
@@ -49,7 +49,9 @@ import {
   ToggleButton,
   Tooltip,
   Tabs,
-  Tab
+  Tab,
+  useTheme,
+  useMediaQuery
 } from '@mui/material';
 import HistoryRounded from '@mui/icons-material/HistoryRounded';
 
@@ -66,14 +68,15 @@ import {
   MuiTransactionTypeToggle
 } from '../../components/mui/MuiInputs';
 import { BankLogoBadge, CategoryAvatarBadge } from '../../lib/brandBadges';
-import { SmartQuickEntry } from '../../components/SmartQuickEntry';
 import { TransactionManagerCRUD } from '../../components/TransactionManagerCRUD';
 import { SmartCalendarView } from '../calendar/SmartCalendarView';
+import { SmartQuickEntryModal, type MainEntryMode } from '../../components/SmartQuickEntry';
 import { DataImportWizard } from '../../components/import/DataImportWizard';
 import { SmartQrTransactionModal } from '../../components/payment/SmartQrTransactionModal';
 import { HorizontalScrollBox } from '../../components/common/HorizontalScrollBox';
 import { getSavedQuickNotes, saveQuickNote } from '../../lib/savedNotesStorage';
 import { FullscreenModal, FullscreenButton, FullscreenChartContent } from '../../components/ui/FullscreenModal';
+import { MobileBottomSheet } from '../../components/ui/MobileBottomSheet';
 import type { Transaction, TxType } from '../../types';
 
 type FormValues = {
@@ -106,7 +109,14 @@ export const SAMPLE_RECEIPTS = [
   }
 ];
 
-export default function Transactions() {
+export interface TransactionsProps {
+  defaultViewMode?: 'timeline' | 'table' | 'calendar';
+}
+
+export default function Transactions({ defaultViewMode }: TransactionsProps = {}) {
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+
   const data = useFinance(s => s.data)!;
   const update = useFinance(s => s.update);
 
@@ -117,8 +127,6 @@ export default function Transactions() {
   const [viewingReceipt, setViewingReceipt] = useState<string | null>(null);
   const [receiptUrl, setReceiptUrl] = useState<string>('');
   const [receiptExpanded, setReceiptExpanded] = useState(false);
-  const [open, setOpen] = useState(params.get('add') === '1');
-  const [quickAddOpen, setQuickAddOpen] = useState(false);
 
   // Submenu tabs: 'ledger' (Sổ giao dịch CRUD) vs 'timeline' (Dòng thời gian & Hóa đơn)
   const activeSubTab = (params.get('tab') as 'ledger' | 'timeline') || 'ledger';
@@ -133,11 +141,18 @@ export default function Transactions() {
 
   // View mode: 'timeline' (feed) vs 'table' (grid) vs 'calendar' (smart calendar)
   const [viewMode, setViewMode] = useState<'timeline' | 'table' | 'calendar'>(
-    (params.get('mode') as 'timeline' | 'table' | 'calendar') || 'timeline'
+    (params.get('mode') as 'timeline' | 'table' | 'calendar') || defaultViewMode || 'timeline'
   );
+
+  useEffect(() => {
+    if (defaultViewMode) {
+      setViewMode(defaultViewMode);
+    }
+  }, [defaultViewMode]);
   const [fullscreenTxTableOpen, setFullscreenTxTableOpen] = useState(false);
   const [importWizardOpen, setImportWizardOpen] = useState(false);
   const [qrScannerOpen, setQrScannerOpen] = useState(false);
+  const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
 
   // Filters
   const [search, setSearch] = useState(params.get('search') || '');
@@ -208,34 +223,45 @@ export default function Transactions() {
   const formType = watch('type');
   const savedModalNotes = useMemo(() => getSavedQuickNotes(data.transactions), [data.transactions]);
 
+  // Smart Quick Entry Modal: Thay thế hoàn toàn modal cũ bằng modal thêm nhanh đa năng
+  const [quickAddOpen, setQuickAddOpen] = useState(false);
+  const [quickAddMode, setQuickAddMode] = useState<MainEntryMode>('daily');
+
   useEffect(() => {
-    if (params.get('add') === '1') setOpen(true);
+    if (params.get('add') === '1' || params.get('quick') === '1') {
+      const mode = params.get('mode') as MainEntryMode;
+      setQuickAddMode(mode === 'camera' ? 'camera' : 'daily');
+      setQuickAddOpen(true);
+    }
     if (params.has('search')) {
       setSearch(params.get('search') || '');
       setPage(0);
     }
   }, [params]);
 
-  const close = () => {
-    setOpen(false);
-    setEditing(null);
-    setReceiptUrl('');
-    setReceiptExpanded(false);
-    setFormError('');
-    setParams({});
+  const handleCloseQuickAdd = () => {
+    setQuickAddOpen(false);
+    if (params.get('add') || params.get('quick') || params.get('mode')) {
+      setParams(prev => {
+        const next = new URLSearchParams(prev);
+        next.delete('add');
+        next.delete('quick');
+        next.delete('mode');
+        return next;
+      });
+    }
   };
 
-  const handleOpenCreateWithDate = (selectedDate: string, txType: TxType = 'expense') => {
+  const close = () => {
     setEditing(null);
     setReceiptUrl('');
     setReceiptExpanded(false);
     setFormError('');
-    reset({
-      ...defaults,
-      type: txType,
-      date: selectedDate
-    });
-    setOpen(true);
+  };
+
+  const handleOpenCreateWithDate = (_selectedDate?: string, _txType: TxType = 'expense') => {
+    setQuickAddMode('daily');
+    setQuickAddOpen(true);
   };
 
   const startEdit = (t: Transaction) => {
@@ -254,7 +280,6 @@ export default function Transactions() {
       note: t.note || '',
       status: t.status
     });
-    setOpen(true);
   };
 
   const filtered = useMemo(
@@ -422,223 +447,564 @@ export default function Transactions() {
 
   return (
     <>
-      <PageHead
-        eyebrow="DÒNG TIỀN & SỔ GIAO DỊCH"
-        title="Quản lý giao dịch"
-        subtitle={`Theo dõi và đối soát ${data.transactions.length} giao dịch trong sổ tài chính cá nhân`}
-        actions={
-          <Box sx={{ display: 'flex', gap: 1.25, alignItems: 'center', flexWrap: 'wrap' }}>
-            <HelpButton pageKey="transactions" />
+      {isMobile ? (
+        <Box sx={{ mb: 2 }}>
+          {/* Mobile Header Bar */}
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1.5 }}>
+            <Box>
+              <Typography
+                variant="h6"
+                sx={{
+                  fontWeight: 800,
+                  fontSize: '1.25rem',
+                  color: 'text.primary',
+                  lineHeight: 1.2
+                }}
+              >
+                Giao dịch
+              </Typography>
+              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.78rem' }}>
+                Quản lý thu chi & dòng tiền
+              </Typography>
+            </Box>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <IconButton
+                size="small"
+                onClick={() => {
+                  setQuickAddMode('camera');
+                  setQuickAddOpen(true);
+                }}
+                sx={{
+                  width: 38,
+                  height: 38,
+                  borderRadius: '10px',
+                  bgcolor: 'rgba(59, 130, 246, 0.08)',
+                  color: '#3B82F6',
+                  border: '1px solid rgba(59, 130, 246, 0.2)'
+                }}
+                title="Quét QR / Hóa đơn"
+              >
+                <Camera size={18} />
+              </IconButton>
+              <Button
+                variant="contained"
+                startIcon={<Plus size={16} />}
+                onClick={() => {
+                  setQuickAddMode('daily');
+                  setQuickAddOpen(true);
+                }}
+                sx={{
+                  height: 38,
+                  borderRadius: '10px',
+                  fontWeight: 700,
+                  fontSize: '0.82rem',
+                  textTransform: 'none',
+                  bgcolor: 'var(--brand-primary, #2041F6)',
+                  color: '#FFFFFF',
+                  boxShadow: '0 2px 6px rgba(32, 65, 246, 0.25)',
+                  '&:hover': { bgcolor: '#1734D8' }
+                }}
+              >
+                Ghi chép
+              </Button>
+            </Box>
+          </Box>
+
+          {/* Mode Switcher: Timeline vs Calendar */}
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: '1fr 1fr',
+              p: 0.5,
+              borderRadius: '12px',
+              bgcolor: 'action.hover',
+              border: '1px solid var(--border-subtle)',
+              mb: 1.5
+            }}
+          >
             <Button
-              variant="outlined"
-              color="inherit"
-              startIcon={<Download size={14} />}
-              onClick={() => downloadCsv('finora-giao-dich.csv', exportRows)}
-              sx={{ fontWeight: 600, fontSize: 13 }}
-            >
-              Xuất CSV
-            </Button>
-            <Button
-              variant="outlined"
-              color="inherit"
-              startIcon={<UploadCloud size={14} />}
-              onClick={() => setImportWizardOpen(true)}
-              sx={{ fontWeight: 600, fontSize: 13 }}
-            >
-              Nhập CSV
-            </Button>
-            <Button
-              variant="outlined"
-              color="inherit"
-              startIcon={<QrCode size={14} />}
-              onClick={() => setQrScannerOpen(true)}
-              sx={{ fontWeight: 600, fontSize: 13 }}
-            >
-              Quét VietQR
-            </Button>
-            <Button
-              id="tour-tx-quick-btn"
-              variant="outlined"
-              startIcon={<Zap size={14} style={{ color: '#10B981' }} />}
-              onClick={() => setQuickAddOpen(true)}
-              sx={{
-                fontWeight: 750,
-                fontSize: { xs: '0.82rem', sm: '0.88rem' },
-                borderColor: 'rgba(16, 185, 129, 0.4)',
-                color: '#10B981',
-                bgcolor: 'rgba(16, 185, 129, 0.05)',
-                '&:hover': {
-                  bgcolor: 'rgba(16, 185, 129, 0.12)',
-                  borderColor: '#10B981'
-                },
-                textTransform: 'none',
-                minHeight: { xs: 36, sm: 34 }
-              }}
-            >
-              Thêm nhanh (AI)
-            </Button>
-            <Button
-              id="tour-tx-add-btn"
-              variant="contained"
-              startIcon={<Plus size={15} style={{ color: '#fff' }} />}
               onClick={() => {
-                reset(defaults);
-                setEditing(null);
-                setOpen(true);
+                setViewMode('timeline');
+                handleSubTabChange('timeline');
               }}
+              startIcon={<List size={16} />}
               sx={{
-                fontWeight: 800,
-                fontSize: { xs: '0.82rem', sm: '0.88rem' },
-                bgcolor: '#10B981',
-                '&:hover': { bgcolor: '#059669' },
-                color: '#ffffff',
-                boxShadow: '0 2px 6px rgba(16, 185, 129, 0.25)',
+                borderRadius: '8px',
                 textTransform: 'none',
-                minHeight: { xs: 36, sm: 34 }
+                fontWeight: 700,
+                fontSize: '0.82rem',
+                py: 0.6,
+                bgcolor: viewMode === 'timeline' ? 'background.paper' : 'transparent',
+                color: viewMode === 'timeline' ? 'text.primary' : 'text.secondary',
+                boxShadow: viewMode === 'timeline' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none'
               }}
             >
-              Thêm giao dịch
+              Danh sách
+            </Button>
+            <Button
+              onClick={() => {
+                setViewMode('calendar');
+                handleSubTabChange('timeline');
+              }}
+              startIcon={<Calendar size={16} />}
+              sx={{
+                borderRadius: '8px',
+                textTransform: 'none',
+                fontWeight: 700,
+                fontSize: '0.82rem',
+                py: 0.6,
+                bgcolor: viewMode === 'calendar' ? 'background.paper' : 'transparent',
+                color: viewMode === 'calendar' ? 'text.primary' : 'text.secondary',
+                boxShadow: viewMode === 'calendar' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none'
+              }}
+            >
+              Lịch biểu
             </Button>
           </Box>
-        }
-      />
-
-      {/* Smart NLP Quick Entry Bar: Đưa lên đầu trang cho user tiếp cận nhanh nhất */}
-      <Box id="tour-tx-quick-bar" sx={{ mb: 2.5 }}>
-        <SmartQuickEntry
-          open={quickAddOpen}
-          onClose={() => setQuickAddOpen(false)}
-          onOpenModal={() => setQuickAddOpen(true)}
-        />
-      </Box>
-
-      {/* Submenu Navigation: Sổ giao dịch (CRUD) vs Dòng thời gian & Hóa đơn */}
-      <Box id="tour-tx-subtabs" sx={{ borderBottom: 1, borderColor: 'divider', mb: 2.5 }}>
-        <Tabs
-          value={activeSubTab}
-          onChange={(_, v) => handleSubTabChange(v)}
-          variant="scrollable"
-          scrollButtons="auto"
-          allowScrollButtonsMobile
-          sx={{
-            minHeight: 42,
-            '& .MuiTabs-scroller': {
-              overflowX: 'auto !important'
-            },
-            '& .MuiTab-root': {
-              minHeight: 42,
-              whiteSpace: 'nowrap',
-              flexShrink: 0,
-              py: 0.5,
-              px: { xs: 1.5, sm: 2.5 },
-              fontWeight: 800,
-              fontSize: { xs: '0.8rem', sm: '0.88rem' },
-              textTransform: 'none'
+        </Box>
+      ) : (
+        <>
+          <PageHead
+            eyebrow="DÒNG TIỀN & SỔ GIAO DỊCH"
+            title="Quản lý giao dịch"
+            subtitle={`Theo dõi và đối soát ${data.transactions.length} giao dịch trong sổ tài chính cá nhân`}
+            actions={
+              <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
+                <HelpButton pageKey="transactions" />
+                <Button
+                  variant="outlined"
+                  color="inherit"
+                  size="small"
+                  startIcon={<Download size={14} />}
+                  onClick={() => downloadCsv('finora-giao-dich.csv', exportRows)}
+                  sx={{ fontWeight: 650, fontSize: 12.5, whiteSpace: 'nowrap', borderRadius: '6px' }}
+                >
+                  Xuất CSV
+                </Button>
+                <Button
+                  variant="outlined"
+                  color="inherit"
+                  size="small"
+                  startIcon={<UploadCloud size={14} />}
+                  onClick={() => setImportWizardOpen(true)}
+                  sx={{ fontWeight: 650, fontSize: 12.5, whiteSpace: 'nowrap', borderRadius: '6px' }}
+                >
+                  Nhập CSV
+                </Button>
+                <Box id="tour-tx-quick-bar" sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                  <Button
+                    variant="outlined"
+                    color="inherit"
+                    startIcon={<Camera size={14} style={{ color: '#3B82F6' }} />}
+                    onClick={() => {
+                      setQuickAddMode('camera');
+                      setQuickAddOpen(true);
+                    }}
+                    sx={{
+                      fontWeight: 700,
+                      fontSize: { xs: '0.8rem', sm: '0.86rem' },
+                      borderColor: 'rgba(59, 130, 246, 0.4)',
+                      color: '#3B82F6',
+                      bgcolor: 'rgba(59, 130, 246, 0.05)',
+                      '&:hover': {
+                        bgcolor: 'rgba(59, 130, 246, 0.12)',
+                        borderColor: '#3B82F6'
+                      },
+                      textTransform: 'none',
+                      minHeight: { xs: 34, sm: 34 }
+                    }}
+                  >
+                    Quét QR / Hóa đơn
+                  </Button>
+                  <Button
+                    id="tour-tx-add-btn"
+                    variant="contained"
+                    startIcon={<Plus size={15} style={{ color: '#fff' }} />}
+                    onClick={() => {
+                      setQuickAddMode('daily');
+                      setQuickAddOpen(true);
+                    }}
+                    sx={{
+                      fontWeight: 800,
+                      fontSize: { xs: '0.82rem', sm: '0.88rem' },
+                      bgcolor: '#10B981',
+                      '&:hover': { bgcolor: '#059669' },
+                      color: '#ffffff',
+                      boxShadow: '0 2px 6px rgba(16, 185, 129, 0.25)',
+                      textTransform: 'none',
+                      minHeight: { xs: 34, sm: 34 }
+                    }}
+                  >
+                    Thêm giao dịch
+                  </Button>
+                </Box>
+              </Box>
             }
-          }}
-        >
-          <Tab
-            value="ledger"
-            label="Sổ giao dịch (Quản lý CRUD)"
-            icon={<List size={16} />}
-            iconPosition="start"
           />
-          <Tab
-            value="timeline"
-            label="Dòng thời gian & Hóa đơn"
-            icon={<Calendar size={16} />}
-            iconPosition="start"
-          />
-        </Tabs>
-      </Box>
 
-      {/* SUBMENU 1: Full CRUD Transaction Manager Table & Filters */}
-      {activeSubTab === 'ledger' && (
+          {/* Submenu Navigation: Sổ giao dịch (CRUD) vs Dòng thời gian & Hóa đơn */}
+          <Box id="tour-tx-subtabs" sx={{ borderBottom: 1, borderColor: 'divider', mb: 2.5, pb: 0.5 }}>
+            <Tabs
+              value={activeSubTab}
+              onChange={(_, v) => handleSubTabChange(v)}
+              variant="scrollable"
+              scrollButtons={false}
+              className="no-scrollbar"
+              sx={{
+                minHeight: 38,
+                '& .MuiTabs-scroller': {
+                  overflowX: 'auto !important'
+                }
+              }}
+            >
+              <Tab
+                value="ledger"
+                label="Sổ giao dịch (Quản lý CRUD)"
+                icon={<List size={16} />}
+                iconPosition="start"
+              />
+              <Tab
+                value="timeline"
+                label="Dòng thời gian & Hóa đơn"
+                icon={<Calendar size={16} />}
+                iconPosition="start"
+              />
+            </Tabs>
+          </Box>
+        </>
+      )}
+
+      {/* SUBMENU 1: Full CRUD Transaction Manager Table & Filters (Desktop only) */}
+      {!isMobile && activeSubTab === 'ledger' && (
         <Box id="tour-tx-table" sx={{ mb: 3 }}>
           <TransactionManagerCRUD />
         </Box>
       )}
 
-      {/* SUBMENU 2: 3D Debossed Flow Summary Bento & Interactive Timeline Feed */}
-      {activeSubTab === 'timeline' && (
+      {/* SUBMENU 2: Timeline or Calendar */}
+      {(isMobile || activeSubTab === 'timeline') && (
         <>
-          {/* Compact Executive Flow Summary Strip */}
-          <Paper
-            variant="outlined"
-            sx={{
-              p: { xs: 1.25, sm: 1.5 },
-              mb: 2.5,
-              borderRadius: '6px',
-              bgcolor: 'background.paper',
-              borderColor: 'var(--border-subtle)',
-              display: 'grid',
-              gridTemplateColumns: { xs: 'repeat(2, 1fr)', sm: 'repeat(4, 1fr)' },
-              gap: { xs: 1, sm: 1.5 },
-              alignItems: 'center'
+          {viewMode === 'calendar' ? (
+            /* SMART CALENDAR VIEW DIRECTLY */
+            <SmartCalendarView
+              onAddTransaction={(date, type) => handleOpenCreateWithDate(date, type || 'expense')}
+              onEditTransaction={startEdit}
+              onDeleteTransaction={setDeleting}
+              onViewTransaction={setDetail}
+            />
+          ) : (
+            <>
+              {/* Period Summary Card (Mobile) */}
+              {isMobile ? (
+                <Paper
+                  elevation={0}
+                  sx={{
+                    p: 2,
+                    mb: 2,
+                    borderRadius: '16px',
+                    bgcolor: 'background.paper',
+                    border: '1px solid',
+                    borderColor: 'var(--border-subtle, #E6E8ED)',
+                    boxShadow: '0 1px 4px rgba(0,0,0,0.04)'
+                  }}
+                >
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
+                    <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, fontSize: 11.5, textTransform: 'uppercase' }}>
+                      Tổng quan {datePreset === 'today' ? 'Hôm nay' : datePreset === '7days' ? '7 ngày qua' : datePreset === '30days' ? '30 ngày qua' : datePreset === 'thisMonth' ? 'Tháng này' : datePreset === 'lastMonth' ? 'Tháng trước' : 'Thời gian đã chọn'}
+                    </Typography>
+                    <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: 11 }}>
+                      {summary.totalCount} giao dịch
+                    </Typography>
+                  </Box>
+                  <Box
+                    sx={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(3, 1fr)',
+                      gap: 1,
+                      pt: 1,
+                      borderTop: '1px solid var(--border-subtle, #E6E8ED)',
+                      textAlign: 'center'
+                    }}
+                  >
+                    <Box>
+                      <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: 11, display: 'block' }}>
+                        Tổng thu
+                      </Typography>
+                      <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#16A34A', fontSize: '0.88rem', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+                        +{money(summary.income)}
+                      </Typography>
+                    </Box>
+                    <Box>
+                      <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: 11, display: 'block' }}>
+                        Tổng chi
+                      </Typography>
+                      <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#E5484D', fontSize: '0.88rem', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+                        -{money(summary.expense)}
+                      </Typography>
+                    </Box>
+                    <Box>
+                      <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: 11, display: 'block' }}>
+                        Dòng tiền
+                      </Typography>
+                      <Typography variant="subtitle2" sx={{ fontWeight: 800, color: summary.net >= 0 ? '#16A34A' : '#E5484D', fontSize: '0.88rem', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+                        {summary.net >= 0 ? '+' : ''}{money(summary.net)}
+                      </Typography>
+                    </Box>
+                  </Box>
+                </Paper>
+              ) : (
+                /* Compact Executive Flow Summary Strip on Desktop */
+                <Paper
+                  variant="outlined"
+                  sx={{
+                    p: { xs: 1.25, sm: 1.5 },
+                    mb: 2.5,
+                    borderRadius: '6px',
+                    bgcolor: 'background.paper',
+                    borderColor: 'var(--border-subtle)',
+                    display: 'grid',
+                    gridTemplateColumns: { xs: 'repeat(2, 1fr)', sm: 'repeat(4, 1fr)' },
+                    gap: { xs: 1, sm: 1.5 },
+                    alignItems: 'center'
+                  }}
+                >
+                  <Box sx={{ p: { xs: 0.85, sm: 1 }, borderRadius: '4px', bgcolor: 'action.hover', display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <Box sx={{ width: 28, height: 28, borderRadius: '50%', bgcolor: 'rgba(22, 163, 74, 0.12)', color: '#16A34A', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                      <TrendingUp size={14} />
+                    </Box>
+                    <Box sx={{ minWidth: 0, flex: 1 }}>
+                      <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, fontSize: 10.5, display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        Tổng thu
+                      </Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 800, fontSize: { xs: 13, sm: 14.5 }, color: '#16A34A', letterSpacing: '-0.02em', fontFeatureSettings: '"tnum"', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        +{money(summary.income)}
+                      </Typography>
+                    </Box>
+                  </Box>
+
+                  <Box sx={{ p: { xs: 0.85, sm: 1 }, borderRadius: '4px', bgcolor: 'action.hover', display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <Box sx={{ width: 28, height: 28, borderRadius: '50%', bgcolor: 'rgba(229, 72, 77, 0.12)', color: '#E5484D', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                      <TrendingDown size={14} />
+                    </Box>
+                    <Box sx={{ minWidth: 0, flex: 1 }}>
+                      <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, fontSize: 10.5, display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        Tổng chi
+                      </Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 800, fontSize: { xs: 13, sm: 14.5 }, color: '#E5484D', letterSpacing: '-0.02em', fontFeatureSettings: '"tnum"', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        -{money(summary.expense)}
+                      </Typography>
+                    </Box>
+                  </Box>
+
+                  <Box sx={{ p: { xs: 0.85, sm: 1 }, borderRadius: '4px', bgcolor: 'action.hover', display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <Box sx={{ width: 28, height: 28, borderRadius: '50%', bgcolor: summary.net >= 0 ? 'rgba(22, 163, 74, 0.12)' : 'rgba(229, 72, 77, 0.12)', color: summary.net >= 0 ? '#16A34A' : '#E5484D', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                      <Scale size={14} />
+                    </Box>
+                    <Box sx={{ minWidth: 0, flex: 1 }}>
+                      <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, fontSize: 10.5, display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        Dòng tiền ròng
+                      </Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 800, fontSize: { xs: 13, sm: 14.5 }, color: summary.net >= 0 ? '#16A34A' : '#E5484D', letterSpacing: '-0.02em', fontFeatureSettings: '"tnum"', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {summary.net >= 0 ? '+' : ''}{money(summary.net)}
+                      </Typography>
+                    </Box>
+                  </Box>
+
+                  <Box sx={{ p: { xs: 0.85, sm: 1 }, borderRadius: '4px', bgcolor: 'action.hover', display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <Box sx={{ width: 28, height: 28, borderRadius: '50%', bgcolor: 'rgba(59, 130, 246, 0.12)', color: '#3B82F6', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                      <ReceiptText size={14} />
+                    </Box>
+                    <Box sx={{ minWidth: 0, flex: 1 }}>
+                      <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, fontSize: 10.5, display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        Khối lượng
+                      </Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 800, fontSize: { xs: 13, sm: 14.5 }, color: 'text.primary', letterSpacing: '-0.02em', fontFeatureSettings: '"tnum"', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {summary.totalCount} <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)' }}>mục</span>
+                      </Typography>
+                    </Box>
+                  </Box>
+                </Paper>
+              )}
+
+      {/* Filter and View Mode Control Center: Mobile Quick Bar vs Desktop Extended Paper */}
+      {isMobile ? (
+        <Box sx={{ mb: 2, display: 'flex', flexDirection: 'column', gap: 1.25 }}>
+          {/* Search Box */}
+          <MuiTextField
+            placeholder="Tìm theo tên, ghi chú, đối tác..."
+            value={search}
+            onChange={e => {
+              setSearch(e.target.value);
+              setPage(0);
             }}
-          >
-            {/* Total Inflow Item */}
-            <Box sx={{ p: { xs: 0.85, sm: 1 }, borderRadius: '4px', bgcolor: 'action.hover', display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Box sx={{ width: 28, height: 28, borderRadius: '50%', bgcolor: 'rgba(21, 150, 107, 0.12)', color: 'var(--accent-income)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                <TrendingUp size={14} />
-              </Box>
-              <Box sx={{ minWidth: 0, flex: 1 }}>
-                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, fontSize: 10.5, display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  Tổng thu
-                </Typography>
-                <Typography variant="body2" sx={{ fontWeight: 800, fontSize: { xs: 13, sm: 14.5 }, color: 'var(--accent-income)', letterSpacing: '-0.02em', fontFeatureSettings: '"tnum"', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  +{money(summary.income)}
-                </Typography>
-              </Box>
+            slotProps={{
+              input: {
+                startAdornment: <Search size={16} style={{ marginRight: 8, color: 'var(--text-muted)' }} />,
+                endAdornment: search ? (
+                  <IconButton
+                    size="small"
+                    onClick={() => {
+                      setSearch('');
+                      setPage(0);
+                    }}
+                    sx={{ p: 0.5, color: 'text.secondary' }}
+                  >
+                    <X size={14} />
+                  </IconButton>
+                ) : null
+              }
+            }}
+          />
+
+          {/* Quick Period Filter Chips: Hôm nay, 7 ngày, Tháng này, Tất cả */}
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, overflowX: 'auto', pb: 0.25 }} className="no-scrollbar">
+            {[
+              { val: 'today', label: 'Hôm nay' },
+              { val: '7days', label: '7 ngày qua' },
+              { val: 'thisMonth', label: 'Tháng này' },
+              { val: 'all', label: 'Tất cả' }
+            ].map(p => {
+              const active = datePreset === p.val;
+              return (
+                <Chip
+                  key={p.val}
+                  label={p.label}
+                  size="small"
+                  onClick={() => {
+                    handleDatePresetChange(p.val);
+                    setPage(0);
+                  }}
+                  sx={{
+                    borderRadius: '10px',
+                    height: 32,
+                    fontSize: '0.78rem',
+                    fontWeight: active ? 750 : 600,
+                    bgcolor: active ? 'var(--brand-primary, #2041F6)' : 'action.hover',
+                    color: active ? '#FFFFFF' : 'text.primary',
+                    border: '1px solid',
+                    borderColor: active ? 'transparent' : 'var(--border-subtle)',
+                    cursor: 'pointer'
+                  }}
+                />
+              );
+            })}
+          </Box>
+
+          {/* Quick Type Filter & Advanced Filter Chip */}
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 0.75 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, overflowX: 'auto' }} className="no-scrollbar">
+              {[
+                { val: 'all', label: 'Tất cả' },
+                { val: 'expense', label: 'Khoản chi' },
+                { val: 'income', label: 'Thu nhập' },
+                { val: 'transfer', label: 'Chuyển khoản' }
+              ].map(t => {
+                const active = type === t.val;
+                return (
+                  <Chip
+                    key={t.val}
+                    label={t.label}
+                    size="small"
+                    onClick={() => {
+                      setType(t.val);
+                      setPage(0);
+                    }}
+                    sx={{
+                      borderRadius: '8px',
+                      height: 28,
+                      fontSize: '0.74rem',
+                      fontWeight: active ? 700 : 550,
+                      bgcolor: active
+                        ? t.val === 'income'
+                          ? 'rgba(22, 163, 74, 0.15)'
+                          : t.val === 'expense'
+                          ? 'rgba(229, 72, 77, 0.15)'
+                          : 'action.selected'
+                        : 'transparent',
+                      color: active
+                        ? t.val === 'income'
+                          ? '#16A34A'
+                          : t.val === 'expense'
+                          ? '#E5484D'
+                          : 'text.primary'
+                        : 'text.secondary',
+                      border: '1px solid',
+                      borderColor: active
+                        ? t.val === 'income'
+                          ? '#16A34A'
+                          : t.val === 'expense'
+                          ? '#E5484D'
+                          : 'var(--border-strong)'
+                        : 'var(--border-subtle)',
+                      cursor: 'pointer'
+                    }}
+                  />
+                );
+              })}
             </Box>
 
-            {/* Total Outflow Item */}
-            <Box sx={{ p: { xs: 0.85, sm: 1 }, borderRadius: '4px', bgcolor: 'action.hover', display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Box sx={{ width: 28, height: 28, borderRadius: '50%', bgcolor: 'rgba(214, 91, 88, 0.12)', color: 'var(--accent-expense)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                <TrendingDown size={14} />
-              </Box>
-              <Box sx={{ minWidth: 0, flex: 1 }}>
-                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, fontSize: 10.5, display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  Tổng chi
-                </Typography>
-                <Typography variant="body2" sx={{ fontWeight: 800, fontSize: { xs: 13, sm: 14.5 }, color: 'var(--accent-expense)', letterSpacing: '-0.02em', fontFeatureSettings: '"tnum"', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  -{money(summary.expense)}
-                </Typography>
-              </Box>
-            </Box>
+            <Chip
+              icon={<Filter size={13} />}
+              label="Bộ lọc"
+              size="small"
+              onClick={() => setMobileFilterOpen(true)}
+              sx={{
+                borderRadius: '8px',
+                height: 28,
+                fontSize: '0.74rem',
+                fontWeight: 650,
+                bgcolor:
+                  account !== 'all' || category !== 'all' || sort !== 'new'
+                    ? 'rgba(32, 65, 246, 0.12)'
+                    : 'action.hover',
+                color:
+                  account !== 'all' || category !== 'all' || sort !== 'new'
+                    ? '#2041F6'
+                    : 'text.secondary',
+                border: '1px solid',
+                borderColor:
+                  account !== 'all' || category !== 'all' || sort !== 'new'
+                    ? '#2041F6'
+                    : 'var(--border-subtle)',
+                cursor: 'pointer'
+              }}
+            />
+          </Box>
 
-            {/* Net Cashflow Item */}
-            <Box sx={{ p: { xs: 0.85, sm: 1 }, borderRadius: '4px', bgcolor: 'action.hover', display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Box sx={{ width: 28, height: 28, borderRadius: '50%', bgcolor: summary.net >= 0 ? 'rgba(21, 150, 107, 0.12)' : 'rgba(214, 91, 88, 0.12)', color: summary.net >= 0 ? 'var(--accent-income)' : 'var(--accent-expense)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                <Scale size={14} />
-              </Box>
-              <Box sx={{ minWidth: 0, flex: 1 }}>
-                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, fontSize: 10.5, display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  Dòng tiền ròng
-                </Typography>
-                <Typography variant="body2" sx={{ fontWeight: 800, fontSize: { xs: 13, sm: 14.5 }, color: summary.net >= 0 ? 'var(--accent-income)' : 'var(--accent-expense)', letterSpacing: '-0.02em', fontFeatureSettings: '"tnum"', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {summary.net >= 0 ? '+' : ''}{money(summary.net)}
-                </Typography>
-              </Box>
+          {/* Active Filter Indicators on Mobile */}
+          {(search || type !== 'all' || category !== 'all' || account !== 'all' || (datePreset !== 'all' && datePreset !== 'today')) && (
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap', pt: 0.5 }}>
+              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11, fontWeight: 600 }}>
+                Đang lọc:
+              </Typography>
+              {search && (
+                <Chip
+                  size="small"
+                  label={`"${search}"`}
+                  onDelete={() => setSearch('')}
+                  sx={{ height: 22, fontSize: 11 }}
+                />
+              )}
+              {category !== 'all' && (
+                <Chip
+                  size="small"
+                  label={data.categories.find(c => c.id === category)?.name || category}
+                  onDelete={() => setCategory('all')}
+                  sx={{ height: 22, fontSize: 11 }}
+                />
+              )}
+              {account !== 'all' && (
+                <Chip
+                  size="small"
+                  label={data.accounts.find(a => a.id === account)?.name || account}
+                  onDelete={() => setAccount('all')}
+                  sx={{ height: 22, fontSize: 11 }}
+                />
+              )}
             </Box>
-
-            {/* Transaction Volume Item */}
-            <Box sx={{ p: { xs: 0.85, sm: 1 }, borderRadius: '4px', bgcolor: 'action.hover', display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Box sx={{ width: 28, height: 28, borderRadius: '50%', bgcolor: 'rgba(78, 123, 197, 0.12)', color: 'var(--accent-info)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                <ReceiptText size={14} />
-              </Box>
-              <Box sx={{ minWidth: 0, flex: 1 }}>
-                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, fontSize: 10.5, display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  Khối lượng
-                </Typography>
-                <Typography variant="body2" sx={{ fontWeight: 800, fontSize: { xs: 13, sm: 14.5 }, color: 'text.primary', letterSpacing: '-0.02em', fontFeatureSettings: '"tnum"', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {summary.totalCount} <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)' }}>mục</span>
-                </Typography>
-              </Box>
-            </Box>
-          </Paper>
-
-      {/* Filter and View Mode Control Center */}
+          )}
+        </Box>
+      ) : (
       <Paper
         variant="outlined"
         sx={{
@@ -867,18 +1233,18 @@ export default function Transactions() {
               size="small"
               sx={{
                 bgcolor: 'action.hover',
-                borderRadius: '4px',
+                borderRadius: '6px',
                 p: 0.35,
                 border: '1px solid var(--border-subtle)',
                 '& .MuiToggleButtonGroup-grouped': {
                   border: 'none',
                   borderRadius: '5px !important',
-                  px: 1.25,
-                  py: 0.5,
-                  fontSize: 12,
-                  fontWeight: 650,
+                  px: { xs: 0.85, sm: 1.25 },
+                  py: 0.4,
+                  fontSize: { xs: 11, sm: 12 },
+                  fontWeight: 700,
                   textTransform: 'none',
-                  gap: 0.75,
+                  gap: 0.5,
                   color: 'text.secondary',
                   '&.Mui-selected': {
                     bgcolor: 'background.paper',
@@ -890,20 +1256,20 @@ export default function Transactions() {
             >
               <Tooltip title="Chế độ dòng thời gian">
                 <ToggleButton value="timeline">
-                  <List size={15} />
-                  <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>Dòng thời gian</Box>
+                  <List size={14} />
+                  <Box component="span" sx={{ fontSize: { xs: 10.5, sm: 12 } }}>Dòng thời gian</Box>
                 </ToggleButton>
               </Tooltip>
               <Tooltip title="Chế độ Lịch thu chi thông minh">
                 <ToggleButton value="calendar">
-                  <Calendar size={15} />
-                  <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>Lịch</Box>
+                  <Calendar size={14} />
+                  <Box component="span" sx={{ fontSize: { xs: 10.5, sm: 12 } }}>Lịch</Box>
                 </ToggleButton>
               </Tooltip>
               <Tooltip title="Chế độ bảng dữ liệu">
                 <ToggleButton value="table">
-                  <LayoutGrid size={15} />
-                  <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>Bảng</Box>
+                  <LayoutGrid size={14} />
+                  <Box component="span" sx={{ fontSize: { xs: 10.5, sm: 12 } }}>Bảng</Box>
                 </ToggleButton>
               </Tooltip>
             </ToggleButtonGroup>
@@ -1108,6 +1474,7 @@ export default function Transactions() {
           </Box>
         )}
       </Paper>
+      )}
 
       {/* Main Content Area */}
       {paginatedList.length === 0 ? (
@@ -1127,9 +1494,8 @@ export default function Transactions() {
             color="primary"
             startIcon={<Plus size={15} />}
             onClick={() => {
-              reset(defaults);
-              setEditing(null);
-              setOpen(true);
+              setQuickAddMode('daily');
+              setQuickAddOpen(true);
             }}
             sx={{ mt: 2 }}
           >
@@ -1219,19 +1585,27 @@ export default function Transactions() {
                       <Paper
                         key={t.id}
                         variant="outlined"
+                        onClick={() => {
+                          if (isMobile) setDetail(t);
+                        }}
                         sx={{
-                          p: { xs: 1.75, sm: 2 },
-                          borderRadius: '6px',
+                          p: { xs: 1.5, sm: 2 },
+                          borderRadius: { xs: '14px', sm: '6px' },
                           background: 'var(--card-inset-bg)',
                           boxShadow: 'var(--card-inset-shadow)',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'space-between',
-                          gap: { xs: 1.5, sm: 2 },
+                          gap: { xs: 1.25, sm: 2 },
+                          cursor: isMobile ? 'pointer' : 'default',
                           transition: 'all 0.15s ease',
+                          border: '1px solid var(--border-subtle, #E6E8ED)',
                           '&:hover': {
                             borderColor: 'var(--border-strong)',
-                            transform: 'translateX(2px)'
+                            transform: isMobile ? 'none' : 'translateX(2px)'
+                          },
+                          '&:active': {
+                            transform: isMobile ? 'scale(0.99)' : undefined
                           }
                         }}
                       >
@@ -1399,14 +1773,6 @@ export default function Transactions() {
             );
           })}
         </Box>
-      ) : viewMode === 'calendar' ? (
-        /* REVOLUTIONARY SMART CALENDAR VIEW */
-        <SmartCalendarView
-          onAddTransaction={(date, type) => handleOpenCreateWithDate(date, type || 'expense')}
-          onEditTransaction={startEdit}
-          onDeleteTransaction={setDeleting}
-          onViewTransaction={setDetail}
-        />
       ) : (
         /* DATA GRID / TABLE VIEW */
         <TableContainer
@@ -1772,49 +2138,81 @@ export default function Transactions() {
           }}
         />
       </Box>
-      </>
-      )}
+    </>
+  )}
+</>
+)}
 
-      {/* MUI Modal: Add / Edit Transaction (Compact, Focused, Zero Horizontal Stretch) */}
+      {/* MUI Modal: Edit Transaction (Compact, Focused, Bottom-Sheet Styled on Mobile) */}
       <Dialog
-        open={open}
+        open={Boolean(editing)}
         onClose={close}
         maxWidth="sm"
         fullWidth
         slotProps={{
-          paper: {
+          container: {
             sx: {
-              m: { xs: 1, sm: 2 },
-              width: { xs: 'calc(100% - 16px)', sm: '100%' },
-              maxWidth: { xs: '100%', sm: 540 },
-              borderRadius: '12px',
-              maxHeight: { xs: '94vh', sm: '88vh' },
+              p: 0,
+              alignItems: { xs: 'flex-end', sm: 'center' },
+              justifyContent: 'center'
+            }
+          },
+          paper: {
+            className: isMobile ? 'mobile-bottom-sheet' : undefined,
+            sx: {
+              m: { xs: '0 !important', sm: 2 },
+              width: '100% !important',
+              maxWidth: { xs: '100% !important', sm: 540 },
+              borderTopLeftRadius: { xs: '20px !important', sm: '12px' },
+              borderTopRightRadius: { xs: '20px !important', sm: '12px' },
+              borderBottomLeftRadius: { xs: '0 !important', sm: '12px' },
+              borderBottomRightRadius: { xs: '0 !important', sm: '12px' },
+              maxHeight: { xs: '90vh', sm: '88vh' },
+              pb: { xs: 'calc(env(safe-area-inset-bottom, 12px) + 6px)', sm: 0 },
               display: 'flex',
               flexDirection: 'column',
               overflow: 'hidden',
-              boxShadow: 'var(--card-box-shadow)'
+              boxShadow: isMobile
+                ? '0 -10px 40px rgba(0, 0, 0, 0.28)'
+                : 'var(--card-box-shadow)',
+              bgcolor: 'background.paper'
             }
           }
         }}
       >
+        {/* Mobile top pull handle indicator */}
+        {isMobile && (
+          <Box
+            sx={{
+              width: 38,
+              height: 4,
+              borderRadius: '2px',
+              bgcolor: 'text.disabled',
+              mx: 'auto',
+              mt: 1.25,
+              mb: 0.25,
+              opacity: 0.5
+            }}
+          />
+        )}
+
         <DialogTitle
           sx={{
-            py: 1.75,
-            px: { xs: 2, sm: 3 },
+            py: { xs: 1.5, sm: 1.75 },
+            px: { xs: 2, sm: 2.5 },
             borderBottom: '1px solid var(--border-subtle)',
             bgcolor: 'background.paper',
             display: 'flex',
             alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 1.5
+            justifyContent: 'space-between'
           }}
         >
           <Box>
-            <Typography variant="h6" sx={{ fontWeight: 800, fontSize: { xs: '1.05rem', sm: '1.2rem' }, color: 'text.primary', lineHeight: 1.3 }}>
-              {editing ? 'Chỉnh sửa giao dịch' : 'Thêm giao dịch mới'}
+            <Typography variant="h6" sx={{ fontWeight: 800, fontSize: { xs: '0.96rem', sm: '1.15rem' }, color: 'text.primary', lineHeight: 1.3 }}>
+              Chỉnh sửa giao dịch
             </Typography>
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.78rem', display: 'block', mt: 0.25 }}>
-              {editing ? 'Cập nhật lại thông tin thu chi hoặc chuyển khoản' : 'Ghi chép thu chi & quản lý dòng tiền tức thì'}
+            <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: { xs: '0.7rem', sm: '0.76rem' }, display: 'block' }}>
+              Cập nhật lại thông tin thu chi hoặc chuyển khoản
             </Typography>
           </Box>
           <IconButton onClick={close} size="small" sx={{ color: 'text.secondary', '&:hover': { color: 'text.primary', bgcolor: 'action.hover' } }}>
@@ -1825,11 +2223,11 @@ export default function Transactions() {
         <DialogContent
           dividers
           sx={{
-            p: { xs: 2, sm: 3 },
+            p: { xs: 1.75, sm: 3 },
             overflowY: 'auto',
             display: 'flex',
             flexDirection: 'column',
-            gap: 2.5
+            gap: { xs: 1.75, sm: 2.5 }
           }}
         >
           {formError && (
@@ -2230,59 +2628,347 @@ export default function Transactions() {
                 '&:hover': { bgcolor: '#059669' }
               }}
             >
-              {isSubmitting ? 'Đang lưu...' : (editing ? 'Cập nhật' : 'Lưu giao dịch')}
+              {isSubmitting ? 'Đang lưu...' : 'Cập nhật'}
             </Button>
           </Box>
         </DialogActions>
       </Dialog>
 
-      {/* Detail Modal */}
-      <Dialog
-        open={!!detail}
-        onClose={() => setDetail(null)}
-        maxWidth="xs"
-        fullWidth
-        slotProps={{
-          paper: {
-            sx: {
-              m: { xs: 1, sm: 2 },
-              width: { xs: 'calc(100% - 16px)', sm: 'auto' },
-              borderRadius: '4px'
-            }
+      {/* Smart Quick Entry Modal */}
+      <SmartQuickEntryModal
+        open={quickAddOpen}
+        onClose={handleCloseQuickAdd}
+        defaultMode={quickAddMode}
+      />
+
+      {/* Detail Modal / Mobile Bottom Sheet */}
+      {isMobile ? (
+        <MobileBottomSheet
+          open={!!detail}
+          onClose={() => setDetail(null)}
+          title="Chi tiết giao dịch"
+          subtitle={detail ? dateLabel(detail.date) : undefined}
+          actions={
+            detail && (
+              <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1, width: '100%' }}>
+                <Button
+                  fullWidth
+                  variant="outlined"
+                  startIcon={<Pencil size={15} />}
+                  onClick={() => {
+                    const target = detail;
+                    setDetail(null);
+                    startEdit(target);
+                  }}
+                  sx={{
+                    borderRadius: '10px',
+                    height: 44,
+                    textTransform: 'none',
+                    fontWeight: 700,
+                    fontSize: '0.85rem'
+                  }}
+                >
+                  Sửa
+                </Button>
+                <Button
+                  fullWidth
+                  variant="contained"
+                  startIcon={<Trash2 size={15} />}
+                  onClick={() => {
+                    const target = detail;
+                    setDetail(null);
+                    setDeleting(target);
+                  }}
+                  sx={{
+                    borderRadius: '10px',
+                    height: 44,
+                    textTransform: 'none',
+                    fontWeight: 700,
+                    fontSize: '0.85rem',
+                    bgcolor: '#E5484D',
+                    color: '#FFFFFF',
+                    boxShadow: '0 2px 6px rgba(229, 72, 77, 0.3)',
+                    '&:hover': { bgcolor: '#DC2626' }
+                  }}
+                >
+                  Xóa
+                </Button>
+              </Box>
+            )
           }
-        }}
-      >
-        <DialogTitle sx={{ fontWeight: 800 }}>Chi tiết giao dịch</DialogTitle>
-        <DialogContent dividers>
+        >
           {detail && (
-            <Box sx={{ display: 'grid', gap: 1.5, fontSize: 13 }}>
-              {[
-                ['Tên giao dịch', detail.name],
-                ['Số tiền', money(detail.amount)],
-                ['Loại', detail.type === 'income' ? 'Thu nhập' : detail.type === 'expense' ? 'Chi tiêu' : 'Chuyển khoản'],
-                ['Danh mục', data.categories.find(c => c.id === detail.categoryId)?.name || 'Chuyển khoản'],
-                ['Tài khoản', data.accounts.find(a => a.id === detail.accountId)?.name || ''],
-                ['Ngày', dateLabel(detail.date)],
-                ['Phương thức', detail.method],
-                ['Trạng thái', detail.status === 'completed' ? 'Hoàn tất' : 'Chờ xử lý'],
-                ['Ghi chú', detail.note || '—']
-              ].map(([k, v]) => (
-                <Box key={k} sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                    {k}
-                  </Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                    {v}
-                  </Typography>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              {/* Hero Amount & Category Badge */}
+              <Box
+                sx={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  py: 1.5,
+                  borderRadius: '14px',
+                  bgcolor:
+                    detail.type === 'income'
+                      ? 'rgba(22, 163, 74, 0.08)'
+                      : detail.type === 'expense'
+                      ? 'rgba(229, 72, 77, 0.08)'
+                      : 'rgba(59, 130, 246, 0.08)',
+                  border: '1px solid',
+                  borderColor:
+                    detail.type === 'income'
+                      ? 'rgba(22, 163, 74, 0.2)'
+                      : detail.type === 'expense'
+                      ? 'rgba(229, 72, 77, 0.2)'
+                      : 'rgba(59, 130, 246, 0.2)'
+                }}
+              >
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, fontSize: 11, textTransform: 'uppercase', mb: 0.25 }}>
+                  {detail.type === 'income' ? 'Khoản thu' : detail.type === 'expense' ? 'Khoản chi' : 'Chuyển khoản'}
+                </Typography>
+                <Typography
+                  variant="h4"
+                  sx={{
+                    fontWeight: 850,
+                    fontSize: '1.75rem',
+                    fontVariantNumeric: 'tabular-nums',
+                    color:
+                      detail.type === 'income'
+                        ? '#16A34A'
+                        : detail.type === 'expense'
+                        ? '#E5484D'
+                        : '#3B82F6',
+                    letterSpacing: '-0.02em',
+                    lineHeight: 1.2
+                  }}
+                >
+                  {detail.type === 'income' ? '+' : detail.type === 'expense' ? '-' : ''}
+                  {money(detail.amount)}
+                </Typography>
+                <Typography variant="body2" sx={{ fontWeight: 700, mt: 0.5, color: 'text.primary', textAlign: 'center', px: 2 }}>
+                  {detail.name}
+                </Typography>
+                <Box sx={{ mt: 0.75 }}>
+                  <Chip
+                    label={detail.status === 'completed' ? 'Đã hoàn tất' : 'Chờ xử lý'}
+                    size="small"
+                    color={detail.status === 'completed' ? 'success' : 'warning'}
+                    sx={{ height: 22, fontSize: '0.72rem', fontWeight: 700 }}
+                  />
                 </Box>
-              ))}
+              </Box>
+
+              {/* Details Key-Value List */}
+              <Box
+                sx={{
+                  p: 1.5,
+                  borderRadius: '14px',
+                  bgcolor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.03)' : '#F8FAFC',
+                  border: '1px solid',
+                  borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : '#E6E8ED',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 1.25
+                }}
+              >
+                {[
+                  ['Danh mục', data.categories.find(c => c.id === detail.categoryId)?.name || 'Chung'],
+                  ['Tài khoản nguồn', data.accounts.find(a => a.id === detail.accountId)?.name || ''],
+                  ...(detail.toAccountId ? [['Tài khoản đích', data.accounts.find(a => a.id === detail.toAccountId)?.name || '']] : []),
+                  ['Ngày giao dịch', dateLabel(detail.date)],
+                  ['Phương thức', detail.method],
+                  ['Ghi chú', detail.note || '—']
+                ].map(([k, v]) => (
+                  <Box key={k} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', py: 0.25 }}>
+                    <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.78rem' }}>
+                      {k}
+                    </Typography>
+                    <Typography variant="body2" sx={{ fontWeight: 650, fontSize: '0.82rem', textAlign: 'right' }}>
+                      {v}
+                    </Typography>
+                  </Box>
+                ))}
+              </Box>
+
+              {/* Receipt Preview if present */}
+              {detail.receiptUrl && (
+                <Box
+                  sx={{
+                    p: 1.5,
+                    borderRadius: '14px',
+                    bgcolor: 'action.hover',
+                    border: '1px solid var(--border-subtle)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between'
+                  }}
+                >
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <ReceiptText size={18} color="#3B82F6" />
+                    <Typography variant="body2" sx={{ fontWeight: 650, fontSize: '0.82rem' }}>
+                      Có hóa đơn đính kèm
+                    </Typography>
+                  </Box>
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    onClick={() => setViewingReceipt(detail.receiptUrl || null)}
+                    sx={{ textTransform: 'none', fontWeight: 650, borderRadius: '8px', fontSize: '0.78rem' }}
+                  >
+                    Xem ảnh
+                  </Button>
+                </Box>
+              )}
             </Box>
           )}
-        </DialogContent>
-        <DialogActions sx={{ p: 2 }}>
-          <Button onClick={() => setDetail(null)}>Đóng</Button>
-        </DialogActions>
-      </Dialog>
+        </MobileBottomSheet>
+      ) : (
+        <Dialog
+          open={!!detail}
+          onClose={() => setDetail(null)}
+          maxWidth="xs"
+          fullWidth
+          slotProps={{
+            paper: {
+              sx: {
+                m: { xs: 1, sm: 2 },
+                width: { xs: 'calc(100% - 16px)', sm: 'auto' },
+                borderRadius: '8px'
+              }
+            }
+          }}
+        >
+          <DialogTitle sx={{ fontWeight: 800 }}>Chi tiết giao dịch</DialogTitle>
+          <DialogContent dividers>
+            {detail && (
+              <Box sx={{ display: 'grid', gap: 1.5, fontSize: 13 }}>
+                {[
+                  ['Tên giao dịch', detail.name],
+                  ['Số tiền', money(detail.amount)],
+                  ['Loại', detail.type === 'income' ? 'Thu nhập' : detail.type === 'expense' ? 'Chi tiêu' : 'Chuyển khoản'],
+                  ['Danh mục', data.categories.find(c => c.id === detail.categoryId)?.name || 'Chuyển khoản'],
+                  ['Tài khoản', data.accounts.find(a => a.id === detail.accountId)?.name || ''],
+                  ['Ngày', dateLabel(detail.date)],
+                  ['Phương thức', detail.method],
+                  ['Trạng thái', detail.status === 'completed' ? 'Hoàn tất' : 'Chờ xử lý'],
+                  ['Ghi chú', detail.note || '—']
+                ].map(([k, v]) => (
+                  <Box key={k} sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                      {k}
+                    </Typography>
+                    <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                      {v}
+                    </Typography>
+                  </Box>
+                ))}
+              </Box>
+            )}
+          </DialogContent>
+          <DialogActions sx={{ p: 2, display: 'flex', justifyContent: 'space-between' }}>
+            <Box sx={{ display: 'flex', gap: 1 }}>
+              {detail && (
+                <>
+                  <Button
+                    size="small"
+                    color="primary"
+                    startIcon={<Pencil size={14} />}
+                    onClick={() => {
+                      const target = detail;
+                      setDetail(null);
+                      startEdit(target);
+                    }}
+                  >
+                    Sửa
+                  </Button>
+                  <Button
+                    size="small"
+                    color="error"
+                    startIcon={<Trash2 size={14} />}
+                    onClick={() => {
+                      const target = detail;
+                      setDetail(null);
+                      setDeleting(target);
+                    }}
+                  >
+                    Xóa
+                  </Button>
+                </>
+              )}
+            </Box>
+            <Button onClick={() => setDetail(null)}>Đóng</Button>
+          </DialogActions>
+        </Dialog>
+      )}
+
+      {/* Mobile Filter Sheet */}
+      <MobileBottomSheet
+        open={mobileFilterOpen}
+        onClose={() => setMobileFilterOpen(false)}
+        title="Lọc giao dịch nâng cao"
+        subtitle="Chọn tài khoản và danh mục"
+        actions={
+          <Button
+            fullWidth
+            variant="contained"
+            onClick={() => setMobileFilterOpen(false)}
+            sx={{
+              height: 44,
+              borderRadius: '10px',
+              fontWeight: 700,
+              textTransform: 'none',
+              bgcolor: 'var(--brand-primary, #2041F6)',
+              color: '#FFFFFF'
+            }}
+          >
+            Áp dụng
+          </Button>
+        }
+      >
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
+          <MuiSelect
+            label="Tài khoản / Ví"
+            value={account}
+            onChange={val => {
+              setAccount(val);
+              setPage(0);
+            }}
+            options={[
+              { value: 'all', label: 'Tất cả tài khoản' },
+              ...data.accounts.map(a => ({
+                value: a.id,
+                label: a.name,
+                subtitle: `${money(balance(a, data.transactions))}`
+              }))
+            ]}
+          />
+          <MuiSelect
+            label="Danh mục thu chi"
+            value={category}
+            onChange={val => {
+              setCategory(val);
+              setPage(0);
+            }}
+            options={[
+              { value: 'all', label: 'Tất cả danh mục' },
+              ...data.categories.map(c => ({
+                value: c.id,
+                label: c.name
+              }))
+            ]}
+          />
+          <MuiSelect
+            label="Sắp xếp"
+            value={sort}
+            onChange={val => setSort(val)}
+            options={[
+              { value: 'new', label: 'Mới nhất trước' },
+              { value: 'old', label: 'Cũ nhất trước' },
+              { value: 'high', label: 'Số tiền giảm dần' },
+              { value: 'low', label: 'Số tiền tăng dần' }
+            ]}
+          />
+        </Box>
+      </MobileBottomSheet>
 
       {/* Delete Confirmation */}
       <Confirm

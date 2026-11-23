@@ -20,7 +20,6 @@ import {
   InputLabel,
   Select,
   MenuItem,
-  InputAdornment,
   Chip,
   Alert,
   Snackbar
@@ -38,6 +37,7 @@ import {
   ArrowRight,
   Percent
 } from 'lucide-react';
+import { MuiNumberInput } from '../../components/mui/MuiInputs';
 import { BaseCard, MetricCard } from '../../components/ui/CardVariants';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { FinoraButton } from '../../components/ui/FinoraButton';
@@ -285,16 +285,16 @@ export function AdminFinanceView() {
       </Box>
 
       {/* Tabs */}
-      <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
+      <Box sx={{ borderBottom: 1, borderColor: 'divider', pb: 0.5 }}>
         <Tabs
           value={tab}
           onChange={(_, v) => setTab(v)}
           variant="scrollable"
-          scrollButtons="auto"
-          allowScrollButtonsMobile
+          scrollButtons={false}
+          className="no-scrollbar"
           sx={{
-            '& .MuiTabs-scroller': { overflowX: 'auto !important' },
-            '& .MuiTab-root': { whiteSpace: 'nowrap', flexShrink: 0, fontWeight: 700 }
+            minHeight: 38,
+            '& .MuiTabs-scroller': { overflowX: 'auto !important' }
           }}
         >
           <Tab value="expenses" label="1. Chi Phí Bên Thứ Ba & Máy Chủ (OPEX)" />
@@ -640,18 +640,13 @@ export function AdminFinanceView() {
             </Select>
           </FormControl>
 
-          <TextField
-            label="Số Tiền (VNĐ)"
-            type="number"
+          <MuiNumberInput
+            label="Số Tiền"
             fullWidth
             size="small"
+            showCurrencySymbol
             value={newCost.amount}
-            onChange={e => setNewCost({ ...newCost, amount: Number(e.target.value) })}
-            slotProps={{
-              input: {
-                endAdornment: <InputAdornment position="end">₫</InputAdornment>
-              }
-            }}
+            onChange={val => setNewCost({ ...newCost, amount: val })}
           />
 
           <TextField

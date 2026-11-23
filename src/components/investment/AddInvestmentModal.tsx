@@ -31,7 +31,7 @@ import {
 } from 'lucide-react';
 import { useFinance } from '../../store';
 import { uid, todayKey, money } from '../../lib/finance';
-import { MuiCurrencyInput } from '../mui/MuiInputs';
+import { MuiCurrencyInput, MuiNumberInput } from '../mui/MuiInputs';
 import { VERIFIED_VN_MARKET_CATALOG } from '../../lib/vietnamMarketService';
 import type { WealthAssetCategory, RiskLevel, InvestmentNote } from '../../types/smartLedger';
 import type { InvestmentAsset, AssetClass } from '../../types';
@@ -438,15 +438,15 @@ export function AddInvestmentModal({ open, onClose, onSuccess }: AddInvestmentMo
                     if (q > 0 && p > 0) setAmountStr(String(Math.round(q * p)));
                   }}
                 />
-                <TextField
+                <MuiNumberInput
                   size="small"
-                  label="Đơn giá mua (₫)"
+                  label="Đơn giá mua"
                   value={unitPrice}
-                  onChange={e => {
-                    setUnitPrice(e.target.value);
+                  showCurrencySymbol={true}
+                  onChange={val => {
+                    setUnitPrice(String(val));
                     const q = parseFloat(quantity) || 0;
-                    const p = parseFloat(e.target.value) || 0;
-                    if (q > 0 && p > 0) setAmountStr(String(Math.round(q * p)));
+                    if (q > 0 && val > 0) setAmountStr(String(Math.round(q * val)));
                   }}
                 />
               </Box>

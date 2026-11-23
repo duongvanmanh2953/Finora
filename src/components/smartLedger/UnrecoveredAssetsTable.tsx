@@ -233,27 +233,17 @@ export function UnrecoveredAssetsTable({ notes, onOpenAddModal }: UnrecoveredAss
           bgcolor: 'background.paper'
         }}
       >
-        <Box sx={{ display: 'flex', alignItems: 'center', minWidth: 0 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', minWidth: 0, maxWidth: '100%' }}>
           <Tabs
             value={activeTab}
             onChange={(_, v) => { setActiveTab(v); setPage(0); }}
             variant="scrollable"
-            scrollButtons="auto"
-            allowScrollButtonsMobile
+            scrollButtons={false}
+            className="no-scrollbar"
             sx={{
-              minHeight: 36,
-              '& .MuiTab-root': {
-                minHeight: 36,
-                py: 0,
-                px: { xs: 1.25, sm: 1.75 },
-                fontWeight: 650,
-                fontSize: '0.80rem',
-                textTransform: 'none',
-                color: 'text.secondary',
-                '&.Mui-selected': {
-                  color: isDark ? '#F8FAFC' : '#0F172A',
-                  fontWeight: 750
-                }
+              minHeight: 34,
+              '& .MuiTabs-scroller': {
+                overflowX: 'auto !important'
               }
             }}
           >

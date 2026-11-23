@@ -80,13 +80,12 @@ export function HorizontalScrollBox({
       }}
     >
       {/* Prev Navigation Button */}
-      {showControls && (
+      {showControls && canScrollLeft && (
         <Tooltip title="Cuộn về trước (Prev)">
-          <span>
+          <Box component="span" sx={{ display: { xs: 'none', sm: 'inline-flex' } }}>
             <IconButton
               size="small"
               onClick={() => handleScroll('left')}
-              disabled={!canScrollLeft}
               aria-label="Cuộn về trước"
               sx={{
                 flexShrink: 0,
@@ -105,8 +104,6 @@ export function HorizontalScrollBox({
                     ? '0 2px 6px rgba(0, 0, 0, 0.4)'
                     : '0 1px 4px rgba(0, 0, 0, 0.08)',
                 transition: 'all 0.15s ease',
-                visibility: canScrollLeft ? 'visible' : 'hidden',
-                opacity: canScrollLeft ? 1 : 0,
                 '&:hover': {
                   bgcolor: 'action.hover',
                   borderColor: 'primary.main',
@@ -119,7 +116,7 @@ export function HorizontalScrollBox({
             >
               <ChevronLeft size={buttonSize > 26 ? 16 : 14} />
             </IconButton>
-          </span>
+          </Box>
         </Tooltip>
       )}
 
@@ -127,6 +124,7 @@ export function HorizontalScrollBox({
       <Box
         ref={containerRef}
         onScroll={checkScrollState}
+        className="no-scrollbar"
         sx={{
           display: 'flex',
           alignItems: 'center',
@@ -136,7 +134,8 @@ export function HorizontalScrollBox({
           overflowX: 'auto',
           overflowY: 'hidden',
           scrollbarWidth: 'none',
-          '&::-webkit-scrollbar': { display: 'none' },
+          msOverflowStyle: 'none',
+          '&::-webkit-scrollbar': { display: 'none', width: 0, height: 0 },
           WebkitOverflowScrolling: 'touch',
           scrollBehavior: 'smooth',
           py: 0.25,
@@ -147,13 +146,12 @@ export function HorizontalScrollBox({
       </Box>
 
       {/* Next Navigation Button */}
-      {showControls && (
+      {showControls && canScrollRight && (
         <Tooltip title="Cuộn tiếp theo (Next)">
-          <span>
+          <Box component="span" sx={{ display: { xs: 'none', sm: 'inline-flex' } }}>
             <IconButton
               size="small"
               onClick={() => handleScroll('right')}
-              disabled={!canScrollRight}
               aria-label="Cuộn tiếp theo"
               sx={{
                 flexShrink: 0,
@@ -172,8 +170,6 @@ export function HorizontalScrollBox({
                     ? '0 2px 6px rgba(0, 0, 0, 0.4)'
                     : '0 1px 4px rgba(0, 0, 0, 0.08)',
                 transition: 'all 0.15s ease',
-                visibility: canScrollRight ? 'visible' : 'hidden',
-                opacity: canScrollRight ? 1 : 0,
                 '&:hover': {
                   bgcolor: 'action.hover',
                   borderColor: 'primary.main',
@@ -186,7 +182,7 @@ export function HorizontalScrollBox({
             >
               <ChevronRight size={buttonSize > 26 ? 16 : 14} />
             </IconButton>
-          </span>
+          </Box>
         </Tooltip>
       )}
     </Box>

@@ -374,32 +374,32 @@ export function FinancialHealthFutureSection() {
           </Box>
         </Box>
 
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2, mt: 2.5 }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: { xs: 1.25, sm: 2 }, mt: { xs: 1.5, sm: 2.5 } }}>
           {/* Tip 1: Budget Trimming */}
           <Paper
             variant="outlined"
             sx={{
-              p: 2,
+              p: { xs: 1.25, sm: 2 },
               borderRadius: '10px',
               bgcolor: 'rgba(16, 185, 129, 0.03)',
               border: '1px solid rgba(16, 185, 129, 0.25)',
               borderLeft: '4px solid #10B981'
             }}
           >
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.75 }}>
               <TrendingUp size={16} color="#10B981" />
-              <Typography variant="body2" sx={{ fontWeight: 800, color: '#047857' }}>
+              <Typography variant="body2" sx={{ fontWeight: 800, color: '#047857', fontSize: { xs: '0.8rem', sm: '0.875rem' } }}>
                 1. Tinh gọn ngân sách chi tiêu
               </Typography>
             </Box>
-            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5 }}>
+            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1, fontSize: { xs: '0.72rem', sm: '0.78rem' }, lineHeight: 1.4 }}>
               Nếu cắt giảm 10% các khoản chi ngoài thiết yếu (cafe, ăn vặt, mua sắm tùy hứng), bạn sẽ giữ lại được khoảng <strong>1.500.000₫ – 3.000.000₫/tháng</strong> để chuyển thẳng vào quỹ tích sản sinh lời.
             </Typography>
             {budgetSuggestions.length > 0 && (
               <Chip
                 label={`Gợi ý điều chỉnh ${budgetSuggestions[0].categoryName}`}
                 size="small"
-                sx={{ fontSize: 11, fontWeight: 700, bgcolor: 'rgba(16, 185, 129, 0.1)', color: '#10B981' }}
+                sx={{ fontSize: { xs: 10, sm: 11 }, height: 22, fontWeight: 700, bgcolor: 'rgba(16, 185, 129, 0.1)', color: '#10B981' }}
               />
             )}
           </Paper>
@@ -408,26 +408,26 @@ export function FinancialHealthFutureSection() {
           <Paper
             variant="outlined"
             sx={{
-              p: 2,
+              p: { xs: 1.25, sm: 2 },
               borderRadius: '10px',
               bgcolor: 'rgba(59, 130, 246, 0.03)',
               border: '1px solid rgba(59, 130, 246, 0.25)',
               borderLeft: '4px solid #3B82F6'
             }}
           >
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.75 }}>
               <Repeat size={16} color="#3B82F6" />
-              <Typography variant="body2" sx={{ fontWeight: 800, color: '#1D4ED8' }}>
+              <Typography variant="body2" sx={{ fontWeight: 800, color: '#1D4ED8', fontSize: { xs: '0.8rem', sm: '0.875rem' } }}>
                 2. Rà soát hóa đơn & dịch vụ định kỳ
               </Typography>
             </Box>
-            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5 }}>
+            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1, fontSize: { xs: '0.72rem', sm: '0.78rem' }, lineHeight: 1.4 }}>
               Phát hiện {recurringPatterns.length} mẫu giao dịch lặp lại định kỳ. Hãy hủy các gói đăng ký không còn sử dụng (app, dịch vụ streaming, thẻ tập ít đi) để giải phóng dòng tiền ròng.
             </Typography>
             <Chip
               label="Kiểm tra mục Giao dịch định kỳ"
               size="small"
-              sx={{ fontSize: 11, fontWeight: 700, bgcolor: 'rgba(59, 130, 246, 0.1)', color: '#3B82F6' }}
+              sx={{ fontSize: { xs: 10, sm: 11 }, height: 22, fontWeight: 700, bgcolor: 'rgba(59, 130, 246, 0.1)', color: '#3B82F6' }}
             />
           </Paper>
 
@@ -435,20 +435,20 @@ export function FinancialHealthFutureSection() {
           <Paper
             variant="outlined"
             sx={{
-              p: 2,
+              p: { xs: 1.25, sm: 2 },
               borderRadius: '10px',
               bgcolor: 'rgba(245, 158, 11, 0.03)',
               border: '1px solid rgba(245, 158, 11, 0.25)',
               borderLeft: '4px solid #F59E0B'
             }}
           >
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.75 }}>
               <ShieldCheck size={16} color="#F59E0B" />
-              <Typography variant="body2" sx={{ fontWeight: 800, color: '#B45309' }}>
+              <Typography variant="body2" sx={{ fontWeight: 800, color: '#B45309', fontSize: { xs: '0.8rem', sm: '0.875rem' } }}>
                 3. Nguyên tắc phòng thủ trước khi tấn công
               </Typography>
             </Box>
-            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
+            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', fontSize: { xs: '0.72rem', sm: '0.78rem' }, lineHeight: 1.4 }}>
               Tuyệt đối duy trì quỹ khẩn cấp tối thiểu 3 đến 6 tháng chi phí sinh hoạt trước khi phân bổ vào các kênh đầu tư có rủi ro biến động giá.
             </Typography>
           </Paper>
@@ -457,20 +457,20 @@ export function FinancialHealthFutureSection() {
           <Paper
             variant="outlined"
             sx={{
-              p: 2,
+              p: { xs: 1.25, sm: 2 },
               borderRadius: '10px',
               bgcolor: 'rgba(139, 92, 246, 0.03)',
               border: '1px solid rgba(139, 92, 246, 0.25)',
               borderLeft: '4px solid #8B5CF6'
             }}
           >
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.75 }}>
               <Target size={16} color="#8B5CF6" />
-              <Typography variant="body2" sx={{ fontWeight: 800, color: '#7C3AED' }}>
+              <Typography variant="body2" sx={{ fontWeight: 800, color: '#7C3AED', fontSize: { xs: '0.8rem', sm: '0.875rem' } }}>
                 4. Đòn bẩy thời gian & Lãi kép
               </Typography>
             </Box>
-            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
+            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', fontSize: { xs: '0.72rem', sm: '0.78rem' }, lineHeight: 1.4 }}>
               Tích lũy đều đặn 5.000.000₫/tháng với lợi suất kỳ vọng 9%/năm sẽ tạo ra hơn <strong>400.000.000₫</strong> sau 5 năm và vượt <strong>1.100.000.000₫</strong> sau 10 năm nhờ sức mạnh lãi kép.
             </Typography>
           </Paper>

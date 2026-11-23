@@ -210,13 +210,23 @@ export function FinancialAssetSavingsSection({
             </Box>
           </Box>
 
-          <Box sx={{ display: 'flex', gap: 1 }}>
+          <Box
+            className="no-scrollbar"
+            sx={{
+              display: 'flex',
+              gap: 1,
+              overflowX: 'auto',
+              flexWrap: { xs: 'nowrap', sm: 'wrap' },
+              maxWidth: '100%',
+              py: 0.25
+            }}
+          >
             <Button
               variant={activeTab === 'overview' ? 'contained' : 'outlined'}
               size="small"
               onClick={() => setActiveTab('overview')}
               startIcon={<Scale size={15} />}
-              sx={{ textTransform: 'none', fontWeight: 700, borderRadius: '8px', fontSize: 13 }}
+              sx={{ textTransform: 'none', fontWeight: 700, borderRadius: '6px', fontSize: 12.5, whiteSpace: 'nowrap', flexShrink: 0 }}
             >
               Cơ cấu & Quy tắc 50/30/20
             </Button>
@@ -225,7 +235,7 @@ export function FinancialAssetSavingsSection({
               size="small"
               onClick={() => setActiveTab('projection')}
               startIcon={<TrendingUp size={15} />}
-              sx={{ textTransform: 'none', fontWeight: 700, borderRadius: '8px', fontSize: 13 }}
+              sx={{ textTransform: 'none', fontWeight: 700, borderRadius: '6px', fontSize: 12.5, whiteSpace: 'nowrap', flexShrink: 0 }}
             >
               Mô phỏng Lãi kép Tương lai
             </Button>

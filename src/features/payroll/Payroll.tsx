@@ -4,6 +4,8 @@ import {
   Button,
   Card,
   Chip,
+  Tabs,
+  Tab,
   Dialog,
   DialogActions,
   DialogContent,
@@ -342,46 +344,62 @@ export default function Payroll() {
             <HelpButton pageKey="payroll" />
             <FullscreenButton onClick={() => setFullscreenSlipOpen(true)} title="Xem toàn màn hình phiếu lương" />
             <Button
-              variant={activeTab === 'records' ? 'contained' : 'outlined'}
-              startIcon={<FileText size={16} />}
-              onClick={() => setActiveTab('records')}
-              size="small"
-              sx={{ minHeight: 32, fontSize: { xs: 12, sm: 13 }, px: { xs: 1, sm: 1.5 } }}
-            >
-              Phiếu lương
-            </Button>
-            <Button
-              variant={activeTab === 'history' ? 'contained' : 'outlined'}
-              startIcon={<History size={16} />}
-              onClick={() => setActiveTab('history')}
-              size="small"
-              sx={{ minHeight: 32, fontSize: { xs: 12, sm: 13 }, px: { xs: 1, sm: 1.5 } }}
-            >
-              Lịch sử nhận lương
-            </Button>
-            <Button
-              variant={activeTab === 'calculator' ? 'contained' : 'outlined'}
-              startIcon={<Calculator size={16} />}
-              onClick={() => setActiveTab('calculator')}
-              size="small"
-              sx={{ minHeight: 32, fontSize: { xs: 12, sm: 13 }, px: { xs: 1, sm: 1.5 } }}
-            >
-              Gross ⇄ Net
-            </Button>
-            <Button
               id="tour-payroll-inputs"
               variant="contained"
               color="primary"
               startIcon={<Plus size={16} />}
               onClick={handleOpenCreateModal}
               size="small"
-              sx={{ minHeight: 32, fontSize: { xs: 12, sm: 13 }, px: { xs: 1.25, sm: 1.5 }, bgcolor: '#10B981', '&:hover': { bgcolor: '#059669' } }}
+              sx={{
+                minHeight: 34,
+                fontSize: { xs: 12.5, sm: 13 },
+                px: { xs: 1.5, sm: 2 },
+                fontWeight: 750,
+                borderRadius: '6px',
+                whiteSpace: 'nowrap',
+                bgcolor: '#10B981',
+                '&:hover': { bgcolor: '#059669' }
+              }}
             >
               Lập phiếu mới
             </Button>
           </Box>
         }
       />
+
+      {/* Tabs Navigation: Phiếu lương vs Lịch sử vs Gross/Net */}
+      <Box sx={{ borderBottom: 1, borderColor: 'divider', pb: 0.5 }}>
+        <Tabs
+          value={activeTab}
+          onChange={(_, v) => setActiveTab(v)}
+          variant="scrollable"
+          scrollButtons={false}
+          className="no-scrollbar"
+          sx={{
+            minHeight: 38,
+            '& .MuiTabs-scroller': { overflowX: 'auto !important' }
+          }}
+        >
+          <Tab
+            value="records"
+            label="Phiếu lương"
+            icon={<FileText size={15} />}
+            iconPosition="start"
+          />
+          <Tab
+            value="history"
+            label="Lịch sử nhận lương"
+            icon={<History size={15} />}
+            iconPosition="start"
+          />
+          <Tab
+            value="calculator"
+            label="Gross ⇄ Net"
+            icon={<Calculator size={15} />}
+            iconPosition="start"
+          />
+        </Tabs>
+      </Box>
 
       {/* ===================== TAB 1: PHIẾU LƯƠNG THÁNG HIỆN TẠI ===================== */}
       {activeTab === 'records' && (

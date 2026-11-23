@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   format,
   parseISO,
@@ -19,12 +19,14 @@ import {
   ArrowRight,
   Calendar,
   Search,
-  Sparkles
+  Sparkles,
+  List
 } from 'lucide-react';
 import {
   Box,
   Paper,
   Chip,
+  Button,
   Typography,
   IconButton,
   Tooltip,
@@ -78,12 +80,17 @@ import { FinancialOverviewCards } from '../../components/dashboard/FinancialOver
 import { HelpButton } from '../../components/HelpButton';
 import { FullscreenModal, FullscreenButton, FullscreenChartContent } from '../../components/ui/FullscreenModal';
 import { HorizontalScrollBox } from '../../components/common/HorizontalScrollBox';
+import { SmartCalendarView } from '../calendar/SmartCalendarView';
 
 type CashflowPeriod = '7days' | '30days' | '3months' | '6months' | 'year';
 
 export default function Dashboard() {
+  const navigate = useNavigate();
   const data = useFinance(s => s.data)!;
   const openPricing = useFinance(s => s.openPricing);
+
+  // Toggle for Section 8: Calendar vs Recent Transactions
+  const [dashboardTxTab, setDashboardTxTab] = useState<'calendar' | 'table'>('calendar');
 
   // Month navigation state
   const [selectedMonthDate, setSelectedMonthDate] = useState<Date>(new Date());
@@ -607,22 +614,22 @@ export default function Dashboard() {
             >
               {cashflowDataset.length ? (
                 <ResponsiveContainer width="100%" height="100%">
-                  <ComposedChart data={cashflowDataset} margin={{ top: 15, right: 15, left: 10, bottom: 20 }}>
+                  <ComposedChart data={cashflowDataset} margin={{ top: 10, right: 10, left: -14, bottom: 12 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border-subtle)" />
                     <XAxis
                       dataKey="displayDate"
                       stroke="var(--text-secondary)"
-                      fontSize={11}
+                      fontSize={10}
                       tickLine={false}
                       axisLine={{ stroke: 'var(--border-subtle)' }}
                     />
                     <YAxis
                       stroke="var(--text-secondary)"
-                      fontSize={11}
+                      fontSize={10}
                       tickLine={false}
                       axisLine={false}
                       tickFormatter={val => shortMoney(val)}
-                      width={62}
+                      width={48}
                     />
                     <ReferenceLine y={0} stroke="var(--border-subtle)" strokeWidth={1} />
                     <RechartsTooltip
@@ -875,36 +882,92 @@ export default function Dashboard() {
           >
             <Box>
               <Typography variant="subtitle1" sx={{ fontWeight: 800, fontSize: 16 }}>
-                Giao dịch gần đây
+                Giao dịch & Lịch biểu
               </Typography>
               <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 12 }}>
-                Đối soát các khoản thu, chi và chuyển tiền mới nhất
+                Lịch biểu dòng tiền và đối soát các khoản thu, chi theo ngày
               </Typography>
             </Box>
 
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+              {/* Tab Switcher: Lịch biểu vs Sổ nhật ký */}
               <Box
                 sx={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 0.75,
-                  px: 1.25,
-                  py: 0.35,
-                  borderRadius: 1.5,
+                  display: 'inline-flex',
+                  p: 0.35,
+                  borderRadius: '8px',
                   bgcolor: 'action.hover',
-                  border: '1px solid var(--border-subtle)'
+                  border: '1px solid var(--border-subtle)',
+                  gap: 0.5
                 }}
               >
-                <Search size={13} style={{ color: 'var(--text-muted)' }} />
-                <InputBase
-                  value={txSearch}
-                  onChange={e => setTxSearch(e.target.value)}
-                  placeholder="Lọc giao dịch..."
-                  sx={{ fontSize: 12, width: { xs: 90, sm: 120 } }}
-                />
+                <Button
+                  size="small"
+                  variant={dashboardTxTab === 'calendar' ? 'contained' : 'text'}
+                  onClick={() => setDashboardTxTab('calendar')}
+                  startIcon={<Calendar size={13} />}
+                  sx={{
+                    fontSize: 11.5,
+                    fontWeight: 750,
+                    py: 0.3,
+                    px: 1.25,
+                    minHeight: 28,
+                    borderRadius: '6px',
+                    bgcolor: dashboardTxTab === 'calendar' ? 'var(--brand-primary)' : 'transparent',
+                    color: dashboardTxTab === 'calendar' ? '#ffffff' : 'text.secondary',
+                    boxShadow: dashboardTxTab === 'calendar' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none'
+                  }}
+                >
+                  Lịch biểu
+                </Button>
+                <Button
+                  size="small"
+                  variant={dashboardTxTab === 'table' ? 'contained' : 'text'}
+                  onClick={() => setDashboardTxTab('table')}
+                  startIcon={<List size={13} />}
+                  sx={{
+                    fontSize: 11.5,
+                    fontWeight: 750,
+                    py: 0.3,
+                    px: 1.25,
+                    minHeight: 28,
+                    borderRadius: '6px',
+                    bgcolor: dashboardTxTab === 'table' ? 'var(--brand-primary)' : 'transparent',
+                    color: dashboardTxTab === 'table' ? '#ffffff' : 'text.secondary',
+                    boxShadow: dashboardTxTab === 'table' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none'
+                  }}
+                >
+                  Sổ nhật ký
+                </Button>
               </Box>
 
-              <FullscreenButton onClick={() => setFullscreenTxOpen(true)} title="Xem bảng giao dịch toàn màn hình" />
+              {dashboardTxTab === 'table' && (
+                <Box
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 0.75,
+                    px: 1.25,
+                    py: 0.35,
+                    borderRadius: 1.5,
+                    bgcolor: 'action.hover',
+                    border: '1px solid var(--border-subtle)'
+                  }}
+                >
+                  <Search size={13} style={{ color: 'var(--text-muted)' }} />
+                  <InputBase
+                    value={txSearch}
+                    onChange={e => setTxSearch(e.target.value)}
+                    placeholder="Lọc giao dịch..."
+                    sx={{ fontSize: 12, width: { xs: 90, sm: 120 } }}
+                  />
+                </Box>
+              )}
+
+              {dashboardTxTab === 'table' && (
+                <FullscreenButton onClick={() => setFullscreenTxOpen(true)} title="Xem bảng giao dịch toàn màn hình" />
+              )}
+
               <Link
                 to="/transactions"
                 style={{
@@ -923,8 +986,21 @@ export default function Dashboard() {
             </Box>
           </Box>
 
-          {/* Desktop Table View with Smooth Horizontal Scroll */}
-          <TableContainer
+          {/* Conditional View: Smart Calendar View vs Sổ nhật ký Table */}
+          {dashboardTxTab === 'calendar' ? (
+            <Box sx={{ width: '100%', minWidth: 0 }}>
+              <SmartCalendarView
+                onAddTransaction={(date, type) => {
+                  navigate(`/transactions?add=1&date=${date}&type=${type || 'expense'}`);
+                }}
+                onViewTransaction={tx => {
+                  navigate(`/transactions?search=${encodeURIComponent(tx.name)}`);
+                }}
+              />
+            </Box>
+          ) : (
+            <>
+              <TableContainer
             sx={{
               overflowX: 'auto',
               WebkitOverflowScrolling: 'touch',
@@ -1082,6 +1158,8 @@ export default function Dashboard() {
               );
             })}
           </Box>
+          </>
+          )}
         </Paper>
 
         {/* RIGHT COLUMN: BUDGETS, GOALS & ACCOUNTS */}

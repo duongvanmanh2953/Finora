@@ -161,7 +161,7 @@ export function AdminSystemHealthView() {
         />
       </Box>
 
-      {/* Finnhub Market Data Provider Dedicated Management Panel */}
+      {/* Yahoo Finance Market Data Provider Dedicated Management Panel */}
       <BaseCard>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 2, mb: 2.5 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
@@ -182,17 +182,17 @@ export function AdminSystemHealthView() {
             <Box>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Typography variant="h6" sx={{ fontWeight: 800, fontSize: 16 }}>
-                  Finnhub API Market Provider Management
+                  Yahoo Finance API Market Provider Management
                 </Typography>
                 <StatusBadge
-                  label={finnhubHealth?.isKeyConfigured ? 'Đã Cấu Hình' : 'Chưa Cấu Hình .env'}
-                  status={finnhubHealth?.isKeyConfigured ? 'success' : 'warning'}
+                  label={finnhubHealth?.status === 'healthy' ? 'Đang Hoạt Động (Active)' : 'Cảnh Báo / Kết Nối'}
+                  status={finnhubHealth?.status === 'healthy' ? 'success' : 'warning'}
                   size="small"
                   variant="soft"
                 />
               </Box>
               <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                Cổng dữ liệu định giá thị trường chứng khoán, chỉ số và thông tin tài sản chính thức
+                Cổng dữ liệu định giá thị trường tài chính quốc tế & Việt Nam thời gian thực (Cổ phiếu, Quỹ, Crypto, Forex, Vàng)
               </Typography>
             </Box>
           </Box>
@@ -214,10 +214,10 @@ export function AdminSystemHealthView() {
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(4, 1fr)' }, gap: 2, mb: 2.5 }}>
           <Paper variant="outlined" sx={{ p: 2, borderRadius: '6px' }}>
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700, display: 'block', mb: 0.5 }}>
-              MÃ XÁC THỰC (API KEY)
+              ĐỘNG CƠ DỮ LIỆU
             </Typography>
             <Typography variant="body2" sx={{ fontWeight: 800, fontFamily: 'monospace' }}>
-              {finnhubHealth?.maskedKey || 'Chưa nạp'}
+              {finnhubHealth?.provider === 'yahoo' ? 'Yahoo Finance v4' : (finnhubHealth?.maskedKey || 'Chưa nạp')}
             </Typography>
             <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11 }}>
               Bảo mật Server-side (Zero Client Leak)
@@ -253,16 +253,16 @@ export function AdminSystemHealthView() {
               DANH MỤC HỖ TRỢ
             </Typography>
             <Typography variant="body1" sx={{ fontWeight: 800, color: '#16865B' }}>
-              70+ VN & Toàn Cầu
+              Toàn Cầu + HOSE/HNX
             </Typography>
             <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11 }}>
-              HOSE, HNX, US, Vàng, Quỹ mở
+              Cổ phiếu VN (.VN), Mỹ, Vàng, Tiền tệ, Crypto
             </Typography>
           </Paper>
         </Box>
 
         <Alert severity="info" icon={<ShieldCheck size={18} />} sx={{ borderRadius: '6px' }}>
-          <strong>Nguyên tắc Bảo toàn Dữ liệu & Thị trường Việt Nam:</strong> Cổ phiếu Việt Nam nội địa (HOSE/HNX) và Quỹ mở được bảo vệ bằng Sổ bộ tham chiếu kiểm định và cơ chế Định giá thủ công. Dữ liệu thị trường Finnhub chỉ đóng vai trò đầu vào định giá vị thế, tuyệt đối không tạo giao dịch tài chính ảo hay ghi đè lịch sử sổ cái của người dùng.
+          <strong>Nguyên tắc Bảo toàn Dữ liệu & Thị trường:</strong> Cổ phiếu Việt Nam nội địa (HOSE/HNX) và Quỹ mở được bảo vệ bằng Sổ bộ tham chiếu kiểm định và cơ chế định giá Yahoo Finance tự động. Dữ liệu thị trường chỉ đóng vai trò đầu vào định giá vị thế tài sản, tuyệt đối không tạo giao dịch ảo hay ghi đè lịch sử sổ cái tài chính của người dùng.
         </Alert>
       </BaseCard>
 

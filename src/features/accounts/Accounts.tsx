@@ -502,7 +502,7 @@ export default function Accounts() {
                 value={form.creditLimit}
                 onChange={val => setForm({ ...form, creditLimit: val })}
               />
-              <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.5 }}>
+              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))' }, gap: 1.5 }}>
                 <MuiTextField
                   label="Ngày sao kê (1-31)"
                   type="number"

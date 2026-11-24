@@ -1,3 +1,4 @@
+import { apiUrl } from '../lib/apiUrl';
 import type { FinanceData, User } from '../types';
 import { seed } from '../mocks/data';
 import { todayKey, uid } from '../lib/finance';
@@ -90,7 +91,7 @@ export async function checkEmailAvailability(email: string): Promise<{ exists: b
   const trimmed = email.trim().toLowerCase();
   if (!trimmed) return { exists: false };
   try {
-    const res = await fetch(`/api/auth/check-email?email=${encodeURIComponent(trimmed)}`);
+    const res = await fetch(apiUrl(`/api/auth/check-email?email=${encodeURIComponent(trimmed)}`));
     if (res.ok) {
       const json = await res.json();
       return { exists: !!json.exists, message: json.message };
@@ -456,7 +457,7 @@ export const mockFinanceService: FinanceService = {
           headers['Authorization'] = `Bearer ${token}`;
         }
 
-        const res = await fetch('/api/finance', { headers });
+        const res = await fetch(apiUrl('/api/finance'), { headers });
         if (res.ok) {
           const json = await res.json();
           if (json.success && json.data) {
@@ -632,9 +633,6 @@ export const mockFinanceService: FinanceService = {
     const trimmedEmail = email.trim().toLowerCase();
     const guestMigration = getGuestMigrationData();
 
-    // Clear local storage of any previous session to ensure clean slate
-    await clearAllLocalUserData();
-
     const now = new Date();
     const trialEnds = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
 
@@ -656,7 +654,7 @@ export const mockFinanceService: FinanceService = {
     };
 
     try {
-      const res = await fetch('/api/auth/register', {
+      const res = await fetch(apiUrl('/api/auth/register'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -675,14 +673,15 @@ export const mockFinanceService: FinanceService = {
       const json = await res.json().catch(() => null);
 
       if (!res.ok || !json?.success) {
-        const errorMsg = json?.error || 'Đăng ký không thành công';
+        const errorMsg = json?.error || 'Máy chủ chưa thể xử lý đăng ký. Vui lòng thử lại.';
         throw new Error(errorMsg);
       }
 
-      if (json.success && json.data) {
-        const token = json.data.token || json.data.accessToken;
+      const token = json.data?.token || json.data?.accessToken;
+      if (token && json.data.user) {
+        await clearAllLocalUserData();
         setAuthToken(token);
-        const registeredUser = json.data.user || newUser;
+        const registeredUser = json.data.user;
         const userJson = JSON.stringify(registeredUser);
         localStorage.setItem(AUTH_USER_KEY, userJson);
         setCrossSubdomainUserSession(userJson, token);
@@ -692,16 +691,15 @@ export const mockFinanceService: FinanceService = {
         }
         return this.load();
       }
-    } catch (err: any) {
-      if (err?.message && !err.message.includes('fetch')) {
-        throw err;
-      }
-      if (networkManager.getState() === 'ONLINE') {
-        throw new Error(err?.message || 'Không thể đăng ký tài khoản. Vui lòng thử lại.');
+      throw new Error('Máy chủ chưa trả về phiên đăng ký. Vui lòng thử đăng nhập lại.');
+    } catch (err) {
+      if (!(err instanceof TypeError)) throw err;
+      if (networkManager.getState() !== 'OFFLINE') {
+        throw new Error('Không thể kết nối tới máy chủ đăng ký. Vui lòng thử lại.');
       }
     }
 
-    // Offline registration fallback with clean empty data or migrated guest data
+    await clearAllLocalUserData();
     const lease = createSignedLease(newUser.id, 'plan-gold', 'gold', 30);
     await offlineStorage.setLease(lease);
     await offlineStorage.saveConsent({
@@ -731,13 +729,10 @@ export const mockFinanceService: FinanceService = {
     const trimmedEmail = email.trim().toLowerCase();
     const guestMigration = getGuestMigrationData();
 
-    // Clear local storage of any previous session to ensure clean slate
-    await clearAllLocalUserData();
-
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 4000);
-      const res = await fetch('/api/auth/login', {
+      const res = await fetch(apiUrl('/api/auth/login'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: trimmedEmail, password }),
@@ -749,6 +744,7 @@ export const mockFinanceService: FinanceService = {
 
       if (res.ok && json?.success && json.data) {
         const token = json.data.token || json.data.accessToken;
+        await clearAllLocalUserData();
         setAuthToken(token);
         const loggedUser = json.data.user;
         const userJson = JSON.stringify(loggedUser);
@@ -776,9 +772,6 @@ export const mockFinanceService: FinanceService = {
     const cleanName = (name || trimmedEmail.split('@')[0]).trim();
     const guestMigration = getGuestMigrationData();
 
-    // Clear local storage of any previous session to ensure clean slate
-    await clearAllLocalUserData();
-
     const now = new Date();
     const trialEnds = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
 
@@ -802,7 +795,7 @@ export const mockFinanceService: FinanceService = {
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 4000);
-      const res = await fetch('/api/auth/oauth', {
+      const res = await fetch(apiUrl('/api/auth/oauth'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -817,10 +810,11 @@ export const mockFinanceService: FinanceService = {
 
       const json = await res.json().catch(() => null);
 
-      if (res.ok && json?.success && json?.data) {
-        const token = json.data.token || json.data.accessToken;
-        if (token) setAuthToken(token);
-        const authedUser = json.data.user || newUser;
+      const token = json?.data?.token || json?.data?.accessToken;
+      if (res.ok && json?.success && token && json.data.user) {
+        await clearAllLocalUserData();
+        setAuthToken(token);
+        const authedUser = json.data.user;
         const userJson = JSON.stringify(authedUser);
         localStorage.setItem(AUTH_USER_KEY, userJson);
         setCrossSubdomainUserSession(userJson, token);
@@ -830,9 +824,12 @@ export const mockFinanceService: FinanceService = {
         }
         return this.load();
       }
-    } catch {
-      // Fall through to offline OAuth initialization
+      throw new Error(json?.error || 'Máy chủ chưa thể hoàn tất đăng nhập. Vui lòng thử lại.');
+    } catch (err) {
+      if (!(err instanceof TypeError) || networkManager.getState() !== 'OFFLINE') throw err;
     }
+
+    await clearAllLocalUserData();
 
     // Offline OAuth registration fallback with clean empty data or migrated guest data
     const lease = createSignedLease(newUser.id, 'plan-gold', 'gold', 30);
@@ -864,7 +861,7 @@ export const mockFinanceService: FinanceService = {
 
     if (token || currentUserId) {
       try {
-        await fetch('/api/auth/logout', {
+        await fetch(apiUrl('/api/auth/logout'), {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',

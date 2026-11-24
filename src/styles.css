@@ -1446,41 +1446,19 @@ div[class*="MuiPopover"] .MuiBackdrop-root {
   }
 }
 
-/* Compact Form Controls on Mobile (<600px): ~70% of standard size for higher information density */
-@media (max-width: 600px) {
-  .MuiInputBase-root.MuiOutlinedInput-root {
-    min-height: 31px !important;
-    border-radius: 6px !important;
+@media (max-width: 599.98px) {
+  .MuiInputBase-root.MuiOutlinedInput-root,
+  .MuiPickersOutlinedInput-root {
+    min-height: 46px !important;
+    font-size: 16px !important;
   }
-  .MuiInputBase-input.MuiOutlinedInput-input:not(textarea) {
-    padding: 4px 8px !important;
-    font-size: 12px !important;
-    min-height: auto !important;
-    line-height: 1.3 !important;
+
+  .MuiFormControl-fullWidth {
+    min-width: 0;
   }
-  .MuiSelect-select.MuiOutlinedInput-input {
-    padding: 4px 28px 4px 8px !important;
-    font-size: 12px !important;
-    min-height: auto !important;
-    display: flex !important;
-    align-items: center !important;
-  }
-  .MuiInputLabel-root.MuiInputLabel-outlined {
-    font-size: 11.5px !important;
-    transform: translate(10px, 7px) scale(1) !important;
-  }
-  .MuiInputLabel-root.MuiInputLabel-outlined.MuiInputLabel-shrink {
-    transform: translate(10px, -6px) scale(0.78) !important;
-  }
-  .MuiInputAdornment-root {
-    font-size: 11.5px !important;
-  }
-  .MuiInputAdornment-root .MuiTypography-root {
-    font-size: 11.5px !important;
-  }
-  .MuiFormControl-root {
-    margin-top: 1px !important;
-    margin-bottom: 1px !important;
+
+  .MuiOutlinedInput-root .MuiSelect-select {
+    min-width: 0;
   }
 }
 

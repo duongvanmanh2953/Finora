@@ -446,6 +446,7 @@ export function MuiSelect({
                     sx={{
                       fontSize: 11,
                       color: 'text.secondary',
+                      '.MuiSelect-select &': { display: { xs: 'none', sm: 'block' } },
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
                       whiteSpace: 'nowrap'

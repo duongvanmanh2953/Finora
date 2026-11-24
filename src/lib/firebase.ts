@@ -4,9 +4,12 @@ import {
   GoogleAuthProvider,
   FacebookAuthProvider,
   signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   signInWithCredential,
   UserCredential,
   Auth,
+  User,
   AuthError
 } from 'firebase/auth';
 import { Capacitor } from '@capacitor/core';
@@ -72,6 +75,40 @@ export interface SocialAuthUser {
   displayName: string;
   photoURL?: string | null;
   providerId: 'google.com' | 'facebook.com';
+}
+
+function socialProfile(user: User, provider: 'google' | 'facebook'): SocialAuthUser {
+  const email = user.email || (provider === 'facebook' ? `${user.uid}@facebook.user` : '');
+  if (!email) throw new Error('Tài khoản Google của bạn không cung cấp địa chỉ email hợp lệ.');
+  return {
+    uid: user.uid,
+    email,
+    displayName: user.displayName || email.split('@')[0],
+    photoURL: user.photoURL,
+    providerId: provider === 'google' ? 'google.com' : 'facebook.com'
+  };
+}
+
+export function canRedirectSocialAuth(): boolean {
+  return !Capacitor.isNativePlatform() &&
+    getFirebaseConfig().authDomain === window.location.host &&
+    window.matchMedia('(pointer: coarse)').matches;
+}
+
+export async function startSocialAuthRedirect(provider: 'google' | 'facebook'): Promise<void> {
+  const firebaseAuth = getFirebaseAuth();
+  if (!firebaseAuth) throw new Error('Dịch vụ đăng nhập chưa được cấu hình.');
+  await signInWithRedirect(firebaseAuth, provider === 'google' ? googleProvider : facebookProvider);
+}
+
+export async function readSocialAuthRedirect() {
+  const firebaseAuth = getFirebaseAuth();
+  if (!firebaseAuth) return null;
+  const result = await getRedirectResult(firebaseAuth);
+  if (!result) return null;
+  const provider = result.providerId === 'facebook.com' ? 'facebook' :
+    result.providerId === 'google.com' ? 'google' : null;
+  return provider ? { provider, user: socialProfile(result.user, provider) } : null;
 }
 
 /**
@@ -148,19 +185,7 @@ export async function signInWithGoogle(): Promise<SocialAuthUser> {
 
   try {
     const credential: UserCredential = await signInWithPopup(firebaseAuth, googleProvider);
-    const user = credential.user;
-
-    if (!user.email) {
-      throw new Error('Tài khoản Google của bạn không cung cấp địa chỉ email hợp lệ.');
-    }
-
-    return {
-      uid: user.uid,
-      email: user.email,
-      displayName: user.displayName || user.email.split('@')[0],
-      photoURL: user.photoURL,
-      providerId: 'google.com'
-    };
+    return socialProfile(credential.user, 'google');
   } catch (err: any) {
     handleFirebaseError(err, 'Google');
     throw err;
@@ -180,17 +205,7 @@ export async function signInWithFacebook(): Promise<SocialAuthUser> {
 
   try {
     const credential: UserCredential = await signInWithPopup(firebaseAuth, facebookProvider);
-    const user = credential.user;
-
-    const email = user.email || `${user.uid}@facebook.user`;
-
-    return {
-      uid: user.uid,
-      email,
-      displayName: user.displayName || 'Facebook User',
-      photoURL: user.photoURL,
-      providerId: 'facebook.com'
-    };
+    return socialProfile(credential.user, 'facebook');
   } catch (err: any) {
     handleFirebaseError(err, 'Facebook');
     throw err;
@@ -198,6 +213,12 @@ export async function signInWithFacebook(): Promise<SocialAuthUser> {
 }
 
 function handleFirebaseError(err: AuthError | any, providerName: string) {
+  if (err?.code === 'auth/popup-blocked') {
+    throw new Error(`Trình duyệt đã chặn cửa sổ đăng nhập ${providerName}. Hãy cho phép cửa sổ bật lên và thử lại.`);
+  }
+  if (err?.code === 'auth/unauthorized-domain' || err?.code === 'auth/operation-not-allowed') {
+    throw new Error(`Dịch vụ đăng nhập ${providerName} chưa được bật cho trang này.`);
+  }
   if (err?.code === 'auth/popup-closed-by-user') {
     throw new Error(`Đã đóng cửa sổ đăng nhập ${providerName}.`);
   }

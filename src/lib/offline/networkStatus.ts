@@ -1,3 +1,4 @@
+import { apiUrl } from '../apiUrl';
 export type NetworkState = 'ONLINE' | 'OFFLINE' | 'SYNCING' | 'SYNC_FAILED' | 'SYNC_CONFLICT';
 
 export interface NetworkCheckResult {
@@ -143,7 +144,7 @@ class NetworkManager {
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-      const res = await fetch(`/api/health?_t=${Date.now()}`, {
+      const res = await fetch(apiUrl(`/api/health?_t=${Date.now()}`), {
         method: 'GET',
         cache: 'no-store',
         signal: controller.signal

@@ -1,3 +1,4 @@
+import { apiUrl } from '../apiUrl';
 import { uid } from '../finance';
 import {
   offlineStorage,
@@ -131,7 +132,7 @@ class OutboxManager {
         const headers: Record<string, string> = { 'Content-Type': 'application/json' };
         if (token) headers['Authorization'] = `Bearer ${token}`;
 
-        const res = await fetch('/api/sync/batch', {
+        const res = await fetch(apiUrl('/api/sync/batch'), {
           method: 'POST',
           headers,
           body: JSON.stringify({ operations: batch, user_id: userId })

@@ -164,38 +164,10 @@ export function navigateToApp(path = '/', navigateFallback?: (path: string) => v
     }
   }
 
-  const buildAuthQuery = () => {
-    try {
-      const rawUser = localStorage.getItem('finora:auth-user');
-      const token = localStorage.getItem('finora:auth-token');
-      if (rawUser) {
-        const q = new URLSearchParams({ session: rawUser });
-        if (token) q.set('token', token);
-        return `?${q.toString()}`;
-      }
-    } catch {}
-    return '';
-  };
-
-  // 2. Môi trường Dev Multi-Port (5175/5174 -> 5173)
-  if (port === '5175' || port === '5174') {
-    if (navigateFallback) {
-      navigateFallback(cleanPath);
-      return;
-    }
-    const authQuery = buildAuthQuery();
-    window.location.href = `http://${hostname}:5173${cleanPath}${authQuery}`;
-    return;
-  }
-
-  // 3. Môi trường Docker Multi-Port (7001/7002 -> 7000)
-  if (port === '7001' || port === '7002') {
-    if (navigateFallback) {
-      navigateFallback(cleanPath);
-      return;
-    }
-    const authQuery = buildAuthQuery();
-    window.location.href = `http://${hostname}:7000${cleanPath}${authQuery}`;
+  // Cookies on the same hostname are shared across development ports.
+  if (port === '5175' || port === '5174' || port === '7001' || port === '7002') {
+    const appPort = port.startsWith('517') ? '5173' : '7000';
+    window.location.href = `http://${hostname}:${appPort}${cleanPath}`;
     return;
   }
 

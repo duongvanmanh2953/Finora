@@ -49,27 +49,26 @@ import { fetchVietQRBanks } from './lib/bankService';
 import { getAppEnvironmentMode, navigateToApp } from './lib/domainRouting';
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
+import { getNativeAuthSession } from './lib/nativeAuth';
 import './styles.css';
 
 // Listen to Capacitor Deep Links on Native Mobile
 if (typeof window !== 'undefined' && Capacitor.isNativePlatform()) {
-  CapApp.addListener('appUrlOpen', (event) => {
+  const completeNativeAuth = (url: string) => {
     try {
-      const rawUrl = event.url;
-      const normalized = rawUrl.replace(/^vn\.finora\.app:\/\//, 'https://finora.local/').replace(/^finora:\/\//, 'https://finora.local/');
-      const parsed = new URL(normalized);
-      const session = parsed.searchParams.get('session');
-      const token = parsed.searchParams.get('token');
-      if (session) {
-        localStorage.setItem('finora:auth-user', decodeURIComponent(session));
-        if (token) {
-          localStorage.setItem('finora:auth-token', decodeURIComponent(token));
-        }
-        window.location.href = '/';
-      }
+      const result = getNativeAuthSession(url);
+      if (!result) return;
+      localStorage.setItem('finora:auth-user', result.session);
+      localStorage.setItem('finora:auth-token', result.token);
+      window.location.replace('/');
     } catch (err) {
-      console.warn('[Capacitor] Lỗi phân tích deep link:', err);
+      console.warn('[Capacitor] Không thể mở phiên đăng nhập:', err);
     }
+  };
+
+  void CapApp.addListener('appUrlOpen', ({ url }) => completeNativeAuth(url));
+  void CapApp.getLaunchUrl().then(result => {
+    if (result?.url) completeNativeAuth(result.url);
   });
 }
 
@@ -116,7 +115,8 @@ function AuthRoute() {
     }
   }, [isForced]);
 
-  const currentUser = isForced ? null : mockFinanceService.getCurrentUser();
+  const isNativeHandoff = searchParams.get('source') === 'android_app' || searchParams.get('from_app') === '1';
+  const currentUser = isForced || isNativeHandoff ? null : mockFinanceService.getCurrentUser();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -317,7 +317,6 @@ function App() {
           <ScrollToTop />
           <GlobalModalAutoFocus />
           <GlobalNotificationToast />
-          <CookieConsentBanner />
 
           {/* 1. CHẾ ĐỘ PHÂN HỆ LANDING (tichsan.site HOẶC CỔNG 5175 / 7001) */}
           {envMode === 'landing' && (
@@ -414,6 +413,7 @@ function App() {
               </Route>
             </Routes>
           )}
+          <CookieConsentBanner />
         </BrowserRouter>
       </LocalizationProvider>
     </ThemeProvider>

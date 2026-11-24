@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import React, { useState, useEffect, useRef } from 'react';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
 import {
   ArrowRight,
@@ -33,12 +33,14 @@ import {
 } from '@mui/material';
 import { Capacitor } from '@capacitor/core';
 import { Browser } from '@capacitor/browser';
+import { nativeAuthScheme, nativeAuthStateKey } from '../../lib/nativeAuth';
 import { MuiTextField } from '../../components/mui/MuiInputs';
 import { useFinance } from '../../store';
 import { checkEmailAvailability } from '../../services/financeService';
 import { GOLD_COLOR_TOKENS } from '../../lib/subscription';
 import { getLandingUrl, navigateToApp } from '../../lib/domainRouting';
-import { signInWithGoogle, signInWithFacebook, isFirebaseConfigured } from '../../lib/firebase';
+import { signInWithGoogle, signInWithFacebook, isFirebaseConfigured, canRedirectSocialAuth,
+  startSocialAuthRedirect, readSocialAuthRedirect, type SocialAuthUser } from '../../lib/firebase';
 
 function GoogleIcon() {
   return (
@@ -74,7 +76,10 @@ function FacebookIcon() {
 const emailSchema = z.string().email('Email không đúng định dạng');
 
 export default function Auth() {
-  const { mode = 'login' } = useParams<{ mode?: string }>();
+  const { mode: routeMode } = useParams<{ mode?: string }>();
+  const { pathname } = useLocation();
+  const directMode = pathname.split('/').filter(Boolean)[0];
+  const mode = routeMode ?? (['register', 'forgot', 'reset'].includes(directMode) ? directMode : 'login');
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { register, login, oauthLogin, startGuest, notify } = useFinance();
@@ -92,6 +97,14 @@ export default function Auth() {
   const [socialLoading, setSocialLoading] = useState<'google' | 'facebook' | null>(null);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [nativeReturnUrl, setNativeReturnUrl] = useState('');
+  const [googleFallback, setGoogleFallback] = useState(false);
+  const requestedProvider = fromApp ? searchParams.get('social') : null;
+  const goToMode = (nextMode: 'login' | 'register') => {
+    const query = new URLSearchParams(searchParams);
+    query.delete('social');
+    navigate({ pathname: `/auth/${nextMode}`, search: query.toString() });
+  };
 
   // Field-level validation errors (rendered directly in the form)
   const [fieldErrors, setFieldErrors] = useState<{
@@ -101,31 +114,23 @@ export default function Auth() {
     terms?: string;
   }>({});
 
-  // Email registered check state
   const [emailAlreadyRegistered, setEmailAlreadyRegistered] = useState(false);
-  const [checkingEmail, setCheckingEmail] = useState(false);
+  const emailCheckRequest = useRef(0);
+  const processingRedirect = useRef(false);
 
-  // Check email registered on blur or debounce when in register mode
-  const checkEmailOnServer = useCallback(async (targetEmail: string) => {
-    const trimmed = targetEmail.trim().toLowerCase();
-    const parse = emailSchema.safeParse(trimmed);
-    if (!parse.success) {
-      setEmailAlreadyRegistered(false);
-      return;
-    }
-    setCheckingEmail(true);
-    try {
-      const result = await checkEmailAvailability(trimmed);
+  const checkEmailOnServer = async (targetEmail: string) => {
+    const request = ++emailCheckRequest.current;
+    const normalized = targetEmail.trim().toLowerCase();
+    if (!emailSchema.safeParse(normalized).success) return;
+
+    const result = await checkEmailAvailability(normalized);
+    if (request === emailCheckRequest.current) {
       setEmailAlreadyRegistered(result.exists);
-    } catch {
-      setEmailAlreadyRegistered(false);
-    } finally {
-      setCheckingEmail(false);
     }
-  }, []);
+  };
 
   useEffect(() => {
-    // Reset errors when switching modes
+    emailCheckRequest.current++;
     setEmailAlreadyRegistered(false);
     setFieldErrors({});
     setError('');
@@ -160,37 +165,56 @@ export default function Auth() {
     }
   };
 
-  const handleWebOAuthFallback = async () => {
+  const openBrowserAuth = async (provider: 'google' | 'facebook') => {
+    setSocialLoading(provider);
     try {
-      setSocialLoading('google');
-      const returnScheme = 'Tich.San_2953';
-      const webAuthUrl = `https://auth.tichsan.site/login?source=android_app&social=google&scheme=${returnScheme}`;
-      await Browser.open({ url: webAuthUrl, windowName: '_system' });
-    } catch (err: any) {
-      setError('Không thể mở trình duyệt: ' + err?.message);
+      const state = crypto.randomUUID();
+      localStorage.setItem(nativeAuthStateKey, state);
+      const url = new URL('https://auth.tichsan.site/login');
+      url.search = new URLSearchParams({ source: 'android_app', social: provider, state }).toString();
+      await Browser.open({ url: url.toString() });
+    } catch {
+      setError('Không thể mở trình duyệt. Vui lòng thử lại.');
     } finally {
       setSocialLoading(null);
     }
   };
+
+  const finishSocialAuth = async (provider: 'google' | 'facebook', user: SocialAuthUser) => {
+    await oauthLogin(user.displayName, user.email, provider);
+    handleAuthSuccessRedirect();
+  };
+
+  useEffect(() => {
+    if (Capacitor.isNativePlatform() || processingRedirect.current) return;
+    const provider = sessionStorage.getItem('finora:oauth-redirect');
+    if (provider !== 'google' && provider !== 'facebook') return;
+    processingRedirect.current = true;
+    setSocialLoading(provider);
+    void readSocialAuthRedirect()
+      .then(result => {
+        if (!result || result.provider !== provider) {
+          setError('Phiên xác thực chưa hoàn tất. Vui lòng thử lại.');
+          return;
+        }
+        return finishSocialAuth(result.provider, result.user);
+      })
+      .catch(err => setError(err?.message || 'Không thể hoàn tất đăng nhập. Vui lòng thử lại.'))
+      .finally(() => {
+        sessionStorage.removeItem('finora:oauth-redirect');
+        setSocialLoading(null);
+      });
+  }, []);
 
   const handleSocialAuth = async (provider: 'google' | 'facebook') => {
     if (submitting || socialLoading) return;
     setFieldErrors({});
     setError('');
     setMessage('');
+    setGoogleFallback(false);
 
-    // Với Facebook trên Android Native (khi chưa cấu hình native Facebook SDK), mở qua browser
     if (isNativeAndroid && provider === 'facebook') {
-      setSocialLoading(provider);
-      try {
-        const returnScheme = 'vn.finora.app';
-        const webAuthUrl = `https://auth.tichsan.site/login?source=android_app&social=${provider}&scheme=${returnScheme}`;
-        await Browser.open({ url: webAuthUrl, windowName: '_system' });
-      } catch (err: any) {
-        setError('Không thể mở trình duyệt ngoài: ' + (err?.message || 'Vui lòng thử lại.'));
-      } finally {
-        setSocialLoading(null);
-      }
+      await openBrowserAuth(provider);
       return;
     }
 
@@ -202,17 +226,21 @@ export default function Auth() {
 
     setSocialLoading(provider);
     try {
+      if (canRedirectSocialAuth()) {
+        sessionStorage.setItem('finora:oauth-redirect', provider);
+        await startSocialAuthRedirect(provider);
+        return;
+      }
       const socialUser = provider === 'google' ? await signInWithGoogle() : await signInWithFacebook();
-      await oauthLogin(socialUser.displayName, socialUser.email, provider);
-      notify({
-        message: `Đăng nhập ${provider === 'google' ? 'Google' : 'Facebook'} thành công! Xin chào ${socialUser.displayName || 'bạn'}.`,
-        severity: 'success'
-      });
-      handleAuthSuccessRedirect();
+      await finishSocialAuth(provider, socialUser);
     } catch (err: any) {
+      if (!Capacitor.isNativePlatform()) sessionStorage.removeItem('finora:oauth-redirect');
       console.error(`Social auth ${provider} error:`, err);
       const errMsg = err?.message || `Đã xảy ra lỗi khi xác thực bằng ${provider === 'google' ? 'Google' : 'Facebook'}. Vui lòng thử lại.`;
       setError(errMsg);
+      if (isNativeAndroid && provider === 'google' && !errMsg.includes('Đã hủy')) {
+        setGoogleFallback(true);
+      }
       // Inline error message - do NOT show annoying popup notification toast!
     } finally {
       setSocialLoading(null);
@@ -221,6 +249,7 @@ export default function Auth() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting || socialLoading) return;
     setError('');
     setMessage('');
 
@@ -261,7 +290,7 @@ export default function Auth() {
 
     if (mode === 'reset') {
       setMessage('Mật khẩu đã được cập nhật thành công. Vui lòng đăng nhập.');
-      setTimeout(() => navigate('/auth/login'), 1500);
+      setTimeout(() => goToMode('login'), 1500);
       return;
     }
 
@@ -310,16 +339,29 @@ export default function Auth() {
       if (fromApp) {
         const rawUser = localStorage.getItem('finora:auth-user');
         const token = localStorage.getItem('finora:auth-token');
-        const schemeParam = searchParams.get('scheme') || 'vn.finora.app';
-        if (rawUser) {
-          const appDeepLink = `${schemeParam}://auth?session=${encodeURIComponent(rawUser)}${token ? `&token=${encodeURIComponent(token)}` : ''}`;
-          window.location.href = appDeepLink;
+        const state = searchParams.get('state');
+        if (!rawUser || !token || !state) {
+          setError('Phiên đăng nhập Android đã hết hạn. Mở lại trang đăng nhập từ ứng dụng.');
           return;
         }
+        const params = new URLSearchParams({ session: rawUser, token, state });
+        setNativeReturnUrl(`${nativeAuthScheme}://auth?${params}`);
+        return;
       }
     }
     navigateToApp('/', (path) => navigate(path, { replace: true }));
   };
+
+  if (nativeReturnUrl) {
+    return (
+      <Box sx={{ maxWidth: 480, mx: 'auto', p: 2 }}>
+        <Alert severity="success" sx={{ mb: 2 }}>Đã xác thực. Quay lại ứng dụng để tiếp tục.</Alert>
+        <Button component="a" href={nativeReturnUrl} fullWidth variant="contained" sx={{ minHeight: 46 }}>
+          Mở ứng dụng Tích Sản
+        </Button>
+      </Box>
+    );
+  }
 
   return (
     <Box
@@ -593,9 +635,9 @@ export default function Auth() {
         <Box
           sx={{
             width: '100%',
-            maxWidth: 440,
+            maxWidth: { xs: 480, md: 440 },
             mx: 'auto',
-            px: { xs: 2.5, sm: 4 },
+            px: { xs: 2, sm: 4 },
             py: { xs: 2.5, sm: 4, md: 5 },
             flex: { xs: '1 0 auto', md: 'initial' },
             display: 'flex',
@@ -618,7 +660,7 @@ export default function Auth() {
             >
               <Button
                 size="small"
-                onClick={() => navigate('/auth/login')}
+                onClick={() => goToMode('login')}
                 startIcon={<LogIn size={15} />}
                 sx={{
                   py: 0.8,
@@ -636,7 +678,7 @@ export default function Auth() {
               </Button>
               <Button
                 size="small"
-                onClick={() => navigate('/auth/register')}
+                onClick={() => goToMode('register')}
                 startIcon={<UserPlus size={15} />}
                 sx={{
                   py: 0.8,
@@ -707,7 +749,9 @@ export default function Auth() {
               icon={<Smartphone size={18} color="#3B82F6" />}
               sx={{ mb: 2, fontSize: 12.5, borderRadius: '8px' }}
             >
-              Đang đăng nhập cho <b>Ứng dụng Android Finora</b>. Sau khi xác thực, hệ thống sẽ tự động mở lại ứng dụng cho bạn.
+              Đang đăng nhập cho <b>Ứng dụng Android Finora</b>.
+              {requestedProvider === 'google' && ' Chọn Google bên dưới để tiếp tục.'}
+              {requestedProvider === 'facebook' && ' Chọn Facebook bên dưới để tiếp tục.'}
             </Alert>
           )}
 
@@ -722,7 +766,7 @@ export default function Auth() {
                   disabled={submitting || socialLoading !== null}
                   startIcon={socialLoading === 'google' ? <CircularProgress size={16} color="inherit" /> : <GoogleIcon />}
                   sx={{
-                    height: 42,
+                    height: 46,
                     borderRadius: '8px',
                     borderColor: 'var(--border-subtle)',
                     color: 'text.primary',
@@ -747,7 +791,7 @@ export default function Auth() {
                   disabled={submitting || socialLoading !== null}
                   startIcon={socialLoading === 'facebook' ? <CircularProgress size={16} color="inherit" /> : <FacebookIcon />}
                   sx={{
-                    height: 42,
+                    height: 46,
                     borderRadius: '8px',
                     borderColor: 'var(--border-subtle)',
                     color: 'text.primary',
@@ -793,7 +837,7 @@ export default function Auth() {
           )}
 
           {/* Form */}
-          <Box component="form" onSubmit={submit} sx={{ display: 'flex', flexDirection: 'column', gap: 1.75 }}>
+          <Box component="form" noValidate onSubmit={submit} sx={{ display: 'flex', flexDirection: 'column', gap: 1.75 }}>
             {mode === 'register' && (
               <MuiTextField
                 label="Họ và tên"
@@ -805,6 +849,7 @@ export default function Auth() {
                 }}
                 error={Boolean(fieldErrors.name)}
                 helperText={fieldErrors.name}
+                autoComplete="name"
                 placeholder="Ví dụ: Nguyễn Văn Thịnh"
                 required
                 fullWidth
@@ -817,6 +862,7 @@ export default function Auth() {
                 type="email"
                 value={email}
                 onChange={e => {
+                  emailCheckRequest.current++;
                   setEmail(e.target.value);
                   if (fieldErrors.email) setFieldErrors(prev => ({ ...prev, email: undefined }));
                   if (emailAlreadyRegistered) setEmailAlreadyRegistered(false);
@@ -862,7 +908,7 @@ export default function Auth() {
                     size="small"
                     variant="text"
                     endIcon={<ArrowRight size={13} />}
-                    onClick={() => navigate('/auth/register')}
+                    onClick={() => goToMode('register')}
                     sx={{
                       p: 0,
                       minWidth: 'auto',
@@ -904,7 +950,7 @@ export default function Auth() {
                     size="small"
                     variant="text"
                     endIcon={<ArrowRight size={13} />}
-                    onClick={() => navigate('/auth/login')}
+                    onClick={() => goToMode('login')}
                     sx={{
                       p: 0,
                       minWidth: 'auto',
@@ -981,18 +1027,22 @@ export default function Auth() {
                   <Checkbox
                     size="small"
                     checked={agreedToTerms}
+                    slotProps={{ input: { 'aria-labelledby': 'auth-terms-label' } }}
                     onChange={(e) => {
                       setAgreedToTerms(e.target.checked);
                       if (fieldErrors.terms) setFieldErrors(prev => ({ ...prev, terms: undefined }));
                       if (error) setError('');
                     }}
                     sx={{
+                      width: 44,
+                      height: 44,
+                      flexShrink: 0,
                       p: 0.5,
                       color: fieldErrors.terms ? 'error.main' : 'var(--brand-primary, #355E52)',
                       '&.Mui-checked': { color: 'var(--brand-primary, #355E52)' }
                     }}
                   />
-                  <Typography variant="body2" sx={{ fontSize: 12, lineHeight: 1.45, color: 'text.secondary' }}>
+                  <Typography id="auth-terms-label" variant="body2" sx={{ fontSize: 12, lineHeight: 1.45, color: 'text.secondary' }}>
                     Tôi đồng ý với{' '}
                     <Link
                       to="/legal"
@@ -1040,14 +1090,14 @@ export default function Auth() {
                 >
                   {error}
                 </Alert>
-                {isNativeAndroid && (
+                {googleFallback && (
                   <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
                     <Button
                       type="button"
                       size="small"
                       variant="outlined"
                       startIcon={<Globe size={13} />}
-                      onClick={handleWebOAuthFallback}
+                      onClick={() => openBrowserAuth('google')}
                       disabled={socialLoading !== null}
                       sx={{
                         fontSize: 11.5,
@@ -1088,7 +1138,7 @@ export default function Auth() {
               type="submit"
               variant="contained"
               color="primary"
-              disabled={submitting || checkingEmail}
+              disabled={submitting || socialLoading !== null}
               endIcon={submitting ? <CircularProgress size={16} color="inherit" /> : <ArrowRight size={16} />}
               sx={{
                 height: 46,

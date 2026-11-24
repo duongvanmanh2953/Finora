@@ -1,11 +1,15 @@
 import { useState, useEffect } from 'react';
 import { Box, Typography, Button, IconButton } from '@mui/material';
 import { ShieldCheck, Cookie, X, ExternalLink } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
+import { isAuthHost } from '../../lib/domainRouting';
 
 const STORAGE_KEY = 'finora:cookies_terms_accepted_v1';
 
 export function CookieConsentBanner() {
+  const { pathname } = useLocation();
+  const inAuthFlow = /^\/(?:auth|login|register|forgot|reset)(?:\/|$)/.test(pathname) ||
+    (pathname === '/' && isAuthHost());
   const [visible, setVisible] = useState(false);
   const [closing, setClosing] = useState(false);
 
@@ -88,10 +92,11 @@ export function CookieConsentBanner() {
         role="region"
         aria-label="Thông báo chấp thuận cookie và điều khoản sử dụng"
         sx={{
-          position: 'fixed',
+          position: inAuthFlow ? 'relative' : 'fixed',
           bottom: { xs: 12, sm: 20 },
           left: { xs: 12, sm: 'auto' },
           right: { xs: 12, sm: 24 },
+          ...(inAuthFlow && { bottom: 'auto', left: 'auto', right: 'auto', mx: 'auto', my: 2 }),
           maxWidth: { xs: 'calc(100vw - 24px)', sm: 540 },
           width: '100%',
           zIndex: 9999,

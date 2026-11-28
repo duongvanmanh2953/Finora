@@ -25,13 +25,15 @@ import {
   Coins,
   Building,
   FileText,
+  FileCheck,
   ShieldCheck,
   CheckCircle,
-  Sparkles
+  Sparkles,
+  Clock
 } from 'lucide-react';
 import { useFinance } from '../../store';
-import { uid, todayKey, money } from '../../lib/finance';
-import { MuiCurrencyInput, MuiNumberInput } from '../mui/MuiInputs';
+import { uid, todayKey, money, formatVnDate } from '../../lib/finance';
+import { MuiCurrencyInput, MuiNumberInput, MuiDatePicker } from '../mui/MuiInputs';
 import { VERIFIED_VN_MARKET_CATALOG } from '../../lib/vietnamMarketService';
 import type { WealthAssetCategory, RiskLevel, InvestmentNote } from '../../types/smartLedger';
 import type { InvestmentAsset, AssetClass } from '../../types';
@@ -68,21 +70,21 @@ const ASSET_CATEGORIES: CategoryOption[] = [
     id: 'FUND_OPEN',
     assetClass: 'fund',
     label: 'Chứng chỉ quỹ',
-    sub: 'Quỹ mở & ETF',
+    sub: 'Quỹ mở NAV & ETF',
     icon: FileText,
     defaultRisk: 'MEDIUM',
     defaultReturn: 10.5,
     color: '#7C3AED'
   },
   {
-    id: 'GOLD_PHYSICAL',
-    assetClass: 'gold',
-    label: 'Vàng SJC & 9999',
-    sub: 'Vàng miếng, nhẫn',
-    icon: Coins,
-    defaultRisk: 'LOW',
-    defaultReturn: 9.0,
-    color: '#D97706'
+    id: 'CERTIFICATE_OF_DEPOSIT',
+    assetClass: 'savings',
+    label: 'Chứng chỉ tiền gửi (CD)',
+    sub: 'Lãi suất cố định cao',
+    icon: FileCheck,
+    defaultRisk: 'SAFE',
+    defaultReturn: 6.8,
+    color: '#0284C7'
   },
   {
     id: 'SAVINGS_TERM',
@@ -93,6 +95,16 @@ const ASSET_CATEGORIES: CategoryOption[] = [
     defaultRisk: 'SAFE',
     defaultReturn: 5.5,
     color: '#059669'
+  },
+  {
+    id: 'GOLD_PHYSICAL',
+    assetClass: 'gold',
+    label: 'Vàng SJC & 9999',
+    sub: 'Vàng miếng, nhẫn',
+    icon: Coins,
+    defaultRisk: 'LOW',
+    defaultReturn: 9.0,
+    color: '#D97706'
   },
   {
     id: 'REAL_ESTATE',
@@ -133,6 +145,37 @@ export function AddInvestmentModal({ open, onClose, onSuccess }: AddInvestmentMo
   const [sourceAccountId, setSourceAccountId] = useState<string>('none');
   const [note, setNote] = useState<string>('');
 
+  // Tenor and Maturity tracking for Term Deposits / CDs / Bonds
+  const [startDate, setStartDate] = useState(todayKey());
+  const [termMonths, setTermMonths] = useState<number>(6);
+  const [maturityDate, setMaturityDate] = useState<string>(() => {
+    const d = new Date();
+    d.setMonth(d.getMonth() + 6);
+    return d.toISOString().slice(0, 10);
+  });
+
+  const handleTermChange = (months: number) => {
+    setTermMonths(months);
+    try {
+      const base = startDate ? new Date(startDate) : new Date();
+      base.setMonth(base.getMonth() + months);
+      setMaturityDate(base.toISOString().slice(0, 10));
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleStartDateChange = (newDate: string) => {
+    setStartDate(newDate);
+    try {
+      const base = newDate ? new Date(newDate) : new Date();
+      base.setMonth(base.getMonth() + termMonths);
+      setMaturityDate(base.toISOString().slice(0, 10));
+    } catch {
+      // ignore
+    }
+  };
+
   const currentCat = useMemo(
     () => ASSET_CATEGORIES.find(c => c.id === selectedCategory) || ASSET_CATEGORIES[0],
     [selectedCategory]
@@ -163,16 +206,21 @@ export function AddInvestmentModal({ open, onClose, onSuccess }: AddInvestmentMo
   // Suggest popular tickers for current category
   const suggestedTickers = useMemo(() => {
     if (selectedCategory === 'STOCK_VN') {
-      return VERIFIED_VN_MARKET_CATALOG.filter(t => t.assetClass === 'stock').slice(0, 6);
+      return VERIFIED_VN_MARKET_CATALOG.filter(t => t.assetClass === 'stock').slice(0, 8);
     }
     if (selectedCategory === 'FUND_OPEN') {
-      return VERIFIED_VN_MARKET_CATALOG.filter(t => t.assetClass === 'fund').slice(0, 6);
+      return VERIFIED_VN_MARKET_CATALOG.filter(t => t.assetClass === 'fund');
     }
     if (selectedCategory === 'GOLD_PHYSICAL') {
       return VERIFIED_VN_MARKET_CATALOG.filter(t => t.assetClass === 'gold').slice(0, 4);
     }
     return [];
   }, [selectedCategory]);
+
+  const estimatedInterestAtMaturity = useMemo(() => {
+    if (numericAmount <= 0 || expectedReturn <= 0 || termMonths <= 0) return 0;
+    return Math.round(numericAmount * (expectedReturn / 100) * (termMonths / 12));
+  }, [numericAmount, expectedReturn, termMonths]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -188,6 +236,7 @@ export function AddInvestmentModal({ open, onClose, onSuccess }: AddInvestmentMo
     const cleanUnitPrice = parseFloat(unitPrice) || (numericAmount / cleanQty);
 
     // 1. Create Smart Investment Note for Wealth Management & Risk Engine
+    const isTermAsset = ['SAVINGS_TERM', 'CERTIFICATE_OF_DEPOSIT', 'BOND'].includes(selectedCategory);
     const newNote: InvestmentNote = {
       id: uid(),
       title: finalTitle,
@@ -200,12 +249,14 @@ export function AddInvestmentModal({ open, onClose, onSuccess }: AddInvestmentMo
       risk_level: riskLevel,
       include_in_net_worth: true,
       status: 'UNRECOVERED',
-      startDate: today,
+      startDate: startDate || today,
+      maturityDate: isTermAsset ? maturityDate : undefined,
+      termMonths: isTermAsset ? termMonths : undefined,
       quickNote: note ? `${note} (Tạo từ Modal Thêm tài sản)` : 'Tạo từ Modal Thêm tài sản'
     };
 
     // 2. If it is Stock/Fund/Gold/Bond, also register in portfolio holdings
-    const isMarketable = ['STOCK_VN', 'FUND_OPEN', 'GOLD_PHYSICAL', 'BOND'].includes(selectedCategory);
+    const isMarketable = ['STOCK_VN', 'FUND_OPEN', 'GOLD_PHYSICAL', 'BOND', 'CERTIFICATE_OF_DEPOSIT'].includes(selectedCategory);
     let newAsset: InvestmentAsset | null = null;
 
     if (isMarketable) {
@@ -219,6 +270,9 @@ export function AddInvestmentModal({ open, onClose, onSuccess }: AddInvestmentMo
         currentUnitPrice: cleanUnitPrice,
         annualYieldRate: expectedReturn,
         updatedAt: today,
+        startDate: startDate || today,
+        maturityDate: isTermAsset ? maturityDate : undefined,
+        termMonths: isTermAsset ? termMonths : undefined,
         freshness: 'realtime'
       };
     }
@@ -423,6 +477,82 @@ export function AddInvestmentModal({ open, onClose, onSuccess }: AddInvestmentMo
                 }}
               />
             </Box>
+
+            {/* Term & Maturity for Savings, Certificate of Deposit, Bonds */}
+            {['SAVINGS_TERM', 'CERTIFICATE_OF_DEPOSIT', 'BOND'].includes(selectedCategory) && (
+              <Box sx={{ p: 2, borderRadius: '8px', bgcolor: 'action.hover', border: '1px solid var(--border-subtle)', display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <Clock size={16} color="var(--brand-primary, #355E52)" />
+                  <Typography variant="subtitle2" sx={{ fontWeight: 750 }}>
+                    Kỳ hạn & Đáo hạn {currentCat.label}
+                  </Typography>
+                </Box>
+
+                {/* Term Quick Chips */}
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650 }}>
+                    Kỳ hạn:
+                  </Typography>
+                  {[1, 3, 6, 9, 12, 18, 24, 36].map(m => (
+                    <Chip
+                      key={m}
+                      size="small"
+                      label={`${m} tháng`}
+                      clickable
+                      variant={termMonths === m ? 'filled' : 'outlined'}
+                      color={termMonths === m ? 'primary' : 'default'}
+                      onClick={() => handleTermChange(m)}
+                      sx={{ fontWeight: termMonths === m ? 750 : 500, fontSize: '0.75rem' }}
+                    />
+                  ))}
+                </Box>
+
+                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5 }}>
+                  <MuiDatePicker
+                    label="Ngày bắt đầu gửi"
+                    value={startDate}
+                    onChange={val => val && handleStartDateChange(val)}
+                  />
+                  <MuiDatePicker
+                    label="Ngày đáo hạn"
+                    value={maturityDate}
+                    onChange={val => val && setMaturityDate(val)}
+                  />
+                </Box>
+
+                {/* Live Maturity Return Assessment */}
+                <Paper
+                  variant="outlined"
+                  sx={{
+                    p: 1.5,
+                    borderRadius: '6px',
+                    bgcolor: 'background.paper',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 0.75
+                  }}
+                >
+                  <Typography variant="caption" sx={{ fontWeight: 750, color: 'text.secondary', textTransform: 'uppercase' }}>
+                    Đánh Giá Sinh Lời Khi Đáo Hạn
+                  </Typography>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem' }}>
+                    <span>Vốn gốc:</span>
+                    <strong>{money(numericAmount)}</strong>
+                  </Box>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', color: '#10B981' }}>
+                    <span>Lãi dự kiến ({expectedReturn}%/năm · {termMonths} tháng):</span>
+                    <strong>+{money(estimatedInterestAtMaturity)}</strong>
+                  </Box>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', fontWeight: 800, pt: 0.5, borderTop: '1px dashed', borderColor: 'divider' }}>
+                    <span>Tổng nhận về khi đáo hạn:</span>
+                    <span style={{ color: '#059669' }}>{money(numericAmount + estimatedInterestAtMaturity)}</span>
+                  </Box>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.72rem' }}>
+                    * Ngày đáo hạn dự kiến: {formatVnDate(maturityDate)}. Giữ đến ngày đáo hạn để hưởng trọn lãi suất cố định.
+                  </Typography>
+                </Paper>
+              </Box>
+            )}
 
             {/* Optional Quantity and Unit Price */}
             {['STOCK_VN', 'FUND_OPEN', 'GOLD_PHYSICAL'].includes(selectedCategory) && (

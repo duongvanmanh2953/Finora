@@ -263,6 +263,8 @@ export interface PayrollRecord {
   // 9. Net Take-Home Salary
   netSalary: Money;
   isCustomNet?: boolean;
+  lateDeductions?: Money;
+  workDayDeductions?: Money;
   otherDeductions?: Money;
   note?: string;
   targetAccountId?: string;

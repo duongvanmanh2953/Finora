@@ -30,13 +30,15 @@ import {
   Eye,
   Clock,
   Sparkles,
-  CalendarDays
+  CalendarDays,
+  CalendarClock,
+  Play
 } from 'lucide-react';
 import { format, addMonths, subMonths, parseISO } from 'date-fns';
 import { vi } from 'date-fns/locale';
 
 import { useFinance } from '../../store';
-import { money } from '../../lib/finance';
+import { money, uid, nextDate } from '../../lib/finance';
 import {
   generateSmartCalendar,
   formatCompactCalendarMoney,
@@ -45,7 +47,7 @@ import {
 } from '../../lib/calendarEngine';
 import { CategoryAvatarBadge } from '../../lib/brandBadges';
 import { MobileBottomSheet } from '../../components/ui/MobileBottomSheet';
-import type { Transaction, TxType } from '../../types';
+import type { Transaction, TxType, RecurringTransaction } from '../../types';
 
 export interface SmartCalendarViewProps {
   onAddTransaction?: (defaultDate: string, type?: TxType) => void;
@@ -74,10 +76,11 @@ export function SmartCalendarView({
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const isDark = theme.palette.mode === 'dark';
 
-  const { data } = useFinance();
+  const { data, update, notify } = useFinance();
   const transactions = useMemo(() => data?.transactions || [], [data?.transactions]);
   const accounts = useMemo(() => data?.accounts || [], [data?.accounts]);
   const categories = useMemo(() => data?.categories || [], [data?.categories]);
+  const recurring = useMemo(() => data?.recurring || [], [data?.recurring]);
 
   // Current selected month
   const [currentDate, setCurrentDate] = useState<Date>(() => new Date());
@@ -93,15 +96,43 @@ export function SmartCalendarView({
   const [detailDrawerOpen, setDetailDrawerOpen] = useState(false);
   const [pendingOpenToday, setPendingOpenToday] = useState(false);
 
-  // Generate calendar month data memoized
+  // Generate calendar month data memoized with recurring schedule
   const calendarSummary = useMemo(() => {
     const filters: CalendarFilterOptions = {
       typeFilter,
       accountId: accountFilter,
-      categoryId: categoryFilter
+      categoryId: categoryFilter,
+      recurringTransactions: recurring
     };
     return generateSmartCalendar(monthKey, transactions, filters);
-  }, [monthKey, transactions, typeFilter, accountFilter, categoryFilter]);
+  }, [monthKey, transactions, typeFilter, accountFilter, categoryFilter, recurring]);
+
+  // Execute a recurring transaction from calendar drawer
+  const handleExecuteRecurring = (r: RecurringTransaction) => {
+    if (data?.transactions.some(t => t.recurringId === r.id && t.date === r.nextDate)) {
+      notify('Kỳ này đã được ghi nhận trước đó');
+      return;
+    }
+    const tx: Transaction = {
+      id: uid(),
+      name: r.name,
+      amount: r.amount,
+      type: r.type,
+      categoryId: r.categoryId,
+      accountId: r.accountId,
+      date: r.nextDate,
+      method: 'Định kỳ',
+      note: 'Tạo từ lịch biểu',
+      status: 'completed',
+      recurringId: r.id
+    };
+    update(d => ({
+      ...d,
+      transactions: [tx, ...d.transactions],
+      recurring: d.recurring.map(x => (x.id === r.id ? { ...x, nextDate: nextDate(x) } : x))
+    }));
+    notify(`Đã ghi nhận kỳ thanh toán "${r.name}" (${money(r.amount)})`);
+  };
 
   // Keep selectedDay synchronized if transactions update
   const currentSelectedDayCell = useMemo(() => {
@@ -191,33 +222,35 @@ export function SmartCalendarView({
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
             <Box
               sx={{
-                width: { xs: 36, sm: 40 },
-                height: { xs: 36, sm: 40 },
-                borderRadius: '10px',
-                bgcolor: 'rgba(32, 65, 246, 0.08)',
+                width: { xs: 38, sm: 44 },
+                height: { xs: 38, sm: 44 },
+                borderRadius: '12px',
+                background: 'linear-gradient(135deg, rgba(32, 65, 246, 0.15) 0%, rgba(124, 58, 237, 0.15) 100%)',
                 color: 'var(--brand-primary, #2041F6)',
+                border: '1px solid',
+                borderColor: isDark ? 'rgba(32, 65, 246, 0.3)' : 'rgba(32, 65, 246, 0.2)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 flexShrink: 0
               }}
             >
-              <CalendarDays size={20} />
+              <CalendarDays size={22} />
             </Box>
             <Box>
               <Typography
                 variant="h6"
                 sx={{
-                  fontWeight: 700,
-                  fontSize: { xs: '1rem', sm: '1.25rem' },
+                  fontWeight: 800,
+                  fontSize: { xs: '1.05rem', sm: '1.3rem' },
                   lineHeight: 1.25,
                   color: 'text.primary'
                 }}
               >
                 Tháng {format(currentDate, 'MM / yyyy')}
               </Typography>
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 500, fontSize: { xs: 11, sm: 12 } }}>
-                {isMobile ? 'Lịch thu chi thông minh' : 'Lịch thu chi trực quan & đối soát thông minh'}
+              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 550, fontSize: { xs: 11, sm: 12.5 } }}>
+                {isMobile ? 'Lịch thu chi & Lịch biểu thông minh' : 'Lịch thu chi & Lịch biểu dòng tiền thông minh'}
               </Typography>
             </Box>
           </Box>
@@ -293,15 +326,15 @@ export function SmartCalendarView({
             }}
           >
             <Box>
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: 11, display: 'block' }}>
+              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, fontSize: 11, display: 'block' }}>
                 Tổng thu
               </Typography>
               <Typography
                 variant="subtitle2"
                 sx={{
-                  fontWeight: 800,
-                  color: '#16A34A',
-                  fontSize: '0.85rem',
+                  fontWeight: 850,
+                  color: isDark ? '#34D399' : '#059669',
+                  fontSize: '0.88rem',
                   fontVariantNumeric: 'tabular-nums',
                   whiteSpace: 'nowrap'
                 }}
@@ -310,15 +343,15 @@ export function SmartCalendarView({
               </Typography>
             </Box>
             <Box>
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: 11, display: 'block' }}>
+              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, fontSize: 11, display: 'block' }}>
                 Tổng chi
               </Typography>
               <Typography
                 variant="subtitle2"
                 sx={{
-                  fontWeight: 800,
-                  color: '#E5484D',
-                  fontSize: '0.85rem',
+                  fontWeight: 850,
+                  color: isDark ? '#F87171' : '#DC2626',
+                  fontSize: '0.88rem',
                   fontVariantNumeric: 'tabular-nums',
                   whiteSpace: 'nowrap'
                 }}
@@ -327,15 +360,17 @@ export function SmartCalendarView({
               </Typography>
             </Box>
             <Box>
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: 11, display: 'block' }}>
+              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, fontSize: 11, display: 'block' }}>
                 Chênh lệch
               </Typography>
               <Typography
                 variant="subtitle2"
                 sx={{
-                  fontWeight: 800,
-                  color: calendarSummary.netCashflow >= 0 ? '#16A34A' : '#E5484D',
-                  fontSize: '0.85rem',
+                  fontWeight: 850,
+                  color: calendarSummary.netCashflow >= 0
+                    ? (isDark ? '#34D399' : '#059669')
+                    : (isDark ? '#F87171' : '#DC2626'),
+                  fontSize: '0.88rem',
                   fontVariantNumeric: 'tabular-nums',
                   whiteSpace: 'nowrap'
                 }}
@@ -357,23 +392,23 @@ export function SmartCalendarView({
               sx={{
                 p: 1.5,
                 borderRadius: '12px',
-                bgcolor: isDark ? 'rgba(22, 163, 74, 0.08)' : 'rgba(22, 163, 74, 0.06)',
+                bgcolor: isDark ? 'rgba(16, 185, 129, 0.1)' : 'rgba(22, 163, 74, 0.06)',
                 border: '1px solid',
-                borderColor: 'rgba(22, 163, 74, 0.2)'
+                borderColor: isDark ? 'rgba(52, 211, 153, 0.3)' : 'rgba(22, 163, 74, 0.2)'
               }}
             >
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.5 }}>
-                <TrendingUp size={16} color="#16A34A" />
-                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
+                <TrendingUp size={16} color={isDark ? '#34D399' : '#059669'} />
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650 }}>
                   Tổng thu tháng
                 </Typography>
               </Box>
               <Typography
                 variant="subtitle1"
                 sx={{
-                  fontWeight: 750,
-                  color: '#16A34A',
-                  fontSize: { xs: '1rem', sm: '1.15rem' },
+                  fontWeight: 850,
+                  color: isDark ? '#34D399' : '#059669',
+                  fontSize: { xs: '1rem', sm: '1.18rem' },
                   fontVariantNumeric: 'tabular-nums'
                 }}
               >
@@ -386,23 +421,23 @@ export function SmartCalendarView({
               sx={{
                 p: 1.5,
                 borderRadius: '12px',
-                bgcolor: isDark ? 'rgba(229, 72, 77, 0.08)' : 'rgba(229, 72, 77, 0.06)',
+                bgcolor: isDark ? 'rgba(239, 68, 68, 0.1)' : 'rgba(229, 72, 77, 0.06)',
                 border: '1px solid',
-                borderColor: 'rgba(229, 72, 77, 0.2)'
+                borderColor: isDark ? 'rgba(248, 113, 113, 0.3)' : 'rgba(229, 72, 77, 0.2)'
               }}
             >
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.5 }}>
-                <TrendingDown size={16} color="#E5484D" />
-                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
+                <TrendingDown size={16} color={isDark ? '#F87171' : '#DC2626'} />
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650 }}>
                   Tổng chi tháng
                 </Typography>
               </Box>
               <Typography
                 variant="subtitle1"
                 sx={{
-                  fontWeight: 750,
-                  color: '#E5484D',
-                  fontSize: { xs: '1rem', sm: '1.15rem' },
+                  fontWeight: 850,
+                  color: isDark ? '#F87171' : '#DC2626',
+                  fontSize: { xs: '1rem', sm: '1.18rem' },
                   fontVariantNumeric: 'tabular-nums'
                 }}
               >
@@ -417,33 +452,33 @@ export function SmartCalendarView({
                 borderRadius: '12px',
                 bgcolor: isDark
                   ? calendarSummary.netCashflow >= 0
-                    ? 'rgba(32, 65, 246, 0.08)'
-                    : 'rgba(229, 72, 77, 0.08)'
+                    ? 'rgba(52, 211, 153, 0.08)'
+                    : 'rgba(239, 68, 68, 0.08)'
                   : calendarSummary.netCashflow >= 0
-                  ? 'rgba(32, 65, 246, 0.06)'
+                  ? 'rgba(22, 163, 74, 0.06)'
                   : 'rgba(229, 72, 77, 0.06)',
                 border: '1px solid',
                 borderColor:
                   calendarSummary.netCashflow >= 0
-                    ? 'rgba(32, 65, 246, 0.2)'
-                    : 'rgba(229, 72, 77, 0.2)'
+                    ? isDark ? 'rgba(52, 211, 153, 0.3)' : 'rgba(22, 163, 74, 0.25)'
+                    : isDark ? 'rgba(248, 113, 113, 0.3)' : 'rgba(229, 72, 77, 0.25)'
               }}
             >
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.5 }}>
                 <Scale
                   size={16}
-                  color={calendarSummary.netCashflow >= 0 ? '#2041F6' : '#E5484D'}
+                  color={calendarSummary.netCashflow >= 0 ? (isDark ? '#34D399' : '#059669') : (isDark ? '#F87171' : '#DC2626')}
                 />
-                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650 }}>
                   Chênh lệch thu chi
                 </Typography>
               </Box>
               <Typography
                 variant="subtitle1"
                 sx={{
-                  fontWeight: 750,
-                  color: calendarSummary.netCashflow >= 0 ? '#2041F6' : '#E5484D',
-                  fontSize: { xs: '1rem', sm: '1.15rem' },
+                  fontWeight: 850,
+                  color: calendarSummary.netCashflow >= 0 ? (isDark ? '#34D399' : '#059669') : (isDark ? '#F87171' : '#DC2626'),
+                  fontSize: { xs: '1rem', sm: '1.18rem' },
                   fontVariantNumeric: 'tabular-nums'
                 }}
               >
@@ -592,20 +627,43 @@ export function SmartCalendarView({
             ))}
           </Select>
         </FormControl>
+
+        {/* Reset Filter Button if active */}
+        {(typeFilter !== 'all' || accountFilter !== 'all' || categoryFilter !== 'all') && (
+          <Button
+            size="small"
+            variant="text"
+            onClick={() => {
+              setTypeFilter('all');
+              setAccountFilter('all');
+              setCategoryFilter('all');
+            }}
+            sx={{
+              ml: { xs: 0, sm: 'auto' },
+              fontSize: '0.75rem',
+              fontWeight: 650,
+              textTransform: 'none',
+              color: 'text.secondary',
+              '&:hover': { color: 'text.primary' }
+            }}
+          >
+            Đặt lại bộ lọc
+          </Button>
+        )}
       </Paper>
 
-      {/* 3. CALENDAR 7-COLUMN GRID */}
+      {/* 3. COMPACT CALENDAR 7-COLUMN GRID */}
       <Paper
         elevation={0}
         sx={{
-          borderRadius: '16px',
+          borderRadius: '14px',
           overflow: 'hidden',
           bgcolor: isDark ? 'rgba(255, 255, 255, 0.02)' : '#FFFFFF',
           border: '1px solid',
           borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0',
           boxShadow: isDark
-            ? '0 4px 24px rgba(0, 0, 0, 0.4)'
-            : '0 4px 20px rgba(15, 23, 42, 0.06)'
+            ? '0 4px 20px rgba(0, 0, 0, 0.3)'
+            : '0 2px 12px rgba(15, 23, 42, 0.04)'
         }}
       >
         {/* Days of Week Header: T2, T3, T4, T5, T6, T7, CN */}
@@ -613,10 +671,10 @@ export function SmartCalendarView({
           sx={{
             display: 'grid',
             gridTemplateColumns: 'repeat(7, 1fr)',
-            bgcolor: isDark ? 'rgba(255, 255, 255, 0.04)' : '#F1F5F9',
+            bgcolor: isDark ? 'rgba(255, 255, 255, 0.04)' : '#F8FAFC',
             borderBottom: '1px solid',
-            borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#CBD5E1',
-            py: 1
+            borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0',
+            py: 0.6
           }}
         >
           {WEEKDAY_NAMES.map(w => (
@@ -625,9 +683,9 @@ export function SmartCalendarView({
               variant="caption"
               align="center"
               sx={{
-                fontWeight: 700,
-                color: w.key === 'cn' ? '#ef4444' : 'text.secondary',
-                fontSize: { xs: '0.75rem', sm: '0.85rem' }
+                fontWeight: 750,
+                color: w.key === 'cn' ? '#EF4444' : 'text.secondary',
+                fontSize: { xs: '0.72rem', sm: '0.8rem' }
               }}
             >
               {isMobile ? w.label : w.full}
@@ -635,196 +693,226 @@ export function SmartCalendarView({
           ))}
         </Box>
 
-        {/* Calendar Day Grid */}
+        {/* Calendar Day Grid - Compact & Sleek */}
         <Box
           sx={{
             display: 'grid',
             gridTemplateColumns: 'repeat(7, 1fr)',
-            gap: '1px',
-            bgcolor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0'
+            gap: { xs: '2px', sm: '4px' },
+            p: { xs: 0.5, sm: 0.85 },
+            bgcolor: isDark ? 'rgba(255, 255, 255, 0.02)' : '#F1F5F9'
           }}
         >
           {calendarSummary.days.map(cell => {
             const hasIncome = cell.totalIncome > 0;
             const hasExpense = cell.totalExpense > 0;
+            const hasTransactions = cell.transactionCount > 0;
             const isSelected = selectedDay?.date === cell.date;
+            const isSurplus = cell.netDifference > 0;
+            const isDeficit = cell.netDifference < 0;
+            const isEqual = hasTransactions && cell.netDifference === 0;
+            const hasRecurring = Boolean(cell.recurringBills && cell.recurringBills.length > 0);
+
+            // Translucent colors: "Xanh trong nếu thu nhập, đỏ trong nếu âm"
+            let cellBg = cell.isCurrentMonth
+              ? (isDark ? '#161B22' : '#FFFFFF')
+              : (isDark ? '#0D1117' : '#F8FAFC');
+            let cellBorder = `1px solid ${isDark ? 'rgba(255, 255, 255, 0.06)' : '#E2E8F0'}`;
+            let cellShadow = 'none';
+
+            if (isSelected) {
+              cellBg = isDark ? 'rgba(32, 65, 246, 0.2)' : 'rgba(32, 65, 246, 0.08)';
+              cellBorder = '2px solid var(--brand-primary, #2041F6)';
+              cellShadow = '0 0 0 1px var(--brand-primary, #2041F6)';
+            } else if (cell.isCurrentMonth && hasTransactions) {
+              if (isSurplus) {
+                // Xanh trong (translucent green)
+                cellBg = isDark ? 'rgba(16, 185, 129, 0.14)' : 'rgba(16, 185, 129, 0.08)';
+                cellBorder = `1px solid ${isDark ? 'rgba(52, 211, 153, 0.35)' : 'rgba(16, 185, 129, 0.28)'}`;
+              } else if (isDeficit) {
+                // Đỏ trong (translucent red)
+                cellBg = isDark ? 'rgba(239, 68, 68, 0.14)' : 'rgba(239, 68, 68, 0.08)';
+                cellBorder = `1px solid ${isDark ? 'rgba(248, 113, 113, 0.35)' : 'rgba(239, 68, 68, 0.28)'}`;
+              } else if (isEqual) {
+                cellBg = isDark ? 'rgba(59, 130, 246, 0.12)' : 'rgba(59, 130, 246, 0.06)';
+                cellBorder = `1px solid ${isDark ? 'rgba(96, 165, 250, 0.3)' : 'rgba(59, 130, 246, 0.25)'}`;
+              }
+            }
 
             return (
-              <Box
+              <Tooltip
                 key={cell.date}
-                onClick={() => handleDayClick(cell)}
-                sx={{
-                  bgcolor: isSelected
-                    ? isDark
-                      ? 'rgba(53, 94, 82, 0.25)'
-                      : 'rgba(53, 94, 82, 0.1)'
-                    : cell.isCurrentMonth
-                    ? isDark
-                      ? '#161B22'
-                      : '#FFFFFF'
-                    : isDark
-                    ? '#0D1117'
-                    : '#F8FAFC',
-                  minHeight: { xs: 52, sm: 90, md: 100 },
-                  p: { xs: '2px', sm: 1 },
-                  cursor: 'pointer',
-                  position: 'relative',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  transition: 'all 0.15s ease',
-                  outline: isSelected ? '2px solid var(--brand-primary, #355E52)' : 'none',
-                  outlineOffset: '-2px',
-                  opacity: cell.isCurrentMonth ? 1 : 0.38,
-                  '&:hover': {
-                    bgcolor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(53, 94, 82, 0.05)'
-                  }
-                }}
+                title={
+                  hasTransactions
+                    ? `${format(parseISO(cell.date), 'dd/MM/yyyy')} • ${cell.transactionCount} giao dịch${hasIncome ? ` • Thu: +${money(cell.totalIncome)}` : ''}${hasExpense ? ` • Chi: -${money(cell.totalExpense)}` : ''}`
+                    : `${format(parseISO(cell.date), 'dd/MM/yyyy')} (Chưa có giao dịch)`
+                }
+                arrow
+                enterDelay={350}
               >
-                {/* Day Header (Day number + Today badge) */}
                 <Box
+                  onClick={() => handleDayClick(cell)}
                   sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between'
-                  }}
-                >
-                  <Box
-                    sx={{
-                      width: { xs: 20, sm: 26 },
-                      height: { xs: 20, sm: 26 },
-                      borderRadius: '50%',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontSize: { xs: '0.7rem', sm: '0.85rem' },
-                      fontWeight: cell.isToday ? 800 : cell.isCurrentMonth ? 650 : 400,
-                      bgcolor: cell.isToday
-                        ? 'var(--brand-primary, #355E52)'
-                        : 'transparent',
-                      color: cell.isToday
-                        ? '#FFFFFF'
-                        : cell.isCurrentMonth
-                        ? 'text.primary'
-                        : 'text.disabled',
-                      boxShadow: cell.isToday ? '0 2px 6px rgba(53, 94, 82, 0.4)' : 'none'
-                    }}
-                  >
-                    {cell.dayNumber}
-                  </Box>
-
-                  {/* Transaction count indicator badge on desktop */}
-                  {cell.transactionCount > 0 && !isMobile && (
-                    <Typography
-                      variant="caption"
-                      sx={{
-                        fontSize: '0.65rem',
-                        fontWeight: 600,
-                        color: 'text.secondary',
-                        bgcolor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.05)',
-                        px: 0.6,
-                        py: 0.1,
-                        borderRadius: '4px'
-                      }}
-                    >
-                      {cell.transactionCount} gd
-                    </Typography>
-                  )}
-                </Box>
-
-                {/* Direct Income & Expense Badges */}
-                <Box
-                  sx={{
+                    bgcolor: cellBg,
+                    minHeight: { xs: 46, sm: 54, md: 62 },
+                    p: { xs: 0.4, sm: 0.6 },
+                    cursor: 'pointer',
+                    position: 'relative',
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: 0.25,
-                    overflow: 'hidden',
-                    my: 0.25
+                    justifyContent: 'space-between',
+                    borderRadius: { xs: '6px', sm: '8px' },
+                    border: cellBorder,
+                    boxShadow: cellShadow,
+                    transition: 'all 0.16s ease',
+                    opacity: cell.isCurrentMonth ? 1 : 0.32,
+                    '&:hover': {
+                      bgcolor: isDark ? 'rgba(255, 255, 255, 0.07)' : 'rgba(32, 65, 246, 0.04)',
+                      boxShadow: '0 2px 10px rgba(0, 0, 0, 0.08)',
+                      zIndex: 2,
+                      transform: 'translateY(-1px)'
+                    }
                   }}
                 >
-                  {/* + Income (Green) */}
-                  {hasIncome && (
-                    <Tooltip title={`Thu nhập: +${money(cell.totalIncome)}`} arrow placement="top">
-                      <Box
-                        sx={{
-                          fontSize: { xs: '0.58rem', sm: '0.78rem' },
-                          fontWeight: 750,
-                          color: '#10b981',
-                          bgcolor: isDark
-                            ? 'rgba(16, 185, 129, 0.14)'
-                            : 'rgba(16, 185, 129, 0.1)',
-                          px: { xs: 0.25, sm: 0.75 },
-                          py: { xs: 0, sm: 0.1 },
-                          borderRadius: '3px',
-                          whiteSpace: 'nowrap',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          lineHeight: 1.15
-                        }}
-                      >
-                        {formatCompactCalendarMoney(cell.totalIncome, 'income')}
-                      </Box>
-                    </Tooltip>
-                  )}
-
-                  {/* - Expense (Red) */}
-                  {hasExpense && (
-                    <Tooltip title={`Chi tiêu: -${money(cell.totalExpense)}`} arrow placement="bottom">
-                      <Box
-                        sx={{
-                          fontSize: { xs: '0.58rem', sm: '0.78rem' },
-                          fontWeight: 750,
-                          color: '#f43f5e',
-                          bgcolor: isDark
-                            ? 'rgba(244, 63, 94, 0.14)'
-                            : 'rgba(244, 63, 94, 0.1)',
-                          px: { xs: 0.25, sm: 0.75 },
-                          py: { xs: 0, sm: 0.1 },
-                          borderRadius: '3px',
-                          whiteSpace: 'nowrap',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          lineHeight: 1.2
-                        }}
-                      >
-                        {formatCompactCalendarMoney(cell.totalExpense, 'expense')}
-                      </Box>
-                    </Tooltip>
-                  )}
-                </Box>
-
-                {/* Subtle Quick Add button on hover (desktop only) */}
-                {!isMobile && (
+                  {/* Top: Day Number + Dots indicators */}
                   <Box
                     sx={{
                       display: 'flex',
-                      justifyContent: 'flex-end',
-                      opacity: 0,
-                      transition: 'opacity 0.15s ease',
-                      '.MuiBox-root:hover > &': {
-                        opacity: 1
-                      }
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      width: '100%'
                     }}
                   >
-                    <Tooltip title="Thêm giao dịch ngày này" arrow>
-                      <IconButton
-                        size="small"
-                        onClick={e => handleQuickAddForDay(cell, e, 'expense')}
+                    {/* Day number */}
+                    <Box
+                      sx={{
+                        width: { xs: 20, sm: 22 },
+                        height: { xs: 20, sm: 22 },
+                        borderRadius: '50%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontSize: { xs: '0.72rem', sm: '0.78rem' },
+                        fontWeight: cell.isToday ? 850 : cell.isCurrentMonth ? 700 : 400,
+                        bgcolor: cell.isToday ? 'var(--brand-primary, #2041F6)' : 'transparent',
+                        color: cell.isToday
+                          ? '#FFFFFF'
+                          : cell.isCurrentMonth
+                          ? 'text.primary'
+                          : 'text.disabled',
+                        boxShadow: cell.isToday ? '0 1px 4px rgba(32, 65, 246, 0.35)' : 'none'
+                      }}
+                    >
+                      {cell.dayNumber}
+                    </Box>
+
+                    {/* Small Dot Indicator(s) beside date */}
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.4 }}>
+                      {hasIncome && (
+                        <Box
+                          component="span"
+                          sx={{
+                            width: { xs: 5, sm: 6 },
+                            height: { xs: 5, sm: 6 },
+                            borderRadius: '50%',
+                            bgcolor: '#10B981',
+                            boxShadow: '0 0 4px rgba(16, 185, 129, 0.45)',
+                            flexShrink: 0
+                          }}
+                        />
+                      )}
+                      {hasExpense && (
+                        <Box
+                          component="span"
+                          sx={{
+                            width: { xs: 5, sm: 6 },
+                            height: { xs: 5, sm: 6 },
+                            borderRadius: '50%',
+                            bgcolor: '#EF4444',
+                            boxShadow: '0 0 4px rgba(239, 68, 68, 0.45)',
+                            flexShrink: 0
+                          }}
+                        />
+                      )}
+                      {hasRecurring && (
+                        <Box
+                          component="span"
+                          sx={{
+                            width: { xs: 4.5, sm: 5 },
+                            height: { xs: 4.5, sm: 5 },
+                            borderRadius: '50%',
+                            bgcolor: '#8B5CF6',
+                            boxShadow: '0 0 3px rgba(139, 92, 246, 0.45)',
+                            flexShrink: 0
+                          }}
+                        />
+                      )}
+                    </Box>
+                  </Box>
+
+                  {/* Bottom: Clean compact amount & transaction count */}
+                  {hasTransactions && (
+                    <Box
+                      sx={{
+                        display: 'flex',
+                        alignItems: 'baseline',
+                        justifyContent: 'space-between',
+                        mt: 'auto',
+                        pt: 0.25,
+                        width: '100%'
+                      }}
+                    >
+                      <Typography
+                        variant="caption"
                         sx={{
-                          p: 0.25,
-                          bgcolor: isDark ? 'rgba(255, 255, 255, 0.1)' : '#F1F5F9',
-                          '&:hover': {
-                            bgcolor: 'var(--brand-primary, #355E52)',
-                            color: '#FFFFFF'
-                          }
+                          fontSize: { xs: '0.6rem', sm: '0.67rem' },
+                          fontWeight: 800,
+                          fontVariantNumeric: 'tabular-nums',
+                          color: isSurplus
+                            ? (isDark ? '#34D399' : '#059669')
+                            : isDeficit
+                            ? (isDark ? '#F87171' : '#DC2626')
+                            : 'text.secondary',
+                          lineHeight: 1,
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis'
                         }}
                       >
-                        <Plus size={13} />
-                      </IconButton>
-                    </Tooltip>
-                  </Box>
-                )}
-              </Box>
+                        {isSurplus
+                          ? formatCompactCalendarMoney(cell.netDifference, 'income')
+                          : isDeficit
+                          ? formatCompactCalendarMoney(cell.totalExpense, 'expense')
+                          : '0₫'}
+                      </Typography>
+
+                      {/* Desktop hover quick add */}
+                      {!isMobile && (
+                        <Box
+                          onClick={e => handleQuickAddForDay(cell, e, isSurplus ? 'income' : 'expense')}
+                          sx={{
+                            opacity: 0,
+                            transition: 'opacity 0.15s ease',
+                            '.MuiBox-root:hover > * > &': { opacity: 1 },
+                            p: 0.2,
+                            borderRadius: '4px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            color: 'text.secondary',
+                            '&:hover': {
+                              color: 'var(--brand-primary, #2041F6)',
+                              bgcolor: 'action.hover'
+                            }
+                          }}
+                          title="Thêm giao dịch ngày này"
+                        >
+                          <Plus size={11} strokeWidth={2.8} />
+                        </Box>
+                      )}
+                    </Box>
+                  )}
+                </Box>
+              </Tooltip>
             );
           })}
         </Box>
@@ -865,30 +953,32 @@ export function SmartCalendarView({
                 }}
               >
                 <Box>
-                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: 11, display: 'block' }}>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, fontSize: 11, display: 'block' }}>
                     Tổng thu
                   </Typography>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#16A34A', fontSize: '0.88rem', fontVariantNumeric: 'tabular-nums' }}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 850, color: isDark ? '#34D399' : '#047857', fontSize: '0.88rem', fontVariantNumeric: 'tabular-nums' }}>
                     +{money(currentSelectedDayCell.totalIncome)}
                   </Typography>
                 </Box>
                 <Box>
-                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: 11, display: 'block' }}>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, fontSize: 11, display: 'block' }}>
                     Tổng chi
                   </Typography>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#E5484D', fontSize: '0.88rem', fontVariantNumeric: 'tabular-nums' }}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 850, color: isDark ? '#F87171' : '#B91C1C', fontSize: '0.88rem', fontVariantNumeric: 'tabular-nums' }}>
                     -{money(currentSelectedDayCell.totalExpense)}
                   </Typography>
                 </Box>
                 <Box>
-                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: 11, display: 'block' }}>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, fontSize: 11, display: 'block' }}>
                     Chênh lệch
                   </Typography>
                   <Typography
                     variant="subtitle2"
                     sx={{
-                      fontWeight: 800,
-                      color: currentSelectedDayCell.netDifference >= 0 ? '#16A34A' : '#E5484D',
+                      fontWeight: 850,
+                      color: currentSelectedDayCell.netDifference >= 0
+                        ? (isDark ? '#34D399' : '#047857')
+                        : (isDark ? '#F87171' : '#B91C1C'),
                       fontSize: '0.88rem',
                       fontVariantNumeric: 'tabular-nums'
                     }}
@@ -964,6 +1054,74 @@ export function SmartCalendarView({
                   + Chi tiêu
                 </Button>
               </Box>
+
+              {/* Recurring Schedule / Bills Section */}
+              {currentSelectedDayCell.recurringBills && currentSelectedDayCell.recurringBills.length > 0 && (
+                <Box
+                  sx={{
+                    p: 1.5,
+                    borderRadius: '12px',
+                    bgcolor: isDark ? 'rgba(139, 92, 246, 0.1)' : 'rgba(124, 58, 237, 0.05)',
+                    border: '1px solid',
+                    borderColor: isDark ? 'rgba(167, 139, 250, 0.3)' : 'rgba(124, 58, 237, 0.2)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 1
+                  }}
+                >
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <CalendarClock size={16} color={isDark ? '#C4B5FD' : '#6D28D9'} />
+                    <Typography variant="subtitle2" sx={{ fontWeight: 800, color: isDark ? '#C4B5FD' : '#6D28D9', fontSize: '0.84rem' }}>
+                      Lịch biểu & Định kỳ đến hạn ({currentSelectedDayCell.recurringBills.length} khoản)
+                    </Typography>
+                  </Box>
+                  {currentSelectedDayCell.recurringBills.map(r => (
+                    <Box
+                      key={r.id}
+                      sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        p: 1,
+                        borderRadius: '8px',
+                        bgcolor: isDark ? 'rgba(255, 255, 255, 0.03)' : '#FFFFFF',
+                        border: '1px solid',
+                        borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : '#E2E8F0'
+                      }}
+                    >
+                      <Box sx={{ minWidth: 0, flex: 1, pr: 1 }}>
+                        <Typography variant="body2" sx={{ fontWeight: 700, fontSize: '0.84rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {r.name}
+                        </Typography>
+                        <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.74rem' }}>
+                          {r.type === 'income' ? 'Khoản thu' : 'Khoản chi'} · {money(r.amount)}
+                        </Typography>
+                      </Box>
+                      <Button
+                        size="small"
+                        variant="contained"
+                        color="secondary"
+                        startIcon={<Play size={11} />}
+                        onClick={e => {
+                          e.stopPropagation();
+                          handleExecuteRecurring(r);
+                        }}
+                        sx={{
+                          borderRadius: '7px',
+                          textTransform: 'none',
+                          fontWeight: 700,
+                          fontSize: '0.74rem',
+                          py: 0.3,
+                          px: 1,
+                          flexShrink: 0
+                        }}
+                      >
+                        Ghi nhận
+                      </Button>
+                    </Box>
+                  ))}
+                </Box>
+              )}
 
               <Divider sx={{ my: 0.5 }} />
 
@@ -1067,10 +1225,14 @@ export function SmartCalendarView({
                           <Typography
                             variant="subtitle2"
                             sx={{
-                              fontWeight: 800,
+                              fontWeight: 850,
                               fontSize: '0.92rem',
                               fontVariantNumeric: 'tabular-nums',
-                              color: isInc ? '#16A34A' : isExp ? '#E5484D' : '#3B82F6',
+                              color: isInc
+                                ? (isDark ? '#34D399' : '#047857')
+                                : isExp
+                                ? (isDark ? '#F87171' : '#B91C1C')
+                                : (isDark ? '#38BDF8' : '#0284C7'),
                               whiteSpace: 'nowrap'
                             }}
                           >
@@ -1181,30 +1343,33 @@ export function SmartCalendarView({
                 }}
               >
                 <Box>
-                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650 }}>
                     Tổng thu
                   </Typography>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 750, color: '#16A34A' }}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 850, color: isDark ? '#34D399' : '#047857', fontVariantNumeric: 'tabular-nums' }}>
                     +{money(currentSelectedDayCell.totalIncome)}
                   </Typography>
                 </Box>
                 <Box>
-                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650 }}>
                     Tổng chi
                   </Typography>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 750, color: '#E5484D' }}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 850, color: isDark ? '#F87171' : '#B91C1C', fontVariantNumeric: 'tabular-nums' }}>
                     -{money(currentSelectedDayCell.totalExpense)}
                   </Typography>
                 </Box>
                 <Box>
-                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650 }}>
                     Chênh lệch
                   </Typography>
                   <Typography
                     variant="subtitle2"
                     sx={{
-                      fontWeight: 750,
-                      color: currentSelectedDayCell.netDifference >= 0 ? '#16A34A' : '#E5484D'
+                      fontWeight: 850,
+                      color: currentSelectedDayCell.netDifference >= 0
+                        ? (isDark ? '#34D399' : '#047857')
+                        : (isDark ? '#F87171' : '#B91C1C'),
+                      fontVariantNumeric: 'tabular-nums'
                     }}
                   >
                     {currentSelectedDayCell.netDifference >= 0 ? '+' : ''}
@@ -1278,6 +1443,74 @@ export function SmartCalendarView({
                   + Chi tiêu
                 </Button>
               </Box>
+
+              {/* Recurring Schedule / Bills Section */}
+              {currentSelectedDayCell.recurringBills && currentSelectedDayCell.recurringBills.length > 0 && (
+                <Box
+                  sx={{
+                    p: 1.5,
+                    borderRadius: '12px',
+                    bgcolor: isDark ? 'rgba(139, 92, 246, 0.1)' : 'rgba(124, 58, 237, 0.05)',
+                    border: '1px solid',
+                    borderColor: isDark ? 'rgba(167, 139, 250, 0.3)' : 'rgba(124, 58, 237, 0.2)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 1
+                  }}
+                >
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <CalendarClock size={16} color={isDark ? '#C4B5FD' : '#6D28D9'} />
+                    <Typography variant="subtitle2" sx={{ fontWeight: 800, color: isDark ? '#C4B5FD' : '#6D28D9', fontSize: '0.84rem' }}>
+                      Lịch biểu & Định kỳ đến hạn ({currentSelectedDayCell.recurringBills.length} khoản)
+                    </Typography>
+                  </Box>
+                  {currentSelectedDayCell.recurringBills.map(r => (
+                    <Box
+                      key={r.id}
+                      sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        p: 1,
+                        borderRadius: '8px',
+                        bgcolor: isDark ? 'rgba(255, 255, 255, 0.03)' : '#FFFFFF',
+                        border: '1px solid',
+                        borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : '#E2E8F0'
+                      }}
+                    >
+                      <Box sx={{ minWidth: 0, flex: 1, pr: 1 }}>
+                        <Typography variant="body2" sx={{ fontWeight: 700, fontSize: '0.84rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {r.name}
+                        </Typography>
+                        <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.74rem' }}>
+                          {r.type === 'income' ? 'Khoản thu' : 'Khoản chi'} · {money(r.amount)}
+                        </Typography>
+                      </Box>
+                      <Button
+                        size="small"
+                        variant="contained"
+                        color="secondary"
+                        startIcon={<Play size={11} />}
+                        onClick={e => {
+                          e.stopPropagation();
+                          handleExecuteRecurring(r);
+                        }}
+                        sx={{
+                          borderRadius: '7px',
+                          textTransform: 'none',
+                          fontWeight: 700,
+                          fontSize: '0.74rem',
+                          py: 0.3,
+                          px: 1,
+                          flexShrink: 0
+                        }}
+                      >
+                        Ghi nhận
+                      </Button>
+                    </Box>
+                  ))}
+                </Box>
+              )}
 
               <Divider sx={{ my: 0.5 }} />
 
@@ -1365,8 +1598,12 @@ export function SmartCalendarView({
                           <Typography
                             variant="subtitle2"
                             sx={{
-                              fontWeight: 750,
-                              color: isInc ? '#16A34A' : isExp ? '#E5484D' : '#3B82F6',
+                              fontWeight: 850,
+                              color: isInc
+                                ? (isDark ? '#34D399' : '#047857')
+                                : isExp
+                                ? (isDark ? '#F87171' : '#B91C1C')
+                                : (isDark ? '#38BDF8' : '#0284C7'),
                               whiteSpace: 'nowrap',
                               fontVariantNumeric: 'tabular-nums'
                             }}

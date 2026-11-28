@@ -361,44 +361,49 @@ export default function Reports() {
 
   const renderHeroComposedChart = (
     chartHeight: number | `${number}%` = 380,
-    chartWidth: number | `${number}%` = '100%',
+    _chartWidth: number | `${number}%` = '100%',
     isFullscreen = false
-  ) => (
-    <Box
-      sx={{
-        width: '100%',
-        maxWidth: '100%',
-        minWidth: 0,
-        overflowX: isFullscreen ? 'visible' : 'auto',
-        overflowY: 'hidden',
-        WebkitOverflowScrolling: 'touch',
-        pb: 0.5,
-        '&::-webkit-scrollbar': { height: 6 },
-        '&::-webkit-scrollbar-track': { bgcolor: 'transparent' },
-        '&::-webkit-scrollbar-thumb': {
-          bgcolor: 'var(--border-subtle)',
-          borderRadius: 3,
-          '&:hover': { bgcolor: 'var(--text-muted)' }
-        }
-      }}
-    >
+  ) => {
+    // When isFullscreen, auto expand horizontally as much as possible for full info
+    const minCalculatedWidth = isFullscreen
+      ? (unifiedTrend.length > 6 ? Math.max(760, unifiedTrend.length * 60) : '100%')
+      : (unifiedTrend.length > 7 ? Math.max(520, unifiedTrend.length * 44) : '100%');
+
+    return (
       <Box
         sx={{
-          width: chartWidth,
-          minWidth:
-            !isFullscreen && unifiedTrend.length > 7
-              ? Math.max(520, unifiedTrend.length * 44)
-              : '100%',
-          height: chartHeight,
-          minHeight: typeof chartHeight === 'number' ? chartHeight : 280
+          width: '100%',
+          maxWidth: '100%',
+          minWidth: 0,
+          height: isFullscreen ? '100%' : 'auto',
+          flex: isFullscreen ? 1 : 'unset',
+          overflowX: 'auto',
+          overflowY: 'hidden',
+          WebkitOverflowScrolling: 'touch',
+          pb: 0.5,
+          '&::-webkit-scrollbar': { height: 6 },
+          '&::-webkit-scrollbar-track': { bgcolor: 'transparent' },
+          '&::-webkit-scrollbar-thumb': {
+            bgcolor: 'var(--border-subtle)',
+            borderRadius: 3,
+            '&:hover': { bgcolor: 'var(--text-muted)' }
+          }
         }}
       >
-        {unifiedTrend.length ? (
-          <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart
-              data={unifiedTrend}
-              margin={{ top: 15, right: showNetWorth ? 35 : 15, left: 10, bottom: 20 }}
-            >
+        <Box
+          sx={{
+            width: '100%',
+            minWidth: minCalculatedWidth,
+            height: chartHeight,
+            minHeight: typeof chartHeight === 'number' ? chartHeight : 280
+          }}
+        >
+          {unifiedTrend.length ? (
+            <ResponsiveContainer width="100%" height="100%">
+              <ComposedChart
+                data={unifiedTrend}
+                margin={{ top: 15, right: showNetWorth ? 35 : 15, left: 10, bottom: 20 }}
+              >
               <defs>
                 <linearGradient id="netWorthGradient" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="5%" stopColor="#27866A" stopOpacity={0.35} />
@@ -488,7 +493,8 @@ export default function Reports() {
         )}
       </Box>
     </Box>
-  );
+    );
+  };
 
   return (
     <>
@@ -1020,7 +1026,7 @@ export default function Reports() {
             {/* Expanded fullscreen button positioned at top-right of chart */}
             <FullscreenButton
               onClick={() => setFullscreenChartOpen(true)}
-              title="Mở rộng xem biểu đồ toàn màn hình (Xoay ngang 90°)"
+              title="Mở rộng xem biểu đồ toàn màn hình (Khung nhìn ngang)"
               size={18}
             />
           </Box>
@@ -1566,11 +1572,12 @@ export default function Reports() {
         onClose={() => setFullscreenChartOpen(false)}
         title="Biểu đồ Dòng tiền & Tài sản Hợp nhất"
         subtitle="Khung nhìn toàn cảnh: Cột kép Thu/Chi, Đường cong Thặng dư ròng và Quỹ đạo Tài sản"
+        badge="Trình chiếu"
       >
         <FullscreenChartContent>
-          {({ width, height }) => (
-            <Box sx={{ width, height, minHeight: height, display: 'flex', flexDirection: 'column' }}>
-              {renderHeroComposedChart(height, width)}
+          {({ height }) => (
+            <Box sx={{ width: '100%', height: '100%', minHeight: height, display: 'flex', flexDirection: 'column' }}>
+              {renderHeroComposedChart(height, '100%', true)}
             </Box>
           )}
         </FullscreenChartContent>

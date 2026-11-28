@@ -53,7 +53,7 @@ export function FullscreenModal({
   onClose,
   title,
   subtitle,
-  badge = 'Toàn màn hình',
+  badge = 'Trình chiếu',
   children
 }: FullscreenModalProps) {
   const [isLandscape90, setIsLandscape90] = useState(false);
@@ -64,11 +64,11 @@ export function FullscreenModal({
 
   useEffect(() => {
     const updateDimensions = () => {
-      setViewport({
-        w: window.innerWidth,
-        h: window.innerHeight
-      });
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      setViewport({ w, h });
     };
+
     updateDimensions();
     window.addEventListener('resize', updateDimensions);
     window.addEventListener('orientationchange', updateDimensions);
@@ -78,49 +78,82 @@ export function FullscreenModal({
     };
   }, []);
 
-  // User requirement: When opening on mobile (< 768px), auto-rotate horizontally (landscape 90deg) immediately.
+  // When modal opens: always reset to natural device orientation (no forced rotation)
+  // Both PC and phone open naturally in their true screen orientation, fitting 10px from edges.
   useEffect(() => {
     if (open) {
-      if (typeof window !== 'undefined' && window.innerWidth < 768) {
-        setIsLandscape90(true);
-      } else {
-        setIsLandscape90(false);
-      }
+      setIsLandscape90(false);
+      const w = typeof window !== 'undefined' ? window.innerWidth : 800;
+      const h = typeof window !== 'undefined' ? window.innerHeight : 600;
+      setViewport({ w, h });
     } else {
       setIsLandscape90(false);
     }
   }, [open]);
 
-  // Exact local pixel dimensions for Recharts & tables so they NEVER invert or collapse:
-  // In rotated landscape: local width is viewport.h, local height is viewport.w
-  const headerHeight = 56;
-  const paddingOffset = 24;
+  // Exact local pixel dimensions for Recharts & tables (10px from all screen edges)
+  const headerHeight = 52;
+  const paddingOffset = 32;
 
   const chartWidth = isLandscape90
-    ? Math.max(viewport.h - paddingOffset, 480)
-    : Math.max(viewport.w - paddingOffset, 320);
+    ? Math.max(viewport.h - 20 - paddingOffset, 360)
+    : Math.max(viewport.w - 20 - paddingOffset, 320);
 
   const chartHeight = isLandscape90
-    ? Math.max(viewport.w - headerHeight - paddingOffset, 240)
-    : Math.max(viewport.h - headerHeight - paddingOffset - 30, 360);
+    ? Math.max(viewport.w - 20 - headerHeight - paddingOffset, 220)
+    : Math.max(viewport.h - 20 - headerHeight - paddingOffset, 220);
 
   return (
     <Dialog
       open={open}
       onClose={onClose}
-      fullScreen
+      maxWidth={false}
+      fullScreen={false}
+      slotProps={{
+        paper: {
+          sx: {
+            m: '10px !important',
+            p: 0,
+            width: 'calc(100vw - 20px) !important',
+            height: 'calc(100dvh - 20px) !important',
+            maxWidth: 'calc(100vw - 20px) !important',
+            maxHeight: 'calc(100dvh - 20px) !important',
+            borderRadius: { xs: '12px', sm: '16px' },
+            bgcolor: 'background.default',
+            backgroundImage: 'none',
+            border: '1px solid',
+            borderColor: 'divider',
+            boxShadow: '0 25px 60px -15px rgba(0, 0, 0, 0.55)',
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'hidden',
+            position: 'relative'
+          }
+        }
+      }}
       sx={{
         zIndex: 1300,
+        '& .MuiBackdrop-root': {
+          bgcolor: 'rgba(0, 0, 0, 0.75)',
+          backdropFilter: 'blur(6px)'
+        },
         '& .MuiDialog-paper': {
+          m: '10px !important',
+          p: 0,
+          width: 'calc(100vw - 20px) !important',
+          height: 'calc(100dvh - 20px) !important',
+          maxWidth: 'calc(100vw - 20px) !important',
+          maxHeight: 'calc(100dvh - 20px) !important',
+          borderRadius: { xs: '12px', sm: '16px' },
           bgcolor: 'background.default',
           backgroundImage: 'none',
+          border: '1px solid',
+          borderColor: 'divider',
+          boxShadow: '0 25px 60px -15px rgba(0, 0, 0, 0.55)',
           display: 'flex',
           flexDirection: 'column',
           overflow: 'hidden',
-          width: '100vw',
-          height: '100vh',
-          m: 0,
-          p: 0
+          position: 'relative'
         }
       }}
     >
@@ -131,8 +164,8 @@ export function FullscreenModal({
                 position: 'fixed',
                 top: '50%',
                 left: '50%',
-                width: `${viewport.h}px`,
-                height: `${viewport.w}px`,
+                width: 'calc(100dvh - 20px)',
+                height: 'calc(100vw - 20px)',
                 transform: 'translate(-50%, -50%) rotate(90deg)',
                 transformOrigin: 'center center',
                 display: 'flex',
@@ -155,7 +188,8 @@ export function FullscreenModal({
       >
         <DialogTitle
           sx={{
-            p: { xs: 1.25, sm: 2 },
+            px: { xs: 1.5, sm: 2.5 },
+            py: 1,
             minHeight: headerHeight,
             maxHeight: headerHeight,
             display: 'flex',
@@ -197,12 +231,25 @@ export function FullscreenModal({
                     }}
                   />
                 )}
-                {isLandscape90 && (
+                {isLandscape90 ? (
                   <Chip
-                    label="Chế độ ngang 90°"
+                    label="Xoay 90°"
                     size="small"
                     color="primary"
                     sx={{ fontWeight: 700, fontSize: '0.68rem', height: 20 }}
+                  />
+                ) : (
+                  <Chip
+                    label="Tự động vừa màn hình"
+                    size="small"
+                    sx={{
+                      fontWeight: 700,
+                      fontSize: '0.68rem',
+                      height: 20,
+                      bgcolor: 'rgba(59, 130, 246, 0.12)',
+                      color: '#3B82F6',
+                      border: '1px solid rgba(59, 130, 246, 0.3)'
+                    }}
                   />
                 )}
               </Box>
@@ -223,14 +270,16 @@ export function FullscreenModal({
           </Box>
 
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexShrink: 0 }}>
-            {/* Rotate 90 degrees toggle button */}
-            <Tooltip title={isLandscape90 ? 'Trở về chiều dọc bình thường' : 'Xoay ngang 90° để xem bảng/biểu đồ cực rộng'}>
+            {/* Rotate toggle button */}
+            <Tooltip title={isLandscape90 ? 'Trở về hướng mặc định của thiết bị' : 'Xoay ngang 90°'}>
               <Button
                 variant={isLandscape90 ? 'contained' : 'outlined'}
                 color={isLandscape90 ? 'primary' : 'inherit'}
                 size="small"
                 startIcon={<RotateCw size={14} />}
-                onClick={() => setIsLandscape90(prev => !prev)}
+                onClick={() => {
+                  setIsLandscape90(prev => !prev);
+                }}
                 sx={{
                   textTransform: 'none',
                   fontWeight: 750,
@@ -240,11 +289,11 @@ export function FullscreenModal({
                   borderRadius: '6px'
                 }}
               >
-                {isLandscape90 ? 'Xoay dọc' : 'Xoay ngang 90°'}
+                {isLandscape90 ? 'Bình thường' : 'Xoay 90°'}
               </Button>
             </Tooltip>
 
-            <Tooltip title="Thu nhỏ / Đóng toàn màn hình (Esc)">
+            <Tooltip title="Thu nhỏ / Đóng trình chiếu (Esc)">
               <IconButton
                 onClick={onClose}
                 size="small"
@@ -267,15 +316,22 @@ export function FullscreenModal({
 
         <DialogContent
           sx={{
-            p: { xs: 1, sm: 1.5 },
+            p: { xs: 1, sm: 2 },
             flex: 1,
             display: 'flex',
             flexDirection: 'column',
             overflow: 'auto',
             bgcolor: 'background.default',
-            width: isLandscape90 ? `${viewport.h}px` : '100%',
-            height: `${chartHeight + paddingOffset}px`,
-            maxHeight: `${chartHeight + paddingOffset}px`
+            width: '100%',
+            height: `calc(100% - ${headerHeight}px)`,
+            maxHeight: `calc(100% - ${headerHeight}px)`,
+            '&::-webkit-scrollbar': { width: 6, height: 6 },
+            '&::-webkit-scrollbar-track': { bgcolor: 'transparent' },
+            '&::-webkit-scrollbar-thumb': {
+              bgcolor: 'var(--border-subtle)',
+              borderRadius: 3,
+              '&:hover': { bgcolor: 'var(--text-muted)' }
+            }
           }}
         >
           <FullscreenContext.Provider value={{ isLandscape90, chartWidth, chartHeight }}>

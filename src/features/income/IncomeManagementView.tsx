@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Box,
   Card,
@@ -30,7 +31,7 @@ import {
   HelpCircle
 } from 'lucide-react';
 import { useFinance } from '../../store';
-import { money, todayKey, uid, formatVnDate } from '../../lib/finance';
+import { money, todayKey, uid, formatVnDate, formatVnMonth } from '../../lib/finance';
 import { PageHead, Confirm } from '../../components/ui';
 import {
   calculateContractProgress,
@@ -50,9 +51,12 @@ const SOURCE_OPTIONS: { value: IncomeSourceType; label: string; color: string }[
 ];
 
 export default function IncomeManagementView() {
+  const navigate = useNavigate();
   const { data, update, notify } = useFinance();
   const contracts: IncomeContract[] = data?.incomeContracts || [];
   const accounts = data?.accounts || [];
+  const payrolls = data?.payrolls || [];
+  const latestPayroll = payrolls[0] || null;
 
   const [selectedSourceFilter, setSelectedSourceFilter] = useState<string>('all');
   const [selectedStatusFilter, setSelectedStatusFilter] = useState<'all' | 'in_progress' | 'completed' | 'canceled'>('all');
@@ -423,6 +427,66 @@ export default function IncomeManagementView() {
           />
         </Card>
       </Box>
+
+      {/* PAYROLL SYNCHRONIZATION BANNER */}
+      {latestPayroll && (
+        <Paper
+          elevation={0}
+          sx={{
+            p: 2,
+            mb: 3,
+            borderRadius: 2,
+            border: '1px solid',
+            borderColor: 'rgba(59, 130, 246, 0.25)',
+            bgcolor: 'rgba(59, 130, 246, 0.05)',
+            display: 'flex',
+            flexDirection: { xs: 'column', md: 'row' },
+            justifyContent: 'space-between',
+            alignItems: { xs: 'flex-start', md: 'center' },
+            gap: 2
+          }}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+            <Box
+              sx={{
+                width: 42,
+                height: 42,
+                borderRadius: '10px',
+                bgcolor: '#3B82F6',
+                color: '#fff',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0
+              }}
+            >
+              <Briefcase size={22} />
+            </Box>
+            <Box>
+              <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
+                Đồng bộ Bảng Lương Tháng {formatVnMonth(latestPayroll.month)}
+              </Typography>
+              <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: '0.82rem' }}>
+                Lương thực nhận Net: <strong style={{ color: '#059669' }}>{money(latestPayroll.netSalary)}</strong>
+                {' · '}
+                Trạng thái: <strong>{latestPayroll.status === 'paid' ? 'Đã nhận vào ví' : 'Chờ thanh toán'}</strong>
+                {' · '}
+                Khoản lương cố định được quản lý song song cùng dòng tiền hợp đồng, không bị trùng lặp.
+              </Typography>
+            </Box>
+          </Box>
+          <Box sx={{ display: 'flex', gap: 1, flexShrink: 0, width: { xs: '100%', md: 'auto' } }}>
+            <Button
+              size="small"
+              variant="outlined"
+              onClick={() => navigate('/payroll')}
+              sx={{ flex: { xs: 1, md: 'none' }, fontWeight: 700, borderRadius: 1.5, textTransform: 'none' }}
+            >
+              Chi tiết Bảng Lương & Thuế
+            </Button>
+          </Box>
+        </Paper>
+      )}
 
       {/* FILTER CONTROLS */}
       <Box

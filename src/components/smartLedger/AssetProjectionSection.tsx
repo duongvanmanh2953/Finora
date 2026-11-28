@@ -182,7 +182,7 @@ export function AssetProjectionSection({
           />
           <FullscreenButton
             onClick={() => setFullscreenOpen(true)}
-            title="Xem biểu đồ toàn màn hình (Mặc định xoay ngang 90° trên Mobile)"
+            title="Mở rộng xem biểu đồ toàn màn hình (Khung nhìn ngang)"
           />
         </Box>
       </Box>
@@ -340,13 +340,38 @@ export function AssetProjectionSection({
         onClose={() => setFullscreenOpen(false)}
         title="Phóng Chiếu Tài Sản & Dòng Tiền Tương Lai (3 Kịch Bản)"
         subtitle="Mô hình lãi kép 3 kịch bản: Thận trọng, Cơ sở và Tích cực, bù trừ theo tỷ lệ lạm phát"
+        badge="Trình chiếu"
       >
         <FullscreenChartContent>
-          {({ width, height }) => (
-            <Box sx={{ width, height, display: 'flex', flexDirection: 'column' }}>
-              {renderProjectionChart(width, height)}
-            </Box>
-          )}
+          {({ height }) => {
+            const minProjectionWidth = chartData.length > 5 ? Math.max(chartData.length * 70, 650) : '100%';
+            return (
+              <Box
+                sx={{
+                  width: '100%',
+                  height: '100%',
+                  minHeight: height,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  overflowX: 'auto',
+                  overflowY: 'hidden',
+                  WebkitOverflowScrolling: 'touch',
+                  pb: 1,
+                  '&::-webkit-scrollbar': { height: 6 },
+                  '&::-webkit-scrollbar-track': { bgcolor: 'transparent' },
+                  '&::-webkit-scrollbar-thumb': {
+                    bgcolor: 'var(--border-subtle)',
+                    borderRadius: 3,
+                    '&:hover': { bgcolor: 'var(--text-muted)' }
+                  }
+                }}
+              >
+                <Box sx={{ width: '100%', minWidth: minProjectionWidth, height: '100%', flex: 1 }}>
+                  {renderProjectionChart('100%', height)}
+                </Box>
+              </Box>
+            );
+          }}
         </FullscreenChartContent>
       </FullscreenModal>
     </Paper>

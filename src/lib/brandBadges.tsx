@@ -18,7 +18,7 @@ import {
   Heart,
   Building2
 } from 'lucide-react';
-import { Box } from '@mui/material';
+import { Box, Typography } from '@mui/material';
 
 // ==========================================
 // 1. BESPOKE VECTOR BRANDMARKS (SVGs)
@@ -629,9 +629,14 @@ export function DebtLogoBadge({
   );
 }
 
+// ==========================================
+// 5. ASSET & INVESTMENT LOGO BADGES
+// ==========================================
+
 export function AssetLogoBadge({
   symbol = '',
   assetClass = '',
+  name = '',
   size = 'large'
 }: {
   symbol?: string;
@@ -640,96 +645,404 @@ export function AssetLogoBadge({
   size?: 'small' | 'medium' | 'large';
 }) {
   const sym = symbol.toUpperCase().trim();
-  const dim = size === 'large' ? 48 : size === 'medium' ? 36 : 24;
+  const lowerName = (name || '').toLowerCase();
+  const lowerSym = sym.toLowerCase();
+  const dim = size === 'large' ? 44 : size === 'medium' ? 34 : 22;
+  const radius = size === 'large' ? '10px' : size === 'medium' ? '8px' : '5px';
 
-  if (assetClass === 'gold' || sym.includes('GOLD') || sym.includes('SJC') || sym.includes('VÀNG')) {
-    return (
-      <Box
-        component="span"
-        sx={{
-          width: dim,
-          height: dim,
-          borderRadius: '6px',
-          display: 'inline-flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          background: 'linear-gradient(135deg, #F59E0B 0%, #D97706 100%)',
-          color: '#FFFFFF',
-          fontWeight: 900,
-          fontSize: dim * 0.28,
-          boxShadow: '0 2px 8px rgba(245, 158, 11, 0.3)',
-          flexShrink: 0
-        }}
-      >
-        SJC
-      </Box>
-    );
-  }
-
-  if (sym === 'BTC') {
-    return (
-      <Box
-        component="span"
-        sx={{
-          width: dim,
-          height: dim,
-          borderRadius: '6px',
-          display: 'inline-flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          bgcolor: '#F7931A',
-          color: '#FFFFFF',
-          fontWeight: 900,
-          fontSize: dim * 0.38,
-          flexShrink: 0
-        }}
-      >
-        ₿
-      </Box>
-    );
-  }
-  if (sym === 'ETH') {
-    return (
-      <Box
-        component="span"
-        sx={{
-          width: dim,
-          height: dim,
-          borderRadius: '6px',
-          display: 'inline-flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          bgcolor: '#627EEA',
-          color: '#FFFFFF',
-          fontWeight: 900,
-          fontSize: dim * 0.38,
-          flexShrink: 0
-        }}
-      >
-        Ξ
-      </Box>
-    );
-  }
-
-  return (
+  // Helper for badge container with separated elevation & border
+  const wrapBadge = (
+    content: React.ReactNode,
+    bg: string,
+    border: string = 'rgba(255, 255, 255, 0.15)',
+    shadow: string = '0 2px 6px rgba(0, 0, 0, 0.18)'
+  ) => (
     <Box
       component="span"
       sx={{
         width: dim,
         height: dim,
-        borderRadius: '6px',
+        borderRadius: radius,
         display: 'inline-flex',
         alignItems: 'center',
         justifyContent: 'center',
-        background: 'linear-gradient(135deg, #0F766E 0%, #042F2E 100%)',
-        color: '#5EEAD4',
-        fontWeight: 800,
+        background: bg,
+        border: `1px solid ${border}`,
+        boxShadow: shadow,
+        flexShrink: 0,
+        position: 'relative',
+        overflow: 'hidden'
+      }}
+      title={`${symbol}${name ? ` - ${name}` : ''}`}
+    >
+      {content}
+    </Box>
+  );
+
+  // 1. GOLD & PRECIOUS METALS
+  if (
+    assetClass === 'gold' ||
+    sym.includes('GOLD') ||
+    sym.includes('SJC') ||
+    sym.includes('PNJ') ||
+    sym.includes('DOJI') ||
+    sym.includes('9999') ||
+    lowerName.includes('vàng') ||
+    lowerSym.includes('vàng')
+  ) {
+    const label = sym.includes('PNJ') ? 'PNJ' : sym.includes('DOJI') ? 'DOJI' : 'SJC';
+    return wrapBadge(
+      <Typography
+        component="span"
+        sx={{
+          color: '#FFFFFF',
+          fontWeight: 900,
+          fontSize: dim * 0.28,
+          letterSpacing: '-0.02em',
+          textShadow: '0 1px 2px rgba(0,0,0,0.4)'
+        }}
+      >
+        {label}
+      </Typography>,
+      'linear-gradient(135deg, #F59E0B 0%, #D97706 50%, #B45309 100%)',
+      'rgba(245, 158, 11, 0.5)',
+      '0 2px 8px rgba(217, 119, 6, 0.35)'
+    );
+  }
+
+  // 2. CRYPTOCURRENCIES / COINS
+  if (sym === 'BTC' || sym.startsWith('BTC')) {
+    return wrapBadge(
+      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 900, fontSize: dim * 0.42, lineHeight: 1 }}>
+        ₿
+      </Typography>,
+      'linear-gradient(135deg, #F7931A 0%, #E27907 100%)',
+      'rgba(247, 147, 26, 0.5)',
+      '0 2px 8px rgba(247, 147, 26, 0.35)'
+    );
+  }
+
+  if (sym === 'ETH' || sym.startsWith('ETH')) {
+    return wrapBadge(
+      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 900, fontSize: dim * 0.44, lineHeight: 1 }}>
+        Ξ
+      </Typography>,
+      'linear-gradient(135deg, #627EEA 0%, #455FC7 100%)',
+      'rgba(98, 126, 234, 0.5)',
+      '0 2px 8px rgba(98, 126, 234, 0.35)'
+    );
+  }
+
+  if (sym === 'SOL' || sym.startsWith('SOL')) {
+    return wrapBadge(
+      <svg width={dim * 0.55} height={dim * 0.55} viewBox="0 0 24 24" fill="none">
+        <path d="M4 6.5L6.5 4H20L17.5 6.5H4Z" fill="#FFFFFF" />
+        <path d="M7.5 12L5 14.5H18.5L21 12H7.5Z" fill="#FFFFFF" />
+        <path d="M4 20L6.5 17.5H20L17.5 20H4Z" fill="#FFFFFF" />
+      </svg>,
+      'linear-gradient(135deg, #9945FF 0%, #14F195 100%)',
+      'rgba(153, 69, 255, 0.4)',
+      '0 2px 8px rgba(153, 69, 255, 0.35)'
+    );
+  }
+
+  if (sym === 'BNB' || sym.startsWith('BNB')) {
+    return wrapBadge(
+      <svg width={dim * 0.55} height={dim * 0.55} viewBox="0 0 24 24" fill="none">
+        <path d="M12 3L16 7L13.5 9.5L12 8L10.5 9.5L8 7L12 3Z" fill="#1E2026" />
+        <path d="M7 8L9.5 10.5L7 13L4.5 10.5L7 8Z" fill="#1E2026" />
+        <path d="M17 8L19.5 10.5L17 13L14.5 10.5L17 8Z" fill="#1E2026" />
+        <path d="M12 11L14.5 13.5L12 16L9.5 13.5L12 11Z" fill="#1E2026" />
+        <path d="M12 17.5L13.5 16L16 18.5L12 22.5L8 18.5L10.5 16L12 17.5Z" fill="#1E2026" />
+      </svg>,
+      'linear-gradient(135deg, #F3BA2F 0%, #E5A91A 100%)',
+      'rgba(243, 186, 47, 0.5)',
+      '0 2px 8px rgba(243, 186, 47, 0.35)'
+    );
+  }
+
+  if (sym === 'USDT' || sym.startsWith('USDT')) {
+    return wrapBadge(
+      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 900, fontSize: dim * 0.4, lineHeight: 1 }}>
+        ₮
+      </Typography>,
+      'linear-gradient(135deg, #26A17B 0%, #198060 100%)',
+      'rgba(38, 161, 123, 0.4)',
+      '0 2px 8px rgba(38, 161, 123, 0.3)'
+    );
+  }
+
+  if (sym === 'USDC' || sym.startsWith('USDC')) {
+    return wrapBadge(
+      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 900, fontSize: dim * 0.38, lineHeight: 1 }}>
+        $
+      </Typography>,
+      'linear-gradient(135deg, #2775CA 0%, #1D5CA2 100%)',
+      'rgba(39, 117, 202, 0.4)',
+      '0 2px 8px rgba(39, 117, 202, 0.3)'
+    );
+  }
+
+  if (sym === 'XRP') {
+    return wrapBadge(
+      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 900, fontSize: dim * 0.28, letterSpacing: '0.04em' }}>
+        XRP
+      </Typography>,
+      'linear-gradient(135deg, #23292F 0%, #000000 100%)',
+      'rgba(255, 255, 255, 0.2)',
+      '0 2px 8px rgba(0, 0, 0, 0.4)'
+    );
+  }
+
+  if (sym === 'ADA') {
+    return wrapBadge(
+      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 900, fontSize: dim * 0.3, letterSpacing: '0.04em' }}>
+        ADA
+      </Typography>,
+      'linear-gradient(135deg, #0033AD 0%, #002275 100%)',
+      'rgba(0, 51, 173, 0.4)'
+    );
+  }
+
+  if (sym === 'DOGE') {
+    return wrapBadge(
+      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 900, fontSize: dim * 0.4, lineHeight: 1 }}>
+        Ð
+      </Typography>,
+      'linear-gradient(135deg, #C2A633 0%, #9B8220 100%)',
+      'rgba(194, 166, 51, 0.4)'
+    );
+  }
+
+  // 3. BANKING STOCKS (Top Vietnamese Banks)
+  if (sym === 'VCB' || lowerName.includes('vietcombank')) {
+    return wrapBadge(BankBrandVector.vcb(dim), '#00351F', 'rgba(155, 216, 113, 0.3)');
+  }
+  if (sym === 'TCB' || lowerName.includes('techcombank')) {
+    return wrapBadge(BankBrandVector.tcb(dim), '#B30F15', 'rgba(224, 26, 34, 0.4)');
+  }
+  if (sym === 'MBB' || sym === 'MB' || lowerName.includes('mbbank') || lowerName.includes('quân đội')) {
+    return wrapBadge(BankBrandVector.mb(dim), '#002D72', 'rgba(0, 163, 224, 0.4)');
+  }
+  if (sym === 'VPB' || lowerName.includes('vpbank')) {
+    return wrapBadge(BankBrandVector.vpb(dim), '#0A1E14', 'rgba(0, 176, 79, 0.4)');
+  }
+  if (sym === 'ACB' || lowerName.includes('á châu')) {
+    return wrapBadge(BankBrandVector.acb(dim), '#00529C', 'rgba(0, 163, 224, 0.4)');
+  }
+  if (sym === 'CTG' || lowerName.includes('vietinbank')) {
+    return wrapBadge(BankBrandVector.ctg(dim), '#003B70', 'rgba(237, 28, 36, 0.4)');
+  }
+  if (sym === 'BID' || sym === 'BIDV' || lowerName.includes('bidv')) {
+    return wrapBadge(BankBrandVector.bidv(dim), '#00693E', 'rgba(248, 177, 51, 0.4)');
+  }
+  if (sym === 'TPB' || lowerName.includes('tpbank')) {
+    return wrapBadge(BankBrandVector.tpb(dim), '#582C83', 'rgba(243, 112, 33, 0.4)');
+  }
+  if (sym === 'STB' || lowerName.includes('sacombank')) {
+    return wrapBadge(BankBrandVector.stb(dim), '#003A70', 'rgba(212, 175, 55, 0.4)');
+  }
+  if (sym === 'HDB' || lowerName.includes('hdbank')) {
+    return wrapBadge(
+      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 900, fontSize: dim * 0.28 }}>
+        HDB
+      </Typography>,
+      'linear-gradient(135deg, #ED1C24 0%, #B80F16 100%)',
+      'rgba(237, 28, 36, 0.4)'
+    );
+  }
+  if (sym === 'SHB') {
+    return wrapBadge(
+      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 900, fontSize: dim * 0.28 }}>
+        SHB
+      </Typography>,
+      'linear-gradient(135deg, #F58220 0%, #D4670E 100%)',
+      'rgba(245, 130, 32, 0.4)'
+    );
+  }
+  if (sym === 'VIB') {
+    return wrapBadge(
+      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 900, fontSize: dim * 0.28 }}>
+        VIB
+      </Typography>,
+      'linear-gradient(135deg, #0054A6 0%, #00366D 100%)',
+      'rgba(0, 84, 166, 0.4)'
+    );
+  }
+  if (sym === 'LPB') {
+    return wrapBadge(
+      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 900, fontSize: dim * 0.28 }}>
+        LPB
+      </Typography>,
+      'linear-gradient(135deg, #F37021 0%, #D45811 100%)',
+      'rgba(243, 112, 33, 0.4)'
+    );
+  }
+  if (sym === 'MSB') {
+    return wrapBadge(
+      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 900, fontSize: dim * 0.28 }}>
+        MSB
+      </Typography>,
+      'linear-gradient(135deg, #ED1C24 0%, #F58220 100%)',
+      'rgba(237, 28, 36, 0.4)'
+    );
+  }
+
+  // 4. TOP VIETNAMESE BLUE CHIPS & CORPORATE STOCKS
+  if (sym === 'HPG' || lowerName.includes('hòa phát')) {
+    return wrapBadge(
+      <Box sx={{ textAlign: 'center', lineHeight: 1 }}>
+        <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 950, fontSize: dim * 0.29, letterSpacing: '-0.02em', display: 'block' }}>
+          HPG
+        </Typography>
+      </Box>,
+      'linear-gradient(135deg, #0A3B72 0%, #052243 100%)',
+      'rgba(74, 144, 226, 0.4)',
+      '0 2px 8px rgba(10, 59, 114, 0.35)'
+    );
+  }
+
+  if (sym === 'FPT' || lowerName.includes('fpt')) {
+    return wrapBadge(
+      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 950, fontSize: dim * 0.3, letterSpacing: '-0.02em' }}>
+        FPT
+      </Typography>,
+      'linear-gradient(135deg, #F37024 0%, #0066B3 50%, #009944 100%)',
+      'rgba(243, 112, 36, 0.4)',
+      '0 2px 8px rgba(0, 102, 179, 0.35)'
+    );
+  }
+
+  if (sym === 'VNM' || lowerName.includes('vinamilk')) {
+    return wrapBadge(
+      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 950, fontSize: dim * 0.28 }}>
+        VNM
+      </Typography>,
+      'linear-gradient(135deg, #004B87 0%, #00284A 100%)',
+      'rgba(0, 75, 135, 0.4)'
+    );
+  }
+
+  if (sym === 'VIC' || lowerName.includes('vingroup')) {
+    return wrapBadge(
+      <Typography component="span" sx={{ color: '#FEF08A', fontWeight: 950, fontSize: dim * 0.3 }}>
+        VIC
+      </Typography>,
+      'linear-gradient(135deg, #C8102E 0%, #8C0B20 100%)',
+      'rgba(200, 16, 46, 0.4)'
+    );
+  }
+
+  if (sym === 'VHM' || lowerName.includes('vinhomes')) {
+    return wrapBadge(
+      <Typography component="span" sx={{ color: '#FEF08A', fontWeight: 950, fontSize: dim * 0.28 }}>
+        VHM
+      </Typography>,
+      'linear-gradient(135deg, #8C6D37 0%, #5B4620 100%)',
+      'rgba(140, 109, 55, 0.4)'
+    );
+  }
+
+  if (sym === 'MWG' || lowerName.includes('thế giới di động')) {
+    return wrapBadge(
+      <Typography component="span" sx={{ color: '#111827', fontWeight: 950, fontSize: dim * 0.28 }}>
+        MWG
+      </Typography>,
+      'linear-gradient(135deg, #FFD200 0%, #F59E0B 100%)',
+      'rgba(255, 210, 0, 0.5)'
+    );
+  }
+
+  if (sym === 'MSN' || lowerName.includes('masan')) {
+    return wrapBadge(
+      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 950, fontSize: dim * 0.28 }}>
+        MSN
+      </Typography>,
+      'linear-gradient(135deg, #E30613 0%, #9E040D 100%)',
+      'rgba(227, 6, 19, 0.4)'
+    );
+  }
+
+  if (sym === 'SSI') {
+    return wrapBadge(
+      <Typography component="span" sx={{ color: '#FCD34D', fontWeight: 950, fontSize: dim * 0.3 }}>
+        SSI
+      </Typography>,
+      'linear-gradient(135deg, #00205B 0%, #001233 100%)',
+      'rgba(0, 32, 91, 0.4)'
+    );
+  }
+
+  if (sym === 'VND') {
+    return wrapBadge(
+      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 950, fontSize: dim * 0.28 }}>
+        VND
+      </Typography>,
+      'linear-gradient(135deg, #F26522 0%, #C4470C 100%)',
+      'rgba(242, 101, 34, 0.4)'
+    );
+  }
+
+  if (sym === 'GAS' || sym.includes('PETRO') || sym === 'PVD' || sym === 'PVS') {
+    return wrapBadge(
+      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 950, fontSize: dim * 0.28 }}>
+        {sym.slice(0, 3)}
+      </Typography>,
+      'linear-gradient(135deg, #0284C7 0%, #0369A1 100%)',
+      'rgba(2, 132, 199, 0.4)'
+    );
+  }
+
+  // 5. SAVINGS, BONDS & FUNDS (Trái phiếu, Tiết kiệm & Chứng chỉ quỹ)
+  if (assetClass === 'savings' || sym.includes('SAVING') || lowerName.includes('tiết kiệm') || lowerName.includes('sổ')) {
+    return wrapBadge(
+      <Box sx={{ textAlign: 'center', lineHeight: 1 }}>
+        <Typography component="span" sx={{ color: '#FEF08A', fontWeight: 900, fontSize: dim * 0.25, display: 'block' }}>
+          SAV
+        </Typography>
+      </Box>,
+      'linear-gradient(135deg, #047857 0%, #064E3B 100%)',
+      'rgba(16, 185, 129, 0.4)',
+      '0 2px 8px rgba(4, 120, 87, 0.3)'
+    );
+  }
+
+  if (assetClass === 'bond' || sym.includes('BOND') || lowerName.includes('trái phiếu')) {
+    return wrapBadge(
+      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 900, fontSize: dim * 0.24 }}>
+        BOND
+      </Typography>,
+      'linear-gradient(135deg, #1E3A8A 0%, #0F172A 100%)',
+      'rgba(59, 130, 246, 0.4)'
+    );
+  }
+
+  if (assetClass === 'fund' || sym.includes('ETF') || sym.includes('CCQ') || sym.includes('VN30') || sym.includes('FUE')) {
+    return wrapBadge(
+      <Typography component="span" sx={{ color: '#C7D2FE', fontWeight: 900, fontSize: dim * 0.26 }}>
+        ETF
+      </Typography>,
+      'linear-gradient(135deg, #4338CA 0%, #312E81 100%)',
+      'rgba(99, 102, 241, 0.4)'
+    );
+  }
+
+  // Default Stock / Investment Badge with refined modern typography & gradient
+  return wrapBadge(
+    <Typography
+      component="span"
+      sx={{
+        color: '#6EE7B7',
+        fontWeight: 900,
         fontSize: dim * 0.28,
-        flexShrink: 0
+        letterSpacing: '-0.02em'
       }}
     >
       {sym.slice(0, 3) || 'CP'}
-    </Box>
+    </Typography>,
+    'linear-gradient(135deg, #134E4A 0%, #042F2E 100%)',
+    'rgba(20, 184, 166, 0.35)',
+    '0 2px 6px rgba(0, 0, 0, 0.25)'
   );
 }
 
@@ -750,13 +1063,15 @@ export function CategoryAvatarBadge({
     return (
       <Box
         sx={{
-          width: 34,
-          height: 34,
-          borderRadius: '4px',
+          width: 36,
+          height: 36,
+          borderRadius: '8px',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          bgcolor: 'rgba(78, 123, 197, 0.12)',
+          bgcolor: 'rgba(78, 123, 197, 0.14)',
+          border: '1px solid rgba(78, 123, 197, 0.3)',
+          boxShadow: '0 2px 6px rgba(0, 0, 0, 0.05)',
           color: '#4E7BC5',
           flexShrink: 0
         }}
@@ -770,54 +1085,56 @@ export function CategoryAvatarBadge({
   const id = categoryId.toLowerCase();
   const name = categoryName.toLowerCase();
 
-  let icon = <Layers size={16} />;
+  let icon = <Layers size={17} />;
   let bg = 'rgba(100, 116, 139, 0.12)';
   let color = '#475569';
 
   if (id.includes('food') || name.includes('ăn') || name.includes('uống') || name.includes('cafe')) {
-    icon = <Utensils size={16} />;
-    bg = 'rgba(249, 115, 22, 0.12)';
+    icon = <Utensils size={17} />;
+    bg = 'rgba(249, 115, 22, 0.14)';
     color = '#ea580c';
   } else if (id.includes('transport') || name.includes('xe') || name.includes('xăng') || name.includes('grab')) {
-    icon = <Car size={16} />;
-    bg = 'rgba(14, 165, 233, 0.12)';
+    icon = <Car size={17} />;
+    bg = 'rgba(14, 165, 233, 0.14)';
     color = '#0284c7';
   } else if (id.includes('house') || name.includes('nhà') || name.includes('điện') || name.includes('nước')) {
-    icon = <Home size={16} />;
-    bg = 'rgba(15, 118, 110, 0.12)';
+    icon = <Home size={17} />;
+    bg = 'rgba(15, 118, 110, 0.14)';
     color = '#0f766e';
   } else if (id.includes('shopping') || name.includes('mua sắm') || name.includes('quần áo')) {
-    icon = <ShoppingBag size={16} />;
-    bg = 'rgba(236, 72, 153, 0.12)';
+    icon = <ShoppingBag size={17} />;
+    bg = 'rgba(236, 72, 153, 0.14)';
     color = '#db2777';
   } else if (id.includes('entertainment') || name.includes('giải trí') || name.includes('phim') || name.includes('game')) {
-    icon = <Film size={16} />;
-    bg = 'rgba(245, 158, 11, 0.12)';
+    icon = <Film size={17} />;
+    bg = 'rgba(245, 158, 11, 0.14)';
     color = '#b45309';
   } else if (id.includes('salary') || name.includes('lương') || name.includes('thưởng') || name.includes('thu nhập')) {
-    icon = <CircleDollarSign size={16} />;
-    bg = 'rgba(21, 150, 107, 0.14)';
+    icon = <CircleDollarSign size={17} />;
+    bg = 'rgba(21, 150, 107, 0.16)';
     color = '#15966B';
   } else if (id.includes('invest') || name.includes('đầu tư') || name.includes('cổ phiếu') || name.includes('vàng')) {
-    icon = <TrendingUp size={16} />;
-    bg = 'rgba(13, 148, 136, 0.12)';
+    icon = <TrendingUp size={17} />;
+    bg = 'rgba(13, 148, 136, 0.14)';
     color = '#0f766e';
   } else if (id.includes('business') || name.includes('kinh doanh') || name.includes('bán lẻ')) {
-    icon = <Briefcase size={16} />;
-    bg = 'rgba(37, 99, 235, 0.12)';
+    icon = <Briefcase size={17} />;
+    bg = 'rgba(37, 99, 235, 0.14)';
     color = '#1d4ed8';
   }
 
   return (
     <Box
       sx={{
-        width: 34,
-        height: 34,
-        borderRadius: '4px',
+        width: 36,
+        height: 36,
+        borderRadius: '8px',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
         bgcolor: bg,
+        border: `1px solid ${color}35`,
+        boxShadow: '0 2px 6px rgba(0, 0, 0, 0.05)',
         color: color,
         flexShrink: 0
       }}

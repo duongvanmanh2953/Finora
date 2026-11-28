@@ -14,6 +14,7 @@ export type LiquidityLevel = 'IMMEDIATE' | 'T_PLUS_2' | 'TERM' | 'ILLIQUID';
 export type WealthAssetCategory =
   | 'CASH_EQUIVALENT'     // Tiền mặt / Tiền gửi thanh toán
   | 'SAVINGS_TERM'        // Tiết kiệm kỳ hạn ngân hàng
+  | 'CERTIFICATE_OF_DEPOSIT' // Chứng chỉ tiền gửi (CD)
   | 'BOND'                // Trái phiếu DN / CP
   | 'STOCK_VN'            // Cổ phiếu Việt Nam (HOSE/HNX/UPCOM)
   | 'STOCK_INTL'          // Cổ phiếu quốc tế
@@ -65,6 +66,7 @@ export interface InvestmentNote {
   // Dữ liệu mở rộng theo loại tài sản
   startDate: string;
   maturityDate?: string;
+  termMonths?: number;
   expectedAnnualReturnPct: number; // % Lãi suất/Lợi nhuận kỳ vọng năm
   
   // Thuộc tính riêng cho BĐS, Góp vốn, Vàng, Cổ phiếu

@@ -35,9 +35,10 @@ import WarningAmberRounded from '@mui/icons-material/WarningAmberRounded';
 import DeleteOutlineRounded from '@mui/icons-material/DeleteOutlineRounded';
 import SearchRounded from '@mui/icons-material/SearchRounded';
 import AddCircleRounded from '@mui/icons-material/AddCircleRounded';
+import InfoOutlined from '@mui/icons-material/InfoOutlined';
 
 import { useFinance } from '../../store';
-import { money, todayKey, uid } from '../../lib/finance';
+import { money, todayKey, uid, formatVnDate } from '../../lib/finance';
 import { ASSET_CATEGORY_METADATA } from '../../lib/investmentProjectionEngine';
 import type { InvestmentNote } from '../../types/smartLedger';
 
@@ -80,6 +81,9 @@ export function UnrecoveredAssetsTable({ notes, onOpenAddModal }: UnrecoveredAss
   const [recoveryAmountStr, setRecoveryAmountStr] = useState('');
   const [recoveryNote, setRecoveryNote] = useState('');
   const [targetAccountId, setTargetAccountId] = useState(data?.user?.defaultAccountId || (data?.accounts?.[0]?.id ?? 'cash'));
+
+  // Detailed Term & Return Evaluation Modal State
+  const [evaluatingNote, setEvaluatingNote] = useState<InvestmentNote | null>(null);
 
   // Toggle include_in_net_worth and sync with localStorage
   const handleToggleIncludeInNetWorth = async (note: InvestmentNote) => {
@@ -338,7 +342,10 @@ export function UnrecoveredAssetsTable({ notes, onOpenAddModal }: UnrecoveredAss
                       </TableCell>
 
                       {/* Title & Notes */}
-                      <TableCell>
+                      <TableCell
+                        onClick={() => setEvaluatingNote(note)}
+                        sx={{ cursor: 'pointer', '&:hover': { textDecoration: 'underline' } }}
+                      >
                         <Box sx={{ display: 'flex', flexDirection: 'column' }}>
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
                             <Typography variant="body2" sx={{ fontWeight: 700, fontSize: '0.80rem', color: isIncluded ? 'text.primary' : 'text.secondary' }}>
@@ -456,6 +463,16 @@ export function UnrecoveredAssetsTable({ notes, onOpenAddModal }: UnrecoveredAss
                             </Button>
                           </Tooltip>
 
+                          <Tooltip title="Xem chi tiết kỳ hạn & đánh giá sinh lời">
+                            <IconButton
+                              size="small"
+                              onClick={() => setEvaluatingNote(note)}
+                              sx={{ color: 'text.secondary', p: 0.4 }}
+                            >
+                              <InfoOutlined sx={{ fontSize: 16 }} />
+                            </IconButton>
+                          </Tooltip>
+
                           <Tooltip title={note.status === 'AT_RISK_LOSS' ? 'Gỡ cảnh báo rủi ro' : 'Đánh dấu có nguy cơ mất vốn'}>
                             <IconButton
                               size="small"
@@ -567,6 +584,150 @@ export function UnrecoveredAssetsTable({ notes, onOpenAddModal }: UnrecoveredAss
             Xác nhận Thu hồi về ví
           </Button>
         </DialogActions>
+      </Dialog>
+
+      {/* 5. MODAL ĐÁNH GIÁ & CHI TIẾT KỲ HẠN ĐẦU TƯ */}
+      <Dialog
+        open={Boolean(evaluatingNote)}
+        onClose={() => setEvaluatingNote(null)}
+        maxWidth="sm"
+        fullWidth
+      >
+        {evaluatingNote && (() => {
+          const catMeta = ASSET_CATEGORY_METADATA[evaluatingNote.category] || { label: evaluatingNote.category };
+          const totalContributed = (evaluatingNote.initialCapital || 0) + (evaluatingNote.additionalCapitalContributed || 0);
+          const unrecovered = Math.max(0, totalContributed - (evaluatingNote.recoveredAmount || 0));
+          const term = evaluatingNote.termMonths || 12;
+          const rate = evaluatingNote.expectedAnnualReturnPct || 0;
+          const estimatedInterest = Math.round(unrecovered * (rate / 100) * (term / 12));
+          const totalMaturityPayout = unrecovered + estimatedInterest;
+
+          return (
+            <>
+              <DialogTitle sx={{ fontWeight: 800, fontSize: '1.05rem', pb: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span>Chi Tiết & Đánh Giá Kỳ Hạn Tài Sản</span>
+                <Chip
+                  size="small"
+                  label={catMeta.label}
+                  sx={{ fontWeight: 700, fontSize: '0.72rem' }}
+                />
+              </DialogTitle>
+              <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: '10px !important' }}>
+                <Box sx={{ p: 1.75, borderRadius: '8px', bgcolor: isDark ? 'rgba(255,255,255,0.04)' : '#F8FAFC', border: '1px solid', borderColor: 'divider' }}>
+                  <Typography variant="h6" sx={{ fontWeight: 800, color: 'text.primary', mb: 0.5 }}>
+                    {evaluatingNote.title}
+                  </Typography>
+                  {evaluatingNote.quickNote && (
+                    <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: '0.85rem' }}>
+                      {evaluatingNote.quickNote}
+                    </Typography>
+                  )}
+                </Box>
+
+                {/* Grid: Dates, Term, APY */}
+                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 1.5 }}>
+                  <Box sx={{ p: 1.5, borderRadius: '6px', border: '1px solid', borderColor: 'divider' }}>
+                    <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, display: 'block' }}>
+                      Ngày bắt đầu / Gửi
+                    </Typography>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 750, color: 'text.primary' }}>
+                      {evaluatingNote.startDate ? formatVnDate(evaluatingNote.startDate) : '—'}
+                    </Typography>
+                  </Box>
+
+                  <Box sx={{ p: 1.5, borderRadius: '6px', border: '1px solid', borderColor: 'divider' }}>
+                    <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, display: 'block' }}>
+                      Ngày đáo hạn / Kết thúc
+                    </Typography>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 750, color: evaluatingNote.maturityDate ? 'primary.main' : 'text.primary' }}>
+                      {evaluatingNote.maturityDate ? formatVnDate(evaluatingNote.maturityDate) : 'Không kỳ hạn / Mở'}
+                    </Typography>
+                  </Box>
+
+                  <Box sx={{ p: 1.5, borderRadius: '6px', border: '1px solid', borderColor: 'divider' }}>
+                    <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, display: 'block' }}>
+                      Thời hạn
+                    </Typography>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 750 }}>
+                      {evaluatingNote.termMonths ? `${evaluatingNote.termMonths} tháng` : 'Linh hoạt'}
+                    </Typography>
+                  </Box>
+
+                  <Box sx={{ p: 1.5, borderRadius: '6px', border: '1px solid', borderColor: 'divider' }}>
+                    <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, display: 'block' }}>
+                      Lãi suất / Lợi suất kỳ vọng
+                    </Typography>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#10B981' }}>
+                      {rate}% / năm
+                    </Typography>
+                  </Box>
+                </Box>
+
+                {/* Payout & Returns Calculation */}
+                <Box sx={{ p: 2, borderRadius: '8px', bgcolor: isDark ? 'rgba(16, 185, 129, 0.08)' : '#F0FDF4', border: '1px solid', borderColor: isDark ? 'rgba(52, 211, 153, 0.3)' : 'rgba(16, 185, 129, 0.25)', display: 'flex', flexDirection: 'column', gap: 1 }}>
+                  <Typography variant="caption" sx={{ fontWeight: 750, color: 'text.secondary', textTransform: 'uppercase' }}>
+                    Đánh Giá Dòng Tiền Khi Đáo Hạn
+                  </Typography>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem' }}>
+                    <span>Vốn gốc đầu tư:</span>
+                    <strong>{money(totalContributed)}</strong>
+                  </Box>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem' }}>
+                    <span>Đã thu hồi trước đó:</span>
+                    <span>{money(evaluatingNote.recoveredAmount || 0)}</span>
+                  </Box>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: '#10B981' }}>
+                    <span>Tiền lãi dự kiến khi đáo hạn ({rate}%/năm):</span>
+                    <strong>+{money(estimatedInterest)}</strong>
+                  </Box>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.95rem', fontWeight: 850, pt: 1, borderTop: '1px dashed', borderColor: 'divider' }}>
+                    <span>Tổng dự kiến nhận về khi tất toán:</span>
+                    <span style={{ color: '#059669' }}>{money(totalMaturityPayout)}</span>
+                  </Box>
+                </Box>
+
+                {/* Finora Investment Assessment */}
+                <Box sx={{ p: 1.5, borderRadius: '6px', bgcolor: isDark ? 'rgba(255,255,255,0.03)' : '#F1F5F9' }}>
+                  <Typography variant="caption" sx={{ fontWeight: 750, color: 'text.secondary', display: 'block', mb: 0.5 }}>
+                    Khuyến nghị & Đánh giá an toàn:
+                  </Typography>
+                  <Typography variant="body2" sx={{ fontSize: '0.80rem', color: 'text.secondary', lineHeight: 1.5 }}>
+                    {rate >= 6
+                      ? '• Lãi suất cạnh tranh, vượt trội so với tỷ lệ lạm phát bình quân (~3.5%). Khuyến nghị giữ đúng hạn để nhận trọn lợi nhuận.'
+                      : '• Tài sản thanh khoản cao, rủi ro thấp. Thích hợp làm quỹ khẩn cấp hoặc vốn xoay vòng ngắn hạn.'}
+                    {evaluatingNote.maturityDate && ' Tránh rút vốn trước ngày đáo hạn vì có thể bị chuyển về mức lãi suất không kỳ hạn (~0.1%).'}
+                  </Typography>
+                </Box>
+              </DialogContent>
+              <DialogActions sx={{ p: 2, display: 'flex', justifyContent: 'space-between' }}>
+                <Button
+                  color="error"
+                  size="small"
+                  onClick={() => {
+                    const id = evaluatingNote.id;
+                    setEvaluatingNote(null);
+                    handleDeleteNote(id);
+                  }}
+                >
+                  Xóa mục này
+                </Button>
+                <Box sx={{ display: 'flex', gap: 1 }}>
+                  <Button onClick={() => setEvaluatingNote(null)}>Đóng</Button>
+                  <Button
+                    variant="contained"
+                    onClick={() => {
+                      const noteToRecover = evaluatingNote;
+                      setEvaluatingNote(null);
+                      handleOpenRecoveryModal(noteToRecover);
+                    }}
+                  >
+                    Thu hồi vốn về ví
+                  </Button>
+                </Box>
+              </DialogActions>
+            </>
+          );
+        })()}
       </Dialog>
     </Card>
   );

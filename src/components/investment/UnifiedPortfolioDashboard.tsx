@@ -20,15 +20,14 @@ import LayoutGridRounded from '@mui/icons-material/GridViewRounded';
 import ListRounded from '@mui/icons-material/FormatListBulletedRounded';
 import TrendingUpRounded from '@mui/icons-material/TrendingUpRounded';
 import TrendingDownRounded from '@mui/icons-material/TrendingDownRounded';
-import TollRounded from '@mui/icons-material/TollRounded';
 import SavingsRounded from '@mui/icons-material/SavingsRounded';
-import ShowChartRounded from '@mui/icons-material/ShowChartRounded';
 import DeleteOutlineRounded from '@mui/icons-material/DeleteOutlineRounded';
 import ShieldRounded from '@mui/icons-material/ShieldRounded';
 import SyncRounded from '@mui/icons-material/SyncRounded';
 
 import { useFinance } from '../../store';
 import { money, todayKey } from '../../lib/finance';
+import { AssetLogoBadge } from '../../lib/brandBadges';
 import {
   calculateAccruedInterest,
   VN_GOLD_PRICES
@@ -603,36 +602,18 @@ export function UnifiedPortfolioDashboard({
               >
                 {/* Top Header: Symbol, Strategy Chip & Actions */}
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Box
-                      sx={{
-                        width: 34,
-                        height: 34,
-                        borderRadius: '4px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        bgcolor: asset.isGold
-                          ? 'rgba(217, 119, 6, 0.15)'
-                          : asset.annualYieldRate
-                          ? 'rgba(5, 150, 105, 0.15)'
-                          : 'rgba(37, 99, 235, 0.15)',
-                        color: asset.isGold ? '#D97706' : asset.annualYieldRate ? '#059669' : '#2563EB'
-                      }}
-                    >
-                      {asset.isGold ? (
-                        <TollRounded sx={{ fontSize: 20 }} />
-                      ) : asset.annualYieldRate ? (
-                        <SavingsRounded sx={{ fontSize: 20 }} />
-                      ) : (
-                        <ShowChartRounded sx={{ fontSize: 20 }} />
-                      )}
-                    </Box>
-                    <Box>
-                      <Typography variant="subtitle2" sx={{ fontWeight: 800, lineHeight: 1.2 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+                    <AssetLogoBadge
+                      symbol={asset.symbol}
+                      assetClass={asset.assetClass}
+                      name={asset.name}
+                      size="medium"
+                    />
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography variant="subtitle2" sx={{ fontWeight: 800, lineHeight: 1.2, color: 'text.primary' }}>
                         {asset.symbol}
                       </Typography>
-                      <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.72rem' }} noWrap>
+                      <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.72rem', display: 'block' }} noWrap>
                         {asset.name || asset.symbol}
                       </Typography>
                     </Box>
@@ -658,7 +639,7 @@ export function UnifiedPortfolioDashboard({
                     <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650 }}>
                       Số lượng:
                     </Typography>
-                    <Typography variant="body2" sx={{ fontWeight: 750 }}>
+                    <Typography variant="body2" sx={{ fontWeight: 750, fontVariantNumeric: 'tabular-nums' }}>
                       {asset.quantity.toLocaleString('vi-VN')} {asset.unit || 'đơn vị'}
                     </Typography>
                   </Box>
@@ -667,7 +648,15 @@ export function UnifiedPortfolioDashboard({
                     <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650 }}>
                       Giá trị hiện tại:
                     </Typography>
-                    <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary' }}>
+                    <Typography
+                      variant="subtitle2"
+                      sx={{
+                        fontWeight: 850,
+                        color: isDark ? '#34D399' : '#047857',
+                        fontVariantNumeric: 'tabular-nums',
+                        fontSize: '0.92rem'
+                      }}
+                    >
                       {money(asset.calculatedCurrentValue)}
                     </Typography>
                   </Box>
@@ -796,13 +785,21 @@ export function UnifiedPortfolioDashboard({
                 return (
                   <TableRow key={asset.id} hover sx={{ '& td': { py: 0.85, px: 1.25, borderBottom: '1px solid var(--border-subtle)' } }}>
                     <TableCell>
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <Typography variant="body2" sx={{ fontWeight: 750, fontSize: '0.80rem', color: 'text.primary' }}>
-                          {asset.symbol}
-                        </Typography>
-                        <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.72rem' }}>
-                          ({asset.name || asset.symbol})
-                        </Typography>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+                        <AssetLogoBadge
+                          symbol={asset.symbol}
+                          assetClass={asset.assetClass}
+                          name={asset.name}
+                          size="small"
+                        />
+                        <Box sx={{ minWidth: 0 }}>
+                          <Typography variant="body2" sx={{ fontWeight: 800, fontSize: '0.80rem', color: 'text.primary', lineHeight: 1.2 }}>
+                            {asset.symbol}
+                          </Typography>
+                          <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.72rem', display: 'block' }} noWrap>
+                            {asset.name || asset.symbol}
+                          </Typography>
+                        </Box>
                       </Box>
                     </TableCell>
 
@@ -828,19 +825,27 @@ export function UnifiedPortfolioDashboard({
                     </TableCell>
 
                     <TableCell align="right">
-                      <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.78rem', fontFeatureSettings: '"tnum"', color: 'text.primary' }}>
+                      <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.78rem', fontFeatureSettings: '"tnum"', color: 'text.secondary' }}>
                         {money(asset.totalCostBasis || 0)}
                       </Typography>
                     </TableCell>
 
                     <TableCell align="right">
-                      <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.78rem', fontFeatureSettings: '"tnum"', color: 'text.primary' }}>
+                      <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.78rem', fontFeatureSettings: '"tnum"', color: 'text.secondary' }}>
                         {money(asset.currentUnitPrice || 0)}
                       </Typography>
                     </TableCell>
 
                     <TableCell align="right">
-                      <Typography variant="body2" sx={{ fontWeight: 700, fontSize: '0.80rem', fontFeatureSettings: '"tnum"', color: 'text.primary' }}>
+                      <Typography
+                        variant="body2"
+                        sx={{
+                          fontWeight: 800,
+                          fontSize: '0.82rem',
+                          fontFeatureSettings: '"tnum"',
+                          color: isDark ? '#34D399' : '#047857'
+                        }}
+                      >
                         {money(asset.calculatedCurrentValue)}
                       </Typography>
                     </TableCell>

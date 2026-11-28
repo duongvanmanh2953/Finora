@@ -13,6 +13,7 @@ export const ASSET_CATEGORY_METADATA: Record<
 > = {
   CASH_EQUIVALENT: { label: 'Tiền mặt & Ngân hàng', defaultRisk: 'SAFE', defaultReturn: 0.5, iconName: 'Wallet' },
   SAVINGS_TERM: { label: 'Tiết kiệm kỳ hạn', defaultRisk: 'LOW', defaultReturn: 5.5, iconName: 'Landmark' },
+  CERTIFICATE_OF_DEPOSIT: { label: 'Chứng chỉ tiền gửi (CD)', defaultRisk: 'SAFE', defaultReturn: 6.8, iconName: 'FileCheck' },
   BOND: { label: 'Trái phiếu', defaultRisk: 'LOW', defaultReturn: 7.5, iconName: 'ShieldCheck' },
   STOCK_VN: { label: 'Cổ phiếu Việt Nam', defaultRisk: 'MEDIUM', defaultReturn: 12.0, iconName: 'TrendingUp' },
   STOCK_INTL: { label: 'Cổ phiếu quốc tế', defaultRisk: 'HIGH', defaultReturn: 10.0, iconName: 'Globe' },

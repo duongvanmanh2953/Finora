@@ -23,7 +23,8 @@ import {
   Alert,
   LinearProgress,
   FormControlLabel,
-  Switch
+  Switch,
+  useTheme
 } from '@mui/material';
 
 import { useFinance } from '../../store';
@@ -63,6 +64,8 @@ const blank = {
 };
 
 export default function Accounts() {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
   const data = useFinance(s => s.data)!;
   const update = useFinance(s => s.update);
   const notify = useFinance(s => s.notify);
@@ -268,21 +271,47 @@ export default function Accounts() {
       <div className="grid-stats" style={{ marginBottom: 20 }}>
         <div className="card stat">
           <span className="stat-label">Tổng số dư</span>
-          <div className="stat-value">{money(totalBal)}</div>
+          <div
+            className="stat-value"
+            style={{
+              color: isDark ? '#34D399' : '#047857',
+              fontWeight: 850,
+              fontFeatureSettings: '"tnum"',
+              fontVariantNumeric: 'tabular-nums'
+            }}
+          >
+            {money(totalBal)}
+          </div>
           <div className="stat-meta">{data.accounts.length} tài khoản đang quản lý</div>
         </div>
-        {data.accounts.slice(0, 3).map(a => (
-          <div className="card stat" key={a.id}>
-            <div className="stat-top">
-              <span className="stat-label">{a.name}</span>
-              <span className="stat-icon" style={{ background: 'transparent', color: a.color }}>
-                <Wallet />
-              </span>
+        {data.accounts.slice(0, 3).map(a => {
+          const bal = balance(a, data.transactions);
+          const isPos = bal >= 0;
+          return (
+            <div className="card stat" key={a.id}>
+              <div className="stat-top">
+                <span className="stat-label">{a.name}</span>
+                <span className="stat-icon" style={{ background: 'transparent', color: a.color }}>
+                  <Wallet />
+                </span>
+              </div>
+              <div
+                className="stat-value"
+                style={{
+                  color: isPos
+                    ? (isDark ? '#34D399' : '#047857')
+                    : (isDark ? '#F87171' : '#B91C1C'),
+                  fontWeight: 850,
+                  fontFeatureSettings: '"tnum"',
+                  fontVariantNumeric: 'tabular-nums'
+                }}
+              >
+                {money(bal)}
+              </div>
+              <div className="stat-meta">{kinds[a.type]}</div>
             </div>
-            <div className="stat-value">{money(balance(a, data.transactions))}</div>
-            <div className="stat-meta">{kinds[a.type]}</div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* VIEW SWITCHER */}
@@ -319,91 +348,200 @@ export default function Accounts() {
               variant="outlined"
               className="card tile"
               key={a.id}
-              sx={{ borderRadius: '6px', p: 2.5 }}
+              sx={{
+                borderRadius: '10px',
+                p: 2.5,
+                border: '1px solid',
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : '#E2E8F0',
+                transition: 'all 0.15s ease',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                '&:hover': {
+                  borderColor: isDark ? '#34D399' : '#059669',
+                  boxShadow: isDark ? '0 4px 16px rgba(0, 0, 0, 0.35)' : '0 4px 12px rgba(0, 0, 0, 0.06)'
+                }
+              }}
             >
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
-                <BankLogoBadge accountName={a.name} accountType={a.type} size="large" />
-                <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 0.75 }}>
-                  <Chip
-                    label={a.active ? 'Hoạt động' : 'Đã khóa'}
-                    size="small"
-                    color={a.active ? 'success' : 'default'}
-                    variant="outlined"
-                    sx={{ height: 22, fontSize: 10.5, fontWeight: 700 }}
-                  />
-                  {a.isShared && (
+              <Box>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
+                  <Box
+                    sx={{
+                      p: '4px',
+                      borderRadius: '10px',
+                      bgcolor: isDark ? 'rgba(255, 255, 255, 0.05)' : '#F8FAFC',
+                      border: '1px solid',
+                      borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : '#E2E8F0',
+                      boxShadow: '0 2px 6px rgba(0, 0, 0, 0.06)',
+                      display: 'inline-flex'
+                    }}
+                  >
+                    <BankLogoBadge accountName={a.name} accountType={a.type} size="large" />
+                  </Box>
+
+                  <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 0.75 }}>
                     <Chip
-                      icon={<Users size={12} color="#059669" />}
-                      label="Quỹ chung"
+                      label={a.active ? 'Hoạt động' : 'Đã khóa'}
                       size="small"
-                      color="success"
+                      color={a.active ? 'success' : 'default'}
                       variant="outlined"
-                      sx={{ height: 22, fontSize: 10, fontWeight: 700 }}
+                      sx={{ height: 22, fontSize: 10.5, fontWeight: 700 }}
                     />
-                  )}
-                </Box>
-              </Box>
-
-              <Typography variant="h6" sx={{ fontWeight: 800, mb: 0.25 }}>
-                {a.name}
-              </Typography>
-              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5 }}>
-                {kinds[a.type]} · Từ {dateLabel(a.createdAt)}
-              </Typography>
-
-              {a.type === 'credit_card' ? (
-                <Box sx={{ mb: 2 }}>
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
-                    <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650 }}>
-                      Dư nợ hiện tại:
-                    </Typography>
-                    <Typography variant="subtitle1" sx={{ fontWeight: 900, color: '#ef4444' }}>
-                      {money(Math.abs(Math.min(0, currentBal)))}
-                    </Typography>
-                  </Box>
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: 'var(--text-muted)', mb: 0.5 }}>
-                    <span>Khả dụng: {money(Math.max(0, (a.creditLimit || 0) + currentBal))}</span>
-                    <span>Hạn mức: {money(a.creditLimit || 0)}</span>
-                  </Box>
-                  {(() => {
-                    const used = Math.abs(Math.min(0, currentBal));
-                    const limit = a.creditLimit || 1;
-                    const pct = Math.min(100, Math.round((used / limit) * 100));
-                    return (
-                      <Box sx={{ mt: 0.5 }}>
-                        <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, mb: 0.25 }}>
-                          <span style={{ color: 'var(--text-muted)' }}>Tỷ lệ sử dụng tín dụng:</span>
-                          <strong style={{ color: pct > 70 ? '#ef4444' : pct > 40 ? '#f59e0b' : '#10b981' }}>{pct}%</strong>
-                        </Box>
-                        <LinearProgress
-                          variant="determinate"
-                          value={pct}
-                          sx={{
-                            height: 6,
-                            borderRadius: '6px',
-                            bgcolor: 'action.hover',
-                            '& .MuiLinearProgress-bar': {
-                              bgcolor: pct > 70 ? '#ef4444' : pct > 40 ? '#f59e0b' : '#10b981',
-                              borderRadius: '4px'
-                            }
-                          }}
-                        />
-                      </Box>
-                    );
-                  })()}
-                  <Box sx={{ display: 'flex', gap: 1, mt: 1.25, flexWrap: 'wrap' }}>
-                    <Chip label={`Sao kê: Ngày ${a.statementDay || 20}`} size="small" sx={{ fontSize: 10.5, height: 20 }} />
-                    <Chip label={`Hạn nộp: Ngày ${a.dueDay || 5}`} size="small" color="error" variant="outlined" sx={{ fontSize: 10.5, height: 20, fontWeight: 700 }} />
-                    {a.interestRate && (
-                      <Chip label={`Lãi phạt: ${a.interestRate}%/năm`} size="small" sx={{ fontSize: 10.5, height: 20 }} />
+                    {a.isShared && (
+                      <Chip
+                        icon={<Users size={12} color="#059669" />}
+                        label="Quỹ chung"
+                        size="small"
+                        color="success"
+                        variant="outlined"
+                        sx={{ height: 22, fontSize: 10, fontWeight: 700 }}
+                      />
                     )}
                   </Box>
                 </Box>
-              ) : (
-                <Typography variant="h5" sx={{ fontWeight: 900, color: 'text.primary', mb: 2 }}>
-                  {money(currentBal)}
+
+                <Typography variant="h6" sx={{ fontWeight: 800, mb: 0.25, color: 'text.primary', lineHeight: 1.25 }}>
+                  {a.name}
                 </Typography>
-              )}
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 1.75, flexWrap: 'wrap' }}>
+                  <Chip
+                    label={kinds[a.type]}
+                    size="small"
+                    sx={{
+                      height: 20,
+                      fontSize: '0.68rem',
+                      fontWeight: 700,
+                      bgcolor:
+                        a.type === 'bank'
+                          ? 'rgba(37, 99, 235, 0.1)'
+                          : a.type === 'cash'
+                          ? 'rgba(16, 185, 129, 0.1)'
+                          : a.type === 'credit_card'
+                          ? 'rgba(239, 68, 68, 0.1)'
+                          : a.type === 'savings'
+                          ? 'rgba(217, 119, 6, 0.1)'
+                          : a.type === 'investment'
+                          ? 'rgba(13, 148, 136, 0.1)'
+                          : 'rgba(108, 99, 181, 0.1)',
+                      color:
+                        a.type === 'bank'
+                          ? (isDark ? '#60A5FA' : '#1D4ED8')
+                          : a.type === 'cash'
+                          ? (isDark ? '#34D399' : '#059669')
+                          : a.type === 'credit_card'
+                          ? (isDark ? '#F87171' : '#B91C1C')
+                          : a.type === 'savings'
+                          ? (isDark ? '#FBBF24' : '#B45309')
+                          : a.type === 'investment'
+                          ? (isDark ? '#2DD4BF' : '#0F766E')
+                          : (isDark ? '#A5B4FC' : '#4F46E5')
+                    }}
+                  />
+                  <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.72rem' }}>
+                    Từ {dateLabel(a.createdAt)}
+                  </Typography>
+                </Box>
+
+                {a.type === 'credit_card' ? (
+                  <Box
+                    sx={{
+                      mb: 2,
+                      p: 1.5,
+                      borderRadius: '8px',
+                      bgcolor: isDark ? 'rgba(239, 68, 68, 0.08)' : 'rgba(239, 68, 68, 0.05)',
+                      border: '1px solid',
+                      borderColor: isDark ? 'rgba(248, 113, 113, 0.25)' : 'rgba(239, 68, 68, 0.2)'
+                    }}
+                  >
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', mb: 0.5 }}>
+                      <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650 }}>
+                        Dư nợ hiện tại:
+                      </Typography>
+                      <Typography
+                        variant="h6"
+                        sx={{
+                          fontWeight: 900,
+                          color: isDark ? '#F87171' : '#B91C1C',
+                          fontVariantNumeric: 'tabular-nums'
+                        }}
+                      >
+                        {money(Math.abs(Math.min(0, currentBal)))}
+                      </Typography>
+                    </Box>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: 'text.secondary', mb: 0.75 }}>
+                      <span>Khả dụng: <strong>{money(Math.max(0, (a.creditLimit || 0) + currentBal))}</strong></span>
+                      <span>Hạn mức: {money(a.creditLimit || 0)}</span>
+                    </Box>
+                    {(() => {
+                      const used = Math.abs(Math.min(0, currentBal));
+                      const limit = a.creditLimit || 1;
+                      const pct = Math.min(100, Math.round((used / limit) * 100));
+                      return (
+                        <Box sx={{ mt: 0.5 }}>
+                          <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, mb: 0.25 }}>
+                            <span style={{ color: 'text.secondary' }}>Tỷ lệ sử dụng tín dụng:</span>
+                            <strong style={{ color: pct > 70 ? (isDark ? '#F87171' : '#DC2626') : pct > 40 ? '#f59e0b' : (isDark ? '#34D399' : '#059669') }}>{pct}%</strong>
+                          </Box>
+                          <LinearProgress
+                            variant="determinate"
+                            value={pct}
+                            sx={{
+                              height: 6,
+                              borderRadius: '6px',
+                              bgcolor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'action.hover',
+                              '& .MuiLinearProgress-bar': {
+                                bgcolor: pct > 70 ? '#ef4444' : pct > 40 ? '#f59e0b' : '#10b981',
+                                borderRadius: '4px'
+                              }
+                            }}
+                          />
+                        </Box>
+                      );
+                    })()}
+                    <Box sx={{ display: 'flex', gap: 0.75, mt: 1.25, flexWrap: 'wrap' }}>
+                      <Chip label={`Sao kê: Ngày ${a.statementDay || 20}`} size="small" sx={{ fontSize: 10.5, height: 20 }} />
+                      <Chip label={`Hạn nộp: Ngày ${a.dueDay || 5}`} size="small" color="error" variant="outlined" sx={{ fontSize: 10.5, height: 20, fontWeight: 700 }} />
+                      {a.interestRate && (
+                        <Chip label={`Lãi phạt: ${a.interestRate}%/năm`} size="small" sx={{ fontSize: 10.5, height: 20 }} />
+                      )}
+                    </Box>
+                  </Box>
+                ) : (
+                  <Box
+                    sx={{
+                      mb: 2,
+                      p: 1.5,
+                      borderRadius: '8px',
+                      bgcolor: isDark
+                        ? currentBal >= 0 ? 'rgba(16, 185, 129, 0.08)' : 'rgba(239, 68, 68, 0.08)'
+                        : currentBal >= 0 ? 'rgba(16, 185, 129, 0.05)' : 'rgba(239, 68, 68, 0.05)',
+                      border: '1px solid',
+                      borderColor: isDark
+                        ? currentBal >= 0 ? 'rgba(52, 211, 153, 0.25)' : 'rgba(248, 113, 113, 0.25)'
+                        : currentBal >= 0 ? 'rgba(16, 185, 129, 0.2)' : 'rgba(239, 68, 68, 0.2)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 0.25
+                    }}
+                  >
+                    <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, fontSize: '0.74rem' }}>
+                      Số dư khả dụng:
+                    </Typography>
+                    <Typography
+                      variant="h5"
+                      sx={{
+                        fontWeight: 900,
+                        color: currentBal >= 0 ? (isDark ? '#34D399' : '#047857') : (isDark ? '#F87171' : '#B91C1C'),
+                        fontVariantNumeric: 'tabular-nums',
+                        letterSpacing: '-0.02em',
+                        fontSize: { xs: '1.25rem', sm: '1.45rem' }
+                      }}
+                    >
+                      {money(currentBal)}
+                    </Typography>
+                  </Box>
+                )}
+              </Box>
 
               {/* Action Buttons: 1 Nút chính + Nút More gọn gàng */}
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 'auto', pt: 1.5, borderTop: '1px solid var(--border-subtle)' }}>

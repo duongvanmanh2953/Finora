@@ -184,4 +184,40 @@ describe('Finora Smart Calendar Engine & Section 14.4 Acceptance Tests', () => {
     expect(day10Income.totalIncome).toBe(200000);
     expect(day10Income.totalExpense).toBe(0);
   });
+
+  it('correctly associates recurring transactions and scheduled bills with calendar day cells', () => {
+    const recurringList = [
+      {
+        id: 'rec-1',
+        name: 'Tiền mạng Internet',
+        amount: 250000,
+        type: 'expense' as const,
+        categoryId: 'cat-utilities',
+        accountId: 'acc-bank',
+        frequency: 'monthly' as const,
+        nextDate: '2026-11-15',
+        active: true
+      },
+      {
+        id: 'rec-2',
+        name: 'Lương cố định',
+        amount: 20000000,
+        type: 'income' as const,
+        categoryId: 'cat-salary',
+        accountId: 'acc-bank',
+        frequency: 'monthly' as const,
+        nextDate: '2026-11-05',
+        active: false // Inactive should not be matched
+      }
+    ];
+
+    const cal = generateSmartCalendar('2026-11', [], { recurringTransactions: recurringList });
+    const day15 = cal.days.find(d => d.date === '2026-11-15')!;
+    expect(day15.recurringBills).toBeDefined();
+    expect(day15.recurringBills?.length).toBe(1);
+    expect(day15.recurringBills?.[0].name).toBe('Tiền mạng Internet');
+
+    const day5 = cal.days.find(d => d.date === '2026-11-05')!;
+    expect(day5.recurringBills).toBeUndefined();
+  });
 });

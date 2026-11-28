@@ -121,6 +121,7 @@ export interface PayrollInput {
   dependentCount?: number;
   isCustomNet?: boolean;
   customNetSalary?: number;
+  lateDeductions?: number;
   otherDeductions?: number;
   note?: string;
   status?: 'draft' | 'verified' | 'paid';
@@ -220,8 +221,10 @@ export function calculatePayroll(input: PayrollInput): PayrollRecord {
   const { pitWithheld } = calculateProgressivePit(assessableIncome);
 
   // 8. Net Take-Home Salary (Lương thực nhận)
+  const lateDeductions = input.lateDeductions ?? 0;
   const otherDeductions = input.otherDeductions ?? 0;
-  const calculatedNet = Math.max(0, grossIncome - totalInsuranceEmployee - pitWithheld - otherDeductions);
+  const workDayDeductions = Math.max(0, effectiveMonthlyContract - baseSalaryEarned);
+  const calculatedNet = Math.max(0, grossIncome - totalInsuranceEmployee - pitWithheld - lateDeductions - otherDeductions);
   const isCustomNet = Boolean(input.isCustomNet);
   const netSalary = (isCustomNet && input.customNetSalary != null && input.customNetSalary >= 0)
     ? input.customNetSalary
@@ -274,6 +277,8 @@ export function calculatePayroll(input: PayrollInput): PayrollRecord {
     pitWithheld,
 
     isCustomNet,
+    lateDeductions,
+    workDayDeductions,
     otherDeductions,
     note: input.note,
     netSalary,

@@ -169,8 +169,10 @@ export function BudgetCategoryBadge({
         height: size,
         minWidth: size,
         minHeight: size,
-        borderRadius: '4px', // Strictly 4px inner element
+        borderRadius: '6px',
         backgroundColor: meta.bg,
+        border: `1px solid ${meta.color}35`,
+        boxShadow: '0 2px 6px rgba(0,0,0,0.04)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',

@@ -15,7 +15,7 @@ import {
   isSameMonth,
   isSameDay
 } from 'date-fns';
-import type { Transaction, Money } from '../types';
+import type { Transaction, Money, RecurringTransaction } from '../types';
 import { totals } from './finance';
 
 export interface CalendarDayCell {
@@ -28,6 +28,7 @@ export interface CalendarDayCell {
   netDifference: Money;
   transactionCount: number;
   transactions: Transaction[];
+  recurringBills?: RecurringTransaction[];
 }
 
 export interface CalendarMonthSummary {
@@ -44,6 +45,7 @@ export interface CalendarFilterOptions {
   typeFilter?: 'all' | 'income' | 'expense';
   accountId?: string;
   categoryId?: string;
+  recurringTransactions?: RecurringTransaction[];
 }
 
 /**
@@ -152,6 +154,11 @@ export function generateSmartCalendar(
 
     const netDifference = dayIncome - dayExpense;
 
+    // Check for matching recurring schedule on this day
+    const matchingRecurring = (filters.recurringTransactions || []).filter(
+      r => r.active && r.nextDate === dStr
+    );
+
     // Only accumulate for active days within the target month
     if (isCurrent) {
       totalMonthIncome += dayIncome;
@@ -170,7 +177,8 @@ export function generateSmartCalendar(
       totalExpense: dayExpense,
       netDifference,
       transactionCount: dayTransactions.length,
-      transactions: dayTransactions
+      transactions: dayTransactions,
+      recurringBills: matchingRecurring.length > 0 ? matchingRecurring : undefined
     };
   });
 

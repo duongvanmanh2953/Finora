@@ -27,7 +27,8 @@ import {
   DialogContent,
   DialogActions,
   ToggleButtonGroup,
-  ToggleButton
+  ToggleButton,
+  useTheme
 } from '@mui/material';
 
 import { useFinance } from '../../store';
@@ -72,6 +73,8 @@ const blank = {
 };
 
 export default function Categories() {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
   const data = useFinance(s => s.data)!;
   const update = useFinance(s => s.update);
 
@@ -167,6 +170,8 @@ export default function Categories() {
           .filter(c => c.type === tab)
           .map(c => {
             const used = data.transactions.filter(t => t.categoryId === c.id);
+            const totalSpent = used.reduce((n, t) => n + t.amount, 0);
+            const isIncome = tab === 'income';
             const Icon = icons[c.icon as keyof typeof icons] || Shapes;
             return (
               <Card
@@ -174,49 +179,111 @@ export default function Categories() {
                 className="card tile"
                 key={c.id}
                 sx={{
-                  borderRadius: '6px',
+                  borderRadius: '10px',
                   p: 2.5,
-                  opacity: c.hidden ? 0.6 : 1
+                  opacity: c.hidden ? 0.6 : 1,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'space-between',
+                  transition: 'all 0.15s ease',
+                  border: '1px solid',
+                  borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : '#E2E8F0',
+                  '&:hover': {
+                    borderColor: isIncome
+                      ? (isDark ? '#34D399' : '#059669')
+                      : (isDark ? '#F87171' : '#DC2626'),
+                    boxShadow: isDark ? '0 4px 16px rgba(0, 0, 0, 0.35)' : '0 4px 12px rgba(0, 0, 0, 0.06)'
+                  }
                 }}
               >
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
+                <Box>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+                    <Box
+                      sx={{
+                        width: 44,
+                        height: 44,
+                        borderRadius: '10px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        bgcolor: c.color ? `${c.color}1A` : (isIncome ? 'rgba(16, 185, 129, 0.14)' : 'rgba(239, 68, 68, 0.14)'),
+                        color: c.color || (isIncome ? '#10B981' : '#EF4444'),
+                        border: '1px solid',
+                        borderColor: c.color ? `${c.color}40` : 'transparent',
+                        boxShadow: '0 2px 6px rgba(0,0,0,0.06)'
+                      }}
+                    >
+                      <Icon size={22} />
+                    </Box>
+                    <Chip
+                      label={c.hidden ? 'Đã ẩn' : 'Đang dùng'}
+                      size="small"
+                      color={c.hidden ? 'warning' : 'default'}
+                      variant="outlined"
+                      sx={{ height: 22, fontSize: 11, fontWeight: 700 }}
+                    />
+                  </Box>
+
+                  <Typography variant="subtitle1" sx={{ fontWeight: 800, mb: 0.25, color: 'text.primary', lineHeight: 1.25 }}>
+                    {c.name}
+                  </Typography>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, display: 'block', mb: 1.75 }}>
+                    {used.length} giao dịch phát sinh
+                  </Typography>
+
+                  {/* Highlighted Amount Pill with Primary Semantic Tone */}
                   <Box
                     sx={{
-                      width: 36,
-                      height: 36,
-                      borderRadius: '4px',
+                      mb: 2,
+                      p: 1.25,
+                      borderRadius: '8px',
+                      bgcolor: isDark
+                        ? isIncome
+                          ? 'rgba(16, 185, 129, 0.1)'
+                          : 'rgba(239, 68, 68, 0.1)'
+                        : isIncome
+                        ? 'rgba(16, 185, 129, 0.06)'
+                        : 'rgba(239, 68, 68, 0.05)',
+                      border: '1px solid',
+                      borderColor: isDark
+                        ? isIncome
+                          ? 'rgba(52, 211, 153, 0.25)'
+                          : 'rgba(248, 113, 113, 0.25)'
+                        : isIncome
+                        ? 'rgba(16, 185, 129, 0.2)'
+                        : 'rgba(239, 68, 68, 0.2)',
                       display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      bgcolor: c.color + '20',
-                      color: c.color
+                      justifyContent: 'space-between',
+                      alignItems: 'center'
                     }}
                   >
-                    <Icon size={18} />
+                    <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, fontSize: '0.74rem' }}>
+                      {isIncome ? 'Tổng thu:' : 'Tổng chi:'}
+                    </Typography>
+                    <Typography
+                      variant="subtitle1"
+                      sx={{
+                        fontWeight: 850,
+                        fontSize: '0.95rem',
+                        color: isIncome
+                          ? (isDark ? '#34D399' : '#047857')
+                          : (isDark ? '#F87171' : '#B91C1C'),
+                        fontVariantNumeric: 'tabular-nums'
+                      }}
+                    >
+                      {isIncome ? '+' : '-'}{money(totalSpent)}
+                    </Typography>
                   </Box>
-                  <Chip
-                    label={c.hidden ? 'Đã ẩn' : 'Đang dùng'}
-                    size="small"
-                    color={c.hidden ? 'warning' : 'default'}
-                    variant="outlined"
-                    sx={{ height: 22, fontSize: 11, fontWeight: 700 }}
-                  />
                 </Box>
 
-                <Typography variant="h6" sx={{ fontWeight: 800, mb: 0.25 }}>
-                  {c.name}
-                </Typography>
-                <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 2 }}>
-                  {used.length} giao dịch · {money(used.reduce((n, t) => n + t.amount, 0))}
-                </Typography>
-
-                <Box sx={{ display: 'flex', gap: 1, mt: 'auto', alignItems: 'center' }}>
+                <Box sx={{ display: 'flex', gap: 1, mt: 'auto', pt: 1, borderTop: '1px solid var(--border-subtle)', alignItems: 'center' }}>
                   <Button
                     size="small"
                     variant="outlined"
                     color="inherit"
                     startIcon={<Pencil size={14} />}
                     onClick={() => start(c)}
+                    sx={{ borderRadius: '6px', fontSize: 12, fontWeight: 650, textTransform: 'none' }}
                   >
                     Sửa
                   </Button>
@@ -233,6 +300,7 @@ export default function Categories() {
                         )
                       }))
                     }
+                    sx={{ borderRadius: '6px', fontSize: 12, fontWeight: 600, textTransform: 'none' }}
                   >
                     {c.hidden ? 'Hiện' : 'Ẩn'}
                   </Button>

@@ -229,13 +229,13 @@ body {
   --brand-primary-dark: #3B7E63;
   --brand-primary-tint: rgba(78, 155, 124, 0.14);
 
-  --accent-income: #10B981;
-  --accent-expense: #EF4444;
-  --accent-warning: #F59E0B;
+  --accent-income: #34D399;
+  --accent-expense: #F87171;
+  --accent-warning: #FBBF24;
   --accent-info: #38BDF8;
   --accent-neutral: #94A3B8;
   --accent-transfer: #38BDF8;
-  --accent-runway: #10B981;
+  --accent-runway: #34D399;
 }
 
 /* Shimmer Pulse Animation for Loading Skeletons */
@@ -687,6 +687,11 @@ td,
 .tile:hover {
   transform: translateY(-2px);
   border-color: var(--border-strong) !important;
+  box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.1) !important;
+}
+
+.dark .tile:hover {
+  box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.45) !important;
 }
 
 /* Bento Dashboard Layout */

@@ -17,11 +17,13 @@ import {
   TrendingDown,
   Scale,
   Calendar,
+  CalendarDays,
   List,
   LayoutGrid,
   RotateCcw,
   ArrowRight,
   ChevronUp,
+  ChevronDown,
   Paperclip,
   Camera,
   Filter
@@ -116,6 +118,7 @@ export interface TransactionsProps {
 export default function Transactions({ defaultViewMode }: TransactionsProps = {}) {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+  const isDark = theme.palette.mode === 'dark';
 
   const data = useFinance(s => s.data)!;
   const update = useFinance(s => s.update);
@@ -166,6 +169,17 @@ export default function Transactions({ defaultViewMode }: TransactionsProps = {}
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(15);
   const [formError, setFormError] = useState('');
+  const [detailedFiltersOpen, setDetailedFiltersOpen] = useState(false);
+
+  // Active detailed filters count
+  const activeDetailedFiltersCount = useMemo(() => {
+    let count = 0;
+    if (category !== 'all') count++;
+    if (account !== 'all') count++;
+    if (datePreset !== 'all' || from || to) count++;
+    if (sort !== 'new') count++;
+    return count;
+  }, [category, account, datePreset, from, to, sort]);
 
   const handleDatePresetChange = (preset: string) => {
     setDatePreset(preset);
@@ -546,7 +560,7 @@ export default function Transactions({ defaultViewMode }: TransactionsProps = {}
                 setViewMode('calendar');
                 handleSubTabChange('timeline');
               }}
-              startIcon={<Calendar size={16} />}
+              startIcon={<CalendarDays size={16} />}
               sx={{
                 borderRadius: '8px',
                 textTransform: 'none',
@@ -554,7 +568,7 @@ export default function Transactions({ defaultViewMode }: TransactionsProps = {}
                 fontSize: '0.82rem',
                 py: 0.6,
                 bgcolor: viewMode === 'calendar' ? 'background.paper' : 'transparent',
-                color: viewMode === 'calendar' ? 'text.primary' : 'text.secondary',
+                color: viewMode === 'calendar' ? 'var(--brand-primary, #2041F6)' : 'text.secondary',
                 boxShadow: viewMode === 'calendar' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none'
               }}
             >
@@ -727,26 +741,55 @@ export default function Transactions({ defaultViewMode }: TransactionsProps = {}
                     }}
                   >
                     <Box>
-                      <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: 11, display: 'block' }}>
+                      <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, fontSize: 11, display: 'block' }}>
                         Tổng thu
                       </Typography>
-                      <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#16A34A', fontSize: '0.88rem', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+                      <Typography
+                        variant="subtitle2"
+                        sx={{
+                          fontWeight: 850,
+                          color: isDark ? '#34D399' : '#047857',
+                          fontSize: '0.88rem',
+                          fontVariantNumeric: 'tabular-nums',
+                          whiteSpace: 'nowrap'
+                        }}
+                      >
                         +{money(summary.income)}
                       </Typography>
                     </Box>
                     <Box>
-                      <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: 11, display: 'block' }}>
+                      <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, fontSize: 11, display: 'block' }}>
                         Tổng chi
                       </Typography>
-                      <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#E5484D', fontSize: '0.88rem', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+                      <Typography
+                        variant="subtitle2"
+                        sx={{
+                          fontWeight: 850,
+                          color: isDark ? '#F87171' : '#B91C1C',
+                          fontSize: '0.88rem',
+                          fontVariantNumeric: 'tabular-nums',
+                          whiteSpace: 'nowrap'
+                        }}
+                      >
                         -{money(summary.expense)}
                       </Typography>
                     </Box>
                     <Box>
-                      <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: 11, display: 'block' }}>
+                      <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, fontSize: 11, display: 'block' }}>
                         Dòng tiền
                       </Typography>
-                      <Typography variant="subtitle2" sx={{ fontWeight: 800, color: summary.net >= 0 ? '#16A34A' : '#E5484D', fontSize: '0.88rem', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+                      <Typography
+                        variant="subtitle2"
+                        sx={{
+                          fontWeight: 850,
+                          color: summary.net >= 0
+                            ? (isDark ? '#34D399' : '#047857')
+                            : (isDark ? '#F87171' : '#B91C1C'),
+                          fontSize: '0.88rem',
+                          fontVariantNumeric: 'tabular-nums',
+                          whiteSpace: 'nowrap'
+                        }}
+                      >
                         {summary.net >= 0 ? '+' : ''}{money(summary.net)}
                       </Typography>
                     </Box>
@@ -769,42 +812,42 @@ export default function Transactions({ defaultViewMode }: TransactionsProps = {}
                   }}
                 >
                   <Box sx={{ p: { xs: 0.85, sm: 1 }, borderRadius: '4px', bgcolor: 'action.hover', display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Box sx={{ width: 28, height: 28, borderRadius: '50%', bgcolor: 'rgba(22, 163, 74, 0.12)', color: '#16A34A', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                    <Box sx={{ width: 28, height: 28, borderRadius: '50%', bgcolor: isDark ? 'rgba(52, 211, 153, 0.15)' : 'rgba(22, 163, 74, 0.12)', color: isDark ? '#34D399' : '#047857', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                       <TrendingUp size={14} />
                     </Box>
                     <Box sx={{ minWidth: 0, flex: 1 }}>
                       <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, fontSize: 10.5, display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         Tổng thu
                       </Typography>
-                      <Typography variant="body2" sx={{ fontWeight: 800, fontSize: { xs: 13, sm: 14.5 }, color: '#16A34A', letterSpacing: '-0.02em', fontFeatureSettings: '"tnum"', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <Typography variant="body2" sx={{ fontWeight: 850, fontSize: { xs: 13, sm: 14.5 }, color: isDark ? '#34D399' : '#047857', letterSpacing: '-0.02em', fontFeatureSettings: '"tnum"', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         +{money(summary.income)}
                       </Typography>
                     </Box>
                   </Box>
 
                   <Box sx={{ p: { xs: 0.85, sm: 1 }, borderRadius: '4px', bgcolor: 'action.hover', display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Box sx={{ width: 28, height: 28, borderRadius: '50%', bgcolor: 'rgba(229, 72, 77, 0.12)', color: '#E5484D', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                    <Box sx={{ width: 28, height: 28, borderRadius: '50%', bgcolor: isDark ? 'rgba(248, 113, 113, 0.15)' : 'rgba(229, 72, 77, 0.12)', color: isDark ? '#F87171' : '#B91C1C', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                       <TrendingDown size={14} />
                     </Box>
                     <Box sx={{ minWidth: 0, flex: 1 }}>
                       <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, fontSize: 10.5, display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         Tổng chi
                       </Typography>
-                      <Typography variant="body2" sx={{ fontWeight: 800, fontSize: { xs: 13, sm: 14.5 }, color: '#E5484D', letterSpacing: '-0.02em', fontFeatureSettings: '"tnum"', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <Typography variant="body2" sx={{ fontWeight: 850, fontSize: { xs: 13, sm: 14.5 }, color: isDark ? '#F87171' : '#B91C1C', letterSpacing: '-0.02em', fontFeatureSettings: '"tnum"', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         -{money(summary.expense)}
                       </Typography>
                     </Box>
                   </Box>
 
                   <Box sx={{ p: { xs: 0.85, sm: 1 }, borderRadius: '4px', bgcolor: 'action.hover', display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Box sx={{ width: 28, height: 28, borderRadius: '50%', bgcolor: summary.net >= 0 ? 'rgba(22, 163, 74, 0.12)' : 'rgba(229, 72, 77, 0.12)', color: summary.net >= 0 ? '#16A34A' : '#E5484D', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                    <Box sx={{ width: 28, height: 28, borderRadius: '50%', bgcolor: summary.net >= 0 ? (isDark ? 'rgba(52, 211, 153, 0.15)' : 'rgba(22, 163, 74, 0.12)') : (isDark ? 'rgba(248, 113, 113, 0.15)' : 'rgba(229, 72, 77, 0.12)'), color: summary.net >= 0 ? (isDark ? '#34D399' : '#047857') : (isDark ? '#F87171' : '#B91C1C'), display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                       <Scale size={14} />
                     </Box>
                     <Box sx={{ minWidth: 0, flex: 1 }}>
                       <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, fontSize: 10.5, display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         Dòng tiền ròng
                       </Typography>
-                      <Typography variant="body2" sx={{ fontWeight: 800, fontSize: { xs: 13, sm: 14.5 }, color: summary.net >= 0 ? '#16A34A' : '#E5484D', letterSpacing: '-0.02em', fontFeatureSettings: '"tnum"', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <Typography variant="body2" sx={{ fontWeight: 850, fontSize: { xs: 13, sm: 14.5 }, color: summary.net >= 0 ? (isDark ? '#34D399' : '#047857') : (isDark ? '#F87171' : '#B91C1C'), letterSpacing: '-0.02em', fontFeatureSettings: '"tnum"', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {summary.net >= 0 ? '+' : ''}{money(summary.net)}
                       </Typography>
                     </Box>
@@ -828,8 +871,21 @@ export default function Transactions({ defaultViewMode }: TransactionsProps = {}
 
       {/* Filter and View Mode Control Center: Mobile Quick Bar vs Desktop Extended Paper */}
       {isMobile ? (
-        <Box sx={{ mb: 2, display: 'flex', flexDirection: 'column', gap: 1.25 }}>
-          {/* Search Box */}
+        <Paper
+          variant="outlined"
+          sx={{
+            p: 1.75,
+            mb: 2.5,
+            borderRadius: '12px',
+            bgcolor: 'background.paper',
+            borderColor: 'var(--border-subtle)',
+            boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 1.5
+          }}
+        >
+          {/* Row 1: Search Box */}
           <MuiTextField
             placeholder="Tìm theo tên, ghi chú, đối tác..."
             value={search}
@@ -856,57 +912,58 @@ export default function Transactions({ defaultViewMode }: TransactionsProps = {}
             }}
           />
 
-          {/* Quick Period Filter Chips: Hôm nay, 7 ngày, Tháng này, Tất cả */}
+          {/* Row 2: Type Filter Pills */}
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, overflowX: 'auto', pb: 0.25 }} className="no-scrollbar">
             {[
-              { val: 'today', label: 'Hôm nay' },
-              { val: '7days', label: '7 ngày qua' },
-              { val: 'thisMonth', label: 'Tháng này' },
-              { val: 'all', label: 'Tất cả' }
-            ].map(p => {
-              const active = datePreset === p.val;
+              { val: 'all', label: 'Tất cả', count: typeCounts.all },
+              { val: 'expense', label: 'Khoản chi', count: typeCounts.expense, color: '#E5484D', bg: 'rgba(229, 72, 77, 0.12)' },
+              { val: 'income', label: 'Thu nhập', count: typeCounts.income, color: '#16A34A', bg: 'rgba(22, 163, 74, 0.12)' },
+              { val: 'transfer', label: 'Chuyển khoản', count: typeCounts.transfer, color: '#2563EB', bg: 'rgba(37, 99, 235, 0.12)' }
+            ].map(t => {
+              const active = type === t.val;
               return (
                 <Chip
-                  key={p.val}
-                  label={p.label}
+                  key={t.val}
+                  label={`${t.label} (${t.count})`}
                   size="small"
                   onClick={() => {
-                    handleDatePresetChange(p.val);
+                    setType(t.val);
                     setPage(0);
                   }}
                   sx={{
-                    borderRadius: '10px',
-                    height: 32,
-                    fontSize: '0.78rem',
-                    fontWeight: active ? 750 : 600,
-                    bgcolor: active ? 'var(--brand-primary, #2041F6)' : 'action.hover',
-                    color: active ? '#FFFFFF' : 'text.primary',
+                    borderRadius: '8px',
+                    height: 30,
+                    fontSize: '0.75rem',
+                    fontWeight: active ? 750 : 550,
+                    bgcolor: active ? (t.bg || 'action.selected') : 'transparent',
+                    color: active ? (t.color || 'text.primary') : 'text.secondary',
                     border: '1px solid',
-                    borderColor: active ? 'transparent' : 'var(--border-subtle)',
-                    cursor: 'pointer'
+                    borderColor: active ? (t.color || 'var(--border-strong)') : 'var(--border-subtle)',
+                    cursor: 'pointer',
+                    flexShrink: 0
                   }}
                 />
               );
             })}
           </Box>
 
-          {/* Quick Type Filter & Advanced Filter Chip */}
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 0.75 }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, overflowX: 'auto' }} className="no-scrollbar">
+          {/* Row 3: Quick Date Chips + Advanced Filter Button */}
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, overflowX: 'auto', flex: 1, minWidth: 0 }} className="no-scrollbar">
               {[
                 { val: 'all', label: 'Tất cả' },
-                { val: 'expense', label: 'Khoản chi' },
-                { val: 'income', label: 'Thu nhập' },
-                { val: 'transfer', label: 'Chuyển khoản' }
-              ].map(t => {
-                const active = type === t.val;
+                { val: 'today', label: 'Hôm nay' },
+                { val: '7days', label: '7 ngày' },
+                { val: 'thisMonth', label: 'Tháng này' }
+              ].map(p => {
+                const active = datePreset === p.val;
                 return (
                   <Chip
-                    key={t.val}
-                    label={t.label}
+                    key={p.val}
+                    label={p.label}
                     size="small"
                     onClick={() => {
-                      setType(t.val);
+                      handleDatePresetChange(p.val);
                       setPage(0);
                     }}
                     sx={{
@@ -914,29 +971,12 @@ export default function Transactions({ defaultViewMode }: TransactionsProps = {}
                       height: 28,
                       fontSize: '0.74rem',
                       fontWeight: active ? 700 : 550,
-                      bgcolor: active
-                        ? t.val === 'income'
-                          ? 'rgba(22, 163, 74, 0.15)'
-                          : t.val === 'expense'
-                          ? 'rgba(229, 72, 77, 0.15)'
-                          : 'action.selected'
-                        : 'transparent',
-                      color: active
-                        ? t.val === 'income'
-                          ? '#16A34A'
-                          : t.val === 'expense'
-                          ? '#E5484D'
-                          : 'text.primary'
-                        : 'text.secondary',
+                      bgcolor: active ? 'var(--brand-primary, #2041F6)' : 'action.hover',
+                      color: active ? '#FFFFFF' : 'text.primary',
                       border: '1px solid',
-                      borderColor: active
-                        ? t.val === 'income'
-                          ? '#16A34A'
-                          : t.val === 'expense'
-                          ? '#E5484D'
-                          : 'var(--border-strong)'
-                        : 'var(--border-subtle)',
-                      cursor: 'pointer'
+                      borderColor: active ? 'transparent' : 'var(--border-subtle)',
+                      cursor: 'pointer',
+                      flexShrink: 0
                     }}
                   />
                 );
@@ -945,36 +985,28 @@ export default function Transactions({ defaultViewMode }: TransactionsProps = {}
 
             <Chip
               icon={<Filter size={13} />}
-              label="Bộ lọc"
+              label={activeDetailedFiltersCount > 0 ? `Bộ lọc (${activeDetailedFiltersCount})` : 'Bộ lọc'}
               size="small"
               onClick={() => setMobileFilterOpen(true)}
               sx={{
                 borderRadius: '8px',
                 height: 28,
                 fontSize: '0.74rem',
-                fontWeight: 650,
-                bgcolor:
-                  account !== 'all' || category !== 'all' || sort !== 'new'
-                    ? 'rgba(32, 65, 246, 0.12)'
-                    : 'action.hover',
-                color:
-                  account !== 'all' || category !== 'all' || sort !== 'new'
-                    ? '#2041F6'
-                    : 'text.secondary',
+                fontWeight: 700,
+                bgcolor: activeDetailedFiltersCount > 0 ? 'rgba(32, 65, 246, 0.12)' : 'action.hover',
+                color: activeDetailedFiltersCount > 0 ? '#2041F6' : 'text.primary',
                 border: '1px solid',
-                borderColor:
-                  account !== 'all' || category !== 'all' || sort !== 'new'
-                    ? '#2041F6'
-                    : 'var(--border-subtle)',
-                cursor: 'pointer'
+                borderColor: activeDetailedFiltersCount > 0 ? '#2041F6' : 'var(--border-subtle)',
+                cursor: 'pointer',
+                flexShrink: 0
               }}
             />
           </Box>
 
           {/* Active Filter Indicators on Mobile */}
-          {(search || type !== 'all' || category !== 'all' || account !== 'all' || (datePreset !== 'all' && datePreset !== 'today')) && (
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap', pt: 0.5 }}>
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11, fontWeight: 600 }}>
+          {(search || type !== 'all' || category !== 'all' || account !== 'all' || (datePreset !== 'all' && datePreset !== 'today') || from || to || sort !== 'new') && (
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap', pt: 0.75, borderTop: '1px dashed var(--border-subtle)' }}>
+              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11, fontWeight: 700 }}>
                 Đang lọc:
               </Typography>
               {search && (
@@ -982,6 +1014,14 @@ export default function Transactions({ defaultViewMode }: TransactionsProps = {}
                   size="small"
                   label={`"${search}"`}
                   onDelete={() => setSearch('')}
+                  sx={{ height: 22, fontSize: 11 }}
+                />
+              )}
+              {type !== 'all' && (
+                <Chip
+                  size="small"
+                  label={type === 'expense' ? 'Khoản chi' : type === 'income' ? 'Thu nhập' : 'Chuyển khoản'}
+                  onDelete={() => setType('all')}
                   sx={{ height: 22, fontSize: 11 }}
                 />
               )}
@@ -1001,34 +1041,62 @@ export default function Transactions({ defaultViewMode }: TransactionsProps = {}
                   sx={{ height: 22, fontSize: 11 }}
                 />
               )}
+              {(from || to || (datePreset !== 'all' && datePreset !== 'today')) && (
+                <Chip
+                  size="small"
+                  label={datePreset !== 'custom' ? (datePreset === '7days' ? '7 ngày qua' : datePreset === '30days' ? '30 ngày qua' : datePreset === 'thisMonth' ? 'Tháng này' : datePreset === 'lastMonth' ? 'Tháng trước' : datePreset === 'thisYear' ? 'Năm nay' : datePreset) : `${from || '...'} → ${to || '...'}`}
+                  onDelete={() => {
+                    setDatePreset('all');
+                    setFrom('');
+                    setTo('');
+                  }}
+                  sx={{ height: 22, fontSize: 11 }}
+                />
+              )}
+              <Button
+                size="small"
+                onClick={() => {
+                  setSearch('');
+                  setType('all');
+                  setCategory('all');
+                  setAccount('all');
+                  setDatePreset('all');
+                  setFrom('');
+                  setTo('');
+                  setSort('new');
+                  setPage(0);
+                }}
+                sx={{ fontSize: 11, py: 0.25, px: 0.75, minWidth: 0, textTransform: 'none', color: 'error.main' }}
+              >
+                Xóa tất cả
+              </Button>
             </Box>
           )}
-        </Box>
+        </Paper>
       ) : (
       <Paper
         variant="outlined"
         sx={{
           p: { xs: 2, sm: 2.25 },
           mb: 3,
-          borderRadius: '6px',
+          borderRadius: '10px',
           bgcolor: 'background.paper',
           borderColor: 'var(--border-subtle)',
-          boxShadow: '0 1px 3px rgba(0,0,0,0.05)'
+          boxShadow: '0 1px 3px rgba(0,0,0,0.04)'
         }}
       >
-        {/* Row 1: Search Bar + Segmented Type Switcher + View Mode Toggle */}
+        {/* Top Control Bar: Search Input + View Mode Switcher + Detailed Filter Toggle + Fullscreen */}
         <Box
           sx={{
             display: 'flex',
-            flexDirection: { xs: 'column', lg: 'row' },
+            alignItems: 'center',
             justifyContent: 'space-between',
-            alignItems: { xs: 'stretch', lg: 'center' },
             gap: 2,
-            mb: 2
+            flexWrap: { xs: 'wrap', md: 'nowrap' }
           }}
         >
           {/* Search Box */}
-          <Box sx={{ flex: 1, minWidth: { xs: '100%', lg: 320 }, maxWidth: { lg: 420 } }}>
+          <Box sx={{ flex: 1, minWidth: 260, maxWidth: { md: 460 } }}>
             <MuiTextField
               placeholder="Tìm theo tên, ghi chú, đối tác..."
               value={search}
@@ -1056,173 +1124,8 @@ export default function Transactions({ defaultViewMode }: TransactionsProps = {}
             />
           </Box>
 
-          {/* Right Toolbar: Segmented Type Filter + View Mode Switcher */}
-          <Box
-            sx={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              justifyContent: { xs: 'space-between', sm: 'flex-start', lg: 'flex-end' },
-              gap: 1.5
-            }}
-          >
-            {/* Unified Segmented Type Control (Linear / iOS Style) */}
-            <HorizontalScrollBox buttonSize={26} scrollStep={180} sx={{ maxWidth: '100%', minWidth: 0, flex: { xs: '1 1 100%', sm: 'none' } }}>
-              <ToggleButtonGroup
-                value={type}
-                exclusive
-                onChange={(_, next) => {
-                  if (next) {
-                    setType(next);
-                    setPage(0);
-                  }
-                }}
-                size="small"
-                sx={{
-                  bgcolor: 'action.hover',
-                  p: 0.5,
-                  borderRadius: '6px',
-                  border: '1px solid var(--border-subtle)',
-                  overflowX: 'auto',
-                  maxWidth: '100%',
-                  flexShrink: 0,
-                '& .MuiToggleButtonGroup-grouped': {
-                  border: 'none',
-                  borderRadius: '6px !important',
-                  mx: 0.25,
-                  px: { xs: 1.25, sm: 1.75 },
-                  py: 0.6,
-                  fontSize: 12.5,
-                  fontWeight: 600,
-                  textTransform: 'none',
-                  color: 'text.secondary',
-                  whiteSpace: 'nowrap',
-                  transition: 'all 0.15s ease',
-                  '&:hover': {
-                    bgcolor: 'action.selected',
-                    color: 'text.primary'
-                  },
-                  '&.Mui-selected': {
-                    bgcolor: 'background.paper',
-                    color: 'text.primary',
-                    fontWeight: 750,
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.12), 0 1px 1px rgba(0,0,0,0.06)'
-                  }
-                }
-              }}
-            >
-              <ToggleButton value="all">
-                Tất cả
-                <Box
-                  component="span"
-                  sx={{
-                    ml: 0.75,
-                    px: 0.75,
-                    py: 0.1,
-                    borderRadius: 1,
-                    fontSize: 11,
-                    fontWeight: 700,
-                    bgcolor: type === 'all' ? 'action.hover' : 'transparent',
-                    color: type === 'all' ? 'text.primary' : 'text.secondary',
-                    fontVariantNumeric: 'tabular-nums'
-                  }}
-                >
-                  {typeCounts.all}
-                </Box>
-              </ToggleButton>
-              <ToggleButton value="expense">
-                <Box
-                  component="span"
-                  sx={{
-                    width: 7,
-                    height: 7,
-                    borderRadius: '50%',
-                    bgcolor: 'var(--accent-expense)',
-                    mr: 0.75,
-                    display: 'inline-block'
-                  }}
-                />
-                Chi tiêu
-                <Box
-                  component="span"
-                  sx={{
-                    ml: 0.75,
-                    px: 0.75,
-                    py: 0.1,
-                    borderRadius: 1,
-                    fontSize: 11,
-                    fontWeight: 700,
-                    bgcolor: type === 'expense' ? 'rgba(214, 91, 88, 0.12)' : 'transparent',
-                    color: type === 'expense' ? 'var(--accent-expense)' : 'text.secondary',
-                    fontVariantNumeric: 'tabular-nums'
-                  }}
-                >
-                  {typeCounts.expense}
-                </Box>
-              </ToggleButton>
-              <ToggleButton value="income">
-                <Box
-                  component="span"
-                  sx={{
-                    width: 7,
-                    height: 7,
-                    borderRadius: '50%',
-                    bgcolor: 'var(--accent-income)',
-                    mr: 0.75,
-                    display: 'inline-block'
-                  }}
-                />
-                Thu nhập
-                <Box
-                  component="span"
-                  sx={{
-                    ml: 0.75,
-                    px: 0.75,
-                    py: 0.1,
-                    borderRadius: 1,
-                    fontSize: 11,
-                    fontWeight: 700,
-                    bgcolor: type === 'income' ? 'rgba(21, 150, 107, 0.12)' : 'transparent',
-                    color: type === 'income' ? 'var(--accent-income)' : 'text.secondary',
-                    fontVariantNumeric: 'tabular-nums'
-                  }}
-                >
-                  {typeCounts.income}
-                </Box>
-              </ToggleButton>
-              <ToggleButton value="transfer">
-                <Box
-                  component="span"
-                  sx={{
-                    width: 7,
-                    height: 7,
-                    borderRadius: '50%',
-                    bgcolor: 'var(--accent-transfer)',
-                    mr: 0.75,
-                    display: 'inline-block'
-                  }}
-                />
-                Chuyển khoản
-                <Box
-                  component="span"
-                  sx={{
-                    ml: 0.75,
-                    px: 0.75,
-                    py: 0.1,
-                    borderRadius: 1,
-                    fontSize: 11,
-                    fontWeight: 700,
-                    bgcolor: type === 'transfer' ? 'rgba(78, 123, 197, 0.12)' : 'transparent',
-                    color: type === 'transfer' ? 'var(--accent-transfer)' : 'text.secondary',
-                    fontVariantNumeric: 'tabular-nums'
-                  }}
-                >
-                  {typeCounts.transfer}
-                </Box>
-              </ToggleButton>
-            </ToggleButtonGroup>
-            </HorizontalScrollBox>
-
+          {/* Right Action Group: View Mode Switcher + Detailed Filter Toggle */}
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, flexShrink: 0 }}>
             {/* View Mode Toggle: Timeline vs Calendar vs Table */}
             <ToggleButtonGroup
               value={viewMode}
@@ -1233,22 +1136,22 @@ export default function Transactions({ defaultViewMode }: TransactionsProps = {}
               size="small"
               sx={{
                 bgcolor: 'action.hover',
-                borderRadius: '6px',
+                borderRadius: '8px',
                 p: 0.35,
                 border: '1px solid var(--border-subtle)',
                 '& .MuiToggleButtonGroup-grouped': {
                   border: 'none',
-                  borderRadius: '5px !important',
-                  px: { xs: 0.85, sm: 1.25 },
-                  py: 0.4,
-                  fontSize: { xs: 11, sm: 12 },
+                  borderRadius: '6px !important',
+                  px: 1.25,
+                  py: 0.45,
+                  fontSize: 12,
                   fontWeight: 700,
                   textTransform: 'none',
                   gap: 0.5,
                   color: 'text.secondary',
                   '&.Mui-selected': {
                     bgcolor: 'background.paper',
-                    color: 'var(--brand-primary)',
+                    color: 'var(--brand-primary, #2041F6)',
                     boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
                   }
                 }
@@ -1257,19 +1160,19 @@ export default function Transactions({ defaultViewMode }: TransactionsProps = {}
               <Tooltip title="Chế độ dòng thời gian">
                 <ToggleButton value="timeline">
                   <List size={14} />
-                  <Box component="span" sx={{ fontSize: { xs: 10.5, sm: 12 } }}>Dòng thời gian</Box>
+                  <Box component="span">Dòng thời gian</Box>
                 </ToggleButton>
               </Tooltip>
-              <Tooltip title="Chế độ Lịch thu chi thông minh">
+              <Tooltip title="Chế độ Lịch biểu & Lịch thu chi thông minh">
                 <ToggleButton value="calendar">
-                  <Calendar size={14} />
-                  <Box component="span" sx={{ fontSize: { xs: 10.5, sm: 12 } }}>Lịch</Box>
+                  <CalendarDays size={14} />
+                  <Box component="span">Lịch biểu</Box>
                 </ToggleButton>
               </Tooltip>
               <Tooltip title="Chế độ bảng dữ liệu">
                 <ToggleButton value="table">
                   <LayoutGrid size={14} />
-                  <Box component="span" sx={{ fontSize: { xs: 10.5, sm: 12 } }}>Bảng</Box>
+                  <Box component="span">Bảng</Box>
                 </ToggleButton>
               </Tooltip>
             </ToggleButtonGroup>
@@ -1277,113 +1180,289 @@ export default function Transactions({ defaultViewMode }: TransactionsProps = {}
             {viewMode === 'table' && (
               <FullscreenButton
                 onClick={() => setFullscreenTxTableOpen(true)}
-                title="Xem bảng giao dịch toàn màn hình (Mặc định xoay ngang 90° trên Mobile)"
+                title="Xem bảng giao dịch toàn màn hình (Khung nhìn ngang)"
               />
             )}
+
+            {/* Toggle Detailed Filters Button */}
+            <Button
+              variant={detailedFiltersOpen || activeDetailedFiltersCount > 0 ? 'contained' : 'outlined'}
+              color={detailedFiltersOpen || activeDetailedFiltersCount > 0 ? 'primary' : 'inherit'}
+              size="small"
+              startIcon={<Filter size={14} />}
+              endIcon={detailedFiltersOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+              onClick={() => setDetailedFiltersOpen(prev => !prev)}
+              sx={{
+                height: 34,
+                borderRadius: '8px',
+                fontWeight: 700,
+                fontSize: '0.8rem',
+                textTransform: 'none',
+                px: 1.5,
+                borderColor: 'var(--border-subtle)',
+                bgcolor: detailedFiltersOpen || activeDetailedFiltersCount > 0 ? undefined : 'background.paper'
+              }}
+            >
+              Bộ lọc {activeDetailedFiltersCount > 0 && `(${activeDetailedFiltersCount})`}
+            </Button>
           </Box>
         </Box>
 
-        {/* Row 2: Secondary Dropdown Filters (Category, Account, Sort, Date Pickers) */}
+        {/* Row 2: Quick Filter Bar - Transaction Type Tabs + Quick Date Chips */}
         <Box
           sx={{
-            display: 'grid',
-            gridTemplateColumns: {
-              xs: '1fr',
-              sm: 'repeat(2, 1fr)',
-              md: 'repeat(5, 1fr)'
-            },
+            display: 'flex',
+            flexDirection: { xs: 'column', md: 'row' },
+            justifyContent: 'space-between',
+            alignItems: { xs: 'stretch', md: 'center' },
             gap: 1.5,
+            mt: 2,
             pt: 1.75,
-            borderTop: '1px solid var(--border-subtle)',
-            alignItems: 'center'
+            borderTop: '1px solid var(--border-subtle)'
           }}
         >
-          <MuiSelect
-            label="Danh mục"
-            value={category}
-            onChange={val => {
-              setCategory(val);
-              setPage(0);
+          {/* Quick Transaction Type Pills */}
+          <ToggleButtonGroup
+            value={type}
+            exclusive
+            onChange={(_, next) => {
+              if (next) {
+                setType(next);
+                setPage(0);
+              }
             }}
-            options={[
-              { value: 'all', label: 'Tất cả danh mục' },
-              ...data.categories.map(c => ({ value: c.id, label: c.name }))
-            ]}
-          />
-
-          <MuiSelect
-            label="Tài khoản"
-            value={account}
-            onChange={val => {
-              setAccount(val);
-              setPage(0);
+            size="small"
+            sx={{
+              bgcolor: 'action.hover',
+              p: 0.4,
+              borderRadius: '8px',
+              border: '1px solid var(--border-subtle)',
+              '& .MuiToggleButtonGroup-grouped': {
+                border: 'none',
+                borderRadius: '6px !important',
+                px: 1.5,
+                py: 0.45,
+                fontSize: 12.5,
+                fontWeight: 650,
+                textTransform: 'none',
+                color: 'text.secondary',
+                transition: 'all 0.15s ease',
+                '&:hover': {
+                  bgcolor: 'action.selected',
+                  color: 'text.primary'
+                },
+                '&.Mui-selected': {
+                  bgcolor: 'background.paper',
+                  color: 'text.primary',
+                  fontWeight: 750,
+                  boxShadow: '0 1px 3px rgba(0,0,0,0.08)'
+                }
+              }
             }}
-            options={[
-              { value: 'all', label: 'Tất cả tài khoản' },
-              ...data.accounts.map(a => ({
-                value: a.id,
-                label: a.name,
-                subtitle: `${money(balance(a, data.transactions))}`
-              }))
-            ]}
-          />
+          >
+            <ToggleButton value="all">
+              Tất cả
+              <Box component="span" sx={{ ml: 0.75, px: 0.75, py: 0.1, borderRadius: 1, fontSize: 11, fontWeight: 700, bgcolor: type === 'all' ? 'action.hover' : 'transparent', color: type === 'all' ? 'text.primary' : 'text.secondary' }}>
+                {typeCounts.all}
+              </Box>
+            </ToggleButton>
+            <ToggleButton value="expense">
+              <Box component="span" sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: 'var(--accent-expense)', mr: 0.75 }} />
+              Chi tiêu
+              <Box component="span" sx={{ ml: 0.75, px: 0.75, py: 0.1, borderRadius: 1, fontSize: 11, fontWeight: 700, bgcolor: type === 'expense' ? 'rgba(214, 91, 88, 0.12)' : 'transparent', color: type === 'expense' ? 'var(--accent-expense)' : 'text.secondary' }}>
+                {typeCounts.expense}
+              </Box>
+            </ToggleButton>
+            <ToggleButton value="income">
+              <Box component="span" sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: 'var(--accent-income)', mr: 0.75 }} />
+              Thu nhập
+              <Box component="span" sx={{ ml: 0.75, px: 0.75, py: 0.1, borderRadius: 1, fontSize: 11, fontWeight: 700, bgcolor: type === 'income' ? 'rgba(21, 150, 107, 0.12)' : 'transparent', color: type === 'income' ? 'var(--accent-income)' : 'text.secondary' }}>
+                {typeCounts.income}
+              </Box>
+            </ToggleButton>
+            <ToggleButton value="transfer">
+              <Box component="span" sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: 'var(--accent-transfer)', mr: 0.75 }} />
+              Chuyển khoản
+              <Box component="span" sx={{ ml: 0.75, px: 0.75, py: 0.1, borderRadius: 1, fontSize: 11, fontWeight: 700, bgcolor: type === 'transfer' ? 'rgba(78, 123, 197, 0.12)' : 'transparent', color: type === 'transfer' ? 'var(--accent-transfer)' : 'text.secondary' }}>
+                {typeCounts.transfer}
+              </Box>
+            </ToggleButton>
+          </ToggleButtonGroup>
 
-          <MuiSelect
-            label="Chọn thời gian"
-            value={datePreset}
-            onChange={val => {
-              handleDatePresetChange(val);
-              setPage(0);
-            }}
-            options={[
-              { value: 'all', label: 'Tất cả thời gian' },
-              { value: 'today', label: 'Hôm nay' },
-              { value: '7days', label: '7 ngày qua' },
-              { value: '30days', label: '30 ngày qua' },
-              { value: 'thisMonth', label: 'Tháng này' },
-              { value: 'lastMonth', label: 'Tháng trước' },
-              { value: 'thisYear', label: 'Năm nay' },
-              { value: 'custom', label: 'Tùy chỉnh khoảng ngày...' }
-            ]}
-          />
-
-          <MuiSelect
-            label="Sắp xếp"
-            value={sort}
-            onChange={val => setSort(val)}
-            options={[
-              { value: 'new', label: 'Mới nhất trước' },
-              { value: 'old', label: 'Cũ nhất trước' },
-              { value: 'high', label: 'Số tiền giảm dần' },
-              { value: 'low', label: 'Số tiền tăng dần' }
-            ]}
-          />
-
-          {datePreset === 'custom' && (
-            <>
-              <MuiDatePicker
-                label="Từ ngày"
-                value={from}
-                onChange={val => {
-                  setFrom(val);
-                  setPage(0);
-                }}
-              />
-
-              <MuiDatePicker
-                label="Đến ngày"
-                value={to}
-                onChange={val => {
-                  setTo(val);
-                  setPage(0);
-                }}
-              />
-            </>
-          )}
+          {/* Quick Date Presets */}
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
+            {[
+              { val: 'all', label: 'Tất cả' },
+              { val: 'today', label: 'Hôm nay' },
+              { val: '7days', label: '7 ngày qua' },
+              { val: 'thisMonth', label: 'Tháng này' },
+              { val: 'lastMonth', label: 'Tháng trước' },
+              { val: 'thisYear', label: 'Năm nay' }
+            ].map(p => {
+              const active = datePreset === p.val;
+              return (
+                <Chip
+                  key={p.val}
+                  label={p.label}
+                  size="small"
+                  onClick={() => {
+                    handleDatePresetChange(p.val);
+                    setPage(0);
+                  }}
+                  sx={{
+                    borderRadius: '8px',
+                    height: 28,
+                    fontSize: '0.76rem',
+                    fontWeight: active ? 750 : 550,
+                    bgcolor: active ? 'var(--brand-primary, #2041F6)' : 'action.hover',
+                    color: active ? '#FFFFFF' : 'text.secondary',
+                    border: '1px solid',
+                    borderColor: active ? 'transparent' : 'var(--border-subtle)',
+                    cursor: 'pointer',
+                    transition: 'all 0.15s ease',
+                    '&:hover': {
+                      borderColor: 'var(--brand-primary, #2041F6)',
+                      color: active ? '#FFFFFF' : 'text.primary'
+                    }
+                  }}
+                />
+              );
+            })}
+          </Box>
         </Box>
 
-        {/* Row 3: Active Filters Summary & Quick Reset */}
-        {(from || to || search || type !== 'all' || category !== 'all' || account !== 'all' || sort !== 'new') && (
+        {/* Row 3: Expandable Detailed Filters (Category, Account, Sort, Custom Date Range) */}
+        {detailedFiltersOpen && (
+          <Box
+            sx={{
+              mt: 2,
+              p: 2,
+              borderRadius: '8px',
+              bgcolor: 'action.hover',
+              border: '1px solid var(--border-subtle)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 2
+            }}
+          >
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: {
+                  xs: '1fr',
+                  sm: 'repeat(2, 1fr)',
+                  md: 'repeat(4, 1fr)'
+                },
+                gap: 2,
+                alignItems: 'center'
+              }}
+            >
+              <MuiSelect
+                label="Danh mục"
+                value={category}
+                onChange={val => {
+                  setCategory(val);
+                  setPage(0);
+                }}
+                options={[
+                  { value: 'all', label: 'Tất cả danh mục' },
+                  ...data.categories.map(c => ({ value: c.id, label: c.name }))
+                ]}
+              />
+
+              <MuiSelect
+                label="Tài khoản"
+                value={account}
+                onChange={val => {
+                  setAccount(val);
+                  setPage(0);
+                }}
+                options={[
+                  { value: 'all', label: 'Tất cả tài khoản' },
+                  ...data.accounts.map(a => ({
+                    value: a.id,
+                    label: a.name,
+                    subtitle: `${money(balance(a, data.transactions))}`
+                  }))
+                ]}
+              />
+
+              <MuiSelect
+                label="Chọn thời gian"
+                value={datePreset}
+                onChange={val => {
+                  handleDatePresetChange(val);
+                  setPage(0);
+                }}
+                options={[
+                  { value: 'all', label: 'Tất cả thời gian' },
+                  { value: 'today', label: 'Hôm nay' },
+                  { value: '7days', label: '7 ngày qua' },
+                  { value: '30days', label: '30 ngày qua' },
+                  { value: 'thisMonth', label: 'Tháng này' },
+                  { value: 'lastMonth', label: 'Tháng trước' },
+                  { value: 'thisYear', label: 'Năm nay' },
+                  { value: 'custom', label: 'Tùy chỉnh khoảng ngày...' }
+                ]}
+              />
+
+              <MuiSelect
+                label="Sắp xếp"
+                value={sort}
+                onChange={val => setSort(val)}
+                options={[
+                  { value: 'new', label: 'Mới nhất trước' },
+                  { value: 'old', label: 'Cũ nhất trước' },
+                  { value: 'high', label: 'Số tiền giảm dần' },
+                  { value: 'low', label: 'Số tiền tăng dần' }
+                ]}
+              />
+            </Box>
+
+            {/* Custom Date Range Row */}
+            {datePreset === 'custom' && (
+              <Box
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 2,
+                  p: 1.5,
+                  borderRadius: '6px',
+                  bgcolor: 'background.paper',
+                  border: '1px solid var(--border-subtle)',
+                  flexWrap: 'wrap'
+                }}
+              >
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'text.secondary' }}>
+                  <Calendar size={16} />
+                  <Typography variant="body2" sx={{ fontWeight: 650 }}>Khoảng ngày tùy chọn:</Typography>
+                </Box>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flex: 1, minWidth: 280 }}>
+                  <MuiDatePicker
+                    label="Từ ngày"
+                    value={from}
+                    onChange={val => {
+                      setFrom(val);
+                      setPage(0);
+                    }}
+                  />
+                  <ArrowRight size={16} style={{ color: 'var(--text-muted)' }} />
+                  <MuiDatePicker
+                    label="Đến ngày"
+                    value={to}
+                    onChange={val => {
+                      setTo(val);
+                      setPage(0);
+                    }}
+                  />
+                </Box>
+              </Box>
+            )}
+          </Box>
+        )}
+
+        {/* Row 4: Active Filters Strip & Reset */}
+        {(from || to || search || type !== 'all' || category !== 'all' || account !== 'all' || (datePreset !== 'all' && datePreset !== 'today') || sort !== 'new') && (
           <Box
             sx={{
               display: 'flex',
@@ -1392,28 +1471,28 @@ export default function Transactions({ defaultViewMode }: TransactionsProps = {}
               alignItems: 'center',
               gap: 1.5,
               mt: 2,
-              pt: 1.5,
+              pt: 1.75,
               borderTop: '1px dashed var(--border-subtle)'
             }}
           >
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, fontSize: 11.5 }}>
-                Đang lọc:
+              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700, fontSize: 11.5 }}>
+                Đang lọc theo:
               </Typography>
               {search && (
                 <Chip
                   size="small"
                   label={`Tìm kiếm: "${search}"`}
                   onDelete={() => setSearch('')}
-                  sx={{ fontSize: 11, height: 24, bgcolor: 'action.hover' }}
+                  sx={{ fontSize: 11.5, height: 26, bgcolor: 'action.hover' }}
                 />
               )}
               {type !== 'all' && (
                 <Chip
                   size="small"
-                  label={`Loại: ${type === 'expense' ? 'Chi tiêu' : type === 'income' ? 'Thu nhập' : 'Chuyển khoản'}`}
+                  label={`Loại: ${type === 'expense' ? 'Khoản chi' : type === 'income' ? 'Thu nhập' : 'Chuyển khoản'}`}
                   onDelete={() => setType('all')}
-                  sx={{ fontSize: 11, height: 24, bgcolor: 'action.hover' }}
+                  sx={{ fontSize: 11.5, height: 26, bgcolor: 'action.hover' }}
                 />
               )}
               {category !== 'all' && (
@@ -1421,7 +1500,7 @@ export default function Transactions({ defaultViewMode }: TransactionsProps = {}
                   size="small"
                   label={`Danh mục: ${data.categories.find(c => c.id === category)?.name || category}`}
                   onDelete={() => setCategory('all')}
-                  sx={{ fontSize: 11, height: 24, bgcolor: 'action.hover' }}
+                  sx={{ fontSize: 11.5, height: 26, bgcolor: 'action.hover' }}
                 />
               )}
               {account !== 'all' && (
@@ -1429,19 +1508,27 @@ export default function Transactions({ defaultViewMode }: TransactionsProps = {}
                   size="small"
                   label={`Tài khoản: ${data.accounts.find(a => a.id === account)?.name || account}`}
                   onDelete={() => setAccount('all')}
-                  sx={{ fontSize: 11, height: 24, bgcolor: 'action.hover' }}
+                  sx={{ fontSize: 11.5, height: 26, bgcolor: 'action.hover' }}
                 />
               )}
-              {(from || to || datePreset !== 'all') && (
+              {(from || to || (datePreset !== 'all' && datePreset !== 'today')) && (
                 <Chip
                   size="small"
-                  label={`Thời gian: ${from || '...'} đến ${to || '...'}`}
+                  label={datePreset !== 'custom' ? `Thời gian: ${datePreset === '7days' ? '7 ngày qua' : datePreset === '30days' ? '30 ngày qua' : datePreset === 'thisMonth' ? 'Tháng này' : datePreset === 'lastMonth' ? 'Tháng trước' : datePreset === 'thisYear' ? 'Năm nay' : datePreset}` : `Thời gian: ${from || '...'} → ${to || '...'}`}
                   onDelete={() => {
                     setFrom('');
                     setTo('');
                     setDatePreset('all');
                   }}
-                  sx={{ fontSize: 11, height: 24, bgcolor: 'action.hover' }}
+                  sx={{ fontSize: 11.5, height: 26, bgcolor: 'action.hover' }}
+                />
+              )}
+              {sort !== 'new' && (
+                <Chip
+                  size="small"
+                  label={`Sắp xếp: ${sort === 'old' ? 'Cũ nhất' : sort === 'high' ? 'Số tiền giảm dần' : 'Số tiền tăng dần'}`}
+                  onDelete={() => setSort('new')}
+                  sx={{ fontSize: 11.5, height: 26, bgcolor: 'action.hover' }}
                 />
               )}
             </Box>
@@ -1466,10 +1553,11 @@ export default function Transactions({ defaultViewMode }: TransactionsProps = {}
                 textTransform: 'none',
                 color: 'text.secondary',
                 fontWeight: 650,
+                borderRadius: '6px',
                 '&:hover': { color: 'text.primary', bgcolor: 'action.hover' }
               }}
             >
-              Đặt lại bộ lọc
+              Đặt lại tất cả
             </Button>
           </Box>
         )}
@@ -2967,6 +3055,61 @@ export default function Transactions({ defaultViewMode }: TransactionsProps = {}
               { value: 'low', label: 'Số tiền tăng dần' }
             ]}
           />
+          <MuiSelect
+            label="Khoảng thời gian"
+            value={datePreset}
+            onChange={val => {
+              handleDatePresetChange(val);
+              setPage(0);
+            }}
+            options={[
+              { value: 'all', label: 'Tất cả thời gian' },
+              { value: 'today', label: 'Hôm nay' },
+              { value: '7days', label: '7 ngày qua' },
+              { value: '30days', label: '30 ngày qua' },
+              { value: 'thisMonth', label: 'Tháng này' },
+              { value: 'lastMonth', label: 'Tháng trước' },
+              { value: 'thisYear', label: 'Năm nay' },
+              { value: 'custom', label: 'Tùy chỉnh khoảng ngày...' }
+            ]}
+          />
+          {datePreset === 'custom' && (
+            <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.5 }}>
+              <MuiDatePicker
+                label="Từ ngày"
+                value={from}
+                onChange={val => {
+                  setFrom(val);
+                  setPage(0);
+                }}
+              />
+              <MuiDatePicker
+                label="Đến ngày"
+                value={to}
+                onChange={val => {
+                  setTo(val);
+                  setPage(0);
+                }}
+              />
+            </Box>
+          )}
+          <Button
+            variant="outlined"
+            color="inherit"
+            startIcon={<RotateCcw size={14} />}
+            onClick={() => {
+              setAccount('all');
+              setCategory('all');
+              setDatePreset('all');
+              setFrom('');
+              setTo('');
+              setSort('new');
+              setPage(0);
+            }}
+            sx={{ textTransform: 'none', fontWeight: 650, borderRadius: '8px', mt: 0.5 }}
+          >
+            Đặt lại bộ lọc
+          </Button>
         </Box>
       </MobileBottomSheet>
 

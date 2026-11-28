@@ -1387,23 +1387,48 @@ export default function Dashboard() {
         onClose={() => setFullscreenCashflowOpen(false)}
         title="Biểu đồ Dòng Tiền Hợp Nhất (Thu Nhập vs Chi Tiêu)"
         subtitle="Phân tích tổng hợp: Cột Thu/Chi và Đường cong Thặng dư ròng theo chu kỳ thời gian"
+        badge="Trình chiếu"
       >
         <FullscreenChartContent>
-          {({ width, height }) => (
-            <Box sx={{ width, height, minHeight: height }}>
-              <ResponsiveContainer width={width} height={height}>
-                <ComposedChart data={cashflowDataset} margin={{ top: 15, right: 20, left: 10, bottom: 25 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border-subtle)" />
-                  <XAxis dataKey="displayDate" stroke="var(--text-secondary)" fontSize={11} tickLine={false} />
-                  <YAxis stroke="var(--text-secondary)" fontSize={11} tickLine={false} axisLine={false} tickFormatter={val => shortMoney(val)} width={62} />
-                  <ReferenceLine y={0} stroke="var(--border-subtle)" strokeWidth={1} />
-                  <Bar dataKey="income" name="Thu nhập" fill="var(--accent-income)" radius={[4, 4, 0, 0]} maxBarSize={45} />
-                  <Bar dataKey="expense" name="Chi tiêu" fill="var(--accent-expense)" radius={[4, 4, 0, 0]} maxBarSize={45} />
-                  <Line type="monotone" dataKey="net" name="Thặng dư ròng" stroke="#8B5CF6" strokeWidth={3} dot={{ r: 4 }} activeDot={{ r: 7 }} />
-                </ComposedChart>
-              </ResponsiveContainer>
-            </Box>
-          )}
+          {({ height }) => {
+            const minCashflowWidth = cashflowDataset.length > 5 ? Math.max(cashflowDataset.length * 68, 640) : '100%';
+            return (
+              <Box
+                sx={{
+                  width: '100%',
+                  height: '100%',
+                  minHeight: height,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  overflowX: 'auto',
+                  overflowY: 'hidden',
+                  WebkitOverflowScrolling: 'touch',
+                  pb: 1,
+                  '&::-webkit-scrollbar': { height: 6 },
+                  '&::-webkit-scrollbar-track': { bgcolor: 'transparent' },
+                  '&::-webkit-scrollbar-thumb': {
+                    bgcolor: 'var(--border-subtle)',
+                    borderRadius: 3,
+                    '&:hover': { bgcolor: 'var(--text-muted)' }
+                  }
+                }}
+              >
+                <Box sx={{ width: '100%', minWidth: minCashflowWidth, height: '100%', flex: 1 }}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <ComposedChart data={cashflowDataset} margin={{ top: 20, right: 30, left: 15, bottom: 25 }}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border-subtle)" />
+                      <XAxis dataKey="displayDate" stroke="var(--text-secondary)" fontSize={11} tickLine={false} />
+                      <YAxis stroke="var(--text-secondary)" fontSize={11} tickLine={false} axisLine={false} tickFormatter={val => shortMoney(val)} width={62} />
+                      <ReferenceLine y={0} stroke="var(--border-subtle)" strokeWidth={1} />
+                      <Bar dataKey="income" name="Thu nhập" fill="var(--accent-income)" radius={[4, 4, 0, 0]} maxBarSize={50} />
+                      <Bar dataKey="expense" name="Chi tiêu" fill="var(--accent-expense)" radius={[4, 4, 0, 0]} maxBarSize={50} />
+                      <Line type="monotone" dataKey="net" name="Thặng dư ròng" stroke="#8B5CF6" strokeWidth={3} dot={{ r: 4 }} activeDot={{ r: 7 }} />
+                    </ComposedChart>
+                  </ResponsiveContainer>
+                </Box>
+              </Box>
+            );
+          }}
         </FullscreenChartContent>
       </FullscreenModal>
 
@@ -1413,14 +1438,25 @@ export default function Dashboard() {
         onClose={() => setFullscreenExpenseOpen(false)}
         title="Cơ Cấu Chi Tiêu Theo Danh Mục"
         subtitle="Phân bổ tỷ trọng và xếp hạng các khoản chi lớn nhất trong tháng"
+        badge="Trình chiếu"
       >
         <FullscreenChartContent>
-          {({ height, isLandscape90 }) => (
-            <Box sx={{ display: 'grid', gridTemplateColumns: isLandscape90 ? '1.2fr 1fr' : { xs: '1fr', md: '1.2fr 1fr' }, gap: 2.5, height, alignItems: 'center' }}>
-              <Box sx={{ width: '100%', height: isLandscape90 ? height : 340, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          {({ height }) => (
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: { xs: '1fr', md: '1.2fr 1fr' },
+                gap: { xs: 2, md: 3 },
+                height: '100%',
+                minHeight: height,
+                width: '100%',
+                alignItems: 'center'
+              }}
+            >
+              <Box sx={{ width: '100%', height: '100%', minHeight: { xs: 260, sm: 360 }, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <RechartsPieChart>
-                    <Pie data={expenseCategories} dataKey="value" nameKey="name" innerRadius={isLandscape90 ? 50 : 80} outerRadius={isLandscape90 ? 95 : 130} paddingAngle={3}>
+                    <Pie data={expenseCategories} dataKey="value" nameKey="name" innerRadius={80} outerRadius={130} paddingAngle={3}>
                       {expenseCategories.map((entry, index) => (
                         <Cell key={`cell-${index}`} fill={entry.color} />
                       ))}
@@ -1433,9 +1469,9 @@ export default function Dashboard() {
                   <Box key={c.name} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', p: 1.25, borderRadius: '6px', bgcolor: 'action.hover' }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                       <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: c.color }} />
-                      <Typography variant="body2" sx={{ fontWeight: 700, fontSize: '0.82rem' }}>{i + 1}. {c.name}</Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 700, fontSize: '0.85rem' }}>{i + 1}. {c.name}</Typography>
                     </Box>
-                    <Typography variant="subtitle2" sx={{ fontWeight: 800, fontSize: '0.85rem' }}>{money(c.value)}</Typography>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 800, fontSize: '0.88rem' }}>{money(c.value)}</Typography>
                   </Box>
                 ))}
               </Box>
@@ -1450,10 +1486,11 @@ export default function Dashboard() {
         onClose={() => setFullscreenTxOpen(false)}
         title="Sổ Nhật Ký Giao Dịch Gần Đây"
         subtitle="Danh sách đối soát các khoản chi tiêu và nguồn tài khoản tương ứng"
+        badge="Trình chiếu"
       >
         <FullscreenChartContent>
           {({ height }) => (
-            <TableContainer sx={{ width: '100%', height, maxHeight: height, overflow: 'auto' }}>
+            <TableContainer sx={{ width: '100%', height: '100%', maxHeight: height, overflow: 'auto' }}>
               <Table size="small" sx={{ minWidth: 640 }}>
                 <TableHead sx={{ bgcolor: 'action.hover' }}>
                   <TableRow>

@@ -249,22 +249,6 @@ export default function Assets() {
             <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
               Danh mục vị thế nắm giữ
             </Typography>
-            <Button
-              variant="contained"
-              size="small"
-              startIcon={<Plus size={15} />}
-              onClick={() => setOpenAddModal(true)}
-              sx={{
-                borderRadius: '6px',
-                textTransform: 'none',
-                fontWeight: 700,
-                whiteSpace: 'nowrap',
-                bgcolor: 'var(--brand-primary, #355E52)',
-                '&:hover': { bgcolor: 'var(--brand-primary-hover, #2A4E44)' }
-              }}
-            >
-              Thêm mục đầu tư
-            </Button>
           </Box>
           <QuickInvestmentBar onSuccess={handleRefreshMarketPrices} />
           <UnifiedPortfolioDashboard

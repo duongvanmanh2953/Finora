@@ -17,12 +17,17 @@ import {
   Tooltip,
   Snackbar,
   Alert,
-  Typography
+  Typography,
+  ToggleButtonGroup,
+  ToggleButton,
+  useTheme
 } from '@mui/material';
 import SearchRounded from '@mui/icons-material/SearchRounded';
+import ClearRounded from '@mui/icons-material/ClearRounded';
 import AddRounded from '@mui/icons-material/AddRounded';
 import EditRounded from '@mui/icons-material/EditRounded';
 import DeleteOutlineRounded from '@mui/icons-material/DeleteOutlineRounded';
+import { format, subDays, startOfMonth, endOfMonth, subMonths } from 'date-fns';
 
 import { useFinance } from '../store';
 import { money, todayKey, uid, formatVnDate } from '../lib/finance';
@@ -36,16 +41,25 @@ import { MobileBottomSheet } from './ui/MobileBottomSheet';
 import { HorizontalScrollBox } from './common/HorizontalScrollBox';
 import { networkManager } from '../lib/offline/networkStatus';
 import { CameraVietQrReceiptScanner, type CameraScanResult } from './camera/CameraVietQrReceiptScanner';
-import { Camera, Zap } from 'lucide-react';
+import { SmartCalendarView } from '../features/calendar/SmartCalendarView';
+import { Camera, Zap, List, CalendarDays, RotateCcw } from 'lucide-react';
 import type { Transaction, TxType } from '../types';
 
 export function TransactionManagerCRUD() {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
   const { data, update, notify, undo } = useFinance();
+
+  // View Mode: 'table' vs 'calendar'
+  const [viewMode, setViewMode] = useState<'table' | 'calendar'>('table');
 
   // Search & Filter State
   const [searchQuery, setSearchQuery] = useState('');
   const [filterType, setFilterType] = useState<string>('all');
   const [filterCategory, setFilterCategory] = useState<string>('all');
+  const [datePreset, setDatePreset] = useState<string>('all');
+  const [dateFrom, setDateFrom] = useState<string>('');
+  const [dateTo, setDateTo] = useState<string>('');
 
   // Modal State
   const [addModalOpen, setAddModalOpen] = useState(false);
@@ -70,6 +84,50 @@ export function TransactionManagerCRUD() {
   const categories = data?.categories || [];
   const accounts = data?.accounts || [];
 
+  const handleDatePresetChange = (preset: string) => {
+    setDatePreset(preset);
+    const now = new Date();
+    if (preset === 'all') {
+      setDateFrom('');
+      setDateTo('');
+    } else if (preset === 'today') {
+      const todayStr = format(now, 'yyyy-MM-dd');
+      setDateFrom(todayStr);
+      setDateTo(todayStr);
+    } else if (preset === '7days') {
+      setDateFrom(format(subDays(now, 6), 'yyyy-MM-dd'));
+      setDateTo(format(now, 'yyyy-MM-dd'));
+    } else if (preset === '30days') {
+      setDateFrom(format(subDays(now, 29), 'yyyy-MM-dd'));
+      setDateTo(format(now, 'yyyy-MM-dd'));
+    } else if (preset === 'thisMonth') {
+      setDateFrom(format(startOfMonth(now), 'yyyy-MM-dd'));
+      setDateTo(format(endOfMonth(now), 'yyyy-MM-dd'));
+    } else if (preset === 'lastMonth') {
+      const lastM = subMonths(now, 1);
+      setDateFrom(format(startOfMonth(lastM), 'yyyy-MM-dd'));
+      setDateTo(format(endOfMonth(lastM), 'yyyy-MM-dd'));
+    }
+  };
+
+  const handleResetFilters = () => {
+    setSearchQuery('');
+    setFilterType('all');
+    setFilterCategory('all');
+    setDatePreset('all');
+    setDateFrom('');
+    setDateTo('');
+  };
+
+  const hasActiveFilters = Boolean(
+    searchQuery.trim() ||
+    filterType !== 'all' ||
+    filterCategory !== 'all' ||
+    datePreset !== 'all' ||
+    dateFrom ||
+    dateTo
+  );
+
   // Filtered transactions list
   const filteredList = useMemo(() => {
     return transactions.filter(tx => {
@@ -87,6 +145,10 @@ export function TransactionManagerCRUD() {
         return false;
       }
 
+      // Date filter
+      if (dateFrom && tx.date < dateFrom) return false;
+      if (dateTo && tx.date > dateTo) return false;
+
       // Search query
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
@@ -100,7 +162,40 @@ export function TransactionManagerCRUD() {
 
       return true;
     });
-  }, [transactions, filterType, filterCategory, searchQuery]);
+  }, [transactions, filterType, filterCategory, dateFrom, dateTo, searchQuery]);
+
+  // Live Counts for Type tabs
+  const typeCounts = useMemo(() => {
+    let all = 0, expense = 0, income = 0, invest = 0;
+    for (const tx of transactions) {
+      if (filterCategory !== 'all' && tx.categoryId !== filterCategory) continue;
+      if (dateFrom && tx.date < dateFrom) continue;
+      if (dateTo && tx.date > dateTo) continue;
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase();
+        const matchesName = tx.name.toLowerCase().includes(q);
+        const matchesNote = (tx.note || '').toLowerCase().includes(q);
+        const matchesAmount = String(tx.amount).includes(q);
+        if (!matchesName && !matchesNote && !matchesAmount) continue;
+      }
+      all++;
+      if (tx.categoryId === 'invest' || tx.categoryId === 'investment') invest++;
+      if (tx.type === 'expense') expense++;
+      else if (tx.type === 'income') income++;
+    }
+    return { all, expense, income, invest };
+  }, [transactions, filterCategory, dateFrom, dateTo, searchQuery]);
+
+  // Totals for filtered list
+  const totalsSummary = useMemo(() => {
+    let income = 0;
+    let expense = 0;
+    for (const tx of filteredList) {
+      if (tx.type === 'income') income += tx.amount;
+      else if (tx.type === 'expense') expense += tx.amount;
+    }
+    return { income, expense, net: income - expense };
+  }, [filteredList]);
 
   const handleOpenAdd = () => {
     setForm({
@@ -243,9 +338,9 @@ export function TransactionManagerCRUD() {
       <Box
         sx={{
           display: 'flex',
-          flexDirection: { xs: 'column', sm: 'row' },
+          flexDirection: { xs: 'column', md: 'row' },
           justifyContent: 'space-between',
-          alignItems: { xs: 'stretch', sm: 'center' },
+          alignItems: { xs: 'stretch', md: 'center' },
           gap: 1.5,
           mb: 2.5
         }}
@@ -259,11 +354,48 @@ export function TransactionManagerCRUD() {
           </Typography>
         </Box>
 
-        {/* Action Controls: Fullscreen + Add Transaction */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, alignSelf: { xs: 'stretch', sm: 'auto' } }}>
+        {/* Action Controls: View Switcher (Table vs Calendar) + Fullscreen + Add Transaction */}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+          {/* View mode switcher */}
+          <ToggleButtonGroup
+            size="small"
+            value={viewMode}
+            exclusive
+            onChange={(_, val) => val && setViewMode(val)}
+            sx={{
+              height: 36,
+              bgcolor: isDark ? 'rgba(255, 255, 255, 0.04)' : '#F1F5F9',
+              borderRadius: '8px',
+              p: 0.3,
+              '& .MuiToggleButton-root': {
+                border: 'none',
+                borderRadius: '6px',
+                fontWeight: 700,
+                fontSize: '0.78rem',
+                textTransform: 'none',
+                px: 1.25,
+                py: 0.4,
+                gap: 0.5,
+                color: 'text.secondary',
+                '&.Mui-selected': {
+                  bgcolor: isDark ? 'rgba(255, 255, 255, 0.12)' : '#FFFFFF',
+                  color: 'text.primary',
+                  boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
+                }
+              }
+            }}
+          >
+            <ToggleButton value="table">
+              <List size={15} /> Bảng dữ liệu
+            </ToggleButton>
+            <ToggleButton value="calendar">
+              <CalendarDays size={15} /> Lịch thu chi
+            </ToggleButton>
+          </ToggleButtonGroup>
+
           <FullscreenButton
             onClick={() => setFullscreenTableOpen(true)}
-            title="Xem toàn màn hình (Xoay ngang 90°)"
+            title="Xem bảng toàn màn hình (Khung nhìn ngang)"
             size={17}
           />
           <Button
@@ -271,7 +403,6 @@ export function TransactionManagerCRUD() {
             startIcon={<AddRounded sx={{ color: '#fff' }} />}
             onClick={handleOpenAdd}
             sx={{
-              flex: { xs: 1, sm: 'none' },
               bgcolor: '#10B981',
               '&:hover': { bgcolor: '#059669' },
               color: '#ffffff',
@@ -282,7 +413,7 @@ export function TransactionManagerCRUD() {
               borderRadius: '6px',
               boxShadow: '0 2px 6px rgba(16, 185, 129, 0.25)',
               textTransform: 'none',
-              minHeight: 38
+              minHeight: 36
             }}
           >
             Thêm giao dịch
@@ -290,18 +421,30 @@ export function TransactionManagerCRUD() {
         </Box>
       </Box>
 
-      {/* 1. Filter & Search Toolbar */}
+      {/* 1. Filter & Search Toolbar (Redesigned & Clean) */}
       <Box
         sx={{
           display: 'flex',
-          flexWrap: 'wrap',
-          gap: '10px',
-          alignItems: 'center',
-          justifyContent: 'space-between',
+          flexDirection: 'column',
+          gap: 1.5,
+          p: { xs: 1.5, sm: 2 },
+          borderRadius: '10px',
+          bgcolor: isDark ? 'rgba(255, 255, 255, 0.02)' : '#F8FAFC',
+          border: '1px solid',
+          borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : '#E2E8F0',
           mb: 2.5
         }}
       >
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '8px', flex: 1, minWidth: 280, alignItems: 'center' }}>
+        {/* Row 1: Search + Category + Date Preset Dropdowns */}
+        <Box
+          sx={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: 1.25,
+            alignItems: 'center'
+          }}
+        >
+          {/* Search box with clear button */}
           <TextField
             size="small"
             value={searchQuery}
@@ -313,42 +456,31 @@ export function TransactionManagerCRUD() {
                   <InputAdornment position="start">
                     <SearchRounded sx={{ fontSize: 18, color: 'text.secondary' }} />
                   </InputAdornment>
-                )
+                ),
+                endAdornment: searchQuery ? (
+                  <InputAdornment position="end">
+                    <IconButton size="small" onClick={() => setSearchQuery('')} edge="end" sx={{ p: 0.5 }}>
+                      <ClearRounded sx={{ fontSize: 16 }} />
+                    </IconButton>
+                  </InputAdornment>
+                ) : null
               }
             }}
-            sx={{ minWidth: 240, flex: { xs: '1 1 100%', sm: 'none' }, '& .MuiOutlinedInput-root': { borderRadius: '4px' } }}
+            sx={{
+              minWidth: { xs: '100%', sm: 260 },
+              flex: { xs: '1 1 100%', sm: '1 1 auto' },
+              '& .MuiOutlinedInput-root': {
+                height: 38,
+                borderRadius: '8px',
+                bgcolor: isDark ? 'rgba(255, 255, 255, 0.04)' : '#FFFFFF'
+              }
+            }}
           />
 
-          {/* Type Filter Buttons: Dùng nút Prev/Next cuộn mượt mà */}
-          <HorizontalScrollBox gap="8px" buttonSize={26} scrollStep={180} sx={{ maxWidth: '100%', flex: { xs: '1 1 100%', sm: 'none' } }}>
-            {[
-              { id: 'all', label: 'Tất cả' },
-              { id: 'expense', label: 'Chi tiêu' },
-              { id: 'income', label: 'Thu nhập' },
-              { id: 'invest', label: 'Đầu tư' }
-            ].map(tab => (
-              <Chip
-                key={tab.id}
-                label={tab.label}
-                clickable
-                color={filterType === tab.id ? 'primary' : 'default'}
-                variant={filterType === tab.id ? 'filled' : 'outlined'}
-                onClick={() => setFilterType(tab.id)}
-                sx={{
-                  borderRadius: '4px', // Strictly 4px
-                  px: 1,
-                  py: 0.5,
-                  fontWeight: 700,
-                  flexShrink: 0
-                }}
-              />
-            ))}
-          </HorizontalScrollBox>
-
-          {/* Category Filter */}
-          <Box sx={{ minWidth: 160, flex: { xs: '1 1 100%', sm: 'none' } }}>
+          {/* Category Dropdown */}
+          <Box sx={{ minWidth: { xs: '100%', sm: 170 }, flex: { xs: '1 1 100%', sm: '0 0 auto' } }}>
             <MuiSelect
-              label="Danh mục"
+              label=""
               value={filterCategory}
               onChange={v => setFilterCategory(v)}
               options={[
@@ -357,11 +489,166 @@ export function TransactionManagerCRUD() {
               ]}
             />
           </Box>
+
+          {/* Date Range Preset Dropdown */}
+          <Box sx={{ minWidth: { xs: '100%', sm: 160 }, flex: { xs: '1 1 100%', sm: '0 0 auto' } }}>
+            <MuiSelect
+              label=""
+              value={datePreset}
+              onChange={val => handleDatePresetChange(val)}
+              options={[
+                { value: 'all', label: 'Tất cả thời gian' },
+                { value: 'today', label: 'Hôm nay' },
+                { value: '7days', label: '7 ngày qua' },
+                { value: '30days', label: '30 ngày qua' },
+                { value: 'thisMonth', label: 'Tháng này' },
+                { value: 'lastMonth', label: 'Tháng trước' },
+                { value: 'custom', label: 'Tuỳ chọn khoảng ngày...' }
+              ]}
+            />
+          </Box>
+
+          {/* Custom Date Inputs if custom selected */}
+          {datePreset === 'custom' && (
+            <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', width: { xs: '100%', sm: 'auto' } }}>
+              <TextField
+                type="date"
+                size="small"
+                value={dateFrom}
+                onChange={e => setDateFrom(e.target.value)}
+                sx={{
+                  width: 140,
+                  '& .MuiOutlinedInput-root': { height: 38, borderRadius: '8px' }
+                }}
+              />
+              <Typography variant="caption" sx={{ color: 'text.secondary' }}>đến</Typography>
+              <TextField
+                type="date"
+                size="small"
+                value={dateTo}
+                onChange={e => setDateTo(e.target.value)}
+                sx={{
+                  width: 140,
+                  '& .MuiOutlinedInput-root': { height: 38, borderRadius: '8px' }
+                }}
+              />
+            </Box>
+          )}
+        </Box>
+
+        {/* Row 2: Type Filter Pills + Active Filter Badges & Summary */}
+        <Box
+          sx={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 1.25,
+            pt: 0.5,
+            borderTop: '1px dashed',
+            borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0'
+          }}
+        >
+          {/* Type Filter Buttons with Live Count */}
+          <HorizontalScrollBox gap="6px" buttonSize={24} scrollStep={160} sx={{ maxWidth: '100%' }}>
+            {[
+              { id: 'all', label: 'Tất cả', count: typeCounts.all },
+              { id: 'expense', label: 'Chi tiêu', count: typeCounts.expense },
+              { id: 'income', label: 'Thu nhập', count: typeCounts.income },
+              { id: 'invest', label: 'Đầu tư', count: typeCounts.invest }
+            ].map(tab => {
+              const isActive = filterType === tab.id;
+              return (
+                <Chip
+                  key={tab.id}
+                  label={`${tab.label} (${tab.count})`}
+                  clickable
+                  onClick={() => setFilterType(tab.id)}
+                  sx={{
+                    borderRadius: '6px',
+                    px: 0.5,
+                    height: 30,
+                    fontWeight: 750,
+                    fontSize: '0.76rem',
+                    bgcolor: isActive
+                      ? 'var(--brand-primary, #2041F6)'
+                      : isDark ? 'rgba(255, 255, 255, 0.05)' : '#FFFFFF',
+                    color: isActive ? '#FFFFFF' : 'text.secondary',
+                    border: '1px solid',
+                    borderColor: isActive
+                      ? 'var(--brand-primary, #2041F6)'
+                      : isDark ? 'rgba(255, 255, 255, 0.1)' : '#CBD5E1',
+                    flexShrink: 0
+                  }}
+                />
+              );
+            })}
+          </HorizontalScrollBox>
+
+          {/* Right Summary & Reset Button */}
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, ml: 'auto', flexWrap: 'wrap' }}>
+            <Typography variant="caption" sx={{ fontWeight: 650, color: 'text.secondary', fontSize: '0.74rem' }}>
+              Hiển thị <Box component="span" sx={{ color: 'text.primary', fontWeight: 800 }}>{filteredList.length}</Box> gd
+              {totalsSummary.expense > 0 && (
+                <Box component="span" sx={{ ml: 0.8, color: isDark ? '#F87171' : '#DC2626', fontWeight: 750 }}>
+                  • Chi: -{money(totalsSummary.expense)}
+                </Box>
+              )}
+              {totalsSummary.income > 0 && (
+                <Box component="span" sx={{ ml: 0.8, color: isDark ? '#34D399' : '#059669', fontWeight: 750 }}>
+                  • Thu: +{money(totalsSummary.income)}
+                </Box>
+              )}
+            </Typography>
+
+            {hasActiveFilters && (
+              <Button
+                size="small"
+                variant="outlined"
+                color="inherit"
+                startIcon={<RotateCcw size={13} />}
+                onClick={handleResetFilters}
+                sx={{
+                  height: 28,
+                  fontSize: '0.72rem',
+                  fontWeight: 700,
+                  textTransform: 'none',
+                  borderRadius: '6px',
+                  color: 'text.secondary',
+                  borderColor: isDark ? 'rgba(255, 255, 255, 0.15)' : '#CBD5E1'
+                }}
+              >
+                Đặt lại
+              </Button>
+            )}
+          </Box>
         </Box>
       </Box>
 
-      {/* 2. Transaction Data Container: Responsive Desktop Table & Mobile Card List */}
-      <TableContainer
+      {/* 2. Content: Conditional Calendar View vs Table/Card View */}
+      {viewMode === 'calendar' ? (
+        <SmartCalendarView
+          onAddTransaction={(date, type) => {
+            setForm({
+              name: '',
+              amount: 50000,
+              type: type || 'expense',
+              categoryId: categories[0]?.id || 'food',
+              accountId: accounts[0]?.id || 'bank',
+              date: date || todayKey(),
+              note: ''
+            });
+            setAddMode('form');
+            setAddModalOpen(true);
+          }}
+          onEditTransaction={handleOpenEdit}
+          onDeleteTransaction={tx => setDeletingTx(tx)}
+          onViewTransaction={handleOpenEdit}
+        />
+      ) : (
+        <>
+          {/* Desktop Table View */}
+          <TableContainer
         component={Paper}
         variant="outlined"
         sx={{
@@ -430,9 +717,14 @@ export function TransactionManagerCRUD() {
                     <TableCell align="right">
                       <Box
                         sx={{
-                          fontWeight: 800,
-                          fontSize: '0.82rem',
-                          color: isIncome ? '#10B981' : isInvest ? '#2563EB' : '#EF4444'
+                          fontWeight: 850,
+                          fontSize: '0.86rem',
+                          fontVariantNumeric: 'tabular-nums',
+                          color: isIncome
+                            ? (isDark ? '#34D399' : '#047857')
+                            : isInvest
+                            ? (isDark ? '#60A5FA' : '#1D4ED8')
+                            : (isDark ? '#F87171' : '#B91C1C')
                         }}
                       >
                         {isIncome ? '+' : '-'}{money(tx.amount)}
@@ -631,6 +923,8 @@ export function TransactionManagerCRUD() {
           </Paper>
         )}
       </Box>
+      </>
+      )}
 
       {/* 3. Bottom Sheet / Modal Thêm Mới */}
       <MobileBottomSheet

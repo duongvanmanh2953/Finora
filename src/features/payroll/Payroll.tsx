@@ -21,7 +21,8 @@ import {
   TableBody,
   IconButton,
   Tooltip,
-  Alert
+  Alert,
+  useTheme
 } from '@mui/material';
 import {
   Calculator,
@@ -48,6 +49,8 @@ import { calculatePayroll, calculateProgressivePit } from '../../lib/payrollEngi
 import type { PayrollRecord } from '../../types';
 
 export default function Payroll() {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
   const { data, update, notify } = useFinance();
   const [selectedMonth, setSelectedMonth] = useState('2026-11');
   const [activeTab, setActiveTab] = useState<'records' | 'history' | 'calculator'>('records');
@@ -68,26 +71,27 @@ export default function Payroll() {
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [recordToDelete, setRecordToDelete] = useState<PayrollRecord | null>(null);
 
-  // Form state for creating/editing payroll
+  // Form state for creating/editing payroll - all suggestions default to 0
   const [form, setForm] = useState({
-    month: '2026-11',
-    contractSalary: 32000000,
+    month: todayKey().slice(0, 7),
+    contractSalary: 0,
     isProbation: false,
     probationRate: 0.85,
-    baseSalaryForInsurance: 32000000,
+    baseSalaryForInsurance: 0,
     standardWorkDays: 22,
     actualWorkDays: 22,
     paidLeaveDays: 0,
     unpaidLeaveDays: 0,
-    overtimeWeekdayHours: 6,
+    overtimeWeekdayHours: 0,
     overtimeWeekendHours: 0,
     overtimeHolidayHours: 0,
-    taxableAllowances: 1500000,
-    nonTaxableAllowances: 730000,
-    performanceBonus: 3500000,
+    taxableAllowances: 0,
+    nonTaxableAllowances: 0,
+    performanceBonus: 0,
     salesCommission: 0,
+    lateDeductions: 0,
     otherDeductions: 0,
-    dependentCount: 1,
+    dependentCount: 0,
     targetAccountId: 'bank',
     actualPaidDate: todayKey(),
     isCustomNet: false,
@@ -130,6 +134,7 @@ export default function Payroll() {
       nonTaxableAllowances: Number(form.nonTaxableAllowances) || 0,
       performanceBonus: Number(form.performanceBonus) || 0,
       salesCommission: Number(form.salesCommission) || 0,
+      lateDeductions: Number(form.lateDeductions) || 0,
       otherDeductions: Number(form.otherDeductions) || 0,
       dependentCount: Number(form.dependentCount) || 0,
       targetAccountId: form.targetAccountId,
@@ -199,15 +204,15 @@ export default function Payroll() {
     setRecordToPay(null);
   };
 
-  // Open modal for Creating new Slip
+  // Open modal for Creating new Slip - default to 0 for all bonuses and deductions
   const handleOpenCreateModal = () => {
     setEditingSlipId(null);
     setForm({
       month: selectedMonth,
-      contractSalary: 30000000,
+      contractSalary: 0,
       isProbation: false,
       probationRate: 0.85,
-      baseSalaryForInsurance: 30000000,
+      baseSalaryForInsurance: 0,
       standardWorkDays: 22,
       actualWorkDays: 22,
       paidLeaveDays: 0,
@@ -215,10 +220,11 @@ export default function Payroll() {
       overtimeWeekdayHours: 0,
       overtimeWeekendHours: 0,
       overtimeHolidayHours: 0,
-      taxableAllowances: 1500000,
-      nonTaxableAllowances: 730000,
+      taxableAllowances: 0,
+      nonTaxableAllowances: 0,
       performanceBonus: 0,
       salesCommission: 0,
+      lateDeductions: 0,
       otherDeductions: 0,
       dependentCount: 0,
       targetAccountId: accounts[0]?.id || 'bank',
@@ -250,6 +256,7 @@ export default function Payroll() {
       nonTaxableAllowances: record.nonTaxableAllowances || 0,
       performanceBonus: record.performanceBonus || 0,
       salesCommission: record.salesCommission || 0,
+      lateDeductions: record.lateDeductions || 0,
       otherDeductions: record.otherDeductions || 0,
       dependentCount: record.dependentCount || 0,
       targetAccountId: record.targetAccountId || accounts[0]?.id || 'bank',
@@ -280,6 +287,7 @@ export default function Payroll() {
         month: slipMonth,
         status: editingSlipId ? (currentRecord?.status || 'verified') : 'verified',
         isCustomNet: form.isCustomNet,
+        lateDeductions: Number(form.lateDeductions) || 0,
         otherDeductions: Number(form.otherDeductions) || 0,
         note: form.note,
         targetAccountId: form.targetAccountId,
@@ -287,9 +295,32 @@ export default function Payroll() {
       };
 
       const nextPayrolls = [savedRecord, ...existing].sort((a, b) => b.month.localeCompare(a.month));
+
+      // Synchronize with transaction if already paid or editing a paid slip
+      let updatedTransactions = d.transactions || [];
+      if (savedRecord.status === 'paid') {
+        const txIndex = updatedTransactions.findIndex(
+          t => t.type === 'income' && t.categoryId === 'salary' && (t.date.startsWith(slipMonth) || (t.note && t.note.includes(`tháng ${formatVnMonth(slipMonth)}`)))
+        );
+        if (txIndex !== -1) {
+          updatedTransactions = updatedTransactions.map((t, idx) =>
+            idx === txIndex
+              ? {
+                  ...t,
+                  amount: savedRecord.netSalary,
+                  date: form.actualPaidDate || t.date,
+                  accountId: form.targetAccountId || t.accountId,
+                  note: `Phiếu lương tháng ${formatVnMonth(slipMonth)} (Gross: ${money(savedRecord.grossIncome)}, Thuế: ${money(savedRecord.pitWithheld)}, BH: ${money(savedRecord.totalInsuranceEmployee)}, Phạt/khấu trừ: ${money(savedRecord.lateDeductions || 0)})`
+                }
+              : t
+          );
+        }
+      }
+
       return {
         ...d,
-        payrolls: nextPayrolls
+        payrolls: nextPayrolls,
+        transactions: updatedTransactions
       };
     }, `Đã lưu phiếu lương tháng ${formatVnMonth(slipMonth)}!`);
 
@@ -366,6 +397,82 @@ export default function Payroll() {
           </Box>
         }
       />
+
+      {/* Payday Notification & Adjustment Prompt Banner */}
+      {currentRecord && (
+        <Paper
+          elevation={0}
+          sx={{
+            p: 2,
+            borderRadius: '10px',
+            border: '1px solid',
+            borderColor: currentRecord.status === 'paid'
+              ? (isDark ? 'rgba(52, 211, 153, 0.3)' : 'rgba(16, 185, 129, 0.3)')
+              : (isDark ? 'rgba(96, 165, 250, 0.3)' : 'rgba(37, 99, 235, 0.25)'),
+            bgcolor: isDark
+              ? (currentRecord.status === 'paid' ? 'rgba(16, 185, 129, 0.08)' : 'rgba(32, 65, 246, 0.08)')
+              : (currentRecord.status === 'paid' ? '#F0FDF4' : '#EFF6FF'),
+            display: 'flex',
+            flexDirection: { xs: 'column', sm: 'row' },
+            justifyContent: 'space-between',
+            alignItems: { xs: 'flex-start', sm: 'center' },
+            gap: 1.5
+          }}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+            <Box
+              sx={{
+                width: 40,
+                height: 40,
+                borderRadius: '8px',
+                bgcolor: currentRecord.status === 'paid' ? '#10B981' : 'var(--brand-primary, #2041F6)',
+                color: '#fff',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0
+              }}
+            >
+              <Coins size={20} />
+            </Box>
+            <Box>
+              <Typography variant="subtitle2" sx={{ fontWeight: 750 }}>
+                {currentRecord.status === 'paid'
+                  ? `Đã ghi nhận lương tháng ${formatVnMonth(currentRecord.month)}: ${money(currentRecord.netSalary)}`
+                  : `Kỳ nhận lương tháng ${formatVnMonth(currentRecord.month)}: Dự kiến ${money(currentRecord.netSalary)}`}
+              </Typography>
+              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
+                {currentRecord.status === 'paid'
+                  ? 'Khoản tiền đã cộng vào tài khoản. Bạn có thể kiểm tra lại số ngày công, trừ phạt đi muộn hoặc điều chỉnh số tiền bất kỳ lúc nào.'
+                  : 'Hãy kiểm tra số ngày công thực tế, trừ phạt đi muộn hoặc tiền thưởng trước khi xác nhận nhận tiền vào ví/tài khoản.'}
+              </Typography>
+            </Box>
+          </Box>
+          <Box sx={{ display: 'flex', gap: 1, flexShrink: 0, width: { xs: '100%', sm: 'auto' } }}>
+            <Button
+              size="small"
+              variant="outlined"
+              startIcon={<Edit2 size={14} />}
+              onClick={() => handleOpenEditModal(currentRecord)}
+              sx={{ flex: { xs: 1, sm: 'none' }, textTransform: 'none', fontWeight: 650, borderRadius: '6px' }}
+            >
+              Kiểm tra & Sửa
+            </Button>
+            {currentRecord.status !== 'paid' && (
+              <Button
+                size="small"
+                variant="contained"
+                color="success"
+                startIcon={<CheckCircle2 size={14} />}
+                onClick={() => handleOpenPayModal(currentRecord)}
+                sx={{ flex: { xs: 1, sm: 'none' }, textTransform: 'none', fontWeight: 700, borderRadius: '6px' }}
+              >
+                Nhận tiền
+              </Button>
+            )}
+          </Box>
+        </Paper>
+      )}
 
       {/* Tabs Navigation: Phiếu lương vs Lịch sử vs Gross/Net */}
       <Box sx={{ borderBottom: 1, borderColor: 'divider', pb: 0.5 }}>
@@ -481,7 +588,7 @@ export default function Payroll() {
                 <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                   Tổng Gross: <strong>{money(currentRecord.grossIncome)}</strong> · Trích nộp:{' '}
                   <strong style={{ color: '#ef4444' }}>
-                    -{money(currentRecord.totalInsuranceEmployee + currentRecord.pitWithheld + (currentRecord.otherDeductions || 0))}
+                    -{money(currentRecord.totalInsuranceEmployee + currentRecord.pitWithheld + (currentRecord.lateDeductions || 0) + (currentRecord.otherDeductions || 0))}
                   </strong>
                 </Typography>
 
@@ -518,9 +625,15 @@ export default function Payroll() {
                     </Box>
                   )}
 
-                  <Box sx={{ display: 'flex', gap: 1 }}>
+                  <Box sx={{ display: 'flex', gap: 1, width: '100%', alignItems: 'center' }}>
                     <Button
-                      fullWidth
+                      sx={{
+                        flex: 1,
+                        minWidth: 0,
+                        textTransform: 'none',
+                        fontWeight: 650,
+                        borderRadius: '6px'
+                      }}
                       variant="outlined"
                       size="small"
                       startIcon={<Edit2 size={14} />}
@@ -528,17 +641,30 @@ export default function Payroll() {
                     >
                       Chỉnh sửa
                     </Button>
-                    <IconButton
-                      size="small"
-                      color="error"
-                      onClick={() => {
-                        setRecordToDelete(currentRecord);
-                        setDeleteConfirmOpen(true);
-                      }}
-                      sx={{ border: '1px solid', borderColor: 'error.light', borderRadius: 1 }}
-                    >
-                      <Trash2 size={16} />
-                    </IconButton>
+                    <Tooltip title="Xóa phiếu lương này">
+                      <IconButton
+                        size="small"
+                        color="error"
+                        onClick={() => {
+                          setRecordToDelete(currentRecord);
+                          setDeleteConfirmOpen(true);
+                        }}
+                        sx={{
+                          border: '1px solid',
+                          borderColor: isDark ? 'rgba(239, 68, 68, 0.4)' : '#FCA5A5',
+                          bgcolor: isDark ? 'rgba(239, 68, 68, 0.08)' : '#FEF2F2',
+                          borderRadius: '6px',
+                          width: 32,
+                          height: 32,
+                          flexShrink: 0,
+                          '&:hover': {
+                            bgcolor: isDark ? 'rgba(239, 68, 68, 0.18)' : '#FEE2E2'
+                          }
+                        }}
+                      >
+                        <Trash2 size={16} />
+                      </IconButton>
+                    </Tooltip>
                   </Box>
                 </Box>
               </Card>
@@ -634,7 +760,7 @@ export default function Payroll() {
                     <Receipt size={20} /> Chi tiết Bảng Lương Tháng {formatVnMonth(currentRecord.month)}
                   </Typography>
 
-                  <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(5, 1fr)' }, gap: 1.5 }}>
+                  <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(6, 1fr)' }, gap: 1.5 }}>
                     <Box>
                       <Typography variant="caption" sx={{ color: 'text.secondary' }}>Lương Hợp đồng</Typography>
                       <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>{money(currentRecord.contractSalary)}</Typography>
@@ -647,6 +773,11 @@ export default function Payroll() {
                       <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
                         {currentRecord.actualWorkDays} / {currentRecord.standardWorkDays} ngày
                       </Typography>
+                      {currentRecord.workDayDeductions ? (
+                        <Typography variant="caption" sx={{ color: '#ef4444', display: 'block' }}>
+                          Trừ công: -{money(currentRecord.workDayDeductions)}
+                        </Typography>
+                      ) : null}
                     </Box>
                     <Box>
                       <Typography variant="caption" sx={{ color: 'text.secondary' }}>Làm thêm giờ (OT)</Typography>
@@ -664,7 +795,13 @@ export default function Payroll() {
                       </Typography>
                     </Box>
                     <Box>
-                      <Typography variant="caption" sx={{ color: 'text.secondary' }}>Khấu trừ khác / Phạt</Typography>
+                      <Typography variant="caption" sx={{ color: 'text.secondary' }}>Phạt đi muộn / vi phạm</Typography>
+                      <Typography variant="subtitle2" sx={{ fontWeight: 700, color: currentRecord.lateDeductions ? '#ef4444' : 'text.primary' }}>
+                        {currentRecord.lateDeductions ? `-${money(currentRecord.lateDeductions)}` : '0 ₫'}
+                      </Typography>
+                    </Box>
+                    <Box>
+                      <Typography variant="caption" sx={{ color: 'text.secondary' }}>Khấu trừ khác</Typography>
                       <Typography variant="subtitle2" sx={{ fontWeight: 700, color: currentRecord.otherDeductions ? '#ef4444' : 'text.primary' }}>
                         {currentRecord.otherDeductions ? `-${money(currentRecord.otherDeductions)}` : '0 ₫'}
                       </Typography>
@@ -914,6 +1051,19 @@ export default function Payroll() {
                 />
               </Box>
 
+              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5 }}>
+                <MuiCurrencyInput
+                  label="Khấu trừ đi muộn / phạt (₫)"
+                  value={form.lateDeductions}
+                  onChange={v => setForm({ ...form, lateDeductions: Number(v) || 0 })}
+                />
+                <MuiCurrencyInput
+                  label="Khấu trừ khác (Tạm ứng, quỹ...) (₫)"
+                  value={form.otherDeductions}
+                  onChange={v => setForm({ ...form, otherDeductions: Number(v) || 0 })}
+                />
+              </Box>
+
               {/* Toggle manual Net override in calculator */}
               <Box sx={{ p: 2, border: '1px dashed', borderColor: 'divider', borderRadius: 2 }}>
                 <FormControlLabel
@@ -1016,6 +1166,29 @@ export default function Payroll() {
             />
           </Box>
 
+          {/* Ngày công & Chấm công linh hoạt */}
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
+            <MuiTextField
+              label="Ngày công chuẩn tháng"
+              type="number"
+              value={form.standardWorkDays}
+              onChange={e => setForm({ ...form, standardWorkDays: Number(e.target.value) })}
+              fullWidth
+            />
+            <MuiTextField
+              label="Ngày công thực tế (đi làm + nghỉ phép)"
+              type="number"
+              value={form.actualWorkDays}
+              onChange={e => setForm({ ...form, actualWorkDays: Number(e.target.value) })}
+              helperText={
+                (liveCalculated.workDayDeductions || 0) > 0
+                  ? `Khấu trừ do thiếu ngày công: -${money(liveCalculated.workDayDeductions || 0)}`
+                  : 'Đủ hoặc vượt ngày công chuẩn'
+              }
+              fullWidth
+            />
+          </Box>
+
           {/* Toggle manual Net input */}
           <Paper variant="outlined" sx={{ p: 2, bgcolor: form.isCustomNet ? 'primary.50' : 'background.paper', borderRadius: 2 }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -1083,13 +1256,18 @@ export default function Payroll() {
               onChange={v => setForm({ ...form, performanceBonus: Number(v) || 0 })}
             />
             <MuiCurrencyInput
-              label="Khấu trừ khác (Tạm ứng, phạt, quỹ...) (₫)"
-              value={form.otherDeductions}
-              onChange={v => setForm({ ...form, otherDeductions: Number(v) || 0 })}
+              label="Khấu trừ đi muộn / phạt vi phạm (₫)"
+              value={form.lateDeductions}
+              onChange={v => setForm({ ...form, lateDeductions: Number(v) || 0 })}
             />
           </Box>
 
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
+            <MuiCurrencyInput
+              label="Khấu trừ khác (Tạm ứng, quỹ công đoàn...) (₫)"
+              value={form.otherDeductions}
+              onChange={v => setForm({ ...form, otherDeductions: Number(v) || 0 })}
+            />
             <MuiTextField
               label="Số người phụ thuộc (giảm trừ 4.4tr/người)"
               type="number"
@@ -1097,6 +1275,9 @@ export default function Payroll() {
               onChange={e => setForm({ ...form, dependentCount: Number(e.target.value) })}
               fullWidth
             />
+          </Box>
+
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr' }, gap: 2 }}>
             <MuiTextField
               label="Ghi chú phiếu lương"
               value={form.note}

@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import {
   Dialog,
   DialogTitle,
@@ -20,6 +20,7 @@ import {
 import {
   X,
   Plus,
+  Pencil,
   TrendingUp,
   Landmark,
   Coins,
@@ -42,6 +43,7 @@ interface AddInvestmentModalProps {
   open: boolean;
   onClose: () => void;
   onSuccess?: () => void;
+  initialData?: InvestmentAsset | InvestmentNote | null;
 }
 
 interface CategoryOption {
@@ -128,8 +130,10 @@ const ASSET_CATEGORIES: CategoryOption[] = [
   }
 ];
 
-export function AddInvestmentModal({ open, onClose, onSuccess }: AddInvestmentModalProps) {
+export function AddInvestmentModal({ open, onClose, onSuccess, initialData }: AddInvestmentModalProps) {
   const { data, update, notify } = useFinance();
+
+  const isEdit = Boolean(initialData);
 
   // Selected Category
   const [selectedCategory, setSelectedCategory] = useState<WealthAssetCategory>('STOCK_VN');
@@ -153,6 +157,56 @@ export function AddInvestmentModal({ open, onClose, onSuccess }: AddInvestmentMo
     d.setMonth(d.getMonth() + 6);
     return d.toISOString().slice(0, 10);
   });
+
+  useEffect(() => {
+    if (!open) return;
+    if (initialData) {
+      const anyData = initialData as any;
+      if (anyData.category) {
+        setSelectedCategory(anyData.category);
+      } else if (anyData.assetClass) {
+        const classMap: Record<string, WealthAssetCategory> = {
+          stock: 'STOCK_VN',
+          fund: 'FUND_OPEN',
+          gold: 'GOLD_PHYSICAL',
+          real_estate: 'REAL_ESTATE',
+          bond: 'BOND',
+          savings: 'SAVINGS_TERM'
+        };
+        setSelectedCategory(classMap[anyData.assetClass] || 'STOCK_VN');
+      }
+
+      setSymbol(anyData.symbol || '');
+      setName(anyData.name || anyData.title || '');
+      const amt = anyData.totalCostBasis ?? anyData.initialCapital ?? anyData.currentEstimatedValue ?? 20000000;
+      setAmountStr(String(amt));
+      setQuantity(String(anyData.quantity ?? 1));
+      setUnitPrice(String(anyData.currentUnitPrice ?? (anyData.quantity ? Math.round(amt / anyData.quantity) : amt)));
+      setExpectedReturn(anyData.annualYieldRate ?? anyData.expectedAnnualReturnPct ?? 10);
+      setRiskLevel(anyData.risk_level ?? 'MEDIUM');
+      setNote(anyData.quick_note ?? anyData.quickNote ?? anyData.trade_note ?? anyData.notes ?? '');
+      if (anyData.startDate) setStartDate(anyData.startDate);
+      if (anyData.termMonths) setTermMonths(anyData.termMonths);
+      if (anyData.maturityDate) setMaturityDate(anyData.maturityDate);
+      setSourceAccountId('none');
+    } else {
+      setSelectedCategory('STOCK_VN');
+      setSymbol('');
+      setName('');
+      setAmountStr('20000000');
+      setQuantity('100');
+      setUnitPrice('200000');
+      setExpectedReturn(12);
+      setRiskLevel('MEDIUM');
+      setSourceAccountId('none');
+      setNote('');
+      setStartDate(todayKey());
+      setTermMonths(6);
+      const d = new Date();
+      d.setMonth(d.getMonth() + 6);
+      setMaturityDate(d.toISOString().slice(0, 10));
+    }
+  }, [open, initialData]);
 
   const handleTermChange = (months: number) => {
     setTermMonths(months);
@@ -234,6 +288,67 @@ export function AddInvestmentModal({ open, onClose, onSuccess }: AddInvestmentMo
     const finalTitle = name.trim() || symbol.trim() || `Khoản ${currentCat.label}`;
     const cleanQty = parseFloat(quantity) || 1;
     const cleanUnitPrice = parseFloat(unitPrice) || (numericAmount / cleanQty);
+
+    // Handle Edit Mode Update
+    if (isEdit && initialData) {
+      await update(d => {
+        const idToMatch = initialData.id;
+        const symToMatch = (initialData as any).symbol;
+        const titleToMatch = (initialData as any).title || (initialData as any).name;
+
+        const updatedInvestments = (d.investments || []).map(inv => {
+          if (inv.id === idToMatch || (symToMatch && inv.symbol === symToMatch)) {
+            return {
+              ...inv,
+              symbol: (symbol.trim() || finalTitle).toUpperCase(),
+              name: finalTitle,
+              assetClass: currentCat.assetClass,
+              quantity: cleanQty,
+              totalCostBasis: numericAmount,
+              currentUnitPrice: cleanUnitPrice,
+              annualYieldRate: expectedReturn,
+              updatedAt: today,
+              startDate: startDate || inv.startDate || today,
+              maturityDate: isTermAsset ? maturityDate : inv.maturityDate,
+              termMonths: isTermAsset ? termMonths : inv.termMonths,
+              trade_note: note || inv.trade_note,
+              quick_note: note || inv.quick_note
+            };
+          }
+          return inv;
+        });
+
+        const updatedNotes = (d.smartInvestmentNotes || []).map(n => {
+          if (n.id === idToMatch || (titleToMatch && n.title === titleToMatch) || (symToMatch && n.symbol === symToMatch)) {
+            return {
+              ...n,
+              title: finalTitle,
+              category: selectedCategory,
+              symbol: symbol.trim() ? symbol.trim().toUpperCase() : n.symbol,
+              initialCapital: numericAmount,
+              currentEstimatedValue: numericAmount,
+              expectedAnnualReturnPct: expectedReturn,
+              risk_level: riskLevel,
+              startDate: startDate || n.startDate || today,
+              maturityDate: isTermAsset ? maturityDate : n.maturityDate,
+              termMonths: isTermAsset ? termMonths : n.termMonths,
+              quickNote: note || n.quickNote
+            };
+          }
+          return n;
+        });
+
+        return {
+          ...d,
+          investments: updatedInvestments,
+          smartInvestmentNotes: updatedNotes
+        };
+      }, `Đã cập nhật khoản đầu tư "${finalTitle}" (${money(numericAmount)}) thành công!`);
+
+      onClose();
+      onSuccess?.();
+      return;
+    }
 
     // 1. Create Smart Investment Note for Wealth Management & Risk Engine
     const isTermAsset = ['SAVINGS_TERM', 'CERTIFICATE_OF_DEPOSIT', 'BOND'].includes(selectedCategory);
@@ -327,15 +442,15 @@ export function AddInvestmentModal({ open, onClose, onSuccess }: AddInvestmentMo
         }}
       >
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Sparkles size={20} color="var(--brand-primary, #355E52)" />
-          <span>Thêm Mục Đầu Tư Mới</span>
+          {isEdit ? <Pencil size={20} color="var(--brand-primary, #355E52)" /> : <Sparkles size={20} color="var(--brand-primary, #355E52)" />}
+          <span>{isEdit ? 'Chỉnh Sửa Khoản Đầu Tư' : 'Thêm Mục Đầu Tư Mới'}</span>
         </Box>
         <IconButton size="small" onClick={onClose} sx={{ color: 'text.secondary' }}>
           <X size={18} />
         </IconButton>
       </DialogTitle>
 
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', flex: '1 1 auto', overflow: 'hidden', minHeight: 0 }}>
         <DialogContent dividers sx={{ display: 'flex', flexDirection: 'column', gap: 2.5, py: 2.5 }}>
           {/* STEP 1: Select Asset Class Cards */}
           <Box>
@@ -655,7 +770,7 @@ export function AddInvestmentModal({ open, onClose, onSuccess }: AddInvestmentMo
           <Button
             type="submit"
             variant="contained"
-            startIcon={<Plus size={16} />}
+            startIcon={isEdit ? <Pencil size={16} /> : <Plus size={16} />}
             sx={{
               textTransform: 'none',
               fontWeight: 800,
@@ -664,7 +779,7 @@ export function AddInvestmentModal({ open, onClose, onSuccess }: AddInvestmentMo
               px: 2.5
             }}
           >
-            Lưu Mục Đầu Tư
+            {isEdit ? 'Lưu Thay Đổi' : 'Lưu Mục Đầu Tư'}
           </Button>
         </DialogActions>
       </form>

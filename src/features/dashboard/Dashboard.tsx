@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   format,
@@ -11,19 +11,26 @@ import {
   differenceInCalendarDays
 } from 'date-fns';
 import {
-  Plus,
   Eye,
   EyeOff,
   ChevronLeft,
   ChevronRight,
   ArrowRight,
   Calendar,
-  Search,
   Sparkles,
-  List
+  Plus,
+  Pin,
+  Target,
+  HandCoins,
+  Briefcase,
+  ChartPie,
+  CalendarClock,
+  TrendingUp,
+  X
 } from 'lucide-react';
 import {
   Box,
+  Card,
   Paper,
   Chip,
   Button,
@@ -31,7 +38,6 @@ import {
   IconButton,
   Tooltip,
   LinearProgress,
-  InputBase,
   Table,
   TableBody,
   TableCell,
@@ -63,6 +69,8 @@ import {
   balance,
   budgetSpent,
   dateLabel,
+  debtRemaining,
+  formatPercent,
   goalSaved,
   inRange,
   money,
@@ -72,29 +80,44 @@ import {
 } from '../../lib/finance';
 import { calculateComprehensiveNetWorth } from '../../lib/investmentProjectionEngine';
 import { getHiddenAssetIds } from '../../components/smartLedger/UnrecoveredAssetsTable';
-import { Empty, FinoraButton } from '../../components/ui';
+import { Empty } from '../../components/ui';
 import { MagicQuickBar } from '../../components/MagicQuickBar';
 import { BankLogoBadge, CategoryAvatarBadge, FundLogoBadge } from '../../lib/brandBadges';
 import { FinancialHealthGaugeCluster } from '../../components/gauges/FinancialHealthGaugeCluster';
 import { FinancialOverviewCards } from '../../components/dashboard/FinancialOverviewCards';
+import { SmartCalendarView } from '../calendar/SmartCalendarView';
 import { HelpButton } from '../../components/HelpButton';
 import { FullscreenModal, FullscreenButton, FullscreenChartContent } from '../../components/ui/FullscreenModal';
 import { HorizontalScrollBox } from '../../components/common/HorizontalScrollBox';
-import { SmartCalendarView } from '../calendar/SmartCalendarView';
+import { readPinnedOverviewModules, togglePinModuleToOverview } from '../../lib/overviewWidgets';
 
 type CashflowPeriod = '7days' | '30days' | '3months' | '6months' | 'year';
 
 export default function Dashboard() {
-  const navigate = useNavigate();
   const data = useFinance(s => s.data)!;
   const openPricing = useFinance(s => s.openPricing);
+  const navigate = useNavigate();
 
-  // Toggle for Section 8: Calendar vs Recent Transactions
-  const [dashboardTxTab, setDashboardTxTab] = useState<'calendar' | 'table'>('calendar');
+  // Pinned Overview Modules state
+  const [pinnedModules, setPinnedModules] = useState<string[]>(readPinnedOverviewModules);
+
+  useEffect(() => {
+    const handleSync = () => setPinnedModules(readPinnedOverviewModules());
+    window.addEventListener('finora-overview-pinned-updated', handleSync);
+    window.addEventListener('storage', handleSync);
+    return () => {
+      window.removeEventListener('finora-overview-pinned-updated', handleSync);
+      window.removeEventListener('storage', handleSync);
+    };
+  }, []);
+
 
   // Month navigation state
   const [selectedMonthDate, setSelectedMonthDate] = useState<Date>(new Date());
   const currentMonthKey = monthKey(selectedMonthDate);
+
+  // Overview Calendar widget state
+  const [showOverviewCalendar, setShowOverviewCalendar] = useState<boolean>(true);
 
   // Privacy: Show or hide financial balances
   const [showBalance, setShowBalance] = useState<boolean>(false);
@@ -102,8 +125,6 @@ export default function Dashboard() {
   // Cashflow chart period filter
   const [cashflowPeriod, setCashflowPeriod] = useState<CashflowPeriod>('30days');
 
-  // Search filter for recent transactions
-  const [txSearch, setTxSearch] = useState<string>('');
   const [fullscreenCashflowOpen, setFullscreenCashflowOpen] = useState(false);
   const [fullscreenExpenseOpen, setFullscreenExpenseOpen] = useState(false);
   const [fullscreenTxOpen, setFullscreenTxOpen] = useState(false);
@@ -316,17 +337,10 @@ export default function Dashboard() {
     return list;
   }, [data.categories, monthTransactions, expense]);
 
-  // Recent Transactions (filtered by search if typed)
-  const recentTransactions = useMemo(() => {
-    return [...data.transactions]
-      .filter(t => {
-        if (!txSearch) return true;
-        const q = txSearch.toLowerCase();
-        return t.name.toLowerCase().includes(q) || (t.note && t.note.toLowerCase().includes(q));
-      })
-      .sort((a, b) => b.date.localeCompare(a.date))
-      .slice(0, 6);
-  }, [data.transactions, txSearch]);
+  const recentTransactions = useMemo(
+    () => [...data.transactions].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6),
+    [data.transactions]
+  );
 
   const mask = (val: string) => (showBalance ? val : '••••••••');
 
@@ -462,31 +476,6 @@ export default function Dashboard() {
 
           {/* Guided Tour Help Button */}
           <HelpButton pageKey="dashboard" />
-
-          {/* + Thêm giao dịch Button */}
-          <Box id="tour-dashboard-add-tx">
-            <Link to="/transactions?add=1" style={{ textDecoration: 'none' }}>
-              <FinoraButton
-                variant="primary"
-              size="medium"
-              startIcon={<Plus size={16} color="#FFFFFF" strokeWidth={2.5} />}
-              sx={{
-                minHeight: 38,
-                fontSize: { xs: 12, sm: 13 },
-                px: { xs: 1.5, sm: 2 },
-                bgcolor: '#10B981',
-                color: '#FFFFFF',
-                fontWeight: 750,
-                boxShadow: '0 2px 10px rgba(16, 185, 129, 0.35)',
-                '&:hover': {
-                  bgcolor: '#059669'
-                }
-              }}
-            >
-              Thêm giao dịch
-            </FinoraButton>
-            </Link>
-          </Box>
         </Box>
       </Box>
 
@@ -526,6 +515,267 @@ export default function Dashboard() {
       <Box id="tour-gauges-cluster" sx={{ mb: 3 }}>
         <FinancialHealthGaugeCluster />
       </Box>
+
+      {/* 5.4. PINNED OVERVIEW MODULES (TRUY CẬP & THÊM NHANH) */}
+      {pinnedModules.length > 0 && (
+        <Paper
+          variant="outlined"
+          sx={{
+            p: 2.5,
+            mb: 3,
+            borderRadius: '10px',
+            bgcolor: 'background.paper',
+            borderColor: 'primary.main',
+            boxShadow: '0 2px 8px rgba(0,0,0,0.04)'
+          }}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2, flexWrap: 'wrap', gap: 1 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+              <Pin size={18} color="var(--brand-primary, #355E52)" />
+              <Box>
+                <Typography variant="subtitle1" sx={{ fontWeight: 800, fontSize: 15 }}>
+                  Mục Đã Thêm Vào Tổng Quan (Truy cập & Thêm nhanh)
+                </Typography>
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 12 }}>
+                  Các phần bạn đã ghim từ trang chức năng khác để theo dõi tiến độ và thêm nhanh tại trang chủ
+                </Typography>
+              </Box>
+            </Box>
+            <Chip
+              label={`${pinnedModules.length} mục đã ghim`}
+              size="small"
+              color="primary"
+              variant="outlined"
+              sx={{ fontWeight: 750, fontSize: '0.72rem' }}
+            />
+          </Box>
+
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)' },
+              gap: 2
+            }}
+          >
+            {pinnedModules.includes('assets') && (
+              <Card variant="outlined" sx={{ p: 2, borderRadius: '8px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 1.5 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <TrendingUp size={16} color="#2563EB" />
+                    <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>Tài sản & Đầu tư</Typography>
+                  </Box>
+                  <IconButton size="small" onClick={() => togglePinModuleToOverview('assets')} title="Bỏ khỏi tổng quan">
+                    <X size={14} />
+                  </IconButton>
+                </Box>
+                <Box>
+                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>Tổng vốn đầu tư:</Typography>
+                  <Typography variant="body1" sx={{ fontWeight: 800, color: 'text.primary' }}>
+                    {mask(money((data.investments || []).reduce((s, a) => s + (a.totalCostBasis || 0), 0)))}
+                  </Typography>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.25 }}>
+                    {(data.investments || []).length} tài sản · {(data.smartInvestmentNotes || []).length} ghi chú vốn
+                  </Typography>
+                </Box>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: 1, borderTop: '1px solid var(--border-subtle)' }}>
+                  <Button size="small" variant="contained" startIcon={<Plus size={14} />} onClick={() => navigate('/assets')} sx={{ textTransform: 'none', fontWeight: 750, fontSize: '0.75rem', borderRadius: '6px' }}>
+                    + Thêm đầu tư
+                  </Button>
+                  <Button size="small" onClick={() => navigate('/assets')} sx={{ textTransform: 'none', fontSize: '0.75rem' }}>
+                    Chi tiết →
+                  </Button>
+                </Box>
+              </Card>
+            )}
+
+            {pinnedModules.includes('savings') && (
+              <Card variant="outlined" sx={{ p: 2, borderRadius: '8px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 1.5 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <Target size={16} color="#059669" />
+                    <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>Mục tiêu tiết kiệm</Typography>
+                  </Box>
+                  <IconButton size="small" onClick={() => togglePinModuleToOverview('savings')} title="Bỏ khỏi tổng quan">
+                    <X size={14} />
+                  </IconButton>
+                </Box>
+                <Box>
+                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>Đã tích lũy mục tiêu:</Typography>
+                  <Typography variant="body1" sx={{ fontWeight: 800, color: '#059669' }}>
+                    {mask(money((data.goals || []).reduce((s, g) => s + goalSaved(g), 0)))}
+                  </Typography>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.25 }}>
+                    {(data.goals || []).length} mục tiêu đang theo dõi
+                  </Typography>
+                </Box>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: 1, borderTop: '1px solid var(--border-subtle)' }}>
+                  <Button size="small" variant="contained" color="success" startIcon={<Plus size={14} />} onClick={() => navigate('/savings')} sx={{ textTransform: 'none', fontWeight: 750, fontSize: '0.75rem', borderRadius: '6px' }}>
+                    + Thêm mục tiêu
+                  </Button>
+                  <Button size="small" onClick={() => navigate('/savings')} sx={{ textTransform: 'none', fontSize: '0.75rem' }}>
+                    Chi tiết →
+                  </Button>
+                </Box>
+              </Card>
+            )}
+
+            {pinnedModules.includes('debts') && (
+              <Card variant="outlined" sx={{ p: 2, borderRadius: '8px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 1.5 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <HandCoins size={16} color="#DC2626" />
+                    <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>Quản lý nợ & Cho vay</Typography>
+                  </Box>
+                  <IconButton size="small" onClick={() => togglePinModuleToOverview('debts')} title="Bỏ khỏi tổng quan">
+                    <X size={14} />
+                  </IconButton>
+                </Box>
+                <Box>
+                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>Tổng nợ cần thanh toán:</Typography>
+                  <Typography variant="body1" sx={{ fontWeight: 800, color: '#DC2626' }}>
+                    {mask(money((data.debts || []).filter(d => d.kind === 'owed').reduce((s, d) => s + debtRemaining(d), 0)))}
+                  </Typography>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.25 }}>
+                    Cho vay: {mask(money((data.debts || []).filter(d => d.kind === 'lent').reduce((s, d) => s + debtRemaining(d), 0)))}
+                  </Typography>
+                </Box>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: 1, borderTop: '1px solid var(--border-subtle)' }}>
+                  <Button size="small" variant="contained" color="error" startIcon={<Plus size={14} />} onClick={() => navigate('/debts')} sx={{ textTransform: 'none', fontWeight: 750, fontSize: '0.75rem', borderRadius: '6px' }}>
+                    + Thêm khoản nợ
+                  </Button>
+                  <Button size="small" onClick={() => navigate('/debts')} sx={{ textTransform: 'none', fontSize: '0.75rem' }}>
+                    Chi tiết →
+                  </Button>
+                </Box>
+              </Card>
+            )}
+
+            {pinnedModules.includes('income') && (
+              <Card variant="outlined" sx={{ p: 2, borderRadius: '8px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 1.5 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <Briefcase size={16} color="#0D9488" />
+                    <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>Thu nhập & Hợp đồng</Typography>
+                  </Box>
+                  <IconButton size="small" onClick={() => togglePinModuleToOverview('income')} title="Bỏ khỏi tổng quan">
+                    <X size={14} />
+                  </IconButton>
+                </Box>
+                <Box>
+                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>Hợp đồng dự kiến:</Typography>
+                  <Typography variant="body1" sx={{ fontWeight: 800, color: '#0D9488' }}>
+                    {mask(money((data.incomeContracts || []).reduce((s, c) => s + (c.totalContractValue || 0), 0)))}
+                  </Typography>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.25 }}>
+                    {(data.incomeContracts || []).length} hợp đồng / dự án
+                  </Typography>
+                </Box>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: 1, borderTop: '1px solid var(--border-subtle)' }}>
+                  <Button size="small" variant="contained" startIcon={<Plus size={14} />} onClick={() => navigate('/income')} sx={{ textTransform: 'none', fontWeight: 750, fontSize: '0.75rem', borderRadius: '6px', bgcolor: '#0D9488', '&:hover': { bgcolor: '#0f766e' } }}>
+                    + Thêm hợp đồng
+                  </Button>
+                  <Button size="small" onClick={() => navigate('/income')} sx={{ textTransform: 'none', fontSize: '0.75rem' }}>
+                    Chi tiết →
+                  </Button>
+                </Box>
+              </Card>
+            )}
+
+            {pinnedModules.includes('budgets') && (
+              <Card variant="outlined" sx={{ p: 2, borderRadius: '8px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 1.5 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <ChartPie size={16} color="#7C3AED" />
+                    <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>Ngân sách chi tiêu</Typography>
+                  </Box>
+                  <IconButton size="small" onClick={() => togglePinModuleToOverview('budgets')} title="Bỏ khỏi tổng quan">
+                    <X size={14} />
+                  </IconButton>
+                </Box>
+                <Box>
+                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>Tổng hạn mức chi tiêu:</Typography>
+                  <Typography variant="body1" sx={{ fontWeight: 800, color: '#7C3AED' }}>
+                    {mask(money(totalBudgetLimit))}
+                  </Typography>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.25 }}>
+                    Đã dùng {budgetUsagePct}% · Còn lại: {mask(money(remainingBudget))}
+                  </Typography>
+                </Box>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: 1, borderTop: '1px solid var(--border-subtle)' }}>
+                  <Button size="small" variant="contained" startIcon={<Plus size={14} />} onClick={() => navigate('/budgets')} sx={{ textTransform: 'none', fontWeight: 750, fontSize: '0.75rem', borderRadius: '6px', bgcolor: '#7C3AED', '&:hover': { bgcolor: '#6d28d9' } }}>
+                    + Tạo ngân sách
+                  </Button>
+                  <Button size="small" onClick={() => navigate('/budgets')} sx={{ textTransform: 'none', fontSize: '0.75rem' }}>
+                    Chi tiết →
+                  </Button>
+                </Box>
+              </Card>
+            )}
+
+            {pinnedModules.includes('recurring') && (
+              <Card variant="outlined" sx={{ p: 2, borderRadius: '8px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 1.5 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <CalendarClock size={16} color="#EA580C" />
+                    <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>Giao dịch định kỳ</Typography>
+                  </Box>
+                  <IconButton size="small" onClick={() => togglePinModuleToOverview('recurring')} title="Bỏ khỏi tổng quan">
+                    <X size={14} />
+                  </IconButton>
+                </Box>
+                <Box>
+                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>Lịch định kỳ hoạt động:</Typography>
+                  <Typography variant="body1" sx={{ fontWeight: 800, color: '#EA580C' }}>
+                    {(data.recurring || []).filter(r => r.active).length} lịch
+                  </Typography>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.25 }}>
+                    Tự động ghi nhận định kỳ hàng tuần / tháng
+                  </Typography>
+                </Box>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: 1, borderTop: '1px solid var(--border-subtle)' }}>
+                  <Button size="small" variant="contained" startIcon={<Plus size={14} />} onClick={() => navigate('/recurring')} sx={{ textTransform: 'none', fontWeight: 750, fontSize: '0.75rem', borderRadius: '6px', bgcolor: '#EA580C', '&:hover': { bgcolor: '#c2410c' } }}>
+                    + Tạo định kỳ
+                  </Button>
+                  <Button size="small" onClick={() => navigate('/recurring')} sx={{ textTransform: 'none', fontSize: '0.75rem' }}>
+                    Chi tiết →
+                  </Button>
+                </Box>
+              </Card>
+            )}
+
+            {pinnedModules.includes('calendar') && (
+              <Card variant="outlined" sx={{ p: 2, borderRadius: '8px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 1.5 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <Calendar size={16} color="#2563EB" />
+                    <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>Lịch thu chi</Typography>
+                  </Box>
+                  <IconButton size="small" onClick={() => togglePinModuleToOverview('calendar')} title="Bỏ khỏi tổng quan">
+                    <X size={14} />
+                  </IconButton>
+                </Box>
+                <Box>
+                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>Theo dõi lịch thu chi:</Typography>
+                  <Typography variant="body1" sx={{ fontWeight: 800, color: '#2563EB' }}>
+                    Tháng {format(selectedMonthDate, 'MM/yyyy')}
+                  </Typography>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.25 }}>
+                    Xem các ngày phát sinh dòng tiền & sự kiện
+                  </Typography>
+                </Box>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: 1, borderTop: '1px solid var(--border-subtle)' }}>
+                  <Button size="small" variant="contained" startIcon={<Plus size={14} />} onClick={() => navigate('/transactions?tab=calendar')} sx={{ textTransform: 'none', fontWeight: 750, fontSize: '0.75rem', borderRadius: '6px' }}>
+                    Xem lịch
+                  </Button>
+                  <Button size="small" onClick={() => navigate('/transactions?tab=calendar')} sx={{ textTransform: 'none', fontSize: '0.75rem' }}>
+                    Chi tiết →
+                  </Button>
+                </Box>
+              </Card>
+            )}
+          </Box>
+        </Paper>
+      )}
 
       {/* 6 & 7. CASH FLOW ANALYTICS & EXPENSE DONUT */}
       <Box
@@ -819,7 +1069,7 @@ export default function Dashboard() {
                       </Box>
                       <Typography variant="caption" sx={{ fontWeight: 850, fontVariantNumeric: 'tabular-nums', fontSize: 12.5 }}>
                         {money(c.value)}{' '}
-                        <span style={{ color: 'var(--text-muted)', fontWeight: 600 }}>({c.pct}%)</span>
+                        <span style={{ color: 'var(--text-muted)', fontWeight: 600 }}>({formatPercent(c.pct)})</span>
                       </Typography>
                     </Box>
                     <LinearProgress
@@ -844,6 +1094,75 @@ export default function Dashboard() {
           )}
         </Paper>
       </Box>
+
+      {/* FINANCIAL CALENDAR SECTION IN OVERVIEW */}
+      <Paper
+        id="tour-overview-calendar"
+        variant="outlined"
+        sx={{
+          p: { xs: 2, sm: 2.5 },
+          mb: 3,
+          borderRadius: '8px',
+          bgcolor: 'background.paper',
+          borderColor: 'var(--border-subtle)',
+          boxShadow: '0 1px 3px rgba(0,0,0,0.04)'
+        }}
+      >
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2, flexWrap: 'wrap', gap: 1.5 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+            <Box
+              sx={{
+                width: 36,
+                height: 36,
+                borderRadius: '8px',
+                bgcolor: 'rgba(37, 99, 235, 0.1)',
+                color: '#2563EB',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center'
+              }}
+            >
+              <Calendar size={18} />
+            </Box>
+            <Box>
+              <Typography variant="subtitle1" sx={{ fontWeight: 800, fontSize: '1.05rem' }}>
+                Lịch tài chính & Thu chi hàng ngày
+              </Typography>
+              <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                Theo dõi ngày nhận thu nhập, hạn thanh toán hóa đơn và các giao dịch phát sinh trong tháng
+              </Typography>
+            </Box>
+          </Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Button
+              size="small"
+              variant="outlined"
+              onClick={() => setShowOverviewCalendar(prev => !prev)}
+              sx={{ textTransform: 'none', fontWeight: 650, borderRadius: '6px', fontSize: '0.78rem' }}
+            >
+              {showOverviewCalendar ? 'Thu gọn lịch' : 'Mở rộng lịch'}
+            </Button>
+            <Button
+              size="small"
+              variant="text"
+              endIcon={<ArrowRight size={14} />}
+              onClick={() => navigate('/transactions?tab=calendar')}
+              sx={{ textTransform: 'none', fontWeight: 700, fontSize: '0.78rem' }}
+            >
+              Xem trang lịch đầy đủ
+            </Button>
+          </Box>
+        </Box>
+
+        {showOverviewCalendar && (
+          <Box sx={{ mt: 1 }}>
+            <SmartCalendarView
+              onAddTransaction={(defaultDate: string) => navigate(`/transactions?newDate=${defaultDate}`)}
+              onViewTransaction={() => navigate('/transactions')}
+            />
+          </Box>
+        )}
+      </Paper>
 
       {/* 8, 9, 10, 11: RECENT TRANSACTIONS & FINANCIAL HUBS */}
       <Box
@@ -882,89 +1201,21 @@ export default function Dashboard() {
           >
             <Box>
               <Typography variant="subtitle1" sx={{ fontWeight: 800, fontSize: 16 }}>
-                Giao dịch & Lịch biểu
-              </Typography>
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 12 }}>
-                Lịch biểu dòng tiền và đối soát các khoản thu, chi theo ngày
+                Giao dịch gần đây
               </Typography>
             </Box>
 
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-              {/* Tab Switcher: Lịch biểu vs Sổ nhật ký */}
-              <Box
-                sx={{
-                  display: 'inline-flex',
-                  p: 0.35,
-                  borderRadius: '8px',
-                  bgcolor: 'action.hover',
-                  border: '1px solid var(--border-subtle)',
-                  gap: 0.5
-                }}
+              <Button
+                component={Link}
+                to="/transactions?view=calendar"
+                color="inherit"
+                startIcon={<Calendar size={15} />}
+                sx={{ minHeight: 44 }}
               >
-                <Button
-                  size="small"
-                  variant={dashboardTxTab === 'calendar' ? 'contained' : 'text'}
-                  onClick={() => setDashboardTxTab('calendar')}
-                  startIcon={<Calendar size={13} />}
-                  sx={{
-                    fontSize: 11.5,
-                    fontWeight: 750,
-                    py: 0.3,
-                    px: 1.25,
-                    minHeight: 28,
-                    borderRadius: '6px',
-                    bgcolor: dashboardTxTab === 'calendar' ? 'var(--brand-primary)' : 'transparent',
-                    color: dashboardTxTab === 'calendar' ? '#ffffff' : 'text.secondary',
-                    boxShadow: dashboardTxTab === 'calendar' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none'
-                  }}
-                >
-                  Lịch biểu
-                </Button>
-                <Button
-                  size="small"
-                  variant={dashboardTxTab === 'table' ? 'contained' : 'text'}
-                  onClick={() => setDashboardTxTab('table')}
-                  startIcon={<List size={13} />}
-                  sx={{
-                    fontSize: 11.5,
-                    fontWeight: 750,
-                    py: 0.3,
-                    px: 1.25,
-                    minHeight: 28,
-                    borderRadius: '6px',
-                    bgcolor: dashboardTxTab === 'table' ? 'var(--brand-primary)' : 'transparent',
-                    color: dashboardTxTab === 'table' ? '#ffffff' : 'text.secondary',
-                    boxShadow: dashboardTxTab === 'table' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none'
-                  }}
-                >
-                  Sổ nhật ký
-                </Button>
-              </Box>
-
-              {dashboardTxTab === 'table' && (
-                <Box
-                  sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 0.75,
-                    px: 1.25,
-                    py: 0.35,
-                    borderRadius: 1.5,
-                    bgcolor: 'action.hover',
-                    border: '1px solid var(--border-subtle)'
-                  }}
-                >
-                  <Search size={13} style={{ color: 'var(--text-muted)' }} />
-                  <InputBase
-                    value={txSearch}
-                    onChange={e => setTxSearch(e.target.value)}
-                    placeholder="Lọc giao dịch..."
-                    sx={{ fontSize: 12, width: { xs: 90, sm: 120 } }}
-                  />
-                </Box>
-              )}
-
-              {dashboardTxTab === 'table' && (
+                Xem lịch
+              </Button>
+              {recentTransactions.length > 0 && (
                 <FullscreenButton onClick={() => setFullscreenTxOpen(true)} title="Xem bảng giao dịch toàn màn hình" />
               )}
 
@@ -986,22 +1237,10 @@ export default function Dashboard() {
             </Box>
           </Box>
 
-          {/* Conditional View: Smart Calendar View vs Sổ nhật ký Table */}
-          {dashboardTxTab === 'calendar' ? (
-            <Box sx={{ width: '100%', minWidth: 0 }}>
-              <SmartCalendarView
-                onAddTransaction={(date, type) => {
-                  navigate(`/transactions?add=1&date=${date}&type=${type || 'expense'}`);
-                }}
-                onViewTransaction={tx => {
-                  navigate(`/transactions?search=${encodeURIComponent(tx.name)}`);
-                }}
-              />
-            </Box>
-          ) : (
-            <>
-              <TableContainer
+          {!recentTransactions.length && <Empty text="Chưa có giao dịch trong sổ." />}
+          <TableContainer
             sx={{
+              display: recentTransactions.length ? { xs: 'none', sm: 'block' } : 'none',
               overflowX: 'auto',
               WebkitOverflowScrolling: 'touch',
               width: '100%',
@@ -1031,7 +1270,16 @@ export default function Dashboard() {
                 </TableRow>
               </TableHead>
               <TableBody>
-                {recentTransactions.map(t => {
+                {recentTransactions.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={5} align="center" sx={{ py: 4, color: 'text.secondary' }}>
+                      <Typography variant="body2" sx={{ color: 'text.secondary', fontStyle: 'italic' }}>
+                        Không có số liệu / dữ liệu
+                      </Typography>
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  recentTransactions.map(t => {
                   const cat = data.categories.find(c => c.id === t.categoryId);
                   const acc = data.accounts.find(a => a.id === t.accountId);
 
@@ -1097,14 +1345,19 @@ export default function Dashboard() {
                       </TableCell>
                     </TableRow>
                   );
-                })}
+                })
+              )}
               </TableBody>
             </Table>
           </TableContainer>
 
-          {/* Mobile Card Row Fallback (hidden in favor of responsive scrollable table) */}
-          <Box sx={{ display: 'none', flexDirection: 'column', gap: 1 }}>
-            {recentTransactions.map(t => {
+          <Box sx={{ display: { xs: 'flex', sm: 'none' }, flexDirection: 'column', gap: 1 }}>
+            {recentTransactions.length === 0 ? (
+              <Box sx={{ textAlign: 'center', py: 3, color: 'text.secondary', fontStyle: 'italic' }}>
+                Không có số liệu / dữ liệu
+              </Box>
+            ) : (
+              recentTransactions.map(t => {
               const cat = data.categories.find(c => c.id === t.categoryId);
               const acc = data.accounts.find(a => a.id === t.accountId);
 
@@ -1129,7 +1382,7 @@ export default function Dashboard() {
                         {t.name}
                       </Typography>
                       <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11 }}>
-                        {acc?.name} · {dateLabel(t.date)}
+                        {acc?.name} · {dateLabel(t.date)}{t.status === 'pending' && ' · Chờ xử lý'}
                       </Typography>
                     </Box>
                   </Box>
@@ -1156,10 +1409,9 @@ export default function Dashboard() {
                   </Typography>
                 </Box>
               );
-            })}
+            })
+            )}
           </Box>
-          </>
-          )}
         </Paper>
 
         {/* RIGHT COLUMN: BUDGETS, GOALS & ACCOUNTS */}
@@ -1205,7 +1457,7 @@ export default function Dashboard() {
                     color: budgetUsagePct >= 100 ? 'var(--accent-expense)' : budgetUsagePct >= 80 ? 'var(--accent-warning)' : 'var(--accent-income)'
                   }}
                 >
-                  {budgetUsagePct}%
+                  {formatPercent(budgetUsagePct)}
                 </Typography>
               </Box>
               <LinearProgress
@@ -1356,7 +1608,7 @@ export default function Dashboard() {
                           </Typography>
                         </Box>
                         <Typography variant="caption" sx={{ fontWeight: 800 }}>
-                          {mask(money(saved))} ({pct}%)
+                          {mask(money(saved))} ({formatPercent(pct)})
                         </Typography>
                       </Box>
                       <LinearProgress
@@ -1502,33 +1754,43 @@ export default function Dashboard() {
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {recentTransactions.map(t => {
-                    const cat = data.categories.find(c => c.id === t.categoryId);
-                    const acc = data.accounts.find(a => a.id === t.accountId);
-                    return (
-                      <TableRow key={t.id} hover>
-                        <TableCell>
-                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                            <CategoryAvatarBadge categoryId={t.categoryId} categoryName={cat?.name} txType={t.type} />
-                            <Box>
-                              <Typography variant="body2" sx={{ fontWeight: 750 }}>{t.name}</Typography>
-                              {t.note && <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>{t.note}</Typography>}
+                  {recentTransactions.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={5} align="center" sx={{ py: 6, color: 'text.secondary' }}>
+                        <Typography variant="body2" sx={{ color: 'text.secondary', fontStyle: 'italic', py: 2 }}>
+                          Không có số liệu / dữ liệu
+                        </Typography>
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    recentTransactions.map(t => {
+                      const cat = data.categories.find(c => c.id === t.categoryId);
+                      const acc = data.accounts.find(a => a.id === t.accountId);
+                      return (
+                        <TableRow key={t.id} hover>
+                          <TableCell>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                              <CategoryAvatarBadge categoryId={t.categoryId} categoryName={cat?.name} txType={t.type} />
+                              <Box>
+                                <Typography variant="body2" sx={{ fontWeight: 750 }}>{t.name}</Typography>
+                                {t.note && <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>{t.note}</Typography>}
+                              </Box>
                             </Box>
-                          </Box>
-                        </TableCell>
-                        <TableCell>{acc?.name}</TableCell>
-                        <TableCell sx={{ color: 'text.secondary' }}>{dateLabel(t.date)}</TableCell>
-                        <TableCell align="right">
-                          <Typography variant="body2" sx={{ fontWeight: 800, color: t.type === 'income' ? 'var(--accent-income)' : 'text.primary' }}>
-                            {t.type === 'income' ? '+' : '-'}{money(t.amount)}
-                          </Typography>
-                        </TableCell>
-                        <TableCell align="center">
-                          <Chip label={t.status === 'completed' ? 'Hoàn tất' : 'Chờ xử lý'} size="small" color={t.status === 'completed' ? 'success' : 'default'} />
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
+                          </TableCell>
+                          <TableCell>{acc?.name}</TableCell>
+                          <TableCell sx={{ color: 'text.secondary' }}>{dateLabel(t.date)}</TableCell>
+                          <TableCell align="right">
+                            <Typography variant="body2" sx={{ fontWeight: 800, color: t.type === 'income' ? 'var(--accent-income)' : 'text.primary' }}>
+                              {t.type === 'income' ? '+' : '-'}{money(t.amount)}
+                            </Typography>
+                          </TableCell>
+                          <TableCell align="center">
+                            <Chip label={t.status === 'completed' ? 'Hoàn tất' : 'Chờ xử lý'} size="small" color={t.status === 'completed' ? 'success' : 'default'} />
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })
+                  )}
                 </TableBody>
               </Table>
             </TableContainer>

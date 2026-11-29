@@ -83,9 +83,9 @@ export const FINORA_TOKENS = {
   // 7 Financial Overview Card Color Tones (Distinct Pastel & Slate Backdrops as per Master Spec)
   overviewCards: {
     assets: {
-      // Blue / Blue tint
-      light: { bg: '#EFF6FF', border: '#93C5FD', text: '#1E3A8A', accent: '#2563EB', iconBg: 'rgba(37, 99, 235, 0.14)' },
-      dark: { bg: '#0F1E36', border: 'rgba(59, 130, 246, 0.35)', text: '#93C5FD', accent: '#60A5FA', iconBg: 'rgba(59, 130, 246, 0.2)' }
+      // Purple Tím Trần / Asset Growth tint (Finora Signature)
+      light: { bg: '#FAF5FF', border: '#DDD6FE', text: '#5B21B6', accent: '#7C3AED', iconBg: 'rgba(124, 58, 237, 0.14)' },
+      dark: { bg: '#201138', border: 'rgba(139, 92, 246, 0.38)', text: '#E9D5FF', accent: '#A78BFA', iconBg: 'rgba(139, 92, 246, 0.22)' }
     },
     income: {
       // Emerald / Green tint

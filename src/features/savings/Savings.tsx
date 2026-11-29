@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { differenceInCalendarMonths, parseISO } from 'date-fns';
-import { Plus, Pencil, Trash2, History, LayoutGrid, List } from 'lucide-react';
+import { Plus, Pencil, Trash2, History, LayoutGrid, List, RotateCw } from 'lucide-react';
 import {
   Box,
   Button,
@@ -21,13 +21,15 @@ import {
   TablePagination,
   ToggleButtonGroup,
   ToggleButton,
-  IconButton
+  IconButton,
+  Tooltip
 } from '@mui/material';
 
 import { useFinance } from '../../store';
 import { balance, dateLabel, goalSaved, money, uid, todayKey } from '../../lib/finance';
 import { Confirm, PageHead, Progress } from '../../components/ui';
 import { HelpButton } from '../../components/HelpButton';
+import { AddToOverviewButton } from '../../components/common/AddToOverviewButton';
 import { ItemActionMenu } from '../../components/ItemActionMenu';
 import { canAddGoal } from '../../lib/subscription';
 import {
@@ -42,7 +44,24 @@ import type { SavingsGoal, Transaction } from '../../types';
 export default function Savings() {
   const data = useFinance(s => s.data)!;
   const update = useFinance(s => s.update);
+  const notify = useFinance(s => s.notify);
+  const syncNow = useFinance(s => s.syncNow);
+  const load = useFinance(s => s.load);
   const openPricing = useFinance(s => s.openPricing);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    try {
+      if (syncNow) await syncNow();
+      else if (load) await load();
+      notify('Đã cập nhật dữ liệu mục tiêu tiết kiệm mới nhất!');
+    } catch {
+      notify({ message: 'Không thể làm mới dữ liệu. Vui lòng kiểm tra kết nối!', severity: 'error' });
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   const [open, setOpen] = useState(false);
   const [edit, setEdit] = useState<SavingsGoal | null>(null);
@@ -171,6 +190,19 @@ export default function Savings() {
         actions={
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <HelpButton pageKey="savings" />
+            <Tooltip title="Làm mới & gọi lại API cập nhật dữ liệu mục tiêu tiết kiệm mới nhất">
+              <Button
+                variant="outlined"
+                size="small"
+                startIcon={<RotateCw size={14} className={refreshing ? 'animate-spin' : ''} />}
+                onClick={handleRefresh}
+                disabled={refreshing}
+                sx={{ fontWeight: 700, borderRadius: '4px', textTransform: 'none', height: 36 }}
+              >
+                {refreshing ? 'Đang cập nhật...' : 'Cập nhật'}
+              </Button>
+            </Tooltip>
+            <AddToOverviewButton moduleId="savings" moduleName="Mục tiêu tiết kiệm" />
             <Button
               id="tour-savings-add-btn"
               variant="contained"
@@ -253,7 +285,14 @@ export default function Savings() {
         /* BENTO GRID VIEW OF SAVINGS GOALS           */
         /* ========================================== */
         <Box id="tour-savings-list">
-          <div className="tiles">
+          {data.goals.length === 0 ? (
+            <Card variant="outlined" sx={{ p: 5, textAlign: 'center', borderRadius: 2, bgcolor: 'action.hover' }}>
+              <Typography variant="body2" sx={{ color: 'text.secondary', fontStyle: 'italic' }}>
+                Không có số liệu / dữ liệu (Chưa có mục tiêu tiết kiệm nào)
+              </Typography>
+            </Card>
+          ) : (
+            <div className="tiles">
             {data.goals
               .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
               .map(g => {
@@ -360,7 +399,8 @@ export default function Savings() {
                   </Card>
                 );
               })}
-          </div>
+            </div>
+          )}
 
           {/* Grid Pagination */}
           {data.goals.length > 0 && (
@@ -406,9 +446,18 @@ export default function Savings() {
                 </TableRow>
               </TableHead>
               <TableBody>
-                {data.goals
-                  .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
-                  .map(g => {
+                {data.goals.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={8} align="center" sx={{ py: 5, color: 'text.secondary' }}>
+                      <Typography variant="body2" sx={{ color: 'text.secondary', fontStyle: 'italic' }}>
+                        Không có số liệu / dữ liệu (Chưa có mục tiêu tiết kiệm nào)
+                      </Typography>
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  data.goals
+                    .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
+                    .map(g => {
                     const saved = goalSaved(g),
                       remaining = Math.max(0, g.target - saved),
                       pct = (saved / g.target) * 100;
@@ -511,7 +560,8 @@ export default function Savings() {
                         </TableCell>
                       </TableRow>
                     );
-                  })}
+                  })
+                )}
               </TableBody>
             </Table>
           </TableContainer>

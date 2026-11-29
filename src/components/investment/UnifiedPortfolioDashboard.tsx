@@ -22,6 +22,7 @@ import TrendingUpRounded from '@mui/icons-material/TrendingUpRounded';
 import TrendingDownRounded from '@mui/icons-material/TrendingDownRounded';
 import SavingsRounded from '@mui/icons-material/SavingsRounded';
 import DeleteOutlineRounded from '@mui/icons-material/DeleteOutlineRounded';
+import EditRounded from '@mui/icons-material/EditRounded';
 import ShieldRounded from '@mui/icons-material/ShieldRounded';
 import SyncRounded from '@mui/icons-material/SyncRounded';
 
@@ -39,11 +40,13 @@ interface UnifiedPortfolioDashboardProps {
   onOpenSettings?: () => void;
   onOpenAddModal?: () => void;
   onOpenOrderModal?: (asset: InvestmentAsset) => void;
+  onEditAsset?: (asset: InvestmentAsset) => void;
 }
 
 export function UnifiedPortfolioDashboard({
   onOpenSettings,
-  onOpenOrderModal
+  onOpenOrderModal,
+  onEditAsset
 }: UnifiedPortfolioDashboardProps) {
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
@@ -198,23 +201,42 @@ export function UnifiedPortfolioDashboard({
           elevation={0}
           sx={{
             p: 2,
-            borderRadius: '6px',
+            borderRadius: '8px',
             border: '1px solid',
-            borderColor: 'divider',
-            bgcolor: 'background.paper',
+            borderColor: isDark ? 'rgba(139, 92, 246, 0.4)' : '#DDD6FE',
+            bgcolor: isDark ? 'rgba(124, 58, 237, 0.08)' : '#FAF5FF',
             display: 'flex',
             flexDirection: 'column',
-            gap: 0.5
+            gap: 0.5,
+            transition: 'all 0.2s ease',
+            '&:hover': {
+              borderColor: '#7C3AED',
+              boxShadow: '0 4px 16px rgba(124, 58, 237, 0.18)'
+            }
           }}
         >
-          <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700, fontSize: '0.78rem' }}>
-            TỔNG GIÁ TRỊ TÀI SẢN (NAV)
-          </Typography>
-          <Typography variant="h5" sx={{ fontWeight: 800, color: 'text.primary', letterSpacing: '-0.02em' }}>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Typography variant="caption" sx={{ color: isDark ? '#C4B5FD' : '#6D28D9', fontWeight: 800, fontSize: '0.78rem', letterSpacing: '0.02em' }}>
+              TỔNG GIÁ TRỊ TÀI SẢN (NAV) 🟣
+            </Typography>
+            <Chip
+              label="Tím Trần"
+              size="small"
+              sx={{
+                height: 18,
+                fontSize: '0.65rem',
+                fontWeight: 800,
+                bgcolor: isDark ? 'rgba(139, 92, 246, 0.2)' : 'rgba(124, 58, 237, 0.12)',
+                color: isDark ? '#E9D5FF' : '#7C3AED',
+                borderRadius: '4px'
+              }}
+            />
+          </Box>
+          <Typography variant="h5" sx={{ fontWeight: 900, color: isDark ? '#FFFFFF' : '#4C1D95', letterSpacing: '-0.02em' }}>
             {money(metrics.totalCurrentValue)}
           </Typography>
-          <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.75rem' }}>
-            {enrichedAssets.length} mã trong danh mục
+          <Typography variant="caption" sx={{ color: isDark ? '#A78BFA' : '#7C3AED', fontSize: '0.75rem', fontWeight: 600 }}>
+            {enrichedAssets.length} vị thế đầu tư đang sinh lời
           </Typography>
         </Paper>
 
@@ -741,14 +763,28 @@ export function UnifiedPortfolioDashboard({
                     </Typography>
                   )}
 
-                  <IconButton
-                    size="small"
-                    color="error"
-                    onClick={() => handleDeleteAsset(asset.id, asset.symbol)}
-                    sx={{ borderRadius: '4px', p: 0.5 }}
-                  >
-                    <DeleteOutlineRounded sx={{ fontSize: 16 }} />
-                  </IconButton>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                    {onEditAsset && (
+                      <IconButton
+                        size="small"
+                        color="primary"
+                        onClick={() => onEditAsset(asset)}
+                        title="Chỉnh sửa tài sản đầu tư"
+                        sx={{ borderRadius: '4px', p: 0.5 }}
+                      >
+                        <EditRounded sx={{ fontSize: 16 }} />
+                      </IconButton>
+                    )}
+                    <IconButton
+                      size="small"
+                      color="error"
+                      onClick={() => handleDeleteAsset(asset.id, asset.symbol)}
+                      title="Xóa tài sản"
+                      sx={{ borderRadius: '4px', p: 0.5 }}
+                    >
+                      <DeleteOutlineRounded sx={{ fontSize: 16 }} />
+                    </IconButton>
+                  </Box>
                 </Box>
               </Paper>
             );
@@ -780,7 +816,16 @@ export function UnifiedPortfolioDashboard({
               </TableRow>
             </TableHead>
             <TableBody>
-              {paginatedAssets.map(asset => {
+              {paginatedAssets.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={8} align="center" sx={{ py: 6, color: 'text.secondary' }}>
+                    <Typography variant="body2" sx={{ color: 'text.secondary', fontStyle: 'italic', py: 2 }}>
+                      Không có số liệu / dữ liệu
+                    </Typography>
+                  </TableCell>
+                </TableRow>
+              ) : (
+                paginatedAssets.map(asset => {
                 const isProfit = (asset.calculatedPnL || 0) >= 0;
                 return (
                   <TableRow key={asset.id} hover sx={{ '& td': { py: 0.85, px: 1.25, borderBottom: '1px solid var(--border-subtle)' } }}>
@@ -884,10 +929,22 @@ export function UnifiedPortfolioDashboard({
                             Lệnh
                           </Button>
                         )}
+                        {onEditAsset && (
+                          <IconButton
+                            size="small"
+                            color="primary"
+                            onClick={() => onEditAsset(asset)}
+                            title="Chỉnh sửa tài sản đầu tư"
+                            sx={{ borderRadius: '4px', p: 0.4 }}
+                          >
+                            <EditRounded sx={{ fontSize: 15 }} />
+                          </IconButton>
+                        )}
                         <IconButton
                           size="small"
                           color="error"
                           onClick={() => handleDeleteAsset(asset.id, asset.symbol)}
+                          title="Xóa tài sản"
                           sx={{ borderRadius: '4px', p: 0.4 }}
                         >
                           <DeleteOutlineRounded sx={{ fontSize: 15 }} />
@@ -896,7 +953,8 @@ export function UnifiedPortfolioDashboard({
                     </TableCell>
                   </TableRow>
                 );
-              })}
+              })
+            )}
             </TableBody>
           </Table>
         </TableContainer>

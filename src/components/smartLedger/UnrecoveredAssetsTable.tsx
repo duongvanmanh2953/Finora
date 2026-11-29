@@ -33,6 +33,7 @@ import VisibilityOffRounded from '@mui/icons-material/VisibilityOffRounded';
 import ArrowCircleDownRounded from '@mui/icons-material/ArrowCircleDownRounded';
 import WarningAmberRounded from '@mui/icons-material/WarningAmberRounded';
 import DeleteOutlineRounded from '@mui/icons-material/DeleteOutlineRounded';
+import EditRounded from '@mui/icons-material/EditRounded';
 import SearchRounded from '@mui/icons-material/SearchRounded';
 import AddCircleRounded from '@mui/icons-material/AddCircleRounded';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
@@ -64,9 +65,10 @@ export const saveHiddenAssetIds = (ids: string[]) => {
 interface UnrecoveredAssetsTableProps {
   notes: InvestmentNote[];
   onOpenAddModal?: () => void;
+  onEditNote?: (note: InvestmentNote) => void;
 }
 
-export function UnrecoveredAssetsTable({ notes, onOpenAddModal }: UnrecoveredAssetsTableProps) {
+export function UnrecoveredAssetsTable({ notes, onOpenAddModal, onEditNote }: UnrecoveredAssetsTableProps) {
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
   const { data, update, notify } = useFinance();
@@ -483,6 +485,18 @@ export function UnrecoveredAssetsTable({ notes, onOpenAddModal }: UnrecoveredAss
                             </IconButton>
                           </Tooltip>
 
+                          {onEditNote && (
+                            <Tooltip title="Chỉnh sửa khoản đầu tư">
+                              <IconButton
+                                size="small"
+                                onClick={() => onEditNote(note)}
+                                sx={{ color: 'primary.main', p: 0.4 }}
+                              >
+                                <EditRounded sx={{ fontSize: 15 }} />
+                              </IconButton>
+                            </Tooltip>
+                          )}
+
                           <Tooltip title="Xóa khoản đầu tư">
                             <IconButton
                               size="small"
@@ -500,7 +514,9 @@ export function UnrecoveredAssetsTable({ notes, onOpenAddModal }: UnrecoveredAss
             ) : (
               <TableRow>
                 <TableCell colSpan={10} sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
-                  Chưa có khoản đầu tư nào trong danh mục này.
+                  <Typography variant="body2" sx={{ color: 'text.secondary', fontStyle: 'italic' }}>
+                    Không có số liệu / dữ liệu (Chưa có khoản đầu tư nào)
+                  </Typography>
                 </TableCell>
               </TableRow>
             )}

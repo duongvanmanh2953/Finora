@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { addDays, format, isMatch } from 'date-fns';
 import { Plus, CalendarClock, Pencil, Trash2, Play, Sparkles, Bell } from 'lucide-react';
 import {
   Box,
@@ -17,8 +18,9 @@ import {
 } from '@mui/material';
 
 import { useFinance } from '../../store';
-import { dateLabel, money, nextDate, uid, todayKey } from '../../lib/finance';
-import { Confirm, PageHead } from '../../components/ui';
+import { dateLabel, money, uid, todayKey } from '../../lib/finance';
+import { Confirm, Empty } from '../../components/ui';
+import { AddToOverviewButton } from '../../components/common/AddToOverviewButton';
 import { canAutoExecuteRecurring } from '../../lib/subscription';
 import {
   MuiTextField,
@@ -27,7 +29,8 @@ import {
   MuiDatePicker,
   MuiTransactionTypeToggle
 } from '../../components/mui/MuiInputs';
-import type { RecurringTransaction, Transaction } from '../../types';
+import type { RecurringTransaction } from '../../types';
+import { recordRecurring } from './recordRecurring';
 
 export default function Recurring() {
   const data = useFinance(s => s.data)!;
@@ -89,9 +92,12 @@ export default function Recurring() {
       return;
     }
     const category =
-      data.categories.find(c => c.id === form.categoryId && c.type === form.type)?.id ||
-      data.categories.find(c => c.type === form.type)?.id ||
-      '';
+      data.categories.find(c => c.id === form.categoryId && c.type === form.type && (!c.hidden || c.id === edit?.categoryId))?.id ||
+      data.categories.find(c => c.type === form.type && !c.hidden)?.id;
+    if (!category || !data.accounts.some(account => account.id === form.accountId) || !isMatch(form.nextDate, 'yyyy-MM-dd')) {
+      setError('Chọn danh mục, tài khoản và ngày hợp lệ');
+      return;
+    }
 
     update(d => ({
       ...d,
@@ -102,32 +108,6 @@ export default function Recurring() {
         : [...d.recurring, { ...form, categoryId: category, id: uid(), amount: n }]
     }));
     setOpen(false);
-  };
-
-  const generate = (r: RecurringTransaction) => {
-    if (data.transactions.some(t => t.recurringId === r.id && t.date === r.nextDate)) {
-      notify('Kỳ này đã được ghi nhận trước đó');
-      return;
-    }
-    const tx: Transaction = {
-      id: uid(),
-      name: r.name,
-      amount: r.amount,
-      type: r.type,
-      categoryId: r.categoryId,
-      accountId: r.accountId,
-      date: r.nextDate,
-      method: 'Định kỳ',
-      note: 'Tạo từ lịch định kỳ',
-      status: r.nextDate <= todayKey() ? 'completed' : 'pending',
-      recurringId: r.id
-    };
-    update(d => ({
-      ...d,
-      transactions: [tx, ...d.transactions],
-      recurring: d.recurring.map(x => (x.id === r.id ? { ...x, nextDate: nextDate(x) } : x))
-    }));
-    notify(`Đã ghi nhận kỳ thanh toán cho "${r.name}"`);
   };
 
   const toggleAutoExecute = (r: RecurringTransaction) => {
@@ -148,30 +128,30 @@ export default function Recurring() {
     );
   };
 
+  const upcomingLimit = format(addDays(new Date(), 7), 'yyyy-MM-dd');
   const upcomingBills = data.recurring.filter(
     r =>
       r.active &&
       r.type === 'expense' &&
-      r.nextDate <= new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10)
+      r.nextDate <= upcomingLimit
   );
 
   return (
     <>
-      <PageHead
-        eyebrow="LỊCH THANH TOÁN"
-        title="Giao dịch định kỳ"
-        subtitle="Lên lịch thanh toán lặp lại; Tích Sản VIP Gold hỗ trợ tự động ghi nhận ngầm không cần bấm tay."
-        actions={
-          <Button
-            variant="contained"
-            color="primary"
-            startIcon={<Plus size={14} />}
-            onClick={() => start()}
-          >
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1, mb: 2 }}>
+        <Typography component="h2" variant="h6">Lịch định kỳ</Typography>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <AddToOverviewButton moduleId="recurring" moduleName="Giao dịch định kỳ" />
+          <Button variant="contained" startIcon={<Plus size={16} />} onClick={() => start()} sx={{ minHeight: 44 }}>
             Tạo lịch
           </Button>
-        }
-      />
+        </Box>
+      </Box>
+      {data.recurring.length === 0 && (
+        <Card variant="outlined">
+          <Empty text="Chưa có lịch định kỳ. Tạo lịch cho các khoản như tiền nhà hoặc tiền lương." />
+        </Card>
+      )}
 
       {/* Upcoming Bills Radar Banner */}
       {upcomingBills.length > 0 && (
@@ -188,11 +168,11 @@ export default function Recurring() {
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1 }}>
             <Bell size={18} color="#059669" />
             <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#059669' }}>
-              Nhắc nhở hóa đơn cố định sắp đến hạn ({upcomingBills.length} khoản trong tuần này)
+              {upcomingBills.length} khoản chi đến hạn hoặc sắp đến hạn
             </Typography>
           </Box>
           <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5 }}>
-            Báo trước các khoản tiền nhà, cước internet, Netflix, bảo hiểm để chủ động số dư:
+            Gồm các khoản đã quá hạn và các khoản đến hạn trong 7 ngày tới.
           </Typography>
           <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
             {upcomingBills.map(b => (
@@ -201,10 +181,8 @@ export default function Recurring() {
                 icon={<CalendarClock size={13} color="#059669" />}
                 label={`${b.name}: ${money(b.amount)} · Hạn ${dateLabel(b.nextDate)}`}
                 size="small"
-                onClick={() => generate(b)}
                 sx={{
                   fontWeight: 700,
-                  cursor: 'pointer',
                   bgcolor: '#e9f9f2',
                   color: '#059669'
                 }}
@@ -303,9 +281,9 @@ export default function Recurring() {
                   color="primary"
                   disabled={!r.active}
                   startIcon={<Play size={14} />}
-                  onClick={() => generate(r)}
+                  onClick={() => void recordRecurring(r)}
                 >
-                  Ghi nhận kỳ này
+                  {r.nextDate <= todayKey() ? 'Ghi nhận kỳ này' : 'Thêm giao dịch chờ'}
                 </Button>
                 <Button
                   size="small"
@@ -373,7 +351,7 @@ export default function Recurring() {
             value={form.categoryId}
             onChange={val => setForm({ ...form, categoryId: val })}
             options={data.categories
-              .filter(c => c.type === form.type && !c.hidden)
+              .filter(c => c.type === form.type && (!c.hidden || c.id === edit?.categoryId))
               .map(c => ({ value: c.id, label: c.name }))}
           />
           <MuiSelect

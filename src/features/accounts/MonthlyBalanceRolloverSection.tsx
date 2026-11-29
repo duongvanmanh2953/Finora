@@ -352,38 +352,48 @@ export function MonthlyBalanceRolloverSection({ defaultAccountId = 'all' }: Prop
               </TableRow>
             </TableHead>
             <TableBody>
-              {accountBreakdowns.map((b) => (
-                <TableRow key={b.account.id} hover>
-                  <TableCell>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                      <BankLogoBadge accountName={b.account.name} accountType={b.account.type} size="medium" />
-                      <Box>
-                        <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                          {b.account.name}
-                        </Typography>
-                        <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                          Loại: {b.account.type}
-                        </Typography>
-                      </Box>
-                    </Box>
-                  </TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 600 }}>
-                    {money(b.openingBalance)}
-                  </TableCell>
-                  <TableCell align="right" sx={{ color: '#10b981', fontWeight: 600 }}>
-                    +{money(b.income)}
-                  </TableCell>
-                  <TableCell align="right" sx={{ color: '#f43f5e', fontWeight: 600 }}>
-                    -{money(b.expense)}
-                  </TableCell>
-                  <TableCell align="right" sx={{ color: '#8b5cf6', fontWeight: 600 }}>
-                    {b.netTransfers >= 0 ? `+${money(b.netTransfers)}` : `-${money(Math.abs(b.netTransfers))}`}
-                  </TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 800, color: '#059669' }}>
-                    {money(b.closingBalance)}
+              {accountBreakdowns.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={6} align="center" sx={{ py: 4, color: 'text.secondary' }}>
+                    <Typography variant="body2" sx={{ color: 'text.secondary', fontStyle: 'italic' }}>
+                      Không có số liệu / dữ liệu
+                    </Typography>
                   </TableCell>
                 </TableRow>
-              ))}
+              ) : (
+                accountBreakdowns.map((b) => (
+                  <TableRow key={b.account.id} hover>
+                    <TableCell>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                        <BankLogoBadge accountName={b.account.name} accountType={b.account.type} size="medium" />
+                        <Box>
+                          <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                            {b.account.name}
+                          </Typography>
+                          <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                            Loại: {b.account.type}
+                          </Typography>
+                        </Box>
+                      </Box>
+                    </TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 600 }}>
+                      {money(b.openingBalance)}
+                    </TableCell>
+                    <TableCell align="right" sx={{ color: '#10b981', fontWeight: 600 }}>
+                      +{money(b.income)}
+                    </TableCell>
+                    <TableCell align="right" sx={{ color: '#f43f5e', fontWeight: 600 }}>
+                      -{money(b.expense)}
+                    </TableCell>
+                    <TableCell align="right" sx={{ color: '#8b5cf6', fontWeight: 600 }}>
+                      {b.netTransfers >= 0 ? `+${money(b.netTransfers)}` : `-${money(Math.abs(b.netTransfers))}`}
+                    </TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 800, color: '#059669' }}>
+                      {money(b.closingBalance)}
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
             </TableBody>
           </Table>
         </TableContainer>
@@ -409,7 +419,16 @@ export function MonthlyBalanceRolloverSection({ defaultAccountId = 'all' }: Prop
                 </TableRow>
               </TableHead>
               <TableBody>
-                {multiMonthHistory.map((m, idx) => {
+                {multiMonthHistory.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={7} align="center" sx={{ py: 4, color: 'text.secondary' }}>
+                      <Typography variant="body2" sx={{ color: 'text.secondary', fontStyle: 'italic' }}>
+                        Không có số liệu / dữ liệu
+                      </Typography>
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  multiMonthHistory.map((m, idx) => {
                   const nextMonth = multiMonthHistory[idx + 1];
                   const isContinuous = !nextMonth || Math.abs(m.closingBalance - nextMonth.openingBalance) < 1;
                   return (
@@ -443,7 +462,8 @@ export function MonthlyBalanceRolloverSection({ defaultAccountId = 'all' }: Prop
                       </TableCell>
                     </TableRow>
                   );
-                })}
+                })
+              )}
               </TableBody>
             </Table>
           </TableContainer>

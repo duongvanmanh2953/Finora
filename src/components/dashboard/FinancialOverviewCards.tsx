@@ -11,7 +11,7 @@ import {
   ArrowDownRight,
   Info
 } from 'lucide-react';
-import { money, shortMoney } from '../../lib/finance';
+import { money, shortMoney, formatPercent, getPercentChangeColor } from '../../lib/finance';
 import { FINORA_TOKENS } from '../../theme/designTokens';
 import type { NetWorthSummary } from '../../types/smartLedger';
 
@@ -195,13 +195,31 @@ export function FinancialOverviewCards({
             >
               {mask(`+${money(income)}`)}
             </Typography>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.5, flexWrap: 'wrap' }}>
-              {incomeChange !== 0 ? (
-                <Box sx={{ display: 'flex', alignItems: 'center', color: incomeChange > 0 ? '#10B981' : '#EF4444', fontWeight: 750, fontSize: '0.72rem' }}>
-                  {incomeChange > 0 ? <ArrowUpRight size={13} /> : <ArrowDownRight size={13} />}
-                  <span>{incomeChange > 0 ? '+' : ''}{incomeChange}%</span>
-                </Box>
-              ) : null}
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mt: 0.5, flexWrap: 'wrap' }}>
+              {(() => {
+                const colors = getPercentChangeColor(incomeChange, isDark);
+                return (
+                  <Box
+                    sx={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 0.25,
+                      color: colors.color,
+                      bgcolor: colors.bgColor,
+                      border: '1px solid',
+                      borderColor: colors.borderColor,
+                      px: 0.75,
+                      py: 0.15,
+                      borderRadius: '4px',
+                      fontWeight: 750,
+                      fontSize: '0.72rem'
+                    }}
+                  >
+                    {incomeChange > 0 ? <ArrowUpRight size={13} /> : incomeChange < 0 ? <ArrowDownRight size={13} /> : null}
+                    <span>{formatPercent(incomeChange, true)}</span>
+                  </Box>
+                );
+              })()}
               <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.70rem' }}>
                 so với tháng trước
               </Typography>
@@ -264,11 +282,30 @@ export function FinancialOverviewCards({
                 <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.70rem' }}>
                   TB: {shortMoney(avgDailyExpense)}/ngày
                 </Typography>
-                {expenseChange !== 0 && (
-                  <Typography variant="caption" sx={{ color: expenseChange > 0 ? '#EF4444' : '#10B981', fontWeight: 700, fontSize: '0.68rem' }}>
-                    {expenseChange > 0 ? '+' : ''}{expenseChange}%
-                  </Typography>
-                )}
+                {(() => {
+                  const colors = getPercentChangeColor(expenseChange, isDark);
+                  return (
+                    <Box
+                      sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 0.25,
+                        color: colors.color,
+                        bgcolor: colors.bgColor,
+                        border: '1px solid',
+                        borderColor: colors.borderColor,
+                        px: 0.65,
+                        py: 0.1,
+                        borderRadius: '4px',
+                        fontWeight: 750,
+                        fontSize: '0.68rem'
+                      }}
+                    >
+                      {expenseChange > 0 ? <ArrowUpRight size={12} /> : expenseChange < 0 ? <ArrowDownRight size={12} /> : null}
+                      <span>{formatPercent(expenseChange, true)}</span>
+                    </Box>
+                  );
+                })()}
               </Box>
               {topExpenseCategoryName && (
                 <Typography variant="caption" sx={{ color: tokens.expense[modeKey].text, fontWeight: 700, fontSize: '0.68rem' }}>
@@ -401,7 +438,7 @@ export function FinancialOverviewCards({
                   fontSize: { xs: '1.18rem', sm: '1.45rem' }
                 }}
               >
-                {savingsRate}%
+                {formatPercent(savingsRate)}
               </Typography>
               <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, fontSize: '0.75rem' }}>
                 ({mask(money(totalSavings))})
@@ -462,7 +499,7 @@ export function FinancialOverviewCards({
                   fontSize: { xs: '1.18rem', sm: '1.45rem' }
                 }}
               >
-                {budgetUsagePct}%
+                {formatPercent(budgetUsagePct)}
               </Typography>
               <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, fontSize: '0.75rem' }}>
                 (Còn {shortMoney(budgetRemaining)})

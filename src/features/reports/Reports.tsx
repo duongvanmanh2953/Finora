@@ -50,12 +50,15 @@ import {
   TableHead,
   TableRow,
   ToggleButton,
-  ToggleButtonGroup
+  ToggleButtonGroup,
+  useTheme
 } from '@mui/material';
 
 import { useFinance } from '../../store';
 import {
   downloadCsv,
+  formatPercent,
+  getPercentChangeColor,
   inRange,
   money,
   netWorth,
@@ -95,6 +98,8 @@ const formatVnMonth = (isoStr: string) => {
 };
 
 export default function Reports() {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
   const data = useFinance(s => s.data)!;
   const openPricing = useFinance(s => s.openPricing);
 
@@ -175,6 +180,10 @@ export default function Reports() {
         (category === 'all' || t.categoryId === category)
     )
   );
+
+  const incomeChange = previous.income
+    ? Math.round(((result.income - previous.income) / previous.income) * 100)
+    : 0;
 
   const expenseChange = previous.expense
     ? Math.round(((result.expense - previous.expense) / previous.expense) * 100)
@@ -751,20 +760,45 @@ export default function Reports() {
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800, fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
               Thu nhập trong kỳ
             </Typography>
-            <Box
-              sx={{
-                width: 32,
-                height: 32,
-                borderRadius: '8px',
-                bgcolor: 'rgba(21, 150, 107, 0.14)',
-                color: 'var(--accent-income)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                boxShadow: '0 0 10px rgba(21, 150, 107, 0.2)'
-              }}
-            >
-              <TrendingUp size={17} />
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              {(() => {
+                const colors = getPercentChangeColor(incomeChange, isDark);
+                return (
+                  <Box
+                    sx={{
+                      px: 0.85,
+                      py: 0.35,
+                      borderRadius: '6px',
+                      bgcolor: colors.bgColor,
+                      color: colors.color,
+                      border: '1px solid',
+                      borderColor: colors.borderColor,
+                      fontWeight: 800,
+                      fontSize: 11,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 0.4
+                    }}
+                  >
+                    {incomeChange > 0 ? <ArrowUpRight size={13} /> : incomeChange < 0 ? <ArrowDownRight size={13} /> : null}
+                    <span>{formatPercent(incomeChange, true)}</span>
+                  </Box>
+                );
+              })()}
+              <Box
+                sx={{
+                  width: 30,
+                  height: 30,
+                  borderRadius: '8px',
+                  bgcolor: 'rgba(21, 150, 107, 0.14)',
+                  color: 'var(--accent-income)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                }}
+              >
+                <TrendingUp size={16} />
+              </Box>
             </Box>
           </Box>
           <Box sx={{ mt: 1.5 }}>
@@ -811,23 +845,30 @@ export default function Reports() {
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800, fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
               Chi tiêu trong kỳ
             </Typography>
-            <Box
-              sx={{
-                px: 0.85,
-                py: 0.35,
-                borderRadius: '6px',
-                bgcolor: expenseChange > 0 ? 'rgba(214, 91, 88, 0.14)' : 'rgba(21, 150, 107, 0.14)',
-                color: expenseChange > 0 ? 'var(--accent-expense)' : 'var(--accent-income)',
-                fontWeight: 800,
-                fontSize: 11,
-                display: 'flex',
-                alignItems: 'center',
-                gap: 0.4
-              }}
-            >
-              {expenseChange > 0 ? <ArrowUpRight size={13} /> : <ArrowDownRight size={13} />}
-              <span>{expenseChange >= 0 ? '+' : ''}{expenseChange}%</span>
-            </Box>
+            {(() => {
+              const colors = getPercentChangeColor(expenseChange, isDark);
+              return (
+                <Box
+                  sx={{
+                    px: 0.85,
+                    py: 0.35,
+                    borderRadius: '6px',
+                    bgcolor: colors.bgColor,
+                    color: colors.color,
+                    border: '1px solid',
+                    borderColor: colors.borderColor,
+                    fontWeight: 800,
+                    fontSize: 11,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 0.4
+                  }}
+                >
+                  {expenseChange > 0 ? <ArrowUpRight size={13} /> : expenseChange < 0 ? <ArrowDownRight size={13} /> : null}
+                  <span>{formatPercent(expenseChange, true)}</span>
+                </Box>
+              );
+            })()}
           </Box>
           <Box sx={{ mt: 1.5 }}>
             <Typography
@@ -1531,8 +1572,8 @@ export default function Reports() {
                   ) : (
                     <TableRow>
                       <TableCell colSpan={5} align="center" sx={{ py: 4 }}>
-                        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                          Chưa có giao dịch phát sinh
+                        <Typography variant="body2" sx={{ color: 'text.secondary', fontStyle: 'italic' }}>
+                          Không có số liệu / dữ liệu (Chưa có giao dịch phát sinh)
                         </Typography>
                       </TableCell>
                     </TableRow>

@@ -1353,10 +1353,48 @@ html:has(body[style*="overflow: hidden"]) {
   touch-action: pan-y;
 }
 
+/* Modal sticky header and footer constraints */
+.MuiDialog-paper {
+  display: flex !important;
+  flex-direction: column !important;
+  max-height: min(calc(100vh - 48px), calc(100dvh - 48px)) !important;
+  overflow: hidden !important;
+}
+
+.MuiDialog-paper > form {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 auto !important;
+  overflow: hidden !important;
+  min-height: 0 !important;
+  height: 100% !important;
+}
+
+.MuiDialogTitle-root {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 20 !important;
+  flex-shrink: 0 !important;
+}
+
+.MuiDialogActions-root {
+  position: sticky !important;
+  bottom: 0 !important;
+  z-index: 20 !important;
+  flex-shrink: 0 !important;
+}
+
+.MuiDialogContent-root {
+  overflow-y: auto !important;
+  flex: 1 1 auto !important;
+  overscroll-behavior: contain !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+
 /* Dialog content spacing after dialog title to prevent sticking to header */
 .MuiDialogTitle-root + .MuiDialogContent-root,
 .MuiDialogTitle-root + div[class*="MuiDialogContent-root"] {
-  padding-top: 32px !important;
+  padding-top: 24px !important;
 }
 
 /* Background scroll lock when Dialog or Modal is open */

@@ -7,7 +7,8 @@ import {
   inRange,
   money,
   netWorth,
-  totals
+  totals,
+  todayKey
 } from './finance';
 import { parseVietnameseTransaction, parseVietnameseCommand } from './nlpParser';
 import { calculateSafeToSpend, createReconciliationTransaction, autoExecuteRecurring, updateStreak } from './habit';
@@ -290,7 +291,7 @@ describe('Phân tầng Free vs Pro (Monetization)', () => {
   });
 
   it('giới hạn NLP 5 lượt/ngày cho Free, Pro không giới hạn', () => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayKey();
     const freeData: FinanceData = {
       ...seed,
       user: {

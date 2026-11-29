@@ -272,13 +272,21 @@ export function MuiCurrencyInput({
               size="small"
               onClick={() => onChange(String(amt))}
               variant="outlined"
-              color="primary"
               sx={{
                 fontSize: '0.72rem',
                 height: 22,
                 cursor: 'pointer',
                 fontVariantNumeric: 'tabular-nums',
-                '&:hover': { bgcolor: 'primary.lighter' }
+                color: 'text.secondary',
+                borderColor: 'var(--border-subtle, rgba(0,0,0,0.12))',
+                bgcolor: 'action.hover',
+                fontWeight: 600,
+                transition: 'all 0.15s ease',
+                '&:hover': {
+                  bgcolor: 'action.selected',
+                  color: 'text.primary',
+                  borderColor: 'var(--border-strong, rgba(0,0,0,0.24))'
+                }
               }}
             />
           ))}

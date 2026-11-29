@@ -14,6 +14,8 @@ export interface DbUser extends User {
   mustChangePassword?: boolean;
   lastAdminResetTimestamp?: number;
   emailVerified?: boolean;
+  verificationCode?: string;
+  verificationExpiresAt?: string;
   type_method_login?: string;
 }
 
@@ -416,6 +418,44 @@ class TichSanDatabase {
     this.reloadFromDiskIfNeeded();
     const trimmedEmail = email.trim().toLowerCase();
     return Object.values(this.schema.users).some(u => u.email.toLowerCase() === trimmedEmail);
+  }
+
+  public setVerificationCode(userId: string, code: string, expiresAt: string): void {
+    const user = this.schema.users[userId];
+    if (user) {
+      user.verificationCode = code;
+      user.verificationExpiresAt = expiresAt;
+      this.persist();
+    }
+  }
+
+  public getUserByEmail(email: string): DbUser | undefined {
+    this.reloadFromDiskIfNeeded();
+    const trimmedEmail = email.trim().toLowerCase();
+    return Object.values(this.schema.users).find(u => u.email.toLowerCase() === trimmedEmail);
+  }
+
+  public verifyUserEmail(email: string, code: string): boolean {
+    this.reloadFromDiskIfNeeded();
+    const trimmedEmail = email.trim().toLowerCase();
+    const user = Object.values(this.schema.users).find(u => u.email.toLowerCase() === trimmedEmail);
+    if (!user) {
+      throw new Error('Email chưa được đăng ký trong hệ thống.');
+    }
+    if (user.emailVerified) {
+      return true;
+    }
+    if (!user.verificationCode || user.verificationCode !== code) {
+      throw new Error('Mã xác thực không chính xác. Vui lòng kiểm tra lại email.');
+    }
+    if (user.verificationExpiresAt && new Date(user.verificationExpiresAt).getTime() < Date.now()) {
+      throw new Error('Mã xác thực đã hết hạn (hiệu lực 15 phút). Vui lòng yêu cầu gửi lại mã.');
+    }
+    user.emailVerified = true;
+    delete user.verificationCode;
+    delete user.verificationExpiresAt;
+    this.persist();
+    return true;
   }
 
   public register(name: string, email: string, password?: string, ip = '127.0.0.1', userAgent = 'Browser'): { user: DbUser; accessToken: string; refreshToken: string } {

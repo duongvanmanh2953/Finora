@@ -18,15 +18,6 @@ export type TourPageKey =
 const TOUR_CONFIGS: Record<TourPageKey, Config['steps']> = {
   dashboard: [
     {
-      element: '#tour-dashboard-add-tx',
-      popover: {
-        title: 'Nút Thêm Giao Dịch Mới',
-        description: 'Bấm nút [+ Thêm giao dịch] tại đây bất kỳ lúc nào để ghi chép khoản thu, chi tiêu hoặc chuyển khoản ví.',
-        side: 'bottom',
-        align: 'end'
-      }
-    },
-    {
       element: '#tour-privacy-toggle',
       popover: {
         title: 'Mắt Bảo Mật (Ẩn/Hiện Số Dư)',
@@ -116,8 +107,8 @@ const TOUR_CONFIGS: Record<TourPageKey, Config['steps']> = {
     {
       element: '#tour-tx-quick-bar',
       popover: {
-        title: 'Thanh Ghi Nhanh Thông Minh (NLP)',
-        description: 'Gõ câu bình thường như "cà phê 35k" hoặc "lương dự án 15tr" — AI sẽ tự bóc tách và phân loại ngay.',
+        title: 'Tùy chọn giao dịch',
+        description: 'Mở dấu ba chấm để quét hóa đơn, nhập sao kê, xuất CSV hoặc quản lý danh mục.',
         side: 'bottom',
         align: 'start'
       }
@@ -126,7 +117,7 @@ const TOUR_CONFIGS: Record<TourPageKey, Config['steps']> = {
       element: '#tour-tx-subtabs',
       popover: {
         title: 'Chuyển Đổi Góc Nhìn Quản Lý',
-        description: 'Chuyển giữa [Sổ giao dịch CRUD] để đối soát chi tiết và [Dòng thời gian & Hóa đơn] dạng lịch trực quan.',
+        description: 'Xem cùng sổ giao dịch dưới dạng danh sách, bảng hoặc lịch. Dùng mục Định kỳ để thiết lập các khoản lặp lại.',
         side: 'bottom',
         align: 'start'
       }
@@ -135,7 +126,7 @@ const TOUR_CONFIGS: Record<TourPageKey, Config['steps']> = {
       element: '#tour-tx-table',
       popover: {
         title: 'Sổ Nhật Ký & Bộ Lọc Đa Chiều',
-        description: 'Lọc nhanh theo ví, danh mục, thời gian; bấm vào nút cây bút để sửa hoặc thùng rác để xóa giao dịch.',
+        description: 'Lọc nhanh theo ví, danh mục, thời gian; mở menu trên từng giao dịch để xem, sửa hoặc xóa.',
         side: 'top',
         align: 'center'
       }

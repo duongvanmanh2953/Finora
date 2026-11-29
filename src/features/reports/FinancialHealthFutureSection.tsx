@@ -6,11 +6,11 @@ import {
   Chip,
   IconButton,
   Collapse,
-  LinearProgress
+  LinearProgress,
+  Button
 } from '@mui/material';
 import {
   ShieldAlert,
-  ShieldCheck,
   Zap,
   TrendingUp,
   AlertTriangle,
@@ -19,11 +19,10 @@ import {
   Compass,
   Flame,
   Sparkles,
-  Repeat,
-  Target,
   Trophy,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  ArrowRight
 } from 'lucide-react';
 
 import { useFinance } from '../../store';
@@ -37,11 +36,11 @@ import {
   type FinancialFreedomProgress
 } from '../../lib/riskAndInsightEngine';
 import {
-  detectRecurringPatterns,
-  generateBudgetSuggestions,
-  type DetectedRecurringPattern,
-  type BudgetSuggestion
-} from '../../lib/financialIntelligence';
+  evaluateInvestmentAndFinances,
+  type AdvisoryRecommendation,
+  type AdvisoryCategory
+} from '../../lib/investmentAdvisoryEngine';
+import { RecommendationActionModal } from '../../components/investment/RecommendationActionModal';
 import { FinancialHealthGaugeCluster } from '../../components/gauges/FinancialHealthGaugeCluster';
 
 export function FinancialHealthFutureSection() {
@@ -50,6 +49,18 @@ export function FinancialHealthFutureSection() {
 
   const [expandedAlerts, setExpandedAlerts] = useState(true);
   const [expandedFuture, setExpandedFuture] = useState(true);
+  const [selectedCategory, setSelectedCategory] = useState<AdvisoryCategory>('all');
+  const [selectedRec, setSelectedRec] = useState<AdvisoryRecommendation | null>(null);
+
+  // 0. INVESTMENT & FINANCIAL ADVISORY EVALUATION
+  const { healthScore, recommendations: advisoryRecs } = useMemo(() => {
+    return evaluateInvestmentAndFinances(data);
+  }, [data]);
+
+  const filteredRecs = useMemo(() => {
+    if (selectedCategory === 'all') return advisoryRecs;
+    return advisoryRecs.filter(r => r.category === selectedCategory);
+  }, [advisoryRecs, selectedCategory]);
 
   // 1. TRUE SPENDABLE BALANCE ANALYSIS
   const spendable: TrueSpendableResult = useMemo(() => {
@@ -66,17 +77,7 @@ export function FinancialHealthFutureSection() {
     return calculateFinancialFreedom(data);
   }, [data]);
 
-  // 4. DETECTED RECURRING TRANSACTIONS / SUBSCRIPTIONS
-  const recurringPatterns: DetectedRecurringPattern[] = useMemo(() => {
-    return detectRecurringPatterns(data.transactions || [], data.recurring || []);
-  }, [data.transactions, data.recurring]);
-
-  // 5. BUDGET SUGGESTIONS FOR TRIMMING
-  const budgetSuggestions: BudgetSuggestion[] = useMemo(() => {
-    return generateBudgetSuggestions(data.transactions || [], data.categories || [], data.budgets || []);
-  }, [data.transactions, data.categories, data.budgets]);
-
-  // 6. GOALS ACHIEVED & IN-PROGRESS EVALUATION
+  // 4. GOALS ACHIEVED & IN-PROGRESS EVALUATION
   const { completedGoals, inProgressGoals } = useMemo(() => {
     const goals = data.goals || [];
     const completed = goals.filter(g => goalSaved(g) >= g.target);
@@ -338,144 +339,205 @@ export function FinancialHealthFutureSection() {
         </Collapse>
       </Paper>
 
-      {/* 4. SMART AI RECOMMENDATIONS & OPTIMIZATIONS (DISTINCT ROYAL PURPLE PALETTE) */}
+      {/* 4. SMART AI RECOMMENDATIONS & INVESTMENT ADVISORY */}
       <Paper
         variant="outlined"
         sx={{
           p: { xs: 2, sm: 2.75 },
-          borderRadius: '12px',
+          borderRadius: '14px',
           bgcolor: 'background.paper',
-          borderColor: 'rgba(139, 92, 246, 0.35)',
-          borderLeft: '5px solid #8B5CF6',
-          boxShadow: '0 2px 10px rgba(0,0,0,0.04)'
+          borderColor: 'rgba(16, 185, 129, 0.35)',
+          borderLeft: '5px solid #10B981',
+          boxShadow: '0 4px 20px rgba(0,0,0,0.03)'
         }}
       >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, mb: 0.75 }}>
-          <Box
-            sx={{
-              width: 32,
-              height: 32,
-              borderRadius: '8px',
-              bgcolor: 'rgba(139, 92, 246, 0.12)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center'
-            }}
-          >
-            <Sparkles size={18} color="#8B5CF6" />
+        {/* Header with Health Score & Subtitle */}
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: { xs: 'flex-start', sm: 'center' }, flexWrap: 'wrap', gap: 1.5, mb: 2 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+            <Box
+              sx={{
+                width: 36,
+                height: 36,
+                borderRadius: '10px',
+                bgcolor: 'rgba(16, 185, 129, 0.12)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#10B981'
+              }}
+            >
+              <Sparkles size={20} />
+            </Box>
+            <Box>
+              <Typography variant="subtitle1" sx={{ fontWeight: 850, fontSize: { xs: 15.5, sm: 17 }, color: 'text.primary', letterSpacing: '-0.01em' }}>
+                💡 TRỢ LÝ ĐÁNH GIÁ ĐẦU TƯ & KHUYẾN NGHỊ HÀNH ĐỘNG
+              </Typography>
+              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11.5 }}>
+                {healthScore.evaluationText}
+              </Typography>
+            </Box>
           </Box>
-          <Box>
-            <Typography variant="subtitle1" sx={{ fontWeight: 850, fontSize: 16.5, color: '#7C3AED' }}>
-              💡 KHUYẾN NGHỊ TỐI ƯU HÓA & ĐỀ XUẤT HÀNH ĐỘNG
-            </Typography>
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11.5 }}>
-              Các giải pháp cụ thể giúp bạn cắt giảm lãng phí, tối ưu hóa ngân sách và gia tăng tốc độ tích sản
-            </Typography>
+
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Chip
+              icon={<TrendingUp size={14} color="#10B981" />}
+              label={`Điểm Sức Khỏe Cơ Cấu: ${healthScore.totalScore}/100`}
+              sx={{
+                bgcolor: 'rgba(16, 185, 129, 0.12)',
+                color: '#059669',
+                fontWeight: 800,
+                fontSize: 11.5,
+                border: '1px solid rgba(16, 185, 129, 0.3)'
+              }}
+            />
           </Box>
         </Box>
 
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: { xs: 1.25, sm: 2 }, mt: { xs: 1.5, sm: 2.5 } }}>
-          {/* Tip 1: Budget Trimming */}
-          <Paper
-            variant="outlined"
-            sx={{
-              p: { xs: 1.25, sm: 2 },
-              borderRadius: '10px',
-              bgcolor: 'rgba(16, 185, 129, 0.03)',
-              border: '1px solid rgba(16, 185, 129, 0.25)',
-              borderLeft: '4px solid #10B981'
-            }}
-          >
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.75 }}>
-              <TrendingUp size={16} color="#10B981" />
-              <Typography variant="body2" sx={{ fontWeight: 800, color: '#047857', fontSize: { xs: '0.8rem', sm: '0.875rem' } }}>
-                1. Tinh gọn ngân sách chi tiêu
-              </Typography>
-            </Box>
-            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1, fontSize: { xs: '0.72rem', sm: '0.78rem' }, lineHeight: 1.4 }}>
-              Nếu cắt giảm 10% các khoản chi ngoài thiết yếu (cafe, ăn vặt, mua sắm tùy hứng), bạn sẽ giữ lại được khoảng <strong>1.500.000₫ – 3.000.000₫/tháng</strong> để chuyển thẳng vào quỹ tích sản sinh lời.
-            </Typography>
-            {budgetSuggestions.length > 0 && (
-              <Chip
-                label={`Gợi ý điều chỉnh ${budgetSuggestions[0].categoryName}`}
-                size="small"
-                sx={{ fontSize: { xs: 10, sm: 11 }, height: 22, fontWeight: 700, bgcolor: 'rgba(16, 185, 129, 0.1)', color: '#10B981' }}
-              />
-            )}
-          </Paper>
-
-          {/* Tip 2: Recurring Subscriptions Audit */}
-          <Paper
-            variant="outlined"
-            sx={{
-              p: { xs: 1.25, sm: 2 },
-              borderRadius: '10px',
-              bgcolor: 'rgba(59, 130, 246, 0.03)',
-              border: '1px solid rgba(59, 130, 246, 0.25)',
-              borderLeft: '4px solid #3B82F6'
-            }}
-          >
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.75 }}>
-              <Repeat size={16} color="#3B82F6" />
-              <Typography variant="body2" sx={{ fontWeight: 800, color: '#1D4ED8', fontSize: { xs: '0.8rem', sm: '0.875rem' } }}>
-                2. Rà soát hóa đơn & dịch vụ định kỳ
-              </Typography>
-            </Box>
-            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1, fontSize: { xs: '0.72rem', sm: '0.78rem' }, lineHeight: 1.4 }}>
-              Phát hiện {recurringPatterns.length} mẫu giao dịch lặp lại định kỳ. Hãy hủy các gói đăng ký không còn sử dụng (app, dịch vụ streaming, thẻ tập ít đi) để giải phóng dòng tiền ròng.
-            </Typography>
+        {/* Clean Filter Chips */}
+        <Box sx={{ display: 'flex', gap: 1, overflowX: 'auto', pb: 1, mb: 2, '::-webkit-scrollbar': { display: 'none' } }}>
+          {[
+            { id: 'all', label: `Tất cả (${advisoryRecs.length})` },
+            { id: 'investment', label: '📈 Đầu tư & Tích sản' },
+            { id: 'budget', label: '💰 Ngân sách & Dòng tiền' },
+            { id: 'defense', label: '🛡️ Phòng thủ & Nợ' }
+          ].map(tab => (
             <Chip
-              label="Kiểm tra mục Giao dịch định kỳ"
+              key={tab.id}
+              label={tab.label}
+              onClick={() => setSelectedCategory(tab.id as AdvisoryCategory)}
+              variant={selectedCategory === tab.id ? 'filled' : 'outlined'}
               size="small"
-              sx={{ fontSize: { xs: 10, sm: 11 }, height: 22, fontWeight: 700, bgcolor: 'rgba(59, 130, 246, 0.1)', color: '#3B82F6' }}
+              sx={{
+                fontWeight: 750,
+                fontSize: 11.5,
+                cursor: 'pointer',
+                bgcolor: selectedCategory === tab.id ? '#10B981' : 'transparent',
+                color: selectedCategory === tab.id ? '#FFFFFF' : 'text.secondary',
+                borderColor: selectedCategory === tab.id ? '#10B981' : 'var(--border-subtle)',
+                '&:hover': {
+                  bgcolor: selectedCategory === tab.id ? '#059669' : 'action.hover'
+                }
+              }}
             />
-          </Paper>
+          ))}
+        </Box>
 
-          {/* Tip 3: Emergency Fund Priority */}
-          <Paper
-            variant="outlined"
-            sx={{
-              p: { xs: 1.25, sm: 2 },
-              borderRadius: '10px',
-              bgcolor: 'rgba(245, 158, 11, 0.03)',
-              border: '1px solid rgba(245, 158, 11, 0.25)',
-              borderLeft: '4px solid #F59E0B'
-            }}
-          >
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.75 }}>
-              <ShieldCheck size={16} color="#F59E0B" />
-              <Typography variant="body2" sx={{ fontWeight: 800, color: '#B45309', fontSize: { xs: '0.8rem', sm: '0.875rem' } }}>
-                3. Nguyên tắc phòng thủ trước khi tấn công
-              </Typography>
-            </Box>
-            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', fontSize: { xs: '0.72rem', sm: '0.78rem' }, lineHeight: 1.4 }}>
-              Tuyệt đối duy trì quỹ khẩn cấp tối thiểu 3 đến 6 tháng chi phí sinh hoạt trước khi phân bổ vào các kênh đầu tư có rủi ro biến động giá.
-            </Typography>
-          </Paper>
+        {/* Recommendations Cards Grid */}
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: { xs: 1.5, sm: 2 } }}>
+          {filteredRecs.map(rec => (
+            <Paper
+              key={rec.id}
+              variant="outlined"
+              onClick={() => setSelectedRec(rec)}
+              sx={{
+                p: { xs: 1.75, sm: 2.25 },
+                borderRadius: '12px',
+                bgcolor: 'background.paper',
+                border: '1px solid var(--border-subtle)',
+                borderLeft: `4px solid ${rec.badgeColor}`,
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                gap: 1.5,
+                cursor: 'pointer',
+                transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
+                '&:hover': {
+                  borderColor: rec.badgeColor,
+                  boxShadow: `0 6px 20px ${rec.badgeColor}22`,
+                  transform: 'translateY(-2px)'
+                }
+              }}
+            >
+              <Box>
+                {/* Badge Row */}
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8 }}>
+                    <Chip
+                      label={rec.categoryLabel}
+                      size="small"
+                      sx={{
+                        height: 20,
+                        fontSize: 9.5,
+                        fontWeight: 800,
+                        letterSpacing: '0.04em',
+                        bgcolor: `${rec.badgeColor}18`,
+                        color: rec.badgeColor
+                      }}
+                    />
+                    <Chip
+                      label={rec.badge}
+                      size="small"
+                      sx={{
+                        height: 20,
+                        fontSize: 10,
+                        fontWeight: 700,
+                        bgcolor: 'action.hover',
+                        color: 'text.secondary'
+                      }}
+                    />
+                  </Box>
+                  <Chip
+                    label={rec.impactMetric}
+                    size="small"
+                    sx={{
+                      height: 22,
+                      fontSize: 10.5,
+                      fontWeight: 850,
+                      bgcolor: `${rec.impactColor}15`,
+                      color: rec.impactColor,
+                      border: `1px solid ${rec.impactColor}33`
+                    }}
+                  />
+                </Box>
 
-          {/* Tip 4: Compounding Acceleration */}
-          <Paper
-            variant="outlined"
-            sx={{
-              p: { xs: 1.25, sm: 2 },
-              borderRadius: '10px',
-              bgcolor: 'rgba(139, 92, 246, 0.03)',
-              border: '1px solid rgba(139, 92, 246, 0.25)',
-              borderLeft: '4px solid #8B5CF6'
-            }}
-          >
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.75 }}>
-              <Target size={16} color="#8B5CF6" />
-              <Typography variant="body2" sx={{ fontWeight: 800, color: '#7C3AED', fontSize: { xs: '0.8rem', sm: '0.875rem' } }}>
-                4. Đòn bẩy thời gian & Lãi kép
-              </Typography>
-            </Box>
-            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', fontSize: { xs: '0.72rem', sm: '0.78rem' }, lineHeight: 1.4 }}>
-              Tích lũy đều đặn 5.000.000₫/tháng với lợi suất kỳ vọng 9%/năm sẽ tạo ra hơn <strong>400.000.000₫</strong> sau 5 năm và vượt <strong>1.100.000.000₫</strong> sau 10 năm nhờ sức mạnh lãi kép.
-            </Typography>
-          </Paper>
+                {/* Title */}
+                <Typography variant="body2" sx={{ fontWeight: 800, color: 'text.primary', fontSize: { xs: '0.85rem', sm: '0.925rem' }, lineHeight: 1.35, mb: 0.75 }}>
+                  {rec.title}
+                </Typography>
+
+                {/* Summary */}
+                <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', fontSize: { xs: '0.74rem', sm: '0.79rem' }, lineHeight: 1.45 }}>
+                  {rec.summary}
+                </Typography>
+              </Box>
+
+              {/* Action Button */}
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: 1, borderTop: '1px solid var(--border-subtle)' }}>
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11, fontWeight: 600 }}>
+                  Nhấn để xem mô phỏng & hành động
+                </Typography>
+                <Button
+                  size="small"
+                  variant="text"
+                  endIcon={<ArrowRight size={14} />}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSelectedRec(rec);
+                  }}
+                  sx={{
+                    p: 0,
+                    minWidth: 'auto',
+                    fontWeight: 800,
+                    fontSize: 12,
+                    color: rec.badgeColor,
+                    textTransform: 'none',
+                    '&:hover': { bgcolor: 'transparent', textDecoration: 'underline' }
+                  }}
+                >
+                  {rec.actionLabel}
+                </Button>
+              </Box>
+            </Paper>
+          ))}
         </Box>
       </Paper>
+
+      {/* INTERACTIVE RECOMMENDATION ACTION MODAL */}
+      <RecommendationActionModal
+        open={Boolean(selectedRec)}
+        recommendation={selectedRec}
+        onClose={() => setSelectedRec(null)}
+      />
 
       {/* 5. GOAL ACHIEVEMENTS & IN-PROGRESS MILESTONES (DISTINCT EMERALD & CYAN PALETTE) */}
       <Paper

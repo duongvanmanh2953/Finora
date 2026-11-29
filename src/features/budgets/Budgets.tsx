@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, Pencil, Trash2, LayoutGrid, List } from 'lucide-react';
+import { Plus, Pencil, Trash2, LayoutGrid, List, RotateCw } from 'lucide-react';
 import {
   Box,
   Button,
@@ -21,13 +21,15 @@ import {
   TableRow,
   TablePagination,
   ToggleButtonGroup,
-  ToggleButton
+  ToggleButton,
+  Tooltip
 } from '@mui/material';
 
 import { useFinance } from '../../store';
 import { budgetSpent, money, monthKey, uid } from '../../lib/finance';
 import { Confirm, PageHead, Progress } from '../../components/ui';
 import { HelpButton } from '../../components/HelpButton';
+import { AddToOverviewButton } from '../../components/common/AddToOverviewButton';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { BudgetCategoryBadge } from '../../components/BudgetCategoryIcons';
 import { canAddBudget } from '../../lib/subscription';
@@ -44,7 +46,24 @@ import { SixJarsView } from '../jars/SixJarsView';
 export default function Budgets() {
   const data = useFinance(s => s.data)!;
   const update = useFinance(s => s.update);
+  const notify = useFinance(s => s.notify);
+  const syncNow = useFinance(s => s.syncNow);
+  const load = useFinance(s => s.load);
   const openPricing = useFinance(s => s.openPricing);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    try {
+      if (syncNow) await syncNow();
+      else if (load) await load();
+      notify('Đã cập nhật dữ liệu ngân sách mới nhất!');
+    } catch {
+      notify({ message: 'Không thể làm mới dữ liệu. Vui lòng kiểm tra kết nối!', severity: 'error' });
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   const [activeTab, setActiveTab] = useState<'categories' | 'jars'>('categories');
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
@@ -121,6 +140,19 @@ export default function Budgets() {
           activeTab === 'categories' ? (
             <Box sx={{ display: 'flex', gap: 1.25, alignItems: 'center', flexWrap: 'wrap' }}>
               <HelpButton pageKey="budgets" />
+              <Tooltip title="Làm mới & gọi lại API cập nhật dữ liệu ngân sách mới nhất">
+                <Button
+                  variant="outlined"
+                  size="small"
+                  startIcon={<RotateCw size={14} className={refreshing ? 'animate-spin' : ''} />}
+                  onClick={handleRefresh}
+                  disabled={refreshing}
+                  sx={{ fontWeight: 700, borderRadius: '4px', textTransform: 'none', height: 36 }}
+                >
+                  {refreshing ? 'Đang cập nhật...' : 'Cập nhật'}
+                </Button>
+              </Tooltip>
+              <AddToOverviewButton moduleId="budgets" moduleName="Ngân sách" />
               <Box id="tour-budget-month">
                 <MuiMonthPicker
                   label="Chọn tháng"
@@ -359,8 +391,10 @@ export default function Budgets() {
                     );
                   })}
                 {budgets.length === 0 && (
-                  <Box sx={{ gridColumn: '1 / -1', p: 4, textAlign: 'center', color: 'text.secondary' }}>
-                    Chưa có ngân sách trong tháng này. Hãy tạo ngân sách để kiểm soát chi tiêu!
+                  <Box sx={{ gridColumn: '1 / -1', p: 5, textAlign: 'center', color: 'text.secondary', bgcolor: 'action.hover', borderRadius: 2 }}>
+                    <Typography variant="body2" sx={{ color: 'text.secondary', fontStyle: 'italic' }}>
+                      Không có số liệu / dữ liệu (Chưa có ngân sách trong tháng này)
+                    </Typography>
                   </Box>
                 )}
               </div>
@@ -408,9 +442,18 @@ export default function Budgets() {
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {budgets
-                      .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
-                      .map(b => {
+                    {budgets.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={7} align="center" sx={{ py: 5, color: 'text.secondary' }}>
+                          <Typography variant="body2" sx={{ color: 'text.secondary', fontStyle: 'italic' }}>
+                            Không có số liệu / dữ liệu (Chưa có ngân sách trong tháng này)
+                          </Typography>
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      budgets
+                        .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
+                        .map(b => {
                         const n = budgetSpent(b, data.transactions);
                         const pct = (n / b.limit) * 100;
                         const cat = data.categories.find(c => c.id === b.categoryId);
@@ -502,7 +545,8 @@ export default function Budgets() {
                             </TableCell>
                           </TableRow>
                         );
-                      })}
+                      })
+                    )}
                   </TableBody>
                 </Table>
               </TableContainer>

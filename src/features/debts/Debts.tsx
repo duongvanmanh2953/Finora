@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, Pencil, Trash2, History, Bell, Send, Copy, AlertTriangle, CheckCircle2, LayoutGrid, List } from 'lucide-react';
+import { Plus, Pencil, Trash2, History, Bell, Send, Copy, AlertTriangle, CheckCircle2, LayoutGrid, List, RotateCw } from 'lucide-react';
 import {
   Box,
   Button,
@@ -20,13 +20,15 @@ import {
   TablePagination,
   ToggleButtonGroup,
   ToggleButton,
-  IconButton
+  IconButton,
+  Tooltip
 } from '@mui/material';
 
 import { useFinance } from '../../store';
 import { balance, dateLabel, debtRemaining, money, uid, todayKey } from '../../lib/finance';
 import { Confirm, PageHead, Progress } from '../../components/ui';
 import { HelpButton } from '../../components/HelpButton';
+import { AddToOverviewButton } from '../../components/common/AddToOverviewButton';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { ItemActionMenu } from '../../components/ItemActionMenu';
 import { DebtLogoBadge } from '../../lib/brandBadges';
@@ -42,6 +44,22 @@ export default function Debts() {
   const data = useFinance(s => s.data)!;
   const update = useFinance(s => s.update);
   const notify = useFinance(s => s.notify);
+  const syncNow = useFinance(s => s.syncNow);
+  const load = useFinance(s => s.load);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    try {
+      if (syncNow) await syncNow();
+      else if (load) await load();
+      notify('Đã cập nhật dữ liệu sổ nợ mới nhất!');
+    } catch {
+      notify({ message: 'Không thể làm mới dữ liệu. Vui lòng kiểm tra kết nối!', severity: 'error' });
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   const [open, setOpen] = useState(false);
   const [edit, setEdit] = useState<Debt | null>(null);
@@ -179,6 +197,19 @@ export default function Debts() {
         actions={
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <HelpButton pageKey="debts" />
+            <Tooltip title="Làm mới & gọi lại API cập nhật dữ liệu sổ nợ mới nhất">
+              <Button
+                variant="outlined"
+                size="small"
+                startIcon={<RotateCw size={14} className={refreshing ? 'animate-spin' : ''} />}
+                onClick={handleRefresh}
+                disabled={refreshing}
+                sx={{ fontWeight: 700, borderRadius: '4px', textTransform: 'none', height: 36 }}
+              >
+                {refreshing ? 'Đang cập nhật...' : 'Cập nhật'}
+              </Button>
+            </Tooltip>
+            <AddToOverviewButton moduleId="debts" moduleName="Quản lý nợ & Cho vay" />
             <Button
               id="tour-debts-add-btn"
               variant="contained"
@@ -311,7 +342,14 @@ export default function Debts() {
         /* BENTO GRID VIEW OF DEBTS                   */
         /* ========================================== */
         <Box>
-          <div className="tiles">
+          {data.debts.length === 0 ? (
+            <Card variant="outlined" sx={{ p: 5, textAlign: 'center', borderRadius: 2, bgcolor: 'action.hover' }}>
+              <Typography variant="body2" sx={{ color: 'text.secondary', fontStyle: 'italic' }}>
+                Không có số liệu / dữ liệu (Chưa có khoản nợ nào trong sổ)
+              </Typography>
+            </Card>
+          ) : (
+            <div className="tiles">
             {data.debts
               .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
               .map(d => {
@@ -430,7 +468,8 @@ export default function Debts() {
                   </Card>
                 );
               })}
-          </div>
+            </div>
+          )}
 
           {/* Grid Pagination */}
           {data.debts.length > 0 && (
@@ -476,9 +515,18 @@ export default function Debts() {
                 </TableRow>
               </TableHead>
               <TableBody>
-                {data.debts
-                  .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
-                  .map(d => {
+                {data.debts.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={8} align="center" sx={{ py: 5, color: 'text.secondary' }}>
+                      <Typography variant="body2" sx={{ color: 'text.secondary', fontStyle: 'italic' }}>
+                        Không có số liệu / dữ liệu (Chưa có khoản nợ nào trong sổ)
+                      </Typography>
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  data.debts
+                    .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
+                    .map(d => {
                     const remaining = debtRemaining(d);
                     const overdue = d.dueDate < todayKey() && remaining > 0;
                     const pct = ((d.principal - remaining) / d.principal) * 100;
@@ -612,7 +660,8 @@ export default function Debts() {
                         </TableCell>
                       </TableRow>
                     );
-                  })}
+                  })
+                )}
               </TableBody>
             </Table>
           </TableContainer>

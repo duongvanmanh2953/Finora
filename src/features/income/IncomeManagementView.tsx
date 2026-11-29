@@ -1,10 +1,12 @@
 import { useState, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Box,
   Card,
   Typography,
   Chip,
+  ToggleButton,
+  ToggleButtonGroup,
   Button,
   LinearProgress,
   Dialog,
@@ -28,11 +30,13 @@ import {
   CheckCircle2,
   Pencil,
   Trash2,
-  HelpCircle
+  HelpCircle,
+  RotateCw
 } from 'lucide-react';
 import { useFinance } from '../../store';
 import { money, todayKey, uid, formatVnDate, formatVnMonth } from '../../lib/finance';
 import { PageHead, Confirm } from '../../components/ui';
+import { AddToOverviewButton } from '../../components/common/AddToOverviewButton';
 import {
   calculateContractProgress,
   calculateIncomeOverview,
@@ -40,6 +44,7 @@ import {
 } from '../../lib/incomeEngine';
 import type { IncomeContract, IncomeMilestone, IncomeSourceType } from '../../types';
 import { MuiTextField, MuiSelect, MuiCurrencyInput, MuiDatePicker } from '../../components/mui/MuiInputs';
+import Payroll from '../payroll/Payroll';
 
 const SOURCE_OPTIONS: { value: IncomeSourceType; label: string; color: string }[] = [
   { value: 'salary', label: 'Lương cố định', color: '#3b82f6' },
@@ -51,8 +56,47 @@ const SOURCE_OPTIONS: { value: IncomeSourceType; label: string; color: string }[
 ];
 
 export default function IncomeManagementView() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeView = searchParams.get('tab') === 'payroll' ? 'payroll' : 'contracts';
+
+  return (
+    <Box sx={{ width: '100%', p: { xs: 2, sm: 3 } }}>
+      <ToggleButtonGroup
+        exclusive
+        value={activeView}
+        onChange={(_, value: 'contracts' | 'payroll' | null) => {
+          if (!value) return;
+          setSearchParams(value === 'contracts' ? {} : { tab: 'payroll' });
+        }}
+        aria-label="Chế độ quản lý thu nhập"
+        sx={{ mb: 2.5, '& .MuiToggleButton-root': { minHeight: 40, px: 2.5, textTransform: 'none' } }}
+      >
+        <ToggleButton value="contracts">Nguồn thu & hợp đồng</ToggleButton>
+        <ToggleButton value="payroll">Phiếu lương & thuế</ToggleButton>
+      </ToggleButtonGroup>
+      {activeView === 'payroll' ? <Payroll /> : <IncomeContractsView />}
+    </Box>
+  );
+}
+
+function IncomeContractsView() {
   const navigate = useNavigate();
-  const { data, update, notify } = useFinance();
+  const { data, update, notify, syncNow, load } = useFinance();
+  const [refreshing, setRefreshing] = useState(false);
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    try {
+      if (syncNow) await syncNow();
+      else if (load) await load();
+      notify('Đã cập nhật dữ liệu nguồn thu mới nhất!');
+    } catch {
+      notify({ message: 'Không thể làm mới dữ liệu. Vui lòng kiểm tra kết nối!', severity: 'error' });
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
   const contracts: IncomeContract[] = data?.incomeContracts || [];
   const accounts = data?.accounts || [];
   const payrolls = data?.payrolls || [];
@@ -317,22 +361,37 @@ export default function IncomeManagementView() {
   const isMilestonesBalanced = Math.abs(draftMilestonesSum - targetDraftTotal) < 1;
 
   return (
-    <Box sx={{ maxWidth: 1200, mx: 'auto', p: { xs: 2, sm: 3 } }}>
+    <Box sx={{ width: '100%', mt: 0.5 }}>
       {/* PAGE HEADER */}
       <PageHead
         eyebrow="NGUỒN THU & DỰ ÁN"
-        title="Quản lý Thu nhập Đa Nguồn"
-        subtitle="Theo dõi thu nhập Freelance, Lương, Kinh doanh & chia đợt thanh toán. Tuyệt đối không nhầm doanh thu dự kiến với tiền thực nhận."
+        title="Nguồn thu & hợp đồng"
+        subtitle="Theo dõi giá trị hợp đồng, các đợt thanh toán và tiền đã nhận."
         actions={
-          <Button
-            variant="contained"
-            color="primary"
-            startIcon={<Plus size={18} />}
-            onClick={handleOpenCreateModal}
-            sx={{ fontWeight: 700, borderRadius: 2 }}
-          >
-            Tạo Nguồn Thu / Hợp Đồng Mới
-          </Button>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Tooltip title="Làm mới & gọi lại API cập nhật dữ liệu mới nhất">
+              <Button
+                variant="outlined"
+                size="small"
+                startIcon={<RotateCw size={14} className={refreshing ? 'animate-spin' : ''} />}
+                onClick={handleRefresh}
+                disabled={refreshing}
+                sx={{ fontWeight: 700, borderRadius: 2, textTransform: 'none', height: 38 }}
+              >
+                {refreshing ? 'Đang cập nhật...' : 'Cập nhật'}
+              </Button>
+            </Tooltip>
+            <AddToOverviewButton moduleId="income" moduleName="Thu nhập & Hợp đồng" />
+            <Button
+              variant="contained"
+              color="primary"
+              startIcon={<Plus size={18} />}
+              onClick={handleOpenCreateModal}
+              sx={{ fontWeight: 700, borderRadius: 2 }}
+            >
+              Tạo nguồn thu / hợp đồng
+            </Button>
+          </Box>
         }
       />
 
@@ -479,10 +538,10 @@ export default function IncomeManagementView() {
             <Button
               size="small"
               variant="outlined"
-              onClick={() => navigate('/payroll')}
+              onClick={() => navigate('/income?tab=payroll')}
               sx={{ flex: { xs: 1, md: 'none' }, fontWeight: 700, borderRadius: 1.5, textTransform: 'none' }}
             >
-              Chi tiết Bảng Lương & Thuế
+              Mở phiếu lương & thuế
             </Button>
           </Box>
         </Paper>
@@ -678,7 +737,16 @@ export default function IncomeManagementView() {
                       </TableRow>
                     </TableHead>
                     <TableBody>
-                      {c.milestones.map(m => {
+                      {c.milestones.length === 0 ? (
+                        <TableRow>
+                          <TableCell colSpan={5} align="center" sx={{ py: 3, color: 'text.secondary' }}>
+                            <Typography variant="body2" sx={{ color: 'text.secondary', fontStyle: 'italic' }}>
+                              Không có số liệu / dữ liệu
+                            </Typography>
+                          </TableCell>
+                        </TableRow>
+                      ) : (
+                        c.milestones.map(m => {
                         const isReceived = m.status === 'received';
                         return (
                           <TableRow key={m.id} hover>
@@ -722,7 +790,8 @@ export default function IncomeManagementView() {
                             </TableCell>
                           </TableRow>
                         );
-                      })}
+                      })
+                      )}
                     </TableBody>
                   </Table>
                 </TableContainer>

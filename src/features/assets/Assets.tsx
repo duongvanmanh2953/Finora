@@ -36,11 +36,19 @@ import { NetWorthControlHeader } from '../../components/smartLedger/NetWorthCont
 import { QuickInvestmentNoteForm } from '../../components/smartLedger/QuickInvestmentNoteForm';
 import { UnrecoveredAssetsTable, getHiddenAssetIds } from '../../components/smartLedger/UnrecoveredAssetsTable';
 import { AssetProjectionSection } from '../../components/smartLedger/AssetProjectionSection';
+import { AddToOverviewButton } from '../../components/common/AddToOverviewButton';
 import {
   calculateComprehensiveNetWorth
 } from '../../lib/investmentProjectionEngine';
 import { VIETNAMESE_ASSET_CATALOG } from '../../lib/investmentEngine';
+import {
+  evaluateInvestmentAndFinances,
+  type AdvisoryRecommendation
+} from '../../lib/investmentAdvisoryEngine';
+import { RecommendationActionModal } from '../../components/investment/RecommendationActionModal';
+import { Sparkles, ArrowRight } from 'lucide-react';
 import type { InvestmentAsset } from '../../types';
+import type { InvestmentNote } from '../../types/smartLedger';
 
 export default function Assets() {
   const theme = useTheme();
@@ -48,6 +56,7 @@ export default function Assets() {
   const { data, update } = useFinance();
   const [openDataSourceModal, setOpenDataSourceModal] = useState(false);
   const [openAddModal, setOpenAddModal] = useState(false);
+  const [editingInvestment, setEditingInvestment] = useState<InvestmentAsset | InvestmentNote | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [activeTab, setActiveTab] = useState<'positions' | 'ledger' | 'transactions' | 'projection'>('positions');
   const [showQuickForm, setShowQuickForm] = useState(false);
@@ -55,6 +64,15 @@ export default function Assets() {
   const [txRowsPerPage, setTxRowsPerPage] = useState(10);
   const [deleting, setDeleting] = useState<InvestmentAsset | null>(null);
   const [deletingTx, setDeletingTx] = useState<any | null>(null);
+  const [selectedRec, setSelectedRec] = useState<AdvisoryRecommendation | null>(null);
+
+  const { recommendations: advisoryRecs } = useMemo(() => {
+    return evaluateInvestmentAndFinances(data || ({} as any));
+  }, [data]);
+
+  const topInvestmentRec = useMemo(() => {
+    return advisoryRecs.find(r => r.category === 'investment');
+  }, [advisoryRecs]);
 
   const handleDeleteTx = () => {
     if (!deletingTx) return;
@@ -183,6 +201,7 @@ export default function Assets() {
             >
               Đồng bộ giá thị trường
             </Button>
+            <AddToOverviewButton moduleId="assets" moduleName="Tài sản & Đầu tư" />
             <Button
               id="tour-add-asset-btn"
               variant="contained"
@@ -245,6 +264,97 @@ export default function Assets() {
       {/* TAB 1: VỊ THẾ DANH MỤC ĐẦU TƯ CHỨNG KHOÁN / VÀNG / CRYPTO */}
       {activeTab === 'positions' && (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          {/* AI ADVISORY CALLOUT BANNER */}
+          {topInvestmentRec && (
+            <Card
+              variant="outlined"
+              onClick={() => setSelectedRec(topInvestmentRec)}
+              sx={{
+                p: 1.75,
+                borderRadius: '12px',
+                bgcolor: isDark ? 'rgba(16, 185, 129, 0.06)' : '#ECFDF5',
+                borderColor: isDark ? 'rgba(16, 185, 129, 0.3)' : '#A7F3D0',
+                borderLeft: '4px solid #10B981',
+                display: 'flex',
+                flexDirection: { xs: 'column', sm: 'row' },
+                alignItems: { xs: 'flex-start', sm: 'center' },
+                justifyContent: 'space-between',
+                gap: 1.5,
+                cursor: 'pointer',
+                transition: 'all 0.2s ease',
+                '&:hover': {
+                  borderColor: '#10B981',
+                  boxShadow: '0 4px 16px rgba(16, 185, 129, 0.15)'
+                }
+              }}
+            >
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                <Box
+                  sx={{
+                    width: 34,
+                    height: 34,
+                    borderRadius: '8px',
+                    bgcolor: 'rgba(16, 185, 129, 0.15)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: '#10B981',
+                    flexShrink: 0
+                  }}
+                >
+                  <Sparkles size={18} />
+                </Box>
+                <Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.25 }}>
+                    <Chip
+                      label="AI KHUYẾN NGHỊ ĐẦU TƯ"
+                      size="small"
+                      sx={{
+                        height: 18,
+                        fontSize: 9.5,
+                        fontWeight: 800,
+                        bgcolor: 'rgba(16, 185, 129, 0.15)',
+                        color: '#059669'
+                      }}
+                    />
+                    <Typography variant="caption" sx={{ fontWeight: 800, color: '#10B981' }}>
+                      {topInvestmentRec.impactMetric}
+                    </Typography>
+                  </Box>
+                  <Typography variant="body2" sx={{ fontWeight: 800, color: 'text.primary', fontSize: 13.5 }}>
+                    {topInvestmentRec.title}
+                  </Typography>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.25 }}>
+                    {topInvestmentRec.summary}
+                  </Typography>
+                </Box>
+              </Box>
+
+              <Button
+                size="small"
+                variant="contained"
+                endIcon={<ArrowRight size={14} />}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setSelectedRec(topInvestmentRec);
+                }}
+                sx={{
+                  bgcolor: '#10B981',
+                  color: '#FFFFFF',
+                  fontWeight: 800,
+                  fontSize: 12,
+                  textTransform: 'none',
+                  borderRadius: '6px',
+                  px: 1.75,
+                  whiteSpace: 'nowrap',
+                  '&:hover': { bgcolor: '#059669' }
+                }}
+              >
+                Mô phỏng & Hành động
+              </Button>
+            </Card>
+          )}
+
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
             <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
               Danh mục vị thế nắm giữ
@@ -253,8 +363,9 @@ export default function Assets() {
           <QuickInvestmentBar onSuccess={handleRefreshMarketPrices} />
           <UnifiedPortfolioDashboard
             onOpenSettings={() => setOpenDataSourceModal(true)}
-            onOpenAddModal={() => setOpenAddModal(true)}
-            onOpenOrderModal={() => setOpenAddModal(true)}
+            onOpenAddModal={() => { setEditingInvestment(null); setOpenAddModal(true); }}
+            onOpenOrderModal={() => { setEditingInvestment(null); setOpenAddModal(true); }}
+            onEditAsset={(asset) => { setEditingInvestment(asset); setOpenAddModal(true); }}
           />
         </Box>
       )}
@@ -262,7 +373,11 @@ export default function Assets() {
       {/* TAB 2: SỔ THEO DÕI VỐN & THU HỒI */}
       {activeTab === 'ledger' && (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <UnrecoveredAssetsTable notes={notes} onOpenAddModal={() => setOpenAddModal(true)} />
+          <UnrecoveredAssetsTable
+            notes={notes}
+            onOpenAddModal={() => { setEditingInvestment(null); setOpenAddModal(true); }}
+            onEditNote={(note) => { setEditingInvestment(note); setOpenAddModal(true); }}
+          />
           <Box sx={{ display: 'flex', justifyContent: 'flex-start' }}>
             <Button
               variant="text"
@@ -343,7 +458,9 @@ export default function Assets() {
                 ) : (
                   <TableRow>
                     <TableCell colSpan={9} sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
-                      Chưa có giao dịch kế toán đầu tư nào.
+                      <Typography variant="body2" sx={{ color: 'text.secondary', fontStyle: 'italic' }}>
+                        Không có số liệu / dữ liệu (Chưa có giao dịch kế toán đầu tư nào)
+                      </Typography>
                     </TableCell>
                   </TableRow>
                 )}
@@ -420,11 +537,22 @@ export default function Assets() {
         onClose={() => setOpenDataSourceModal(false)}
       />
 
-      {/* Add Investment Modal */}
+      {/* Add / Edit Investment Modal */}
       <AddInvestmentModal
         open={openAddModal}
-        onClose={() => setOpenAddModal(false)}
+        initialData={editingInvestment}
+        onClose={() => {
+          setEditingInvestment(null);
+          setOpenAddModal(false);
+        }}
         onSuccess={handleRefreshMarketPrices}
+      />
+
+      {/* AI Advisory Action Modal */}
+      <RecommendationActionModal
+        open={Boolean(selectedRec)}
+        recommendation={selectedRec}
+        onClose={() => setSelectedRec(null)}
       />
     </Box>
   );

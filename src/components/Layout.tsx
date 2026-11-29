@@ -8,7 +8,6 @@ import {
   ChartNoAxesCombined,
   Target,
   HandCoins,
-  CalendarClock,
   Settings,
   Sun,
   Moon,
@@ -24,7 +23,6 @@ import {
   TrendingUp,
   Bot,
   Cloud,
-  Banknote,
   Server,
   Star,
   LogOut,
@@ -33,7 +31,6 @@ import {
   BellOff,
   AlertTriangle,
   Calendar,
-  CalendarDays,
   Sparkles,
   Briefcase
 } from 'lucide-react';
@@ -70,6 +67,7 @@ import { CloudSyncModal } from './CloudSyncModal';
 import { SyncStatusBadge } from './offline/SyncStatusBadge';
 import { SwipeToRefresh } from './ui/SwipeToRefresh';
 import { networkManager } from '../lib/offline/networkStatus';
+import { readFavorites } from '../lib/navigationFavorites';
 import { navigateToAuth } from '../lib/domainRouting';
 import { LogoutConfirmDialog } from './common/LogoutConfirmDialog';
 
@@ -87,12 +85,9 @@ const navOverview: NavItemConfig[] = [
 
 const navFinance: NavItemConfig[] = [
   { url: '/transactions', label: 'Giao dịch', icon: ArrowLeftRight },
-  { url: '/calendar', label: 'Lịch thu chi', icon: CalendarDays },
   { url: '/accounts', label: 'Tài khoản & Ví', icon: Wallet },
-  { url: '/income', label: 'Thu nhập & Hợp đồng', icon: Briefcase },
+  { url: '/income', label: 'Thu nhập · Hợp đồng & Lương', icon: Briefcase },
   { url: '/budgets', label: 'Ngân sách', icon: ChartPie },
-  { url: '/categories', label: 'Danh mục thu chi', icon: CircleDollarSign },
-  { url: '/payroll', label: 'Lương & Thuế', icon: Banknote, isPro: true }
 ];
 
 const navWealth: NavItemConfig[] = [
@@ -103,7 +98,6 @@ const navWealth: NavItemConfig[] = [
 
 const navSystem: NavItemConfig[] = [
   { url: '/reports', label: 'Báo cáo & Phân tích', icon: ChartNoAxesCombined, isPro: true },
-  { url: '/recurring', label: 'Giao dịch định kỳ', icon: CalendarClock, isPro: true },
   { url: '/pricing', label: 'Bảng giá & Gói cước', icon: Crown },
   { url: '/settings', label: 'Cài đặt hệ thống', icon: Settings }
 ];
@@ -112,7 +106,8 @@ const allNavItems: NavItemConfig[] = [
   ...navOverview,
   ...navFinance,
   ...navWealth,
-  ...navSystem
+  ...navSystem,
+  { url: '/categories', label: 'Danh mục thu chi', icon: CircleDollarSign }
 ];
 
 const nav = allNavItems.map(n => [n.url, n.label, n.icon] as const);
@@ -247,24 +242,11 @@ export function Layout() {
   }, [open]);
 
   // Favorite / Pinned Menu Items in Sidebar
-  const DEFAULT_FAVORITES = ['/', '/transactions', '/budgets', '/reports'];
-  const [favorites, setFavorites] = useState<string[]>(() => {
-    try {
-      const saved = localStorage.getItem('finora_favorite_menus');
-      return saved ? JSON.parse(saved) : DEFAULT_FAVORITES;
-    } catch {
-      return DEFAULT_FAVORITES;
-    }
-  });
+  const [favorites, setFavorites] = useState<string[]>(readFavorites);
 
   // Sync favorites when updated from Settings or other components
   useEffect(() => {
-    const handleFavSync = () => {
-      try {
-        const saved = localStorage.getItem('finora_favorite_menus');
-        if (saved) setFavorites(JSON.parse(saved));
-      } catch {}
-    };
+    const handleFavSync = () => setFavorites(readFavorites());
     window.addEventListener('finora-favorites-updated', handleFavSync);
     window.addEventListener('storage', handleFavSync);
     return () => {
@@ -442,7 +424,7 @@ export function Layout() {
               <IconButton
                 size="small"
                 onClick={(e) => toggleFavorite(e, item.url)}
-                title={isFav ? 'Bỏ ghim khỏi yêu thích (về danh mục gốc)' : 'Ghim vào mục yêu thích'}
+                title={isFav ? 'Bỏ ghim khỏi mục yêu thích' : 'Ghim vào mục yêu thích'}
                 className="navlink-star-action"
                 sx={{
                   p: 0.2,
@@ -855,16 +837,18 @@ export function Layout() {
                 >
                   Tích Sản / Sổ tài chính
                 </Box>
-                <h1 style={{
-                  fontSize: 'inherit',
-                  fontWeight: 800,
-                  whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  margin: 0
-                }}>
-                  {title}
-                </h1>
+                {loc.pathname !== '/transactions' && (
+                  <h1 style={{
+                    fontSize: 'inherit',
+                    fontWeight: 800,
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    margin: 0
+                  }}>
+                    {title}
+                  </h1>
+                )}
               </Box>
             </div>
 
@@ -1413,9 +1397,11 @@ export function Layout() {
                 size="small"
                 color="primary"
                 startIcon={<Plus size={15} />}
-                onClick={() => navigate('/transactions?add=1')}
+                onClick={() => setQuickAddOpen(true)}
                 sx={{
-                  display: { xs: 'none', sm: 'inline-flex' },
+                  display: loc.pathname === '/' || loc.pathname === '/transactions'
+                    ? 'none'
+                    : { xs: 'none', sm: 'inline-flex' },
                   height: 36,
                   px: 1.8,
                   borderRadius: '10px',
@@ -1424,7 +1410,7 @@ export function Layout() {
                   textTransform: 'none'
                 }}
               >
-                Giao dịch
+                Thêm giao dịch
               </Button>
 
               {/* User Profile & Logout Menu */}
@@ -1594,18 +1580,26 @@ export function Layout() {
             <button
               type="button"
               className="mobile-bottom-add-btn"
-              onClick={() => setQuickAddOpen(true)}
+              onClick={() => {
+                if (loc.pathname === '/transactions') {
+                  const params = new URLSearchParams(loc.search);
+                  params.set('add', '1');
+                  navigate({ search: '?' + params.toString() }, { replace: true });
+                } else {
+                  setQuickAddOpen(true);
+                }
+              }}
               aria-label="Thêm giao dịch mới nhanh"
               style={{ border: 'none', cursor: 'pointer' }}
             >
               <Plus size={22} />
             </button>
             <NavLink
-              to="/calendar"
+              to="/accounts"
               className={({ isActive }) => `mobile-bottom-item ${isActive ? 'active' : ''}`}
             >
-              <CalendarDays size={20} />
-              <span>Lịch</span>
+              <Wallet size={20} />
+              <span>Tài khoản</span>
             </NavLink>
             <button
               type="button"

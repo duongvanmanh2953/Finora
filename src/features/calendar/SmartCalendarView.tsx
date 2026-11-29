@@ -38,7 +38,8 @@ import { format, addMonths, subMonths, parseISO } from 'date-fns';
 import { vi } from 'date-fns/locale';
 
 import { useFinance } from '../../store';
-import { money, uid, nextDate } from '../../lib/finance';
+import { money, todayKey } from '../../lib/finance';
+import { recordRecurring } from '../recurring/recordRecurring';
 import {
   generateSmartCalendar,
   formatCompactCalendarMoney,
@@ -47,7 +48,7 @@ import {
 } from '../../lib/calendarEngine';
 import { CategoryAvatarBadge } from '../../lib/brandBadges';
 import { MobileBottomSheet } from '../../components/ui/MobileBottomSheet';
-import type { Transaction, TxType, RecurringTransaction } from '../../types';
+import type { Transaction, TxType } from '../../types';
 
 export interface SmartCalendarViewProps {
   onAddTransaction?: (defaultDate: string, type?: TxType) => void;
@@ -76,7 +77,7 @@ export function SmartCalendarView({
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const isDark = theme.palette.mode === 'dark';
 
-  const { data, update, notify } = useFinance();
+  const { data } = useFinance();
   const transactions = useMemo(() => data?.transactions || [], [data?.transactions]);
   const accounts = useMemo(() => data?.accounts || [], [data?.accounts]);
   const categories = useMemo(() => data?.categories || [], [data?.categories]);
@@ -106,33 +107,6 @@ export function SmartCalendarView({
     };
     return generateSmartCalendar(monthKey, transactions, filters);
   }, [monthKey, transactions, typeFilter, accountFilter, categoryFilter, recurring]);
-
-  // Execute a recurring transaction from calendar drawer
-  const handleExecuteRecurring = (r: RecurringTransaction) => {
-    if (data?.transactions.some(t => t.recurringId === r.id && t.date === r.nextDate)) {
-      notify('Kỳ này đã được ghi nhận trước đó');
-      return;
-    }
-    const tx: Transaction = {
-      id: uid(),
-      name: r.name,
-      amount: r.amount,
-      type: r.type,
-      categoryId: r.categoryId,
-      accountId: r.accountId,
-      date: r.nextDate,
-      method: 'Định kỳ',
-      note: 'Tạo từ lịch biểu',
-      status: 'completed',
-      recurringId: r.id
-    };
-    update(d => ({
-      ...d,
-      transactions: [tx, ...d.transactions],
-      recurring: d.recurring.map(x => (x.id === r.id ? { ...x, nextDate: nextDate(x) } : x))
-    }));
-    notify(`Đã ghi nhận kỳ thanh toán "${r.name}" (${money(r.amount)})`);
-  };
 
   // Keep selectedDay synchronized if transactions update
   const currentSelectedDayCell = useMemo(() => {
@@ -707,6 +681,7 @@ export function SmartCalendarView({
             const hasIncome = cell.totalIncome > 0;
             const hasExpense = cell.totalExpense > 0;
             const hasTransactions = cell.transactionCount > 0;
+            const hasPending = cell.transactions.some(tx => tx.status === 'pending');
             const isSelected = selectedDay?.date === cell.date;
             const isSurplus = cell.netDifference > 0;
             const isDeficit = cell.netDifference < 0;
@@ -742,16 +717,27 @@ export function SmartCalendarView({
             return (
               <Tooltip
                 key={cell.date}
-                title={
-                  hasTransactions
-                    ? `${format(parseISO(cell.date), 'dd/MM/yyyy')} • ${cell.transactionCount} giao dịch${hasIncome ? ` • Thu: +${money(cell.totalIncome)}` : ''}${hasExpense ? ` • Chi: -${money(cell.totalExpense)}` : ''}`
-                    : `${format(parseISO(cell.date), 'dd/MM/yyyy')} (Chưa có giao dịch)`
-                }
+                title={[
+                  format(parseISO(cell.date), 'dd/MM/yyyy'),
+                  hasTransactions ? `${cell.transactionCount} giao dịch` : 'Chưa có giao dịch',
+                  hasPending && 'Có giao dịch chờ xử lý',
+                  hasRecurring && 'Có lịch định kỳ',
+                  hasIncome && `Thu: +${money(cell.totalIncome)}`,
+                  hasExpense && `Chi: -${money(cell.totalExpense)}`
+                ].filter(Boolean).join(' · ')}
                 arrow
                 enterDelay={350}
               >
                 <Box
+                  role="button"
+                  tabIndex={0}
                   onClick={() => handleDayClick(cell)}
+                  onKeyDown={event => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      handleDayClick(cell);
+                    }
+                  }}
                   sx={{
                     bgcolor: cellBg,
                     minHeight: { xs: 46, sm: 54, md: 62 },
@@ -882,8 +868,8 @@ export function SmartCalendarView({
                         {isSurplus
                           ? formatCompactCalendarMoney(cell.netDifference, 'income')
                           : isDeficit
-                          ? formatCompactCalendarMoney(cell.totalExpense, 'expense')
-                          : '0₫'}
+                          ? formatCompactCalendarMoney(cell.netDifference, 'expense')
+                          : hasPending && !hasIncome && !hasExpense ? 'Chờ' : '0₫'}
                       </Typography>
 
                       {/* Desktop hover quick add */}
@@ -1104,7 +1090,7 @@ export function SmartCalendarView({
                         startIcon={<Play size={11} />}
                         onClick={e => {
                           e.stopPropagation();
-                          handleExecuteRecurring(r);
+                          void recordRecurring(r);
                         }}
                         sx={{
                           borderRadius: '7px',
@@ -1116,7 +1102,7 @@ export function SmartCalendarView({
                           flexShrink: 0
                         }}
                       >
-                        Ghi nhận
+                        {r.nextDate <= todayKey() ? 'Ghi nhận' : 'Thêm giao dịch chờ'}
                       </Button>
                     </Box>
                   ))}
@@ -1200,6 +1186,7 @@ export function SmartCalendarView({
                               <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: '0.75rem' }}>
                                 {acc?.name || 'Tài khoản'}
                               </Typography>
+                              {tx.status === 'pending' && <Chip size="small" label="Chờ xử lý" variant="outlined" />}
                             </Box>
                             {tx.note && (
                               <Typography
@@ -1493,7 +1480,7 @@ export function SmartCalendarView({
                         startIcon={<Play size={11} />}
                         onClick={e => {
                           e.stopPropagation();
-                          handleExecuteRecurring(r);
+                          void recordRecurring(r);
                         }}
                         sx={{
                           borderRadius: '7px',
@@ -1505,7 +1492,7 @@ export function SmartCalendarView({
                           flexShrink: 0
                         }}
                       >
-                        Ghi nhận
+                        {r.nextDate <= todayKey() ? 'Ghi nhận' : 'Thêm giao dịch chờ'}
                       </Button>
                     </Box>
                   ))}
@@ -1576,6 +1563,7 @@ export function SmartCalendarView({
                               <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                                 {acc?.name || 'Tài khoản'}
                               </Typography>
+                              {tx.status === 'pending' && <Chip size="small" label="Chờ xử lý" variant="outlined" />}
                             </Box>
                             {tx.note && (
                               <Typography

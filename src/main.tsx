@@ -19,10 +19,8 @@ import Budgets from './features/budgets/Budgets';
 import Savings from './features/savings/Savings';
 import Debts from './features/debts/Debts';
 import Reports from './features/reports/Reports';
-import Recurring from './features/recurring/Recurring';
 import Settings from './features/settings/Settings';
 import Assets from './features/assets/Assets';
-import Payroll from './features/payroll/Payroll';
 import IncomeManagementView from './features/income/IncomeManagementView';
 import LegalPublicView from './features/legal/LegalPublicView';
 import PricingPage from './features/subscription/PricingPage';
@@ -86,6 +84,17 @@ function ScrollToTop() {
   }, [pathname]);
 
   return null;
+}
+
+function RedirectToTransactions({ view }: { view: 'calendar' | 'recurring' }) {
+  const { search, hash } = useLocation();
+  const params = new URLSearchParams(search);
+  params.set('view', view);
+  return <Navigate to={{ pathname: '/transactions', search: '?' + params.toString(), hash }} replace />;
+}
+
+function RedirectToPayrollTab() {
+  return <Navigate to="/income?tab=payroll" replace />;
 }
 
 function RedirectToLanding() {
@@ -396,17 +405,17 @@ function App() {
               <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
                 <Route index element={<Dashboard />} />
                 <Route path="transactions" element={<Transactions />} />
-                <Route path="calendar" element={<Transactions defaultViewMode="calendar" />} />
+                <Route path="calendar" element={<RedirectToTransactions view="calendar" />} />
                 <Route path="accounts" element={<Accounts />} />
                 <Route path="assets" element={<Assets />} />
-                <Route path="payroll" element={<Payroll />} />
+                <Route path="payroll" element={<RedirectToPayrollTab />} />
                 <Route path="income" element={<IncomeManagementView />} />
                 <Route path="categories" element={<Categories />} />
                 <Route path="budgets" element={<Budgets />} />
                 <Route path="savings" element={<Savings />} />
                 <Route path="debts" element={<Debts />} />
                 <Route path="reports" element={<Reports />} />
-                <Route path="recurring" element={<Recurring />} />
+                <Route path="recurring" element={<RedirectToTransactions view="recurring" />} />
                 <Route path="pricing" element={<PricingPage />} />
                 <Route path="settings" element={<Settings />} />
                 <Route path="*" element={<Navigate to="/" replace />} />

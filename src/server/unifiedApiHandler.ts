@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import { db } from './db/database';
 import { handleMarketApiRequest } from './marketApiHandler';
 import { createSignedLease } from '../lib/offline/signedLease';
+import { emailService } from './email/emailService';
 
 function sendJson(res: ServerResponse, statusCode: number, data: any) {
   res.statusCode = statusCode;
@@ -130,6 +131,27 @@ export async function handleUnifiedApiRequest(req: IncomingMessage, res: ServerR
 
       try {
         const result = db.register(name, email, password, clientIp, userAgent);
+        
+        // Generate 6-digit OTP verification code
+        const code = Math.floor(100000 + Math.random() * 900000).toString();
+        const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+        db.setVerificationCode(result.user.id, code, expiresAt);
+        result.user.verificationCode = code;
+        result.user.verificationExpiresAt = expiresAt;
+
+        // Dispatch verification email via Resend
+        let emailSent = false;
+        let emailError: string | undefined;
+        try {
+          const emailRes = await emailService.sendVerificationCode(trimmedEmail, code, name);
+          emailSent = emailRes.success;
+          if (!emailRes.success) {
+            emailError = emailRes.error;
+          }
+        } catch (e: any) {
+          emailError = e?.message;
+        }
+
         // Set 120-day refresh token cookie (HttpOnly, Secure, SameSite=Lax)
         const maxAge120Days = 120 * 86400;
         res.setHeader('Set-Cookie', [
@@ -143,7 +165,11 @@ export async function handleUnifiedApiRequest(req: IncomingMessage, res: ServerR
             user: result.user,
             accessToken: result.accessToken,
             refreshToken: result.refreshToken,
-            message: 'Tích Sản gửi tặng bạn 01 tháng trải nghiệm VIP Gold miễn phí. Khám phá toàn bộ tính năng cao cấp và nâng cao khả năng quản lý tài chính của bạn.'
+            emailSent,
+            emailError,
+            message: emailSent
+              ? 'Tài khoản đã tạo thành công! Mã xác thực 6 số đã được gửi tới email của bạn qua Resend.'
+              : 'Tích Sản gửi tặng bạn 01 tháng trải nghiệm VIP Gold miễn phí. Khám phá toàn bộ tính năng cao cấp và nâng cao khả năng quản lý tài chính của bạn.'
           }
         });
         return true;
@@ -151,6 +177,65 @@ export async function handleUnifiedApiRequest(req: IncomingMessage, res: ServerR
         sendJson(res, 400, { success: false, error: err?.message || 'Không thể đăng ký tài khoản' });
         return true;
       }
+    }
+
+    // POST /api/auth/verify-email
+    if (pathname === '/api/auth/verify-email' && req.method === 'POST') {
+      const body = await parseBody(req);
+      const { email, code } = body;
+      if (!email || !code) {
+        sendJson(res, 400, { success: false, error: 'Email và mã xác thực là bắt buộc' });
+        return true;
+      }
+
+      try {
+        db.verifyUserEmail(email, code);
+        sendJson(res, 200, {
+          success: true,
+          message: 'Xác thực email thành công! Tài khoản của bạn đã được kích hoạt hoàn toàn.'
+        });
+        return true;
+      } catch (err: any) {
+        sendJson(res, 400, { success: false, error: err?.message || 'Mã xác thực không hợp lệ' });
+        return true;
+      }
+    }
+
+    // POST /api/auth/resend-code
+    if (pathname === '/api/auth/resend-code' && req.method === 'POST') {
+      const body = await parseBody(req);
+      const { email } = body;
+      if (!email) {
+        sendJson(res, 400, { success: false, error: 'Email là bắt buộc' });
+        return true;
+      }
+
+      const trimmedEmail = email.trim().toLowerCase();
+      const user = db.getUserByEmail(trimmedEmail);
+      if (!user) {
+        sendJson(res, 404, { success: false, error: 'Email chưa được đăng ký trong hệ thống' });
+        return true;
+      }
+
+      if (user.emailVerified) {
+        sendJson(res, 200, { success: true, message: 'Email này đã được xác thực trước đó.' });
+        return true;
+      }
+
+      const code = Math.floor(100000 + Math.random() * 900000).toString();
+      const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+      db.setVerificationCode(user.id, code, expiresAt);
+
+      const emailRes = await emailService.sendVerificationCode(trimmedEmail, code, user.name);
+      sendJson(res, 200, {
+        success: true,
+        emailSent: emailRes.success,
+        error: emailRes.error,
+        message: emailRes.success
+          ? 'Mã xác thực mới đã được gửi tới email của bạn qua Resend.'
+          : `Không thể gửi email: ${emailRes.error || 'Vui lòng kiểm tra lại cấu hình Resend'}`
+      });
+      return true;
     }
 
     // POST /api/auth/oauth

@@ -1,3 +1,4 @@
+import { defaultFavorites, readFavorites } from '../../lib/navigationFavorites';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -50,29 +51,21 @@ export default function Settings() {
   const [showFavGuide, setShowFavGuide] = useState(false);
 
   // Favorites Navigation Customization
-  const DEFAULT_FAVORITES = ['/', '/transactions', '/budgets', '/reports'];
-  const [favorites, setFavorites] = useState<string[]>(() => {
-    try {
-      const saved = localStorage.getItem('finora_favorite_menus');
-      return saved ? JSON.parse(saved) : DEFAULT_FAVORITES;
-    } catch {
-      return DEFAULT_FAVORITES;
-    }
-  });
+  const [favorites, setFavorites] = useState<string[]>(readFavorites);
 
   const toggleFavorite = (url: string) => {
     setFavorites(prev => {
       const next = prev.includes(url) ? prev.filter(u => u !== url) : [...prev, url];
       localStorage.setItem('finora_favorite_menus', JSON.stringify(next));
       window.dispatchEvent(new Event('finora-favorites-updated'));
-      notify(next.includes(url) ? 'Đã thêm vào Mục Yêu Thích' : 'Đã đưa về Mục Gốc');
+      notify(next.includes(url) ? 'Đã thêm vào Mục Yêu Thích' : 'Đã bỏ ghim');
       return next;
     });
   };
 
   const resetFavoritesToDefault = () => {
-    setFavorites(DEFAULT_FAVORITES);
-    localStorage.setItem('finora_favorite_menus', JSON.stringify(DEFAULT_FAVORITES));
+    setFavorites(defaultFavorites);
+    localStorage.setItem('finora_favorite_menus', JSON.stringify(defaultFavorites));
     window.dispatchEvent(new Event('finora-favorites-updated'));
     notify('Đã khôi phục thanh điều hướng về mặc định');
   };
@@ -81,14 +74,14 @@ export default function Settings() {
     { url: '/', label: 'Tổng quan', category: 'Tổng quan' },
     { url: '/transactions', label: 'Giao dịch', category: 'Tài chính' },
     { url: '/accounts', label: 'Tài khoản & Ví', category: 'Tài chính' },
+    { url: '/income', label: 'Thu nhập · Hợp đồng & Lương', category: 'Tài chính' },
     { url: '/budgets', label: 'Ngân sách', category: 'Tài chính' },
     { url: '/categories', label: 'Danh mục thu chi', category: 'Tài chính' },
-    { url: '/payroll', label: 'Lương & Thuế', category: 'Tài chính' },
     { url: '/assets', label: 'Tài sản & Đầu tư', category: 'Tài sản & Đầu tư' },
     { url: '/savings', label: 'Mục tiêu tiết kiệm', category: 'Tài sản & Đầu tư' },
     { url: '/debts', label: 'Quản lý nợ & Cho vay', category: 'Tài sản & Đầu tư' },
     { url: '/reports', label: 'Báo cáo & Phân tích', category: 'Hệ thống' },
-    { url: '/recurring', label: 'Giao dịch định kỳ', category: 'Hệ thống' },
+    { url: '/pricing', label: 'Bảng giá & Gói cước', category: 'Hệ thống' },
     { url: '/settings', label: 'Cài đặt hệ thống', category: 'Hệ thống' }
   ];
 
@@ -609,7 +602,7 @@ export default function Settings() {
               Tùy chỉnh Thanh Điều Hướng (Mục Yêu Thích)
             </Typography>
             <Tooltip
-              title="Tích chọn tính năng yêu thích để ghim lên đầu thanh sidebar. Tính năng đã ghim sẽ hiển thị tại Mục Yêu Thích và tự động ẩn khỏi danh mục gốc; bỏ tích sẽ đưa tính năng trở về danh mục ban đầu."
+              title="Chọn các tính năng bạn muốn ghim ở đầu menu."
               arrow
               placement="top"
             >
@@ -641,7 +634,7 @@ export default function Settings() {
               Đặt lại mặc định
             </Button>
             <Chip
-              label={`${favorites.length}/12 mục đã ghim`}
+              label={`${favorites.length}/${ALL_FEATURES.length} mục đã ghim`}
               size="small"
               sx={{ bgcolor: 'rgba(245, 158, 11, 0.12)', color: '#D97706', fontWeight: 750, fontSize: '0.76rem', flexShrink: 0 }}
             />
@@ -663,7 +656,7 @@ export default function Settings() {
           >
             <Info size={16} color="#3B82F6" style={{ flexShrink: 0, marginTop: 2 }} />
             <Typography variant="body2" sx={{ color: 'text.secondary', lineHeight: 1.5, fontSize: '0.82rem' }}>
-              Tích chọn tính năng yêu thích để ghim lên đầu thanh sidebar. Tính năng đã ghim sẽ hiển thị tại <strong>Mục Yêu Thích</strong> và tự động ẩn khỏi danh mục gốc; bỏ tích sẽ đưa tính năng trở về danh mục ban đầu. Bạn có thể bấm <em>Đặt lại mặc định</em> để hoàn tác bất cứ lúc nào.
+              Các tính năng bạn chọn sẽ xuất hiện trong <strong>Mục yêu thích</strong> ở đầu menu. Bấm <em>Đặt lại mặc định</em> để khôi phục danh sách ghim ban đầu.
             </Typography>
           </Box>
         )}

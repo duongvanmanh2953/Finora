@@ -206,14 +206,21 @@ export function getFinoraTheme(mode: 'light' | 'dark') {
               : '0 24px 48px -12px rgba(15, 23, 42, 0.18), 0 8px 16px -8px rgba(15, 23, 42, 0.08), 0 0 0 1px rgba(15, 23, 42, 0.05)',
             margin: 16,
             maxWidth: 'min(calc(100vw - 32px), 640px)',
+            maxHeight: 'min(calc(100vh - 48px), calc(100dvh - 48px))',
+            display: 'flex',
+            flexDirection: 'column',
             boxSizing: 'border-box',
-            overflowX: 'hidden'
+            overflow: 'hidden'
           }
         }
       },
       MuiDialogTitle: {
         styleOverrides: {
           root: {
+            position: 'sticky',
+            top: 0,
+            zIndex: 10,
+            flexShrink: 0,
             backgroundColor: isDark ? '#161D2A' : '#F8FAFC',
             borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #E2E8F0',
             padding: '16px 22px',
@@ -225,6 +232,9 @@ export function getFinoraTheme(mode: 'light' | 'dark') {
       MuiDialogContent: {
         styleOverrides: {
           root: {
+            overflowY: 'auto',
+            flex: '1 1 auto',
+            overscrollBehavior: 'contain',
             padding: '20px 22px',
             backgroundColor: isDark ? '#111622' : '#FFFFFF',
             '&:first-of-type': {
@@ -243,6 +253,10 @@ export function getFinoraTheme(mode: 'light' | 'dark') {
       MuiDialogActions: {
         styleOverrides: {
           root: {
+            position: 'sticky',
+            bottom: 0,
+            zIndex: 10,
+            flexShrink: 0,
             backgroundColor: isDark ? '#161D2A' : '#F8FAFC',
             borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #E2E8F0',
             padding: '14px 22px'
@@ -525,6 +539,52 @@ export function getFinoraTheme(mode: 'light' | 'dark') {
               borderColor: isDark ? 'rgba(16, 185, 129, 0.35)' : 'rgba(30, 90, 72, 0.22)',
               fontWeight: 750,
               boxShadow: isDark ? '0 1px 3px rgba(0,0,0,0.25)' : '0 1px 3px rgba(30, 90, 72, 0.06)'
+            }
+          }
+        }
+      },
+      MuiToggleButtonGroup: {
+        styleOverrides: {
+          root: {
+            backgroundColor: isDark ? 'rgba(255, 255, 255, 0.04)' : '#F1F5F9',
+            borderRadius: 6,
+            padding: 3,
+            border: `1px solid ${isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0'}`,
+            gap: 2,
+            '& .MuiToggleButtonGroup-grouped': {
+              border: 'none !important',
+              borderRadius: '5px !important',
+              '&:not(:first-of-type)': {
+                marginLeft: 0
+              }
+            }
+          }
+        }
+      },
+      MuiToggleButton: {
+        styleOverrides: {
+          root: {
+            textTransform: 'none',
+            fontSize: 13,
+            fontWeight: 650,
+            padding: '5px 12px',
+            color: isDark ? '#94A3B8' : '#64748B',
+            transition: 'all 0.16s ease-in-out',
+            borderRadius: 5,
+            border: 'none',
+            whiteSpace: 'nowrap',
+            '&:hover': {
+              backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)',
+              color: isDark ? '#F1F5F9' : '#0F172A'
+            },
+            '&.Mui-selected': {
+              color: isDark ? '#34D399' : '#1E5A48',
+              backgroundColor: isDark ? 'rgba(16, 185, 129, 0.18)' : 'rgba(30, 90, 72, 0.12)',
+              fontWeight: 750,
+              boxShadow: isDark ? '0 1px 3px rgba(0,0,0,0.25)' : '0 1px 3px rgba(30, 90, 72, 0.06)',
+              '&:hover': {
+                backgroundColor: isDark ? 'rgba(16, 185, 129, 0.24)' : 'rgba(30, 90, 72, 0.16)'
+              }
             }
           }
         }

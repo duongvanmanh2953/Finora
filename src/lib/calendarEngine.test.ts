@@ -185,6 +185,28 @@ describe('Finora Smart Calendar Engine & Section 14.4 Acceptance Tests', () => {
     expect(day10Income.totalExpense).toBe(0);
   });
 
+  it('keeps a pending bill visible without including it in cash flow totals', () => {
+    const pendingBill: Transaction = {
+      id: 'pending-bill',
+      name: 'Tiền mạng tháng sau',
+      amount: 250000,
+      type: 'expense',
+      accountId: 'acc-bank',
+      date: '2026-11-15',
+      method: 'Định kỳ',
+      note: '',
+      status: 'pending',
+      recurringId: 'rec-1'
+    };
+
+    const calendar = generateSmartCalendar('2026-11', [pendingBill]);
+    const day = calendar.days.find(d => d.date === pendingBill.date);
+    expect(day?.transactions).toEqual([pendingBill]);
+    expect(day?.totalExpense).toBe(0);
+    expect(calendar.totalMonthExpense).toBe(0);
+    expect(calendar.activeDaysCount).toBe(0);
+  });
+
   it('correctly associates recurring transactions and scheduled bills with calendar day cells', () => {
     const recurringList = [
       {

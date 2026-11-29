@@ -19,4 +19,55 @@ export const netWorthAt=(data:FinanceData,to:string)=>{const tx=data.transaction
 export const nextDate=(r:RecurringTransaction)=>{const d=parseISO(r.nextDate);return format(r.frequency==='daily'?addDays(d,1):r.frequency==='weekly'?addWeeks(d,1):r.frequency==='monthly'?addMonths(d,1):addYears(d,1),'yyyy-MM-dd')};
 export type RangeKey='week'|'month'|'3months'|'6months'|'year'|'custom';
 export const rangeFor=(key:RangeKey,custom?:{from:string;to:string},financialStart=1)=>{const now=new Date();const to=format(now,'yyyy-MM-dd');if(key==='custom'&&custom)return custom;let from:Date;if(key==='week'){from=new Date(now);from.setDate(now.getDate()-6)}else if(key==='month')from=financialStart===1?startOfMonth(now):new Date(now.getFullYear(),now.getMonth()-(now.getDate()<financialStart?1:0),financialStart);else if(key==='3months')from=subMonths(now,3);else if(key==='6months')from=subMonths(now,6);else from=new Date(now.getFullYear(),0,1);return {from:format(from,'yyyy-MM-dd'),to}};
+export const formatPercent = (n: number, includeSign = false): string => {
+  const sign = includeSign && n > 0 ? '+' : '';
+  const rounded = Math.round(n * 10) / 10;
+  return `${sign}${new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 }).format(rounded)}%`;
+};
+
+export const getPercentChangeColor = (change: number, isDark = false): {
+  color: string;
+  bgColor: string;
+  borderColor: string;
+} => {
+  if (change > 6) {
+    // Tăng trên 6%: Tím
+    return {
+      color: isDark ? '#C084FC' : '#7C3AED',
+      bgColor: isDark ? 'rgba(147, 51, 234, 0.18)' : 'rgba(124, 58, 237, 0.10)',
+      borderColor: isDark ? 'rgba(192, 132, 252, 0.35)' : 'rgba(124, 58, 237, 0.25)'
+    };
+  }
+  if (change > 0) {
+    // Tăng (1% - 6%): Xanh lá
+    return {
+      color: isDark ? '#34D399' : '#059669',
+      bgColor: isDark ? 'rgba(16, 185, 129, 0.18)' : 'rgba(16, 185, 129, 0.10)',
+      borderColor: isDark ? 'rgba(52, 211, 153, 0.35)' : 'rgba(16, 185, 129, 0.25)'
+    };
+  }
+  if (change === 0) {
+    // Như cũ: Vàng
+    return {
+      color: isDark ? '#FBBF24' : '#D97706',
+      bgColor: isDark ? 'rgba(245, 158, 11, 0.18)' : 'rgba(245, 158, 11, 0.10)',
+      borderColor: isDark ? 'rgba(251, 191, 36, 0.35)' : 'rgba(245, 158, 11, 0.25)'
+    };
+  }
+  if (change >= -6) {
+    // Giảm (-1% đến -6%): Đỏ
+    return {
+      color: isDark ? '#F87171' : '#DC2626',
+      bgColor: isDark ? 'rgba(239, 68, 68, 0.18)' : 'rgba(239, 68, 68, 0.10)',
+      borderColor: isDark ? 'rgba(248, 113, 113, 0.35)' : 'rgba(239, 68, 68, 0.25)'
+    };
+  }
+  // Giảm trên 6% (< -6%): Xanh lơ (Cyan)
+  return {
+    color: isDark ? '#38BDF8' : '#0284C7',
+    bgColor: isDark ? 'rgba(6, 182, 212, 0.18)' : 'rgba(6, 182, 212, 0.10)',
+    borderColor: isDark ? 'rgba(56, 189, 248, 0.35)' : 'rgba(6, 182, 212, 0.25)'
+  };
+};
+
 export const downloadCsv=(filename:string,rows:(string|number)[][])=>{const csv='\ufeff'+rows.map(row=>row.map(v=>`"${String(v).replaceAll('"','""')}"`).join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=filename;a.click();URL.revokeObjectURL(url)};

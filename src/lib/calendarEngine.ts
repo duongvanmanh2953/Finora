@@ -87,12 +87,10 @@ export function generateSmartCalendar(
   const targetDate = new Date(year, month, 1);
   const today = new Date();
 
-  // 1. Filter completed transactions
+  // Filter transactions to display, including pending entries.
   const { typeFilter = 'all', accountId = 'all', categoryId = 'all' } = filters;
 
   const validTransactions = transactions.filter(t => {
-    if (t.status !== 'completed') return false;
-
     // Type filter
     if (typeFilter === 'income' && t.type !== 'income') return false;
     if (typeFilter === 'expense' && t.type !== 'expense') return false;
@@ -144,7 +142,8 @@ export function generateSmartCalendar(
     let dayIncome = 0;
     let dayExpense = 0;
 
-    for (const t of dayTransactions) {
+    const completedTransactions = dayTransactions.filter(t => t.status === 'completed');
+    for (const t of completedTransactions) {
       if (t.type === 'income') {
         dayIncome += t.amount;
       } else if (t.type === 'expense') {
@@ -156,14 +155,18 @@ export function generateSmartCalendar(
 
     // Check for matching recurring schedule on this day
     const matchingRecurring = (filters.recurringTransactions || []).filter(
-      r => r.active && r.nextDate === dStr
+      r => r.active &&
+        r.nextDate === dStr &&
+        (typeFilter === 'all' || r.type === typeFilter) &&
+        (accountId === 'all' || r.accountId === accountId) &&
+        (categoryId === 'all' || r.categoryId === categoryId)
     );
 
     // Only accumulate for active days within the target month
     if (isCurrent) {
       totalMonthIncome += dayIncome;
       totalMonthExpense += dayExpense;
-      if (dayTransactions.length > 0) {
+      if (completedTransactions.length > 0) {
         activeDaysCount++;
       }
     }

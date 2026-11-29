@@ -796,6 +796,8 @@ export interface SmartQuickEntryModalProps {
   onClose: () => void;
   defaultMode?: MainEntryMode;
   initialText?: string;
+  initialDate?: string;
+  initialType?: 'income' | 'expense';
   onOpenPricing?: (feature?: string) => void;
 }
 
@@ -804,6 +806,8 @@ export function SmartQuickEntryModal({
   onClose,
   defaultMode = 'daily',
   initialText = '',
+  initialDate,
+  initialType,
   onOpenPricing
 }: SmartQuickEntryModalProps) {
   const theme = useTheme();
@@ -852,10 +856,11 @@ export function SmartQuickEntryModal({
   const [showQuickNumpad, setShowQuickNumpad] = useState(false);
   const [manualForm, setManualForm] = useState({
     name: '',
-    amount: 50000,
+    amount: 0,
     type: 'expense' as TxType,
     categoryId: 'food',
-    accountId: 'bank',
+    accountId: '',
+    toAccountId: '',
     date: todayKey(),
     note: ''
   });
@@ -886,16 +891,30 @@ export function SmartQuickEntryModal({
       notify('Vui lòng nhập tên giao dịch và số tiền hợp lệ (> 0đ)');
       return;
     }
+    if (!accounts.some(account => account.id === manualForm.accountId) || !manualForm.date) {
+      notify('Vui lòng chọn tài khoản và ngày giao dịch');
+      return;
+    }
+    const isTransfer = manualForm.type === 'transfer';
+    if (isTransfer && (manualForm.toAccountId === manualForm.accountId || !accounts.some(account => account.id === manualForm.toAccountId))) {
+      notify('Chọn tài khoản nhận khác tài khoản gửi');
+      return;
+    }
+    if (!isTransfer && !categories.some(category => category.id === manualForm.categoryId && category.type === manualForm.type && !category.hidden)) {
+      notify('Vui lòng chọn danh mục hợp lệ');
+      return;
+    }
     const isOffline = typeof navigator !== 'undefined' && !navigator.onLine;
     const newTx: Transaction = {
       id: uid(),
       name: manualForm.name.trim(),
       amount: manualForm.amount,
       type: manualForm.type,
-      categoryId: manualForm.categoryId,
+      categoryId: isTransfer ? undefined : manualForm.categoryId,
       accountId: manualForm.accountId,
+      toAccountId: isTransfer ? manualForm.toAccountId : undefined,
       date: manualForm.date,
-      method: manualForm.type === 'income' ? 'Chuyển khoản' : 'Tiền mặt',
+      method: manualForm.type === 'expense' ? 'Tiền mặt' : 'Chuyển khoản',
       note: manualForm.note.trim(),
       status: 'completed',
       is_synced: !isOffline,
@@ -972,9 +991,12 @@ export function SmartQuickEntryModal({
   useEffect(() => {
     if (open) {
       setMainMode(defaultMode);
-      if (initialText) {
-        setInputText(initialText);
-      }
+      setInputText(initialText);
+      setEntryType(initialType ?? 'expense');
+      setCustomDate(initialDate ?? null);
+      setOverrideAmount(null);
+      setCustomCategory(null);
+      setIsSalaryMode(false);
       const timer = setTimeout(() => {
         if (defaultMode === 'daily') {
           inputRef.current?.focus();
@@ -989,7 +1011,7 @@ export function SmartQuickEntryModal({
       setReceiptUrl(null);
       setVoiceError(null);
     }
-  }, [open, defaultMode, initialText]);
+  }, [open, defaultMode, initialText, initialDate, initialType]);
 
   // Auto-focus input when mode switches
   useEffect(() => {
@@ -2310,13 +2332,18 @@ export function SmartQuickEntryModal({
               <IconButton
                 size="small"
                 onClick={() => {
+                  if (mainMode === 'manual') return;
+                  const type = entryType === 'income' ? 'income' : 'expense';
+                  const categoryId = categories.find(c => c.id === parsed.categoryKey && c.type === type && !c.hidden)?.id
+                    ?? categories.find(c => c.type === type && !c.hidden)?.id ?? '';
                   setManualForm({
-                    name: parsed.note || (parsed.categoryName ? `${parsed.categoryName}` : 'Chi tiêu'),
-                    amount: parsed.amount > 0 ? parsed.amount : 50000,
-                    type: (entryType === 'invest' ? 'expense' : entryType) as TxType,
-                    categoryId: customCategory?.key || categories[0]?.id || 'food',
-                    accountId: customAccountId || accounts[0]?.id || 'bank',
-                    date: customDate || todayKey(),
+                    name: inputText.trim() ? parsed.note : '',
+                    amount: parsed.amount,
+                    type,
+                    categoryId,
+                    accountId: activeAccount?.id ?? '',
+                    toAccountId: '',
+                    date: parsed.date || todayKey(),
                     note: ''
                   });
                   setMainMode('manual');
@@ -2549,7 +2576,7 @@ export function SmartQuickEntryModal({
                   p: { xs: 1.25, sm: 1.75 },
                   borderRadius: '10px',
                   border: '1.5px solid',
-                  borderColor: showSuggestions ? activeTheme.accent : 'var(--border-subtle)',
+                  borderColor: showSuggestions ? 'var(--border-strong)' : 'var(--border-subtle)',
                   bgcolor: isDark ? '#1E293B' : '#F8FAFC',
                   display: 'flex',
                   flexDirection: 'column',
@@ -2672,21 +2699,21 @@ export function SmartQuickEntryModal({
                       size="small"
                       variant="text"
                       onClick={() => setShowSuggestions(prev => !prev)}
-                      startIcon={<Lightbulb size={14} style={{ color: activeTheme.accent }} />}
+                      startIcon={<Lightbulb size={14} style={{ color: 'var(--text-muted)' }} />}
                       endIcon={<ChevronDown size={13} style={{ transform: showSuggestions ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />}
                       sx={{
                         fontSize: '0.78rem',
-                        fontWeight: 750,
+                        fontWeight: 700,
                         py: 0.45,
                         px: 1.25,
                         borderRadius: '7px',
                         textTransform: 'none',
-                        color: showSuggestions ? activeTheme.text : 'text.secondary',
-                        bgcolor: showSuggestions ? activeTheme.bgSubtle : 'action.hover',
+                        color: 'text.secondary',
+                        bgcolor: showSuggestions ? 'action.selected' : 'action.hover',
                         border: '1px solid var(--border-subtle)',
                         '&:hover': {
-                          bgcolor: activeTheme.bgSubtle,
-                          color: activeTheme.text
+                          bgcolor: 'action.selected',
+                          color: 'text.primary'
                         }
                       }}
                     >
@@ -3294,28 +3321,46 @@ export function SmartQuickEntryModal({
                 <MuiSelect
                   label="Loại giao dịch"
                   value={manualForm.type}
-                  onChange={v => setManualForm({ ...manualForm, type: v as TxType })}
+                  onChange={v => setManualForm({
+                    ...manualForm,
+                    type: v as TxType,
+                    categoryId: categories.find(c => c.type === v && !c.hidden)?.id ?? ''
+                  })}
                   options={[
                     { value: 'expense', label: 'Chi tiêu (-)' },
                     { value: 'income', label: 'Thu nhập (+)' },
                     { value: 'transfer', label: 'Chuyển khoản nội bộ' }
                   ]}
                 />
-                <MuiSelect
-                  label="Danh mục tài chính"
-                  value={manualForm.categoryId}
-                  onChange={v => setManualForm({ ...manualForm, categoryId: v })}
-                  options={categories.map(c => ({ value: c.id, label: c.name }))}
-                />
+                {manualForm.type !== 'transfer' && (
+                  <MuiSelect
+                    label="Danh mục tài chính"
+                    value={manualForm.categoryId}
+                    onChange={v => setManualForm({ ...manualForm, categoryId: v })}
+                    options={categories.filter(c => c.type === manualForm.type && !c.hidden).map(c => ({ value: c.id, label: c.name }))}
+                  />
+                )}
               </Box>
 
               <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5 }}>
                 <MuiSelect
-                  label="Tài khoản thanh toán"
+                  label={manualForm.type === 'transfer' ? 'Tài khoản gửi' : 'Tài khoản'}
                   value={manualForm.accountId}
-                  onChange={v => setManualForm({ ...manualForm, accountId: v })}
+                  onChange={v => setManualForm({
+                    ...manualForm,
+                    accountId: v,
+                    toAccountId: v === manualForm.toAccountId ? '' : manualForm.toAccountId
+                  })}
                   options={accounts.map(a => ({ value: a.id, label: a.name }))}
                 />
+                {manualForm.type === 'transfer' && (
+                  <MuiSelect
+                    label="Tài khoản nhận"
+                    value={manualForm.toAccountId}
+                    onChange={v => setManualForm({ ...manualForm, toAccountId: v })}
+                    options={accounts.filter(a => a.id !== manualForm.accountId).map(a => ({ value: a.id, label: a.name }))}
+                  />
+                )}
                 <MuiDatePicker
                   label="Ngày thực hiện"
                   value={manualForm.date}

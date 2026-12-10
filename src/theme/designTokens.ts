@@ -144,8 +144,8 @@ export const FINORA_TOKENS = {
 
   // One family across interface and tabular financial values keeps the voice consistent.
   typography: {
-    fontFamily: '"IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-    numbersFontFamily: '"IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+    fontFamily: '"Plus Jakarta Sans", sans-serif',
+    numbersFontFamily: '"Plus Jakarta Sans", sans-serif',
     display: { size: 34, weight: 700, lineHeight: 1.2, letterSpacing: '-0.025em' },
     h1: { size: 28, weight: 650, lineHeight: 1.3, letterSpacing: '-0.015em' },
     h2: { size: 24, weight: 600, lineHeight: 1.35, letterSpacing: '-0.01em' },

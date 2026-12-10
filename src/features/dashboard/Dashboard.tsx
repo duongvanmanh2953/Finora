@@ -996,7 +996,7 @@ export default function Dashboard() {
         <Paper
           variant="outlined"
           sx={{
-            p: { xs: 1.5, sm: 2 },
+            p: { xs: 1.1, sm: 2 },
             borderRadius: '8px',
             bgcolor: 'background.paper',
             borderColor: 'var(--border-subtle)',
@@ -1060,7 +1060,7 @@ export default function Dashboard() {
               sx={{
                 width: '100%',
                 minWidth: 0,
-                height: { xs: 210, sm: 240 }
+                height: { xs: 190, sm: 240 }
               }}
             >
               {cashflowDataset.length ? (

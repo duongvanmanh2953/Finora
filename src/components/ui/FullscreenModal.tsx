@@ -61,7 +61,11 @@ export function FullscreenModal({
   const [size, setSize] = useState({ width: 0, height: 0 });
 
   useEffect(() => {
-    if (!open) setIsLandscape90(false);
+    if (open && typeof window !== 'undefined') {
+      // Charts read best in landscape. Desktop/landscape devices already have
+      // enough width; rotate the fullscreen canvas on portrait viewports.
+      setIsLandscape90(window.innerWidth < window.innerHeight);
+    }
   }, [open]);
 
   useEffect(() => {
@@ -171,7 +175,7 @@ export function FullscreenModal({
             </Box>
           </DialogTitle>
 
-          <DialogContent ref={setContent} sx={{ p: { xs: 1, sm: 2 }, overflow: 'auto' }}>
+          <DialogContent ref={setContent} sx={{ p: { xs: '4px 2px', sm: 2 }, overflow: 'auto' }}>
             {size.width > 0 && size.height > 0 && (
               <FullscreenContext.Provider value={{ isLandscape90, chartWidth: size.width, chartHeight: size.height }}>
                 {children}

@@ -70,13 +70,13 @@ export function FinancialOverviewCards({
   const mask = (val: string) => (showBalance ? val : '••••••••');
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mb: 3, width: '100%', maxWidth: '100%', minWidth: 0 }}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1.25, sm: 2 }, mb: { xs: 2, sm: 3 }, width: '100%', maxWidth: '100%', minWidth: 0 }}>
       {/* ROW 1: 4 Core Financial Metrics (Tài sản, Thu nhập, Chi tiêu, Dòng tiền) */}
       <Box
         sx={{
           display: 'grid',
           gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(5, minmax(0, 1fr))' },
-          gap: { xs: 1.5, sm: 2 },
+          gap: { xs: 1, sm: 2 },
           width: '100%',
           maxWidth: '100%',
           minWidth: 0
@@ -88,15 +88,15 @@ export function FinancialOverviewCards({
           elevation={0}
           sx={{
             gridColumn: { lg: 'span 2' },
-            p: { xs: 1.5, sm: 2 },
-            borderRadius: '18px',
+            p: { xs: 1.15, sm: 2 },
+            borderRadius: { xs: '12px', sm: '16px' },
             bgcolor: tokens.assets[modeKey].bg,
             border: '1px solid',
             borderColor: tokens.assets[modeKey].border,
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'space-between',
-            minHeight: { xs: 96, sm: 110 },
+            minHeight: { xs: 88, sm: 110 },
             minWidth: 0,
             width: '100%',
             maxWidth: '100%',
@@ -153,15 +153,15 @@ export function FinancialOverviewCards({
           data-overview-tone="income"
           elevation={0}
           sx={{
-            p: { xs: 1.5, sm: 2 },
-            borderRadius: '18px',
+            p: { xs: 1.15, sm: 2 },
+            borderRadius: { xs: '12px', sm: '16px' },
             bgcolor: tokens.income[modeKey].bg,
             border: '1px solid',
             borderColor: tokens.income[modeKey].border,
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'space-between',
-            minHeight: { xs: 96, sm: 110 },
+            minHeight: { xs: 88, sm: 110 },
             minWidth: 0,
             width: '100%',
             maxWidth: '100%',
@@ -237,15 +237,15 @@ export function FinancialOverviewCards({
           data-overview-tone="expense"
           elevation={0}
           sx={{
-            p: { xs: 1.5, sm: 2 },
-            borderRadius: '18px',
+            p: { xs: 1.15, sm: 2 },
+            borderRadius: { xs: '12px', sm: '16px' },
             bgcolor: tokens.expense[modeKey].bg,
             border: '1px solid',
             borderColor: tokens.expense[modeKey].border,
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'space-between',
-            minHeight: { xs: 96, sm: 110 },
+            minHeight: { xs: 88, sm: 110 },
             minWidth: 0,
             width: '100%',
             maxWidth: '100%',
@@ -328,15 +328,15 @@ export function FinancialOverviewCards({
           data-overview-tone="cashflow"
           elevation={0}
           sx={{
-            p: { xs: 1.5, sm: 2 },
-            borderRadius: '18px',
+            p: { xs: 1.15, sm: 2 },
+            borderRadius: { xs: '12px', sm: '16px' },
             bgcolor: tokens.cashflow[modeKey].bg,
             border: '1px solid',
             borderColor: tokens.cashflow[modeKey].border,
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'space-between',
-            minHeight: { xs: 96, sm: 110 },
+            minHeight: { xs: 88, sm: 110 },
             minWidth: 0,
             width: '100%',
             maxWidth: '100%',
@@ -393,7 +393,7 @@ export function FinancialOverviewCards({
         sx={{
           display: 'grid',
           gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, minmax(0, 1fr))' },
-          gap: { xs: 1.5, sm: 2 },
+          gap: { xs: 1.15, sm: 2 },
           p: 0,
           bgcolor: 'transparent',
           border: 0,
@@ -408,8 +408,8 @@ export function FinancialOverviewCards({
           data-overview-tone="savings"
           elevation={0}
           sx={{
-            p: { xs: 1.5, sm: 2 },
-            borderRadius: '18px',
+            p: { xs: 1.15, sm: 2 },
+            borderRadius: { xs: '12px', sm: '16px' },
             bgcolor: tokens.savings[modeKey].bg,
             border: '1px solid',
             borderColor: tokens.savings[modeKey].border,
@@ -471,8 +471,8 @@ export function FinancialOverviewCards({
           data-overview-tone="budget"
           elevation={0}
           sx={{
-            p: { xs: 1.5, sm: 2 },
-            borderRadius: '18px',
+            p: { xs: 1.15, sm: 2 },
+            borderRadius: { xs: '12px', sm: '16px' },
             bgcolor: tokens.budget[modeKey].bg,
             border: '1px solid',
             borderColor: tokens.budget[modeKey].border,
@@ -545,8 +545,8 @@ export function FinancialOverviewCards({
           data-overview-tone="debt"
           elevation={0}
           sx={{
-            p: { xs: 1.5, sm: 2 },
-            borderRadius: '18px',
+            p: { xs: 1.15, sm: 2 },
+            borderRadius: { xs: '12px', sm: '16px' },
             bgcolor: tokens.debt[modeKey].bg,
             border: '1px solid',
             borderColor: tokens.debt[modeKey].border,

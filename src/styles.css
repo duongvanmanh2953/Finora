@@ -90,7 +90,7 @@ html {
   max-width: 100vw;
   width: 100%;
   scrollbar-gutter: stable;
-  font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Plus Jakarta Sans', sans-serif;
   font-feature-settings: 'tnum';
 }
 
@@ -108,7 +108,7 @@ body {
 }
 
 :root, .light {
-  --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', sans-serif;
 
   /* Tích Sản brand: champagne gold actions on ivory and blush surfaces. */
   --brand-primary: #805F1B;

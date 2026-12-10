@@ -163,8 +163,8 @@ export function SemiCircleGauge({
       data-health-tone="true"
       elevation={0}
       sx={{
-        p: { xs: 1.5, sm: 2.25 },
-        borderRadius: '16px',
+        p: { xs: 1.1, sm: 2 },
+        borderRadius: { xs: '12px', sm: '14px' },
         border: '1px solid',
         borderColor: 'var(--border-subtle)',
         '--health-tone-border': 'var(--border-subtle)',
@@ -173,7 +173,7 @@ export function SemiCircleGauge({
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
-        gap: 1.5,
+        gap: { xs: 0.75, sm: 1.25 },
         minWidth: 0,
         width: '100%',
         maxWidth: '100%',
@@ -189,12 +189,12 @@ export function SemiCircleGauge({
     >
       {/* Header: Title, Subtitle & Info Tooltip */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', minWidth: 0 }}>
-        <Box sx={{ minWidth: 0, mr: 1 }}>
-        <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary', fontSize: '0.9rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+        <Box sx={{ minWidth: 0, mr: 0.5 }}>
+        <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary', fontSize: { xs: '0.78rem', sm: '0.9rem' }, lineHeight: 1.25, display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden' }}>
             {title}
           </Typography>
           {subtitle && (
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.72rem', display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: { xs: '0.64rem', sm: '0.72rem' }, lineHeight: 1.25, display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden' }}>
               {subtitle}
             </Typography>
           )}

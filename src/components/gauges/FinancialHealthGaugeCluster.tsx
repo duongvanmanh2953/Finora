@@ -1,6 +1,5 @@
-import { useMemo, useRef, useState, useEffect, useCallback } from 'react';
-import { Box, Typography, IconButton, Tooltip } from '@mui/material';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useMemo } from 'react';
+import { Box, Typography } from '@mui/material';
 import { SemiCircleGauge } from './SemiCircleGauge';
 import { useFinance } from '../../store';
 import { balance, debtRemaining, money } from '../../lib/finance';
@@ -63,33 +62,8 @@ export function FinancialHealthGaugeCluster({ showBalance = true }: { showBalanc
   const goalProgressPct = primaryGoal ? Math.round((goalCurrent / goalTarget) * 100) : 0;
   const goalFeasibilityScore = primaryGoal ? Math.min(100, Math.round(goalProgressPct * 0.6 + (Number(runwayMonths) >= 3 ? 35 : 15))) : 80;
 
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(true);
-
-  const checkScrollState = useCallback(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    setCanScrollLeft(el.scrollLeft > 5);
-    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 5);
-  }, []);
-
-  useEffect(() => {
-    checkScrollState();
-    window.addEventListener('resize', checkScrollState);
-    return () => window.removeEventListener('resize', checkScrollState);
-  }, [checkScrollState]);
-
-  const handleScroll = (direction: 'left' | 'right') => {
-    const el = scrollRef.current;
-    if (!el) return;
-    const delta = direction === 'left' ? -300 : 300;
-    el.scrollBy({ left: delta, behavior: 'smooth' });
-    setTimeout(checkScrollState, 350);
-  };
-
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, width: '100%', maxWidth: '100%', minWidth: 0 }}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1.25, sm: 2 }, width: '100%', maxWidth: '100%', minWidth: 0 }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: { xs: 'flex-start', sm: 'center' }, flexWrap: 'wrap', gap: 1 }}>
         <Box>
           <Typography variant="h3" sx={{ fontWeight: 600, fontSize: { xs: '1rem', sm: '1.15rem' }, color: 'text.primary' }}>
@@ -100,95 +74,17 @@ export function FinancialHealthGaugeCluster({ showBalance = true }: { showBalanc
           </Typography>
         </Box>
 
-        {/* Mobile Navigation Controls: Prev / Next */}
-        <Box sx={{ display: { xs: 'flex', md: 'none' }, alignItems: 'center', gap: 0.75 }}>
-          <Tooltip title="Chỉ số trước">
-            <span>
-              <IconButton
-                size="small"
-                onClick={() => handleScroll('left')}
-                disabled={!canScrollLeft}
-                sx={{
-                  width: 30,
-                  height: 30,
-                  borderRadius: '6px',
-                  border: 0,
-                  bgcolor: 'transparent',
-                  boxShadow: 'none'
-                }}
-              >
-                <ChevronLeft size={16} />
-              </IconButton>
-            </span>
-          </Tooltip>
-          <Typography
-            variant="caption"
-            sx={{
-              color: 'text.secondary',
-              fontWeight: 600,
-              fontSize: '0.72rem',
-              px: 0.5,
-              py: 0.25,
-              borderRadius: '4px'
-            }}
-          >
-            Chỉ số sức khỏe
-          </Typography>
-          <Tooltip title="Chỉ số tiếp theo">
-            <span>
-              <IconButton
-                size="small"
-                onClick={() => handleScroll('right')}
-                disabled={!canScrollRight}
-                sx={{
-                  width: 30,
-                  height: 30,
-                  borderRadius: '6px',
-                  border: 0,
-                  bgcolor: 'transparent',
-                  boxShadow: 'none'
-                }}
-              >
-                <ChevronRight size={16} />
-              </IconButton>
-            </span>
-          </Tooltip>
-        </Box>
       </Box>
 
-      {/* Grid of Gauges: Smooth horizontal swipe on mobile / tight 2x2 grid on tablet / 4-column on desktop */}
-      <Box
-        ref={scrollRef}
-        onScroll={checkScrollState}
-        sx={{
-          display: { xs: 'grid', md: 'grid' },
-          overflowX: { xs: 'auto', md: 'visible' },
-          scrollSnapType: { xs: 'x mandatory', md: 'none' },
-          gridAutoFlow: { xs: 'column', md: 'row' },
-          gridAutoColumns: { xs: 'minmax(0, 84%)', sm: 'minmax(0, 320px)', md: 'auto' },
-          gridTemplateColumns: {
-            md: 'repeat(2, minmax(0, 1fr))',
-            xl: 'minmax(0, 1.25fr) repeat(3, minmax(0, 1fr))'
-          },
-          gap: 2,
-          pb: { xs: 1, md: 0 },
+      {/* Four indicators remain visible in a compact 2×2 grid on phones. */}
+      <Box sx={{
+          display: 'grid',
+          gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', xl: 'minmax(0, 1.25fr) repeat(3, minmax(0, 1fr))' },
+          gap: { xs: 1, sm: 2 },
           width: '100%',
           maxWidth: '100%',
           minWidth: 0,
-          WebkitOverflowScrolling: 'touch',
-          '&::-webkit-scrollbar': { height: 6 },
-          '&::-webkit-scrollbar-track': { bgcolor: 'transparent' },
-          '&::-webkit-scrollbar-thumb': {
-            bgcolor: 'var(--border-subtle)',
-            borderRadius: 3,
-            '&:hover': { bgcolor: 'var(--text-muted)' }
-          },
-          '& > *': {
-            scrollSnapAlign: 'start',
-            minWidth: 0
-          }
-        }}
-      >
+        }}>
         {/* Gauge 1: Master Health Index */}
         <SemiCircleGauge
           title="Sức khỏe Tài chính Tổng thể"

@@ -106,11 +106,7 @@ export function getFinoraTheme(mode: 'light' | 'dark') {
     spacing: 8,
     typography: {
       fontFamily: [
-        'IBM Plex Sans',
-        '-apple-system',
-        'BlinkMacSystemFont',
-        '"Segoe UI"',
-        'Roboto',
+        'Plus Jakarta Sans',
         'sans-serif'
       ].join(','),
       h1: { fontSize: 28, fontWeight: 600, letterSpacing: '-0.015em', lineHeight: 1.3 },

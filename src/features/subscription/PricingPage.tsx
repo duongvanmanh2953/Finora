@@ -133,7 +133,7 @@ export default function PricingPage() {
         elevation={0}
         sx={{
           p: { xs: 2, sm: 2.5 },
-          borderRadius: '10px',
+          borderRadius: '8px',
           border: '1px solid',
           borderColor: trialActive
             ? (isDark ? GOLD_COLOR_TOKENS.borderDark : GOLD_COLOR_TOKENS.borderLight)
@@ -171,7 +171,7 @@ export default function PricingPage() {
           </Box>
           <Box>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-              <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
                 Gói hiện tại của bạn: {trialActive ? 'Dùng thử VIP Gold' : isGold ? 'Tích Sản VIP Gold' : isPro ? 'Tích Sản Pro' : 'Gói Miễn Phí (Free)'}
               </Typography>
               {trialActive && (
@@ -181,7 +181,7 @@ export default function PricingPage() {
                   sx={{
                     height: 22,
                     fontSize: '0.72rem',
-                    fontWeight: 800,
+                    fontWeight: 600,
                     bgcolor: isDark ? 'rgba(197, 160, 89, 0.25)' : '#FEF3C7',
                     color: isDark ? GOLD_COLOR_TOKENS.badgeTextDark : GOLD_COLOR_TOKENS.badgeTextLight,
                     border: '1px solid',
@@ -212,7 +212,7 @@ export default function PricingPage() {
               py: 1,
               px: 2.2,
               textTransform: 'none',
-              fontWeight: 800,
+              fontWeight: 600,
               fontSize: '0.85rem',
               bgcolor: GOLD_COLOR_TOKENS.main,
               color: '#FFFFFF',
@@ -235,30 +235,31 @@ export default function PricingPage() {
             width: { xs: '100%', sm: 'auto' },
             maxWidth: { xs: '100%', sm: 480 },
             p: 0.5,
-            borderRadius: '12px',
-            bgcolor: isDark ? '#161B22' : '#F1F5F9',
-            border: '1px solid',
-            borderColor: 'divider',
+            borderRadius: '8px',
+            bgcolor: isDark ? '#161B22' : 'var(--bg-subtle)',
+            border: 0,
             gap: 0.5
           }}
         >
           <Button
             size="small"
             fullWidth
+            className="billing-cycle-option"
+            aria-pressed={billingCycle === 'annual'}
             onClick={() => setBillingCycle('annual')}
             sx={{
               py: 0.8,
               px: { xs: 2, sm: 2.5 },
               fontSize: '0.82rem',
-              fontWeight: billingCycle === 'annual' ? 800 : 500,
-              color: billingCycle === 'annual' ? (isDark ? '#F8FAFC' : '#0F172A') : 'text.secondary',
-              bgcolor: billingCycle === 'annual' ? (isDark ? '#2D3748' : '#FFFFFF') : 'transparent',
-              borderRadius: '8px',
-              boxShadow: billingCycle === 'annual' ? 1 : 0,
+              fontWeight: billingCycle === 'annual' ? 600 : 500,
+              color: billingCycle === 'annual' ? (isDark ? '#10161F' : '#FFFFFF') : 'text.secondary',
+              bgcolor: billingCycle === 'annual' ? (isDark ? '#91B4A9' : 'var(--brand-primary)') : 'transparent',
+              borderRadius: '6px',
+              boxShadow: 0,
               textTransform: 'none',
               whiteSpace: 'nowrap',
               justifyContent: 'center',
-              '&:hover': { bgcolor: billingCycle === 'annual' ? (isDark ? '#374151' : '#FFFFFF') : 'action.hover' }
+              '&:hover': { bgcolor: billingCycle === 'annual' ? (isDark ? '#91B4A9' : 'var(--brand-primary-hover)') : 'action.hover' }
             }}
           >
             Thanh toán theo năm (Tiết kiệm 50%)
@@ -266,20 +267,22 @@ export default function PricingPage() {
           <Button
             size="small"
             fullWidth
+            className="billing-cycle-option"
+            aria-pressed={billingCycle === 'monthly'}
             onClick={() => setBillingCycle('monthly')}
             sx={{
               py: 0.8,
               px: { xs: 2, sm: 2.5 },
               fontSize: '0.82rem',
-              fontWeight: billingCycle === 'monthly' ? 800 : 500,
-              color: billingCycle === 'monthly' ? (isDark ? '#F8FAFC' : '#0F172A') : 'text.secondary',
-              bgcolor: billingCycle === 'monthly' ? (isDark ? '#2D3748' : '#FFFFFF') : 'transparent',
-              borderRadius: '8px',
-              boxShadow: billingCycle === 'monthly' ? 1 : 0,
+              fontWeight: billingCycle === 'monthly' ? 600 : 500,
+              color: billingCycle === 'monthly' ? (isDark ? '#10161F' : '#FFFFFF') : 'text.secondary',
+              bgcolor: billingCycle === 'monthly' ? (isDark ? '#91B4A9' : 'var(--brand-primary)') : 'transparent',
+              borderRadius: '6px',
+              boxShadow: 0,
               textTransform: 'none',
               whiteSpace: 'nowrap',
               justifyContent: 'center',
-              '&:hover': { bgcolor: billingCycle === 'monthly' ? (isDark ? '#374151' : '#FFFFFF') : 'action.hover' }
+              '&:hover': { bgcolor: billingCycle === 'monthly' ? (isDark ? '#91B4A9' : 'var(--brand-primary-hover)') : 'action.hover' }
             }}
           >
             Thanh toán theo tháng
@@ -309,7 +312,7 @@ export default function PricingPage() {
               elevation={0}
               sx={{
                 p: { xs: 2.25, sm: 2.5 },
-                borderRadius: '18px',
+                borderRadius: '8px',
                 border: '1px solid',
                 borderColor: isGoldCard
                   ? (isDark ? GOLD_COLOR_TOKENS.borderDark : GOLD_COLOR_TOKENS.borderLight)
@@ -339,7 +342,7 @@ export default function PricingPage() {
                       iconSize={19}
                       showTooltip={false}
                     />
-                    <Typography variant="subtitle1" sx={{ fontWeight: 850, color: isGoldCard ? GOLD_COLOR_TOKENS.main : plan.tier === 'pro' ? '#8B5CF6' : 'text.primary', lineHeight: 1.3 }}>
+                    <Typography variant="subtitle1" sx={{ fontWeight: 600, color: isGoldCard ? 'var(--accent-warning)' : plan.tier === 'pro' ? 'var(--brand-accent)' : 'text.primary', lineHeight: 1.3 }}>
                       {plan.name}
                     </Typography>
                   </Box>
@@ -352,9 +355,9 @@ export default function PricingPage() {
                         flexShrink: 0,
                         height: 22,
                         fontSize: '0.68rem',
-                        fontWeight: 800,
+                        fontWeight: 600,
                         bgcolor: 'rgba(197, 160, 89, 0.25)',
-                        color: GOLD_COLOR_TOKENS.main,
+                        color: 'var(--accent-warning)',
                         border: `1px solid ${GOLD_COLOR_TOKENS.borderLight}`
                       }}
                     />
@@ -366,11 +369,11 @@ export default function PricingPage() {
                         flexShrink: 0,
                         height: 22,
                         fontSize: '0.68rem',
-                        fontWeight: 750,
+                        fontWeight: 600,
                         bgcolor: isGoldCard
                           ? (isDark ? 'rgba(197, 160, 89, 0.25)' : '#FEF3C7')
                           : 'action.hover',
-                        color: isGoldCard ? GOLD_COLOR_TOKENS.main : 'text.primary',
+                        color: isGoldCard ? 'var(--accent-warning)' : 'text.primary',
                         border: '1px solid',
                         borderColor: isGoldCard ? GOLD_COLOR_TOKENS.borderLight : 'divider'
                       }}
@@ -386,8 +389,8 @@ export default function PricingPage() {
                         <Typography
                           variant="h4"
                           sx={{
-                            fontWeight: 900,
-                            color: isDark ? GOLD_COLOR_TOKENS.light : GOLD_COLOR_TOKENS.dark,
+                            fontWeight: 600,
+                            color: isDark ? GOLD_COLOR_TOKENS.light : 'var(--accent-warning)',
                             letterSpacing: '-0.02em',
                             fontFeatureSettings: '"tnum"'
                           }}
@@ -401,12 +404,12 @@ export default function PricingPage() {
 
                       {/* Active Trial Progress Bar */}
                       {isGoldTrialing && (
-                        <Box sx={{ mt: 1.25, p: 1.25, borderRadius: '12px', bgcolor: isDark ? 'rgba(197, 160, 89, 0.12)' : '#FEF9EE', border: '1px solid', borderColor: GOLD_COLOR_TOKENS.borderLight }}>
+                        <Box sx={{ mt: 1.25, p: 1.25, borderRadius: '8px', bgcolor: isDark ? 'rgba(197, 160, 89, 0.12)' : '#FEF9EE', border: '1px solid', borderColor: GOLD_COLOR_TOKENS.borderLight }}>
                           <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
-                            <Typography variant="caption" sx={{ fontSize: '0.72rem', fontWeight: 700, color: GOLD_COLOR_TOKENS.main }}>
+                            <Typography variant="caption" sx={{ fontSize: '0.72rem', fontWeight: 600, color: GOLD_COLOR_TOKENS.main }}>
                               Tiến độ dùng thử VIP Gold
                             </Typography>
-                            <Typography variant="caption" sx={{ fontSize: '0.72rem', fontWeight: 800, color: GOLD_COLOR_TOKENS.main }}>
+                            <Typography variant="caption" sx={{ fontSize: '0.72rem', fontWeight: 600, color: GOLD_COLOR_TOKENS.main }}>
                               Còn {daysRemaining} / 30 ngày
                             </Typography>
                           </Box>
@@ -425,7 +428,7 @@ export default function PricingPage() {
                         <Typography
                           variant="h4"
                           sx={{
-                            fontWeight: 900,
+                            fontWeight: 600,
                             color: 'text.primary',
                             letterSpacing: '-0.02em',
                             fontFeatureSettings: '"tnum"'
@@ -469,8 +472,8 @@ export default function PricingPage() {
                 sx={{
                   py: 1.3,
                   px: 2,
-                  borderRadius: '12px',
-                  fontWeight: 800,
+                  borderRadius: '8px',
+                  fontWeight: 600,
                   fontSize: '0.86rem',
                   letterSpacing: 0.2,
                   textTransform: 'none',
@@ -509,13 +512,13 @@ export default function PricingPage() {
         elevation={0}
         sx={{
           p: { xs: 2, sm: 2.5 },
-          borderRadius: '10px',
+          borderRadius: '8px',
           border: '1px solid',
           borderColor: 'divider',
           bgcolor: isDark ? '#161B22' : '#FFFFFF'
         }}
       >
-        <Typography variant="subtitle1" sx={{ fontWeight: 800, mb: 2 }}>
+        <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 2 }}>
           Bảng So Sánh Quyền Lợi Chi Tiết
         </Typography>
 
@@ -523,19 +526,19 @@ export default function PricingPage() {
           <Table size="small">
             <TableHead sx={{ bgcolor: isDark ? '#1A222D' : '#F1F5F9' }}>
               <TableRow sx={{ borderBottom: '1px solid', borderColor: isDark ? 'rgba(255,255,255,0.16)' : '#CBD5E1' }}>
-                <TableCell sx={{ fontWeight: 700, fontSize: '11px', color: isDark ? '#E2E8F0' : '#334155', py: 1.2 }}>TÍNH NĂNG & ĐẶC QUYỀN</TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: '11px', color: isDark ? '#E2E8F0' : '#334155', py: 1.2 }}>MIỄN PHÍ (FREE)</TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: '11px', color: '#2563EB', py: 1.2 }}>TÍCH SẢN PRO</TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: '11px', color: GOLD_COLOR_TOKENS.main, py: 1.2 }}>TÍCH SẢN VIP GOLD</TableCell>
+                <TableCell sx={{ fontWeight: 600, fontSize: '11px', color: isDark ? '#E2E8F0' : '#334155', py: 1.2 }}>TÍNH NĂNG & ĐẶC QUYỀN</TableCell>
+                <TableCell sx={{ fontWeight: 600, fontSize: '11px', color: isDark ? '#E2E8F0' : '#334155', py: 1.2 }}>MIỄN PHÍ (FREE)</TableCell>
+                <TableCell sx={{ fontWeight: 600, fontSize: '11px', color: '#2563EB', py: 1.2 }}>TÍCH SẢN PRO</TableCell>
+                <TableCell sx={{ fontWeight: 600, fontSize: '11px', color: GOLD_COLOR_TOKENS.main, py: 1.2 }}>TÍCH SẢN VIP GOLD</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
               {featureMatrix.map((row, idx) => (
                 <TableRow key={idx} hover sx={{ '& td': { py: 1, px: 1.5, borderBottom: '1px solid var(--border-subtle)', fontSize: '0.78rem' } }}>
-                  <TableCell sx={{ fontWeight: 650, color: 'text.primary' }}>{row.name}</TableCell>
+                  <TableCell sx={{ fontWeight: 600, color: 'text.primary' }}>{row.name}</TableCell>
                   <TableCell sx={{ color: 'text.secondary' }}>{row.free}</TableCell>
                   <TableCell sx={{ fontWeight: 600, color: isDark ? '#93C5FD' : '#1D4ED8' }}>{row.pro}</TableCell>
-                  <TableCell sx={{ fontWeight: 750, color: isDark ? GOLD_COLOR_TOKENS.light : GOLD_COLOR_TOKENS.badgeTextLight }}>{row.gold}</TableCell>
+                  <TableCell sx={{ fontWeight: 600, color: isDark ? GOLD_COLOR_TOKENS.light : GOLD_COLOR_TOKENS.badgeTextLight }}>{row.gold}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -545,13 +548,13 @@ export default function PricingPage() {
 
       {/* 5. Subscription FAQs */}
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-        <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>
+        <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
           Câu Hỏi Thường Gặp Về Gói Cước & Dùng Thử 30 Ngày
         </Typography>
 
         <Accordion elevation={0} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: '6px', '&:before': { display: 'none' } }}>
           <AccordionSummary expandIcon={<ChevronDown size={18} />}>
-            <Typography variant="body2" sx={{ fontWeight: 700 }}>Chính sách dùng thử 30 ngày hoạt động thế nào?</Typography>
+            <Typography variant="body2" sx={{ fontWeight: 600 }}>Chính sách dùng thử 30 ngày hoạt động thế nào?</Typography>
           </AccordionSummary>
           <AccordionDetails>
             <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.76rem', lineHeight: 1.6 }}>
@@ -562,7 +565,7 @@ export default function PricingPage() {
 
         <Accordion elevation={0} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: '6px', '&:before': { display: 'none' } }}>
           <AccordionSummary expandIcon={<ChevronDown size={18} />}>
-            <Typography variant="body2" sx={{ fontWeight: 700 }}>Điều gì xảy ra khi thời hạn 30 ngày dùng thử kết thúc?</Typography>
+            <Typography variant="body2" sx={{ fontWeight: 600 }}>Điều gì xảy ra khi thời hạn 30 ngày dùng thử kết thúc?</Typography>
           </AccordionSummary>
           <AccordionDetails>
             <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.76rem', lineHeight: 1.6 }}>
@@ -573,7 +576,7 @@ export default function PricingPage() {
 
         <Accordion elevation={0} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: '6px', '&:before': { display: 'none' } }}>
           <AccordionSummary expandIcon={<ChevronDown size={18} />}>
-            <Typography variant="body2" sx={{ fontWeight: 700 }}>Tại sao Tích Sản không có chức năng nạp tiền số dư vào ví app?</Typography>
+            <Typography variant="body2" sx={{ fontWeight: 600 }}>Tại sao Tích Sản không có chức năng nạp tiền số dư vào ví app?</Typography>
           </AccordionSummary>
           <AccordionDetails>
             <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.76rem', lineHeight: 1.6 }}>

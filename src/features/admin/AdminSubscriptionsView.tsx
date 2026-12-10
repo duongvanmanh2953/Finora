@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
+import { PrivateAmount } from '../../components/common/PrivateAmount';
 import {
   Box,
   Typography,
@@ -13,10 +14,7 @@ import {
   InputAdornment,
   TablePagination,
   IconButton,
-  Menu,
-  MenuItem,
-  ListItemIcon,
-  ListItemText,
+  LinearProgress,
   Tooltip,
   Dialog,
   DialogTitle,
@@ -33,11 +31,7 @@ import {
   Plus,
   Crown,
   Search,
-  MoreVertical,
-  CreditCard,
-  Mail,
   Edit3,
-  Sparkles,
   Save,
   RotateCcw,
   Sliders
@@ -48,6 +42,8 @@ import { FinoraButton } from '../../components/ui/FinoraButton';
 import { money } from '../../lib/finance';
 import { GOLD_COLOR_TOKENS } from '../../lib/subscription';
 import { formatVnDate } from '../../lib/dateUtils';
+import { authenticatedApi } from '../../services/authenticatedApi';
+import type { SubscriptionPlan } from '../../server/db/database';
 import { MuiNumberInput } from '../../components/mui/MuiInputs';
 
 export interface PlanDefinition {
@@ -72,8 +68,7 @@ export interface SubscriptionRecord {
   plan: string;
   start: string;
   renewal: string;
-  gateway: string;
-  status: 'active' | 'trialing' | 'expired' | 'neutral';
+  status: 'active' | 'trialing' | 'expired' | 'neutral' | 'suspended' | 'canceled';
   isGold?: boolean;
 }
 
@@ -153,112 +148,45 @@ const FINORA_SERVICES: ServicePermissionItem[] = [
   }
 ];
 
-const DEFAULT_PLANS: PlanDefinition[] = [
-  {
-    id: 'plan-starter',
-    code: 'FREE',
-    name: 'Starter Miễn Phí',
-    price: 0,
-    period: 'Vĩnh viễn',
-    billingCycle: 'monthly',
-    activeSubscribers: 1230,
-    features: ['Quản lý 2 tài khoản', '3 ngân sách chi tiêu', 'Ghi chép giao dịch cơ bản', 'Lưu trữ local-first an toàn'],
-    status: 'active'
-  },
-  {
-    id: 'plan-trial',
-    code: 'VIP_GOLD',
-    name: 'Dùng Thử VIP Gold',
-    price: 0,
-    originalPrice: 149000,
-    period: '30 ngày trải nghiệm',
-    billingCycle: 'monthly',
-    badge: 'ƯU ĐÃI CHÀO MỪNG',
-    activeSubscribers: 485,
-    features: ['Toàn bộ đặc quyền gói Gold VIP', 'Định giá danh mục tự động', 'WebMCP AI Assistant', 'Tự động cấp khi đăng ký'],
-    status: 'active',
-    isGold: true,
-    isTrial: true
-  },
-  {
-    id: 'plan-pro-year',
-    code: 'PRO',
-    name: 'Finora Pro (Năm)',
-    price: 499000,
-    originalPrice: 840000,
-    period: 'Hàng năm',
-    billingCycle: 'annual',
-    badge: 'TIẾT KIỆM 40%',
-    activeSubscribers: 260,
-    features: ['Không giới hạn tài khoản', 'Giao dịch định kỳ tự động', 'Xuất báo cáo PDF & Excel', 'Hỗ trợ ưu tiên'],
-    status: 'active'
-  },
-  {
-    id: 'plan-gold-year',
-    code: 'VIP_GOLD',
-    name: 'Finora Gold VIP (Năm)',
-    price: 999000,
-    originalPrice: 1800000,
-    period: 'Hàng năm',
-    billingCycle: 'annual',
-    badge: 'KHUYÊN DÙNG — TOÀN DIỆN',
-    activeSubscribers: 142,
-    features: ['Toàn bộ quyền lợi Pro', 'Smart Ledger theo dõi vốn đầu tư', 'Speedometer Gauges nâng cao', 'Huy hiệu Champagne Gold độc quyền'],
-    status: 'active',
-    isGold: true
-  }
-];
-
-const DEFAULT_PERMISSIONS: Record<string, string[]> = {
-  'plan-starter': ['accounts_basic', 'budgets_advanced', 'transactions_basic'],
-  'plan-trial': FINORA_SERVICES.map(s => s.id),
-  'plan-pro-year': [
-    'accounts_unlimited',
-    'budgets_advanced',
-    'transactions_basic',
-    'recurring_automation',
-    'stock_gold_realtime',
-    'export_reports',
-    'offline_cloud_sync',
-    'vip_priority_support'
-  ],
-  'plan-gold-year': FINORA_SERVICES.map(s => s.id)
+type SubscriptionUser = {
+  id: string;
+  email: string;
+  role?: 'admin' | 'user';
+  plan: 'free' | 'pro' | 'gold';
+  current_plan_id?: string;
+  subscription_status?: 'active' | 'trialing' | 'expired' | 'free' | 'canceled';
+  trial_started_at?: string;
+  trial_ends_at?: string;
+  proExpiresAt?: string;
+  createdAt: string;
+  isSuspended: boolean;
 };
 
-const INITIAL_SUBSCRIPTIONS: SubscriptionRecord[] = [
-  { id: 'sub-01', email: 'dang.khoa@gold.vn', plan: 'Finora Gold VIP (Năm)', start: '2026-10-01', renewal: '2027-10-01', gateway: 'payOS VietQR', status: 'active', isGold: true },
-  { id: 'sub-02', email: 'nguyen.minh@newuser.io', plan: 'Dùng Thử VIP Gold', start: '2026-11-01', renewal: '2026-12-01', gateway: 'Tự động cấp', status: 'trialing', isGold: true },
-  { id: 'sub-03', email: 'minhanh@finora.vn', plan: 'Finora Pro (Năm)', start: '2026-10-15', renewal: '2027-10-15', gateway: 'payOS VietQR', status: 'active', isGold: false },
-  { id: 'sub-04', email: 'tuan.nguyen@tech.io', plan: 'Finora Pro (Năm)', start: '2026-10-22', renewal: '2027-10-22', gateway: 'payOS VietQR', status: 'active', isGold: false },
-  { id: 'sub-05', email: 'thutrang.le@sales.vn', plan: 'Finora Gold VIP', start: '2026-09-01', renewal: '2026-10-01', gateway: 'Hết hạn', status: 'expired', isGold: false },
-  { id: 'sub-06', email: 'hoanglong.tran@gmail.com', plan: 'Starter Miễn Phí', start: '2026-10-10', renewal: 'Vĩnh viễn', gateway: 'N/A', status: 'neutral', isGold: false }
-];
+function asPlanDefinition(plan: SubscriptionPlan, users: SubscriptionUser[]): PlanDefinition {
+  return {
+    ...plan,
+    period: plan.billingPeriod,
+    activeSubscribers: users.filter(user => user.current_plan_id === plan.id && !user.isSuspended &&
+      user.subscription_status !== 'expired' && (!user.proExpiresAt || Date.parse(user.proExpiresAt) > Date.now())).length,
+    status: plan.isActive ? 'active' : 'archived',
+    isTrial: plan.id === 'plan-trial',
+    isGold: plan.tier === 'gold'
+  };
+}
 
 export function AdminSubscriptionsView() {
-  const [plans, setPlans] = useState<PlanDefinition[]>(() => {
-    try {
-      const saved = localStorage.getItem('finora:admin_plans');
-      return saved ? JSON.parse(saved) : DEFAULT_PLANS;
-    } catch {
-      return DEFAULT_PLANS;
-    }
-  });
-
-  const [permissions, setPermissions] = useState<Record<string, string[]>>(() => {
-    try {
-      const saved = localStorage.getItem('finora:admin_plan_permissions');
-      return saved ? JSON.parse(saved) : DEFAULT_PERMISSIONS;
-    } catch {
-      return DEFAULT_PERMISSIONS;
-    }
-  });
+  const [plans, setPlans] = useState<PlanDefinition[]>([]);
+  const [permissions, setPermissions] = useState<Record<string, string[]>>({});
+  const [savedPermissions, setSavedPermissions] = useState<Record<string, string[]>>({});
+  const [users, setUsers] = useState<SubscriptionUser[]>([]);
+  const [loadError, setLoadError] = useState('');
+  const [operationError, setOperationError] = useState('');
+  const [loaded, setLoaded] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
-
-  const [menuAnchorEl, setMenuAnchorEl] = useState<null | HTMLElement>(null);
-  const [activeSub, setActiveSub] = useState<SubscriptionRecord | null>(null);
 
   // Edit Plan Dialog State
   const [editDialogOpen, setEditDialogOpen] = useState(false);
@@ -268,60 +196,47 @@ export function AdminSubscriptionsView() {
   // Toast
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  // Fetch plans from backend API if available
   useEffect(() => {
-    fetch('/api/admin/plans')
-      .then(res => res.json())
-      .then(json => {
-        if (json.success && Array.isArray(json.data) && json.data.length > 0) {
-          // Merge API plans with current UI activeSubscribers
-          setPlans(prev =>
-            prev.map(p => {
-              const matched = json.data.find((apiP: any) => apiP.id === p.id);
-              if (matched) {
-                return {
-                  ...p,
-                  name: matched.name || p.name,
-                  price: matched.price ?? p.price,
-                  originalPrice: matched.originalPrice ?? p.originalPrice,
-                  period: matched.billingPeriod || p.period,
-                  badge: matched.badge ?? p.badge,
-                  features: Array.isArray(matched.features) ? matched.features : p.features
-                };
-              }
-              return p;
-            })
-          );
-        }
-      })
-      .catch(() => {});
-
-    fetch('/api/admin/plan-permissions')
-      .then(res => res.json())
-      .then(json => {
-        if (json.success && json.data && typeof json.data === 'object') {
-          setPermissions(prev => ({ ...prev, ...json.data }));
-        }
-      })
-      .catch(() => {});
+    const controller = new AbortController();
+    const options = { signal: controller.signal };
+    Promise.all([
+      authenticatedApi<SubscriptionPlan[]>('/api/admin/plans', options),
+      authenticatedApi<Record<string, string[]>>('/api/admin/plan-permissions', options),
+      authenticatedApi<SubscriptionUser[]>('/api/admin/users', options)
+    ]).then(([storedPlans, storedPermissions, storedUsers]) => {
+      if (controller.signal.aborted) return;
+      const subscribers = storedUsers.filter(user => user.role !== 'admin');
+      setUsers(subscribers);
+      setPlans(storedPlans.map(plan => asPlanDefinition(plan, subscribers)));
+      setPermissions(storedPermissions);
+      setSavedPermissions(storedPermissions);
+      setLoaded(true);
+    }).catch(error => { if (!controller.signal.aborted) setLoadError(error.message); });
+    return () => controller.abort();
   }, []);
 
   const filteredSubs = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return INITIAL_SUBSCRIPTIONS;
-    return INITIAL_SUBSCRIPTIONS.filter(
-      s =>
-        s.email.toLowerCase().includes(q) ||
-        s.plan.toLowerCase().includes(q) ||
-        s.gateway.toLowerCase().includes(q)
-    );
-  }, [searchQuery]);
+    return users.map((user): SubscriptionRecord => {
+      const plan = plans.find(item => item.id === user.current_plan_id);
+      const status = user.proExpiresAt && Date.parse(user.proExpiresAt) <= Date.now()
+        ? 'expired' : user.subscription_status;
+      return {
+        id: user.id, email: user.email, plan: plan?.name ?? user.plan.toUpperCase(),
+        start: user.trial_started_at || (user.plan === 'free' ? user.createdAt : ''),
+        renewal: user.trial_ends_at || user.proExpiresAt || '',
+        isGold: user.plan === 'gold',
+        status: user.isSuspended ? 'suspended' : status === 'free' || !status ? 'neutral' : status
+      };
+    }).filter(sub => sub.email.toLowerCase().includes(q) || sub.plan.toLowerCase().includes(q));
+  }, [searchQuery, plans, users]);
 
   const paginatedSubs = useMemo(() => {
     return filteredSubs.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage);
   }, [filteredSubs, page, rowsPerPage]);
 
   const handleOpenEditPlan = (plan: PlanDefinition) => {
+    setOperationError('');
     setEditingPlan({ ...plan });
     setFeaturesText(plan.features.join('\n'));
     setEditDialogOpen(true);
@@ -339,94 +254,69 @@ export function AdminSubscriptionsView() {
       features: updatedFeatures
     };
 
-    const nextPlans = plans.map(p => (p.id === updated.id ? updated : p));
-    setPlans(nextPlans);
+    setSaving(true);
+    setOperationError('');
     try {
-      localStorage.setItem('finora:admin_plans', JSON.stringify(nextPlans));
-      await fetch(`/api/admin/plans/${updated.id}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: updated.name,
-          price: updated.price,
-          originalPrice: updated.originalPrice,
-          billingPeriod: updated.period,
-          billingCycle: updated.billingCycle,
-          badge: updated.badge,
-          features: updated.features,
-          isActive: updated.status === 'active'
-        })
-      });
-    } catch {}
-
-    setEditDialogOpen(false);
-    setToastMessage(`Đã cập nhật thành công gói giá "${updated.name}"!`);
+      const saved = await authenticatedApi<SubscriptionPlan>(
+        `/api/admin/plans/${encodeURIComponent(updated.id)}`, {
+          method: 'POST',
+          body: JSON.stringify({
+            name: updated.name, price: updated.price, originalPrice: updated.originalPrice,
+            billingPeriod: updated.period, billingCycle: updated.billingCycle, badge: updated.badge,
+            features: updated.features, isActive: updated.status === 'active'
+          })
+        }
+      );
+      const definition = asPlanDefinition(saved, users);
+      setPlans(previous => previous.some(plan => plan.id === saved.id)
+        ? previous.map(plan => plan.id === saved.id ? definition : plan)
+        : [...previous, definition]);
+      setEditDialogOpen(false);
+      setToastMessage(`Đã cập nhật gói giá "${saved.name}".`);
+    } catch (error) {
+      setOperationError(error instanceof Error ? error.message : 'Không thể cập nhật gói giá.');
+    } finally {
+      setSaving(false);
+    }
   };
 
-  // Toggle permission checkbox
   const handleTogglePermission = (planId: string, serviceId: string) => {
-    setPermissions(prev => {
-      const currentList = prev[planId] || [];
-      const hasPermission = currentList.includes(serviceId);
-      const nextList = hasPermission
-        ? currentList.filter(id => id !== serviceId)
-        : [...currentList, serviceId];
-
-      const nextPermissions = { ...prev, [planId]: nextList };
-      try {
-        localStorage.setItem('finora:admin_plan_permissions', JSON.stringify(nextPermissions));
-      } catch {}
-      return nextPermissions;
+    if (saving) return;
+    setPermissions(previous => {
+      const list = previous[planId] || [];
+      return { ...previous, [planId]: list.includes(serviceId) ? list.filter(id => id !== serviceId) : [...list, serviceId] };
     });
   };
 
   const handleSavePermissionsMatrix = async () => {
+    setSaving(true);
+    setOperationError('');
     try {
-      localStorage.setItem('finora:admin_plan_permissions', JSON.stringify(permissions));
-      await fetch('/api/admin/plan-permissions', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(permissions)
+      const saved = await authenticatedApi<Record<string, string[]>>('/api/admin/plan-permissions', {
+        method: 'POST', body: JSON.stringify(permissions)
       });
-    } catch {}
-    setToastMessage('Đã lưu thành công Ma trận Phân quyền Dịch vụ theo Gói giá!');
+      setPermissions(saved);
+      setSavedPermissions(saved);
+      setToastMessage('Đã lưu ma trận phân quyền.');
+    } catch (error) {
+      setOperationError(error instanceof Error ? error.message : 'Không thể lưu ma trận phân quyền.');
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const handleResetPermissionsDefault = () => {
-    setPermissions(DEFAULT_PERMISSIONS);
-    try {
-      localStorage.setItem('finora:admin_plan_permissions', JSON.stringify(DEFAULT_PERMISSIONS));
-    } catch {}
-    setToastMessage('Đã khôi phục ma trận phân quyền về mặc định!');
-  };
+  if (loadError) return <Alert severity="error">{loadError}</Alert>;
+  if (!loaded) return <LinearProgress aria-label="Đang tải dữ liệu thuê bao" />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-      {/* Strategic Pricing & Retention AI Recommendation Alert */}
-      <Alert
-        severity="info"
-        icon={<Sparkles size={20} color="#0284C7" />}
-        sx={{
-          borderRadius: '6px',
-          bgcolor: 'rgba(2, 132, 199, 0.08)',
-          borderColor: 'rgba(2, 132, 199, 0.3)',
-          border: '1px solid',
-          color: 'text.primary'
-        }}
-      >
-        <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
-          Khuyến nghị Tối ưu Định giá & Tỷ lệ Chuyển đổi từ Finora AI
-        </Typography>
-        <Typography variant="body2" sx={{ fontSize: 12.5, mt: 0.25 }}>
-          Tỷ lệ chuyển đổi từ kỳ <strong>Dùng Thử VIP Gold 30 Ngày</strong> sang gói Năm hiện đạt mức ấn tượng <strong>34.2%</strong>. Khuyến nghị giữ mức giá ưu đãi <strong>999.000 ₫/năm</strong> (tương đương 83.250 ₫/tháng) và kích hoạt huy hiệu <em>"KHUYÊN DÙNG — TOÀN DIỆN NHẤT"</em> để tối ưu LTV khách hàng.
-        </Typography>
-      </Alert>
+      {operationError && !editDialogOpen && <Alert severity="error">{operationError}</Alert>}
 
       {/* 1. Plans Cards with Direct Edit Action */}
       <Box>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, flexWrap: 'wrap', gap: 1.5 }}>
           <Box>
-            <Typography variant="h6" sx={{ fontWeight: 800 }}>
+            <Typography variant="h6" sx={{ fontWeight: 600 }}>
               Quản Lý Gói Giá & Ưu Đãi SaaS ({plans.length} gói cước)
             </Typography>
             <Typography variant="caption" sx={{ color: 'text.secondary' }}>
@@ -478,7 +368,7 @@ export function AdminSubscriptionsView() {
                     <Typography
                       variant="subtitle2"
                       sx={{
-                        fontWeight: 800,
+                        fontWeight: 600,
                         color: p.isGold ? GOLD_COLOR_TOKENS.goldMetallic : 'inherit',
                         fontSize: 14.5
                       }}
@@ -510,11 +400,11 @@ export function AdminSubscriptionsView() {
                     sx={{
                       height: 19,
                       fontSize: 10,
-                      fontWeight: 800,
+                      fontWeight: 600,
                       borderRadius: '3px',
                       mb: 1,
                       bgcolor: p.isGold ? 'rgba(197, 160, 89, 0.18)' : 'rgba(16, 185, 129, 0.15)',
-                      color: p.isGold ? GOLD_COLOR_TOKENS.goldMetallic : '#10B981',
+                      color: p.isGold ? GOLD_COLOR_TOKENS.goldMetallic : '#4F6D35',
                       border: '1px solid',
                       borderColor: p.isGold ? GOLD_COLOR_TOKENS.goldBorder : 'rgba(16, 185, 129, 0.3)'
                     }}
@@ -533,13 +423,13 @@ export function AdminSubscriptionsView() {
                         fontSize: 12
                       }}
                     >
-                      {money(p.originalPrice)}
+                      {<PrivateAmount>{money(p.originalPrice)}</PrivateAmount>}
                     </Typography>
                   )}
                   <Typography
                     variant="h5"
                     sx={{
-                      fontWeight: 900,
+                      fontWeight: 600,
                       color: p.isGold ? GOLD_COLOR_TOKENS.goldMetallic : 'primary.main'
                     }}
                   >
@@ -561,7 +451,7 @@ export function AdminSubscriptionsView() {
                       <Check
                         size={13}
                         style={{
-                          color: p.isGold ? GOLD_COLOR_TOKENS.goldMetallic : '#10B981',
+                          color: p.isGold ? GOLD_COLOR_TOKENS.goldMetallic : '#4F6D35',
                           flexShrink: 0,
                           marginTop: 3
                         }}
@@ -593,8 +483,8 @@ export function AdminSubscriptionsView() {
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, flexWrap: 'wrap', gap: 2 }}>
           <Box>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Sliders size={18} color="#10B981" />
-              <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>
+              <Sliders size={18} color="#4F6D35" />
+              <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
                 Ma Trận Tích Chọn Phân Quyền Các Dịch Vụ Theo Gói Giá
               </Typography>
             </Box>
@@ -608,16 +498,16 @@ export function AdminSubscriptionsView() {
               variant="secondary"
               size="small"
               startIcon={<RotateCcw size={14} />}
-              onClick={handleResetPermissionsDefault}
+              disabled={saving} onClick={() => setPermissions(savedPermissions)}
             >
-              Đặt lại mặc định
+              Hoàn tác thay đổi
             </FinoraButton>
 
             <FinoraButton
               variant="primary"
               size="small"
               startIcon={<Save size={14} />}
-              onClick={handleSavePermissionsMatrix}
+              disabled={saving} onClick={handleSavePermissionsMatrix}
             >
               Lưu cấu hình phân quyền
             </FinoraButton>
@@ -628,14 +518,14 @@ export function AdminSubscriptionsView() {
           <Table size="small">
             <TableHead>
               <TableRow sx={{ bgcolor: 'action.hover' }}>
-                <TableCell sx={{ fontWeight: 800, minWidth: 260 }}>Tính năng / Phân hệ Dịch vụ</TableCell>
-                <TableCell sx={{ fontWeight: 800, width: 110 }}>Phân loại</TableCell>
+                <TableCell sx={{ fontWeight: 600, minWidth: 260 }}>Tính năng / Phân hệ Dịch vụ</TableCell>
+                <TableCell sx={{ fontWeight: 600, width: 110 }}>Phân loại</TableCell>
                 {plans.map(p => (
                   <TableCell
                     key={p.id}
                     align="center"
                     sx={{
-                      fontWeight: 800,
+                      fontWeight: 600,
                       minWidth: 140,
                       color: p.isGold ? GOLD_COLOR_TOKENS.goldMetallic : 'inherit',
                       bgcolor: p.isGold ? 'rgba(197, 160, 89, 0.05)' : undefined
@@ -660,7 +550,7 @@ export function AdminSubscriptionsView() {
                   sx={{ bgcolor: idx % 2 === 0 ? 'background.paper' : 'action.hover' }}
                 >
                   <TableCell>
-                    <Typography variant="body2" sx={{ fontWeight: 700, fontSize: 13 }}>
+                    <Typography variant="body2" sx={{ fontWeight: 600, fontSize: 13 }}>
                       {srv.name}
                     </Typography>
                     <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', fontSize: 11 }}>
@@ -693,7 +583,7 @@ export function AdminSubscriptionsView() {
                           sx={{
                             color: p.isGold ? GOLD_COLOR_TOKENS.goldMetallic : 'primary.main',
                             '&.Mui-checked': {
-                              color: p.isGold ? GOLD_COLOR_TOKENS.goldMetallic : '#10B981'
+                              color: p.isGold ? GOLD_COLOR_TOKENS.goldMetallic : '#4F6D35'
                             }
                           }}
                         />
@@ -722,11 +612,11 @@ export function AdminSubscriptionsView() {
       <BaseCard>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, flexWrap: 'wrap', gap: 1.5 }}>
           <Box>
-            <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>
-              Nhật Ký Thuê Bao & Chu Kỳ Gia Hạn ({filteredSubs.length})
+            <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+              Thuê bao hiện có ({filteredSubs.length})
             </Typography>
             <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-              Theo dõi chu kỳ thanh toán, đối soát PayOS VietQR và kỳ dùng thử 30 ngày VIP Gold
+              Trạng thái gói và ngày hết hạn từ dữ liệu tài khoản
             </Typography>
           </Box>
 
@@ -757,26 +647,24 @@ export function AdminSubscriptionsView() {
           <Table size="small" stickyHeader>
             <TableHead>
               <TableRow>
-                <TableCell sx={{ fontWeight: 700, bgcolor: 'background.paper' }}>Khách hàng</TableCell>
-                <TableCell sx={{ fontWeight: 700, bgcolor: 'background.paper' }}>Gói dịch vụ</TableCell>
-                <TableCell sx={{ fontWeight: 700, bgcolor: 'background.paper' }}>Ngày bắt đầu</TableCell>
-                <TableCell sx={{ fontWeight: 700, bgcolor: 'background.paper' }}>Ngày gia hạn / Hết hạn</TableCell>
-                <TableCell sx={{ fontWeight: 700, bgcolor: 'background.paper' }}>Cổng thanh toán</TableCell>
-                <TableCell sx={{ fontWeight: 700, bgcolor: 'background.paper' }}>Trạng thái</TableCell>
-                <TableCell align="right" sx={{ fontWeight: 700, bgcolor: 'background.paper' }}>Thao tác</TableCell>
+                <TableCell sx={{ fontWeight: 600, bgcolor: 'background.paper' }}>Khách hàng</TableCell>
+                <TableCell sx={{ fontWeight: 600, bgcolor: 'background.paper' }}>Gói dịch vụ</TableCell>
+                <TableCell sx={{ fontWeight: 600, bgcolor: 'background.paper' }}>Ngày bắt đầu</TableCell>
+                <TableCell sx={{ fontWeight: 600, bgcolor: 'background.paper' }}>Ngày gia hạn / Hết hạn</TableCell>
+                <TableCell sx={{ fontWeight: 600, bgcolor: 'background.paper' }}>Trạng thái</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
               {paginatedSubs.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={7} align="center" sx={{ py: 3, color: 'text.secondary' }}>
+                  <TableCell colSpan={5} align="center" sx={{ py: 3, color: 'text.secondary' }}>
                     Không tìm thấy dữ liệu thuê bao phù hợp.
                   </TableCell>
                 </TableRow>
               ) : (
                 paginatedSubs.map(sub => (
                   <TableRow key={sub.id} hover>
-                    <TableCell sx={{ fontWeight: 650 }}>{sub.email}</TableCell>
+                    <TableCell sx={{ fontWeight: 600 }}>{sub.email}</TableCell>
                     <TableCell>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                         {sub.isGold && <Crown size={12} color={GOLD_COLOR_TOKENS.goldMetallic} />}
@@ -790,15 +678,14 @@ export function AdminSubscriptionsView() {
                         </span>
                       </Box>
                     </TableCell>
-                    <TableCell sx={{ fontSize: 12 }}>{formatVnDate(sub.start)}</TableCell>
-                    <TableCell sx={{ fontSize: 12, fontWeight: 700 }}>
-                      {sub.renewal === 'Vĩnh viễn' ? 'Vĩnh viễn' : formatVnDate(sub.renewal)}
+                    <TableCell sx={{ fontSize: 12 }}>{sub.start ? formatVnDate(sub.start) : '—'}</TableCell>
+                    <TableCell sx={{ fontSize: 12, fontWeight: 600 }}>
+                      {sub.renewal ? formatVnDate(sub.renewal) : '—'}
                     </TableCell>
-                    <TableCell sx={{ fontSize: 12 }}>{sub.gateway}</TableCell>
                     <TableCell>
                       <StatusBadge
                         label={
-                          sub.status === 'active'
+                          sub.status === 'canceled' ? 'Đã hủy' : sub.status === 'suspended' ? 'Đã khóa' : sub.status === 'active'
                             ? 'Đang hoạt động'
                             : sub.status === 'trialing'
                               ? 'Dùng thử Gold'
@@ -807,7 +694,7 @@ export function AdminSubscriptionsView() {
                                 : 'Miễn phí'
                         }
                         status={
-                          sub.status === 'active'
+                          sub.status === 'suspended' ? 'danger' : sub.status === 'canceled' ? 'neutral' : sub.status === 'active'
                             ? 'success'
                             : sub.status === 'trialing'
                               ? 'warning'
@@ -817,20 +704,6 @@ export function AdminSubscriptionsView() {
                         }
                         size="small"
                       />
-                    </TableCell>
-                    <TableCell align="right">
-                      <Tooltip title="Thao tác nhanh">
-                        <IconButton
-                          size="small"
-                          onClick={e => {
-                            setMenuAnchorEl(e.currentTarget);
-                            setActiveSub(sub);
-                          }}
-                          sx={{ color: 'text.secondary', '&:hover': { color: 'text.primary' } }}
-                        >
-                          <MoreVertical size={16} />
-                        </IconButton>
-                      </Tooltip>
                     </TableCell>
                   </TableRow>
                 ))
@@ -855,39 +728,6 @@ export function AdminSubscriptionsView() {
           sx={{ borderTop: '1px solid var(--border-subtle)', mt: 1 }}
         />
 
-        <Menu
-          anchorEl={menuAnchorEl}
-          open={Boolean(menuAnchorEl)}
-          onClose={() => {
-            setMenuAnchorEl(null);
-            setActiveSub(null);
-          }}
-          transformOrigin={{ horizontal: 'right', vertical: 'top' }}
-          anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
-        >
-          {activeSub && (
-            <MenuItem
-              onClick={() => {
-                setMenuAnchorEl(null);
-                setToastMessage(`Đã gửi liên kết gia hạn đến: ${activeSub.email}`);
-              }}
-            >
-              <ListItemIcon sx={{ minWidth: 28 }}><Mail size={15} /></ListItemIcon>
-              <ListItemText primary="Gửi email nhắc gia hạn" />
-            </MenuItem>
-          )}
-          {activeSub && (
-            <MenuItem
-              onClick={() => {
-                setMenuAnchorEl(null);
-                setToastMessage(`Đã tạo biên lai đối soát cho đơn ${activeSub.id}`);
-              }}
-            >
-              <ListItemIcon sx={{ minWidth: 28 }}><CreditCard size={15} /></ListItemIcon>
-              <ListItemText primary="Xem biên lai PayOS" />
-            </MenuItem>
-          )}
-        </Menu>
       </BaseCard>
 
       {/* Edit Pricing Plan Dialog */}
@@ -898,13 +738,14 @@ export function AdminSubscriptionsView() {
         fullWidth
         slotProps={{ paper: { sx: { borderRadius: '8px' } } }}
       >
-        <DialogTitle sx={{ fontWeight: 800, pb: 1 }}>
+        <DialogTitle sx={{ fontWeight: 600, pb: 1 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Edit3 size={18} color="#10B981" />
+            <Edit3 size={18} color="#4F6D35" />
             <span>Chỉnh Sửa Gói Giá & Ưu Đãi</span>
           </Box>
         </DialogTitle>
         <DialogContent dividers sx={{ display: 'flex', flexDirection: 'column', gap: 2.5, pt: 2.5 }}>
+          {operationError && <Alert severity="error">{operationError}</Alert>}
           {editingPlan && (
             <>
               <TextField
@@ -974,7 +815,7 @@ export function AdminSubscriptionsView() {
                     color="primary"
                   />
                 }
-                label={<Typography variant="body2" sx={{ fontWeight: 700 }}>Đang mở bán công khai cho người dùng</Typography>}
+                label={<Typography variant="body2" sx={{ fontWeight: 600 }}>Đang mở bán công khai cho người dùng</Typography>}
               />
             </>
           )}
@@ -983,7 +824,7 @@ export function AdminSubscriptionsView() {
           <FinoraButton variant="secondary" size="small" onClick={() => setEditDialogOpen(false)}>
             Hủy bỏ
           </FinoraButton>
-          <FinoraButton variant="primary" size="small" startIcon={<Save size={15} />} onClick={handleSavePlan}>
+          <FinoraButton variant="primary" size="small" startIcon={<Save size={15} />} disabled={saving} onClick={handleSavePlan}>
             Lưu thay đổi gói giá
           </FinoraButton>
         </DialogActions>

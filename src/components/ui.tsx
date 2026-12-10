@@ -54,7 +54,7 @@ export function Modal({
           alignItems: 'center',
           justifyContent: 'space-between',
           fontSize: 18,
-          fontWeight: 700
+          fontWeight: 600
         }}
       >
         <span>{title}</span>
@@ -147,19 +147,20 @@ export function PageHead({
       sx={{
         display: 'flex',
         flexWrap: 'wrap',
+        minWidth: 0,
         justifyContent: 'space-between',
         alignItems: { xs: 'stretch', sm: 'flex-start' },
         gap: { xs: 1.5, sm: 2 },
-        mb: { xs: 2.25, sm: 3 }
+        mb: { xs: 1.25, sm: 1.5 }
       }}
     >
-      <Box>
+      <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
         {eyebrow && (
           <Typography
             variant="overline"
             sx={{
               fontSize: 11,
-              fontWeight: 800,
+              fontWeight: 600,
               letterSpacing: 1.2,
               color: 'primary.main',
               display: 'block',
@@ -171,9 +172,10 @@ export function PageHead({
         )}
         <Typography
           variant="h5"
-          component="h2"
+          component="h1"
           sx={{
-            fontWeight: 800,
+            fontWeight: 600,
+            fontSize: { xs: '1.125rem', sm: '1.5rem' },
             letterSpacing: -0.5,
             mt: 0.5,
             color: 'text.primary'
@@ -184,14 +186,14 @@ export function PageHead({
         {subtitle && (
           <Typography
             variant="body2"
-            sx={{ color: 'text.secondary', mt: 0.25, fontSize: 13 }}
+            sx={{ color: 'text.secondary', mt: 0.25, fontSize: { xs: 12, sm: 13 } }}
           >
             {subtitle}
           </Typography>
         )}
       </Box>
       {actions && (
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
+        <Box className="page-head-actions" sx={{ display: 'flex', alignItems: 'center', gap: { xs: 0.75, sm: 1.5 }, flexWrap: 'wrap', minWidth: 0, maxWidth: '100%', width: { xs: '100%', sm: 'auto' } }}>
           {actions}
         </Box>
       )}
@@ -228,7 +230,7 @@ export function Confirm({
         }
       }}
     >
-      <DialogTitle sx={{ fontWeight: 700, fontSize: 17 }}>{title}</DialogTitle>
+      <DialogTitle sx={{ fontWeight: 600, fontSize: 17 }}>{title}</DialogTitle>
       <DialogContent>
         <Typography variant="body2" sx={{ color: 'text.secondary', lineHeight: 1.6 }}>
           {message}

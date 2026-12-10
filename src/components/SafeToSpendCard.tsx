@@ -1,4 +1,5 @@
 import { Card, Box, Typography, Chip, LinearProgress, Tooltip } from '@mui/material';
+import { PrivateAmount } from './common/PrivateAmount';
 import { ShieldCheck, AlertCircle, AlertTriangle, Flame, Wallet, CalendarClock, CreditCard, HandCoins } from 'lucide-react';
 import { useFinance } from '../store';
 import { calculateTrueSpendableBalance } from '../lib/riskAndInsightEngine';
@@ -6,6 +7,7 @@ import { money, dateLabel } from '../lib/finance';
 
 export function SafeToSpendCard() {
   const data = useFinance(s => s.data);
+  const balanceVisible = useFinance(s => s.balanceVisible);
   if (!data) return null;
 
   const result = calculateTrueSpendableBalance(data);
@@ -59,7 +61,7 @@ export function SafeToSpendCard() {
           <Typography
             variant="caption"
             sx={{
-              fontWeight: 700,
+              fontWeight: 600,
               letterSpacing: '0.04em',
               color: 'var(--text-muted)',
               fontSize: 11
@@ -74,7 +76,7 @@ export function SafeToSpendCard() {
             sx={{
               height: 22,
               fontSize: 10.5,
-              fontWeight: 700,
+              fontWeight: 600,
               color: statusConfig.color,
               bgcolor: 'var(--bg-subtle)',
               border: '1px solid',
@@ -87,19 +89,19 @@ export function SafeToSpendCard() {
           <Typography
             variant="h3"
             sx={{
-              fontWeight: 800,
+              fontWeight: 600,
               color: 'var(--text-primary)',
               letterSpacing: '-0.035em',
               fontSize: { xs: 26, sm: 32 },
               fontVariantNumeric: 'tabular-nums'
             }}
           >
-            {money(result.trueBalance)}
+            {<PrivateAmount>{money(result.trueBalance)}</PrivateAmount>}
           </Typography>
         </Box>
 
         <Typography variant="body2" sx={{ color: 'var(--text-secondary)', fontSize: 12.5, mt: 0.5 }}>
-          {statusConfig.desc} An toàn hôm nay: <strong>{money(result.dailySafeToSpend)}</strong> / ngày ({result.daysRemainingInMonth} ngày nữa).
+          {statusConfig.desc} An toàn hôm nay: <strong>{<PrivateAmount>{money(result.dailySafeToSpend)}</PrivateAmount>}</strong> / ngày ({result.daysRemainingInMonth} ngày nữa).
         </Typography>
 
         {/* Breakdown Pills */}
@@ -107,7 +109,7 @@ export function SafeToSpendCard() {
           <Tooltip title="Tổng tiền mặt, ngân hàng & ví điện tử">
             <Chip
               icon={<Wallet size={11} />}
-              label={`Thanh khoản: ${money(result.liquidity)}`}
+              label={balanceVisible ? `Thanh khoản: ${money(result.liquidity)}` : 'Thanh khoản: ••••••'}
               size="small"
               variant="outlined"
               sx={{ fontSize: 10.5, height: 22, fontWeight: 600 }}
@@ -117,7 +119,7 @@ export function SafeToSpendCard() {
             <Tooltip title="Hóa đơn định kỳ chưa thanh toán tháng này">
               <Chip
                 icon={<CalendarClock size={11} />}
-                label={`-Hóa đơn: ${money(result.upcomingRecurringBills)}`}
+                label={balanceVisible ? `-Hóa đơn: ${money(result.upcomingRecurringBills)}` : '-Hóa đơn: ••••••'}
                 size="small"
                 variant="outlined"
                 color="warning"
@@ -129,7 +131,7 @@ export function SafeToSpendCard() {
             <Tooltip title="Dư nợ thẻ tín dụng đến hạn thanh toán">
               <Chip
                 icon={<CreditCard size={11} />}
-                label={`-Thẻ tín dụng: ${money(result.creditCardDueBalance)}`}
+                label={balanceVisible ? `-Thẻ tín dụng: ${money(result.creditCardDueBalance)}` : '-Thẻ tín dụng: ••••••'}
                 size="small"
                 variant="outlined"
                 color="error"
@@ -141,7 +143,7 @@ export function SafeToSpendCard() {
             <Tooltip title="Khoản nợ phải trả trong tháng này">
               <Chip
                 icon={<HandCoins size={11} />}
-                label={`-Nợ đến hạn: ${money(result.debtsDueThisMonth)}`}
+                label={balanceVisible ? `-Nợ đến hạn: ${money(result.debtsDueThisMonth)}` : '-Nợ đến hạn: ••••••'}
                 size="small"
                 variant="outlined"
                 color="error"
@@ -165,14 +167,14 @@ export function SafeToSpendCard() {
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.75 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
             <Flame size={14} style={{ color: 'var(--accent-expense)' }} />
-            <Typography variant="subtitle2" sx={{ fontWeight: 750, fontSize: 12 }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 600, fontSize: 12 }}>
               Dự báo Cháy Túi (Burn-Rate)
             </Typography>
           </Box>
           <Chip
-            label={`~${money(result.burnRate7Days)}/ngày`}
+            label={balanceVisible ? `~${money(result.burnRate7Days)}/ngày` : '•••••• /ngày'}
             size="small"
-            sx={{ fontWeight: 700, fontSize: 10.5, height: 20 }}
+            sx={{ fontWeight: 600, fontSize: 10.5, height: 20 }}
           />
         </Box>
 

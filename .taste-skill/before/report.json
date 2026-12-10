@@ -1,0 +1,1306 @@
+{
+ "url": "http://127.0.0.1:5173/",
+ "at": "2026-12-08T02:47:54.767Z",
+ "allow": [],
+ "viewports": [
+  {
+   "width": 1440,
+   "height": 900,
+   "load": "load",
+   "screens": 1,
+   "filled": [
+    1
+   ],
+   "motion": {
+    "elements": 5,
+    "css": 3,
+    "transitions": 1,
+    "scripted": 1,
+    "videos": 0,
+    "playingVideos": 0
+   },
+   "metrics": {
+    "viewport": {
+     "w": 1440,
+     "h": 900
+    },
+    "page": {
+     "height": 1130,
+     "screens": 1.3,
+     "words": 274,
+     "img": 2,
+     "video": 0,
+     "canvas": 0,
+     "svg": 22,
+     "sections": 0,
+     "horizontalOverflow": 0,
+     "overflowCulprits": [],
+     "uiFragments": 0,
+     "uiAbuse": false,
+     "realPictures": 0,
+     "videoCount": 0,
+     "uiPictures": 0,
+     "pictureSamples": [],
+     "blendText": 0,
+     "sideScrollers": 0,
+     "brokenImages": [],
+     "emoji": [],
+     "videosNoPoster": 0
+    },
+    "hero": {
+     "text": "Kiến tạo tự do tài chính từ những kỷ luật nhỏ nhất.",
+     "words": 12,
+     "chars": 51,
+     "lines": 3,
+     "size": 43,
+     "vw": 3,
+     "font": "Inter",
+     "weight": 900,
+     "tracking": -0.02,
+     "leading": 1.2,
+     "top": 302,
+     "tag": "h3",
+     "kind": "heading",
+     "align": "left",
+     "position": "left"
+    },
+    "h1": null,
+    "headings": [
+     {
+      "text": "Kiến tạo tự do tài chính từ những kỷ luật nhỏ nhất.",
+      "words": 12,
+      "chars": 51,
+      "lines": 3,
+      "size": 43.2,
+      "vw": 3,
+      "font": "Inter",
+      "weight": 900,
+      "tracking": -0.023,
+      "leading": 1.2,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.36,
+      "top": 302,
+      "tag": "h3",
+      "kind": "heading"
+     }
+    ],
+    "headingSummary": {
+     "count": 1,
+     "maxLines": 3,
+     "over2Lines": 1,
+     "statements": 0,
+     "centered": 0,
+     "medianWords": null,
+     "mixedFontHeadings": 0
+    },
+    "type": {
+     "families": [
+      {
+       "family": "Inter",
+       "share": 1,
+       "mono": false
+      }
+     ],
+     "familyCount": 1,
+     "sizes": [
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      24,
+      43
+     ],
+     "sizeCount": 8,
+     "notLoaded": [],
+     "body": {
+      "font": "Inter",
+      "size": 12,
+      "leading": 1.35,
+      "weight": 550,
+      "tracking": 0,
+      "contrast": 1.1
+     },
+     "measureChars": 75,
+     "max": {
+      "size": 43.2,
+      "vw": 3,
+      "font": "Inter",
+      "text": "Kiến tạo tự do tài chính từ những kỷ luậ"
+     },
+     "monoShare": 0,
+     "monoProseShare": 0,
+     "monoFamilies": [],
+     "monoSamples": [],
+     "microLabels": 2,
+     "microLabelShare": 0.024,
+     "microSamples": [
+      "XÁC THỰC BẢO MẬT",
+      "Hoặc với email"
+     ],
+     "upperShare": 0.08,
+     "centerShare": 0.14,
+     "smallText": 20
+    },
+    "eyebrows": [
+     {
+      "text": "Nền tảng Quản lý Tài sản Cá nhân Toàn diện",
+      "above": "Kiến tạo tự do tài chính từ những kỷ luậ",
+      "upper": true,
+      "tracked": true,
+      "mono": false,
+      "pill": false,
+      "size": 11,
+      "top": 258
+     }
+    ],
+    "numbered": [],
+    "color": {
+     "bodyBg": "#fcecef",
+     "bodyBgHsl": {
+      "h": 349,
+      "s": 0.73,
+      "l": 0.96
+     },
+     "dark": false,
+     "sectionBgs": [
+      {
+       "color": "#fcecef",
+       "top": 0,
+       "hsl": {
+        "h": 349,
+        "s": 0.73,
+        "l": 0.96
+       }
+      },
+      {
+       "color": "#fff3ef",
+       "top": 0,
+       "hsl": {
+        "h": 15,
+        "s": 1,
+        "l": 0.97
+       }
+      }
+     ],
+     "textColors": [
+      {
+       "color": "#5f535a",
+       "share": 0.33
+      },
+      {
+       "color": "#ffffff",
+       "share": 0.27
+      },
+      {
+       "color": "#e2e8f0",
+       "share": 0.13
+      },
+      {
+       "color": "#a94f70",
+       "share": 0.06
+      },
+      {
+       "color": "#292127",
+       "share": 0.05
+      }
+     ],
+     "button": {
+      "bg": "#fff3ef",
+      "hsl": {
+       "h": 15,
+       "s": 1,
+       "l": 0.97
+      },
+      "fg": "#292127"
+     },
+     "lowContrast": [
+      {
+       "text": "Dùng ngay không cần tài khoản (Lưu trữ t",
+       "ratio": 2.3,
+       "need": 4.5,
+       "size": 13,
+       "fg": "#10b981",
+       "bg": "#fff3ef"
+      }
+     ]
+    },
+    "buttons": {
+     "count": 7,
+     "inHero": 5,
+     "radius": 8,
+     "height": 46,
+     "withShadow": 4,
+     "withGradient": 0,
+     "mono": 0,
+     "upper": 0,
+     "heroLabels": [
+      "Đăng nhập",
+      "Google",
+      "Facebook",
+      "Đăng nhập vào Tích Sản",
+      "Dùng ngay không cần tài khoản (Lưu trữ t"
+     ]
+    },
+    "surfaces": {
+     "shadowStatic": 6,
+     "shadowOverlay": 0,
+     "shadowSamples": [
+      "div.MuiPaper-root.MuiPaper-elevation → rgba(111, 55, 77, 0.22) 0px 2px 7px -4px, rgba(111, 55, 77, 0.07) 0px 1px 2px 0p",
+      "button.MuiButtonBase-root.MuiButton-root → rgba(0, 0, 0, 0.08) 0px 1px 4px 0px",
+      "button.MuiButtonBase-root.MuiButton-root → rgba(0, 0, 0, 0.04) 0px 1px 2px 0px",
+      "button.MuiButtonBase-root.MuiButton-root → rgba(0, 0, 0, 0.04) 0px 1px 2px 0px"
+     ],
+     "gradients": 2,
+     "scrims": 0,
+     "gradientSamples": [
+      "div.MuiBox-root.css-kogrzg → linear-gradient(150deg, rgb(9, 38, 30) 0%, rgb(15, 59, 48) 45%, rgb(24, 78, 64) 100%)",
+      "div.MuiBox-root.css-rhjxgg → radial-gradient(circle, rgba(197, 160, 89, 0.22) 0%, rgba(9, 38, 30, 0) 70%)"
+     ],
+     "gradientText": 0,
+     "hairlines": 2,
+     "hairlineSamples": [
+      "div.MuiBox-root.css-6ftpfk 637px",
+      "div.MuiBox-root.css-3yecii 665px"
+     ],
+     "outlinedBoxes": 2,
+     "dashed": 0,
+     "blurred": 3,
+     "roundedBoxes": 2,
+     "boxRadius": 8,
+     "squareMedia": 0,
+     "roundedMedia": 0,
+     "mediaRadius": 0,
+     "textShadow": 0,
+     "cardRows": []
+    },
+    "heroMedia": [],
+    "nav": null,
+    "fontsLoaded": [
+     "be vietnam pro",
+     "inter"
+    ]
+   },
+   "layout": {
+    "viewport": {
+     "w": 1440,
+     "h": 900
+    },
+    "pageH": 1119,
+    "margins": {
+     "left": 64,
+     "right": 155
+    },
+    "sections": [],
+    "gaps": [],
+    "h1s": [],
+    "edgeText": [],
+    "edges": [
+     {
+      "x": 64,
+      "n": 2
+     }
+    ],
+    "leftBlocks": 2,
+    "bodySize": 12,
+    "stage": false,
+    "explains": true,
+    "slivers": [],
+    "voidShare": 0.14,
+    "voidBox": {
+     "x": 600,
+     "y": 120,
+     "w": 240,
+     "h": 780
+    }
+   },
+   "app": {
+    "viewport": {
+     "w": 1440,
+     "h": 900
+    },
+    "dark": false,
+    "ground": "#fcecef",
+    "sidebar": null,
+    "topbar": null,
+    "canvas": {
+     "left": 64,
+     "right": 155
+    },
+    "hero": {
+     "text": "Kiến tạo tự do tài chính từ những kỷ luật nhỏ nhất.",
+     "words": 12,
+     "chars": 51,
+     "lines": 3,
+     "size": 43,
+     "vw": 3,
+     "font": "Inter",
+     "weight": 900,
+     "tracking": -0.02,
+     "leading": 1.2,
+     "top": 302,
+     "tag": "h3",
+     "kind": "heading",
+     "align": "left",
+     "position": "left"
+    },
+    "charts": 0,
+    "layout": {
+     "panels": 3,
+     "firstScreen": 2,
+     "ragged": [],
+     "voids": [
+      {
+       "gap": 144,
+       "at": 756,
+       "panel": "Đăng nhập"
+      }
+     ]
+    },
+    "tiles": 0,
+    "panels": {
+     "count": 3,
+     "radii": [
+      [
+       8,
+       2
+      ],
+      [
+       0,
+       1
+      ]
+     ],
+     "heavyBorders": 1,
+     "borderSamples": [
+      "#325a50 on #ffffff (7.74:1)"
+     ],
+     "heavyShadows": 1,
+     "softShadows": 3,
+     "shadowSamples": [
+      "rgba(15, 23, 42, 0.16) 0px 16px 36px -6px"
+     ],
+     "glass": 2
+    },
+    "chips": {
+     "count": 1,
+     "hues": 1,
+     "samples": [
+      {
+       "hue": 162,
+       "size": 38,
+       "radius": "8px"
+      }
+     ]
+    },
+    "numbers": {
+     "cells": 0,
+     "leftAligned": 0,
+     "figures": 0,
+     "tabularShare": null,
+     "kpiMax": null
+    },
+    "rows": null,
+    "chartHues": 0,
+    "placeholders": [],
+    "type": {
+     "under13": 0.64,
+     "tiny": 4,
+     "tinySamples": [
+      "Kiến tạo tự do tài chính 10px",
+      "Quản lý Tài chính Thông  10px",
+      "Địa chỉ Email 10px",
+      "Mật khẩu 10px"
+     ],
+     "sizes": [
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      24,
+      43
+     ]
+    },
+    "title": null,
+    "colourShare": 0.064
+   },
+   "consoleErrors": []
+  },
+  {
+   "width": 768,
+   "height": 1024,
+   "load": "load",
+   "screens": 1,
+   "filled": [
+    1
+   ],
+   "motion": {
+    "elements": 5,
+    "css": 3,
+    "transitions": 1,
+    "scripted": 1,
+    "videos": 0,
+    "playingVideos": 0
+   },
+   "metrics": {
+    "viewport": {
+     "w": 768,
+     "h": 1024
+    },
+    "page": {
+     "height": 1024,
+     "screens": 1,
+     "words": 94,
+     "img": 2,
+     "video": 0,
+     "canvas": 0,
+     "svg": 18,
+     "sections": 0,
+     "horizontalOverflow": 0,
+     "overflowCulprits": [],
+     "uiFragments": 0,
+     "uiAbuse": false,
+     "realPictures": 0,
+     "videoCount": 0,
+     "uiPictures": 0,
+     "pictureSamples": [],
+     "blendText": 0,
+     "sideScrollers": 0,
+     "brokenImages": [],
+     "emoji": [],
+     "videosNoPoster": 0
+    },
+    "hero": {
+     "text": "Chào mừng trở lại",
+     "words": 4,
+     "chars": 17,
+     "lines": 1,
+     "size": 24,
+     "vw": 3.1,
+     "font": "Inter",
+     "weight": 850,
+     "tracking": -0.02,
+     "leading": 1.4,
+     "top": 338,
+     "tag": "h5",
+     "kind": "heading",
+     "align": "left",
+     "position": "left"
+    },
+    "h1": null,
+    "headings": [],
+    "headingSummary": {
+     "count": 0,
+     "maxLines": 0,
+     "over2Lines": 0,
+     "statements": 0,
+     "centered": 0,
+     "medianWords": null,
+     "mixedFontHeadings": 0
+    },
+    "type": {
+     "families": [
+      {
+       "family": "Inter",
+       "share": 1,
+       "mono": false
+      }
+     ],
+     "familyCount": 1,
+     "sizes": [
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      24
+     ],
+     "sizeCount": 7,
+     "notLoaded": [],
+     "body": null,
+     "measureChars": null,
+     "max": {
+      "size": 24,
+      "vw": 3.1,
+      "font": "Inter",
+      "text": "Chào mừng trở lại"
+     },
+     "monoShare": 0,
+     "monoProseShare": 0,
+     "monoFamilies": [],
+     "monoSamples": [],
+     "microLabels": 2,
+     "microLabelShare": 0.074,
+     "microSamples": [
+      "XÁC THỰC BẢO MẬT",
+      "Hoặc với email"
+     ],
+     "upperShare": 0.13,
+     "centerShare": 0.35,
+     "smallText": 9
+    },
+    "eyebrows": [],
+    "numbered": [],
+    "color": {
+     "bodyBg": "#fcecef",
+     "bodyBgHsl": {
+      "h": 349,
+      "s": 0.73,
+      "l": 0.96
+     },
+     "dark": false,
+     "sectionBgs": [
+      {
+       "color": "#fcecef",
+       "top": 0,
+       "hsl": {
+        "h": 349,
+        "s": 0.73,
+        "l": 0.96
+       }
+      },
+      {
+       "color": "#fff3ef",
+       "top": 0,
+       "hsl": {
+        "h": 15,
+        "s": 1,
+        "l": 0.97
+       }
+      }
+     ],
+     "textColors": [
+      {
+       "color": "#5f535a",
+       "share": 0.44
+      },
+      {
+       "color": "#10b981",
+       "share": 0.14
+      },
+      {
+       "color": "#292127",
+       "share": 0.1
+      },
+      {
+       "color": "#a94f70",
+       "share": 0.1
+      },
+      {
+       "color": "#0f172a",
+       "share": 0.06
+      }
+     ],
+     "button": {
+      "bg": "#fff3ef",
+      "hsl": {
+       "h": 15,
+       "s": 1,
+       "l": 0.97
+      },
+      "fg": "#292127"
+     },
+     "lowContrast": [
+      {
+       "text": "VIP Gold 30 Ngày",
+       "ratio": 1.7,
+       "need": 4.5,
+       "size": 10.9,
+       "fg": "#dfba73",
+       "bg": "#fff3ef"
+      },
+      {
+       "text": "· Finora",
+       "ratio": 2.3,
+       "need": 4.5,
+       "size": 12.8,
+       "fg": "#10b981",
+       "bg": "#fff3ef"
+      },
+      {
+       "text": "Dùng ngay không cần tài khoản (Lưu trữ t",
+       "ratio": 2.3,
+       "need": 4.5,
+       "size": 13,
+       "fg": "#10b981",
+       "bg": "#fff3ef"
+      }
+     ]
+    },
+    "buttons": {
+     "count": 5,
+     "inHero": 5,
+     "radius": 8,
+     "height": 46,
+     "withShadow": 4,
+     "withGradient": 0,
+     "mono": 0,
+     "upper": 0,
+     "heroLabels": [
+      "Đăng nhập",
+      "Google",
+      "Facebook",
+      "Đăng nhập vào Tích Sản",
+      "Dùng ngay không cần tài khoản (Lưu trữ t"
+     ]
+    },
+    "surfaces": {
+     "shadowStatic": 4,
+     "shadowOverlay": 0,
+     "shadowSamples": [
+      "button.MuiButtonBase-root.MuiButton-root → rgba(0, 0, 0, 0.08) 0px 1px 4px 0px",
+      "button.MuiButtonBase-root.MuiButton-root → rgba(0, 0, 0, 0.04) 0px 1px 2px 0px",
+      "button.MuiButtonBase-root.MuiButton-root → rgba(0, 0, 0, 0.04) 0px 1px 2px 0px",
+      "button.MuiButtonBase-root.MuiButton-root → rgba(49, 92, 80, 0.25) 0px 4px 14px 0px"
+     ],
+     "gradients": 0,
+     "scrims": 0,
+     "gradientSamples": [],
+     "gradientText": 0,
+     "hairlines": 2,
+     "hairlineSamples": [
+      "div.MuiBox-root.css-s7srky 758px",
+      "div.MuiBox-root.css-3yecii 758px"
+     ],
+     "outlinedBoxes": 0,
+     "dashed": 0,
+     "blurred": 0,
+     "roundedBoxes": 0,
+     "boxRadius": 0,
+     "squareMedia": 0,
+     "roundedMedia": 0,
+     "mediaRadius": 0,
+     "textShadow": 0,
+     "cardRows": []
+    },
+    "heroMedia": [],
+    "nav": null,
+    "fontsLoaded": [
+     "inter"
+    ]
+   },
+   "layout": {
+    "viewport": {
+     "w": 768,
+     "h": 1024
+    },
+    "pageH": 1024,
+    "margins": {
+     "left": 62,
+     "right": 164
+    },
+    "sections": [],
+    "gaps": [],
+    "h1s": [],
+    "edgeText": [],
+    "edges": [],
+    "leftBlocks": 0,
+    "bodySize": 13,
+    "stage": false,
+    "explains": false,
+    "slivers": [],
+    "voidShare": 0,
+    "voidBox": null
+   },
+   "app": {
+    "viewport": {
+     "w": 768,
+     "h": 1024
+    },
+    "dark": false,
+    "ground": "#fcecef",
+    "sidebar": null,
+    "topbar": {
+     "h": 59
+    },
+    "canvas": {
+     "left": 20,
+     "right": 37
+    },
+    "hero": {
+     "text": "Chào mừng trở lại",
+     "words": 4,
+     "chars": 17,
+     "lines": 1,
+     "size": 24,
+     "vw": 3.1,
+     "font": "Inter",
+     "weight": 850,
+     "tracking": -0.02,
+     "leading": 1.4,
+     "top": 338,
+     "tag": "h5",
+     "kind": "heading",
+     "align": "left",
+     "position": "left"
+    },
+    "charts": 0,
+    "layout": {
+     "panels": 0,
+     "firstScreen": 0,
+     "ragged": [],
+     "voids": []
+    },
+    "tiles": 0,
+    "panels": {
+     "count": 0,
+     "radii": [],
+     "heavyBorders": 0,
+     "borderSamples": [],
+     "heavyShadows": 0,
+     "softShadows": 0,
+     "shadowSamples": [],
+     "glass": 0
+    },
+    "chips": {
+     "count": 0,
+     "hues": 0,
+     "samples": []
+    },
+    "numbers": {
+     "cells": 0,
+     "leftAligned": 0,
+     "figures": 0,
+     "tabularShare": null,
+     "kpiMax": null
+    },
+    "rows": null,
+    "chartHues": 0,
+    "placeholders": [],
+    "type": {
+     "under13": 0.54,
+     "tiny": 4,
+     "tinySamples": [
+      "Kiến tạo tự do tài chính 10px",
+      "Quản lý Tài chính Thông  10px",
+      "Địa chỉ Email 10px",
+      "Mật khẩu 10px"
+     ],
+     "sizes": [
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      24,
+      35
+     ]
+    },
+    "title": null,
+    "colourShare": 0.006
+   },
+   "consoleErrors": []
+  },
+  {
+   "width": 390,
+   "height": 844,
+   "load": "load",
+   "screens": 1,
+   "filled": [
+    1
+   ],
+   "motion": {
+    "elements": 5,
+    "css": 3,
+    "transitions": 1,
+    "scripted": 1,
+    "videos": 0,
+    "playingVideos": 0
+   },
+   "metrics": {
+    "viewport": {
+     "w": 390,
+     "h": 844
+    },
+    "page": {
+     "height": 844,
+     "screens": 1,
+     "words": 94,
+     "img": 2,
+     "video": 0,
+     "canvas": 0,
+     "svg": 18,
+     "sections": 0,
+     "horizontalOverflow": 0,
+     "overflowCulprits": [],
+     "uiFragments": 0,
+     "uiAbuse": false,
+     "realPictures": 0,
+     "videoCount": 0,
+     "uiPictures": 0,
+     "pictureSamples": [],
+     "blendText": 0,
+     "sideScrollers": 0,
+     "brokenImages": [],
+     "emoji": [],
+     "videosNoPoster": 0
+    },
+    "hero": {
+     "text": "Chào mừng trở lại",
+     "words": 4,
+     "chars": 17,
+     "lines": 1,
+     "size": 21,
+     "vw": 5.4,
+     "font": "Inter",
+     "weight": 850,
+     "tracking": -0.03,
+     "leading": 1.4,
+     "top": 240,
+     "tag": "h5",
+     "kind": "heading",
+     "align": "left",
+     "position": "left"
+    },
+    "h1": null,
+    "headings": [],
+    "headingSummary": {
+     "count": 0,
+     "maxLines": 0,
+     "over2Lines": 0,
+     "statements": 0,
+     "centered": 0,
+     "medianWords": null,
+     "mixedFontHeadings": 0
+    },
+    "type": {
+     "families": [
+      {
+       "family": "Inter",
+       "share": 1,
+       "mono": false
+      }
+     ],
+     "familyCount": 1,
+     "sizes": [
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      21
+     ],
+     "sizeCount": 7,
+     "notLoaded": [],
+     "body": null,
+     "measureChars": null,
+     "max": {
+      "size": 21,
+      "vw": 5.4,
+      "font": "Inter",
+      "text": "Chào mừng trở lại"
+     },
+     "monoShare": 0,
+     "monoProseShare": 0,
+     "monoFamilies": [],
+     "monoSamples": [],
+     "microLabels": 2,
+     "microLabelShare": 0.074,
+     "microSamples": [
+      "XÁC THỰC BẢO MẬT",
+      "Hoặc với email"
+     ],
+     "upperShare": 0.13,
+     "centerShare": 0.35,
+     "smallText": 10
+    },
+    "eyebrows": [],
+    "numbered": [],
+    "color": {
+     "bodyBg": "#fcecef",
+     "bodyBgHsl": {
+      "h": 349,
+      "s": 0.73,
+      "l": 0.96
+     },
+     "dark": false,
+     "sectionBgs": [
+      {
+       "color": "#fcecef",
+       "top": 0,
+       "hsl": {
+        "h": 349,
+        "s": 0.73,
+        "l": 0.96
+       }
+      },
+      {
+       "color": "#fff3ef",
+       "top": 0,
+       "hsl": {
+        "h": 15,
+        "s": 1,
+        "l": 0.97
+       }
+      }
+     ],
+     "textColors": [
+      {
+       "color": "#5f535a",
+       "share": 0.44
+      },
+      {
+       "color": "#10b981",
+       "share": 0.14
+      },
+      {
+       "color": "#292127",
+       "share": 0.1
+      },
+      {
+       "color": "#a94f70",
+       "share": 0.1
+      },
+      {
+       "color": "#0f172a",
+       "share": 0.06
+      }
+     ],
+     "button": {
+      "bg": "#fff3ef",
+      "hsl": {
+       "h": 15,
+       "s": 1,
+       "l": 0.97
+      },
+      "fg": "#292127"
+     },
+     "lowContrast": [
+      {
+       "text": "VIP Gold 30 Ngày",
+       "ratio": 1.7,
+       "need": 4.5,
+       "size": 10.9,
+       "fg": "#dfba73",
+       "bg": "#fff3ef"
+      },
+      {
+       "text": "· Finora",
+       "ratio": 2.3,
+       "need": 4.5,
+       "size": 12.8,
+       "fg": "#10b981",
+       "bg": "#fff3ef"
+      },
+      {
+       "text": "Dùng ngay không cần tài khoản (Lưu trữ t",
+       "ratio": 2.3,
+       "need": 4.5,
+       "size": 13,
+       "fg": "#10b981",
+       "bg": "#fff3ef"
+      }
+     ]
+    },
+    "buttons": {
+     "count": 5,
+     "inHero": 5,
+     "radius": 8,
+     "height": 46,
+     "withShadow": 4,
+     "withGradient": 0,
+     "mono": 0,
+     "upper": 0,
+     "heroLabels": [
+      "Đăng nhập",
+      "Google",
+      "Facebook",
+      "Đăng nhập vào Tích Sản",
+      "Dùng ngay không cần tài khoản (Lưu trữ t"
+     ]
+    },
+    "surfaces": {
+     "shadowStatic": 4,
+     "shadowOverlay": 0,
+     "shadowSamples": [
+      "button.MuiButtonBase-root.MuiButton-root → rgba(0, 0, 0, 0.08) 0px 1px 4px 0px",
+      "button.MuiButtonBase-root.MuiButton-root → rgba(0, 0, 0, 0.04) 0px 1px 2px 0px",
+      "button.MuiButtonBase-root.MuiButton-root → rgba(0, 0, 0, 0.04) 0px 1px 2px 0px",
+      "button.MuiButtonBase-root.MuiButton-root → rgba(49, 92, 80, 0.25) 0px 4px 14px 0px"
+     ],
+     "gradients": 0,
+     "scrims": 0,
+     "gradientSamples": [],
+     "gradientText": 0,
+     "hairlines": 2,
+     "hairlineSamples": [
+      "div.MuiBox-root.css-s7srky 390px",
+      "div.MuiBox-root.css-3yecii 390px"
+     ],
+     "outlinedBoxes": 0,
+     "dashed": 0,
+     "blurred": 0,
+     "roundedBoxes": 0,
+     "boxRadius": 0,
+     "squareMedia": 0,
+     "roundedMedia": 0,
+     "mediaRadius": 0,
+     "textShadow": 0,
+     "cardRows": []
+    },
+    "heroMedia": [],
+    "nav": null,
+    "fontsLoaded": [
+     "inter"
+    ]
+   },
+   "layout": {
+    "viewport": {
+     "w": 390,
+     "h": 844
+    },
+    "pageH": 844,
+    "margins": {
+     "left": 16,
+     "right": 16
+    },
+    "sections": [],
+    "gaps": [],
+    "h1s": [],
+    "edgeText": [],
+    "edges": [],
+    "leftBlocks": 0,
+    "bodySize": 13,
+    "stage": false,
+    "explains": false,
+    "slivers": [],
+    "voidShare": 0,
+    "voidBox": null
+   },
+   "app": {
+    "viewport": {
+     "w": 390,
+     "h": 844
+    },
+    "dark": false,
+    "ground": "#fcecef",
+    "sidebar": null,
+    "topbar": {
+     "h": 59
+    },
+    "canvas": {
+     "left": 16,
+     "right": 16
+    },
+    "hero": {
+     "text": "Chào mừng trở lại",
+     "words": 4,
+     "chars": 17,
+     "lines": 1,
+     "size": 21,
+     "vw": 5.4,
+     "font": "Inter",
+     "weight": 850,
+     "tracking": -0.03,
+     "leading": 1.4,
+     "top": 240,
+     "tag": "h5",
+     "kind": "heading",
+     "align": "left",
+     "position": "left"
+    },
+    "charts": 0,
+    "layout": {
+     "panels": 0,
+     "firstScreen": 0,
+     "ragged": [],
+     "voids": []
+    },
+    "tiles": 0,
+    "panels": {
+     "count": 0,
+     "radii": [],
+     "heavyBorders": 0,
+     "borderSamples": [],
+     "heavyShadows": 0,
+     "softShadows": 0,
+     "shadowSamples": [],
+     "glass": 0
+    },
+    "chips": {
+     "count": 0,
+     "hues": 0,
+     "samples": []
+    },
+    "numbers": {
+     "cells": 0,
+     "leftAligned": 0,
+     "figures": 0,
+     "tabularShare": null,
+     "kpiMax": null
+    },
+    "rows": null,
+    "chartHues": 0,
+    "placeholders": [],
+    "type": {
+     "under13": 0.53,
+     "tiny": 2,
+     "tinySamples": [
+      "Kiến tạo tự do tài chính 10px",
+      "Quản lý Tài chính Thông  10px"
+     ],
+     "sizes": [
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      20,
+      21
+     ]
+    },
+    "title": null,
+    "colourShare": 0.01
+   },
+   "consoleErrors": []
+  }
+ ],
+ "findings": [
+  {
+   "level": "FAIL",
+   "id": "headline-lines",
+   "width": 1440,
+   "message": "1 headline(s) wrap past two lines at 1440px: \"Kiến tạo tự do tài chính từ những kỷ luật nhỏ nh\" → 3 lines (12 words, 43.2px)",
+   "fix": "Cut words first (a headline is a title, not a sentence). Then give it a wider measure. Lower the size only as a last resort and never below the scale you chose. A real statement paragraph belongs in a <p> or <blockquote> at 36px or less."
+  },
+  {
+   "level": "WARN",
+   "id": "micro-label",
+   "width": 1440,
+   "message": "2 tiny uppercase letter-spaced label(s): \"XÁC THỰC BẢO MẬT\", \"Hoặc với email\"",
+   "fix": "Prefer sentence case at body size.",
+   "alsoAt": [
+    768,
+    390
+   ]
+  },
+  {
+   "level": "FAIL",
+   "id": "gradient",
+   "width": 1440,
+   "message": "2 gradient fill(s): div.MuiBox-root.css-kogrzg → linear-gradient(150deg, rgb(9, 38, 30) 0%, rgb(15, 59, 48) 45%, rgb(24, 78, 64) 100%) | div.MuiBox-root.css-rhjxgg → radial-gradient(circle, rgba(197, 160, 89, 0.22) 0%, rgba(9, 38, 30, 0) 70%)",
+   "fix": "Use a flat colour or a real image. The only gradient allowed by default is a neutral scrim over a photo for legibility."
+  },
+  {
+   "level": "FAIL",
+   "id": "button-fx",
+   "width": 1440,
+   "message": "Buttons with shadow/glow.",
+   "fix": "Flat fill, one colour.",
+   "alsoAt": [
+    768,
+    390
+   ]
+  },
+  {
+   "level": "FAIL",
+   "id": "contrast",
+   "width": 1440,
+   "message": "Unreadable text: \"Dùng ngay không cần tài khoản (Lưu trữ t\" 2.3:1 (#10b981 on #fff3ef)",
+   "fix": "Raise contrast to at least 4.5:1 for text, 3:1 for large display.",
+   "alsoAt": [
+    768,
+    390
+   ]
+  },
+  {
+   "level": "WARN",
+   "id": "dev-server",
+   "width": 1440,
+   "message": "This page is served by a development server (Vite, webpack or Next in dev mode).",
+   "fix": "Run the last gate on the production build too (vite build && vite preview, next build && next start, or the built index.html): minifiers and bundlers change the CSS a visitor receives.",
+   "alsoAt": [
+    768,
+    390
+   ]
+  },
+  {
+   "level": "WARN",
+   "id": "unused-canvas",
+   "width": 1440,
+   "message": "The content stops 155px short of the right edge while it starts 64px from the sidebar.",
+   "fix": "Let the grid fill the canvas (columns in fr units), or centre a capped canvas with equal margins. A dead strip on one side reads as unfinished."
+  },
+  {
+   "level": "FAIL",
+   "id": "heavy-shadow",
+   "width": 1440,
+   "message": "1 panel shadow(s) heavy enough to read as floating: rgba(15, 23, 42, 0.16) 0px 16px 36px -6px",
+   "fix": "Panels sit on the ground: separate them with a fill one step from the ground or a quiet 1px border. A shadow, if any, is under 8% black with a small blur. Real overlays (menus, dialogs, popovers) may float."
+  },
+  {
+   "level": "FAIL",
+   "id": "tiny-text",
+   "width": 1440,
+   "message": "4 text blocks under 11px: Kiến tạo tự do tài chính 10px, Quản lý Tài chính Thông  10px, Địa chỉ Email 10px, Mật khẩu 10px.",
+   "fix": "Nothing below 11px; secondary text 12px, data 13–14px.",
+   "alsoAt": [
+    768
+   ]
+  },
+  {
+   "level": "WARN",
+   "id": "panel-void",
+   "width": 1440,
+   "message": "1 card(s) hold a blank band inside: 144px in \"Đăng nhập\".",
+   "fix": "A card stretches to its neighbour only when it has content to fill. Keep a legend or a note directly under its chart (only an action or a total may sit at a stretched card's foot), let a short card keep its own height (align-items: start), and let a filtered block shrink to its rows."
+  },
+  {
+   "level": "FAIL",
+   "id": "no-title",
+   "width": 1440,
+   "message": "The screen has no h1.",
+   "fix": "Name the screen in an h1 at the top of the canvas (18–28px): \"Overview\", \"Payouts\", the project's name.",
+   "alsoAt": [
+    768,
+    390
+   ]
+  },
+  {
+   "level": "WARN",
+   "id": "tiny-text",
+   "width": 390,
+   "message": "53% of the text is under 13px.",
+   "fix": "Data and labels read at 13–14px; keep 11–12px for sublines and axis ticks."
+  }
+ ],
+ "images": [
+  {
+   "viewport": "desktop",
+   "width": 1440,
+   "fold": "/home/duong/Downloads/Finora/.taste-skill/before/desktop-fold.jpg",
+   "pages": [
+    "/home/duong/Downloads/Finora/.taste-skill/before/desktop-page-01.jpg"
+   ],
+   "film": []
+  },
+  {
+   "viewport": "tablet",
+   "width": 768,
+   "fold": "/home/duong/Downloads/Finora/.taste-skill/before/tablet-fold.jpg",
+   "pages": [
+    "/home/duong/Downloads/Finora/.taste-skill/before/tablet-page-01.jpg"
+   ],
+   "film": []
+  },
+  {
+   "viewport": "mobile",
+   "width": 390,
+   "fold": "/home/duong/Downloads/Finora/.taste-skill/before/mobile-fold.jpg",
+   "pages": [
+    "/home/duong/Downloads/Finora/.taste-skill/before/mobile-page-01.jpg"
+   ],
+   "film": []
+  }
+ ]
+}

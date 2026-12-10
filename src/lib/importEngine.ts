@@ -45,6 +45,7 @@ export interface StagedTransaction {
   accountName?: string;
   note?: string;
   isDuplicate: boolean;
+  matchedTransactionId?: string;
   duplicateReason?: string;
   isValid: boolean;
   validationError?: string;
@@ -58,6 +59,7 @@ export interface ImportBatchRecord {
   importedCount: number;
   skippedCount: number;
   transactionIds: string[];
+  reconciledTransactionIds?: string[];
 }
 
 export interface ImportAnalysisResult {
@@ -248,6 +250,7 @@ export function stageImportData(
 ): StagedTransaction[] {
   const defaultCategory = categories.find(c => c.type === 'expense') || { id: 'other', name: 'Chi tiêu khác' };
 
+  const matchedExistingIds = new Set<string>();
   return rows.map((row, index) => {
     const rawDate = row[mapping.dateCol] || '';
     const rawName = row[mapping.nameCol] || `Giao dịch ${index + 1}`;
@@ -299,8 +302,10 @@ export function stageImportData(
     // Check duplicate
     let isDuplicate = false;
     let duplicateReason = '';
+    let matchedTransactionId: string | undefined;
     if (isValidRow) {
-      const isDup = existingTransactions.some(t => {
+      const match = existingTransactions.find(t => {
+        if (t.reconciledAt || matchedExistingIds.has(t.id)) return false;
         if (Math.abs(t.amount - amount) > 0.01) return false;
         if (t.type !== type) return false;
         // Check date ±1 day
@@ -312,8 +317,10 @@ export function stageImportData(
         return nameA.includes(nameB) || nameB.includes(nameA);
       });
 
-      if (isDup) {
+      if (match) {
         isDuplicate = true;
+        matchedTransactionId = match.id;
+        matchedExistingIds.add(match.id);
         duplicateReason = `Trùng khớp giao dịch ${amount.toLocaleString('vi-VN')}₫ vào ngày ${parsedDate}`;
       }
     }
@@ -330,6 +337,7 @@ export function stageImportData(
       accountName: rawAccount || undefined,
       note: rawNote || undefined,
       isDuplicate,
+      matchedTransactionId,
       duplicateReason: isDuplicate ? duplicateReason : undefined,
       isValid: isValidRow,
       validationError: validationError || undefined
@@ -346,7 +354,7 @@ export function commitImportBatch(
   skipDuplicates = true
 ): { newTransactions: Transaction[]; batchRecord: ImportBatchRecord } {
   const batchId = `batch-${Date.now()}-${uid().slice(0, 6)}`;
-  const validToImport = staged.filter(s => s.isValid && (!skipDuplicates || !s.isDuplicate));
+  const validToImport = staged.filter(s => s.isValid && !s.matchedTransactionId && (!skipDuplicates || !s.isDuplicate));
 
   const newTransactions: Transaction[] = validToImport.map(s => ({
     id: `tx-imp-${uid()}`,
@@ -369,7 +377,8 @@ export function commitImportBatch(
     totalRows: staged.length,
     importedCount: newTransactions.length,
     skippedCount: staged.length - newTransactions.length,
-    transactionIds: newTransactions.map(t => t.id)
+    transactionIds: newTransactions.map(t => t.id),
+    reconciledTransactionIds: staged.map(row => row.matchedTransactionId).filter((id): id is string => Boolean(id))
   };
 
   return { newTransactions, batchRecord };

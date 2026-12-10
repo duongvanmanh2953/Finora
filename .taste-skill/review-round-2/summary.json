@@ -1,0 +1,517 @@
+[
+  {
+    "path": "/",
+    "width": 1440,
+    "scrollWidth": 1430,
+    "height": 3158,
+    "headings": [
+      "Tổng quan",
+      "Tổng quan tài chính",
+      "Tổng quan tài chính",
+      "Tự động ghi giao dịch định kỳ",
+      "Sức khỏe tài chính"
+    ],
+    "active": [],
+    "charts": [],
+    "gauges": 20,
+    "inputs": [
+      {
+        "bg": "rgb(240, 237, 223)",
+        "border": "rgb(119, 125, 113)",
+        "font": "\"IBM Plex Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif"
+      },
+      {
+        "bg": "rgb(240, 237, 223)",
+        "border": "rgb(119, 125, 113)",
+        "font": "\"IBM Plex Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif"
+      }
+    ],
+    "appBg": "rgb(229, 229, 220)"
+  },
+  {
+    "path": "/",
+    "width": 768,
+    "scrollWidth": 758,
+    "height": 1121,
+    "headings": [
+      "Tổng quan",
+      "Tổng quan tài chính",
+      "Tổng quan tài chính",
+      "Tự động ghi giao dịch định kỳ",
+      "Sức khỏe tài chính"
+    ],
+    "active": [],
+    "charts": [],
+    "gauges": 20,
+    "inputs": [
+      {
+        "bg": "rgb(240, 237, 223)",
+        "border": "rgb(119, 125, 113)",
+        "font": "\"IBM Plex Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif"
+      },
+      {
+        "bg": "rgb(240, 237, 223)",
+        "border": "rgb(119, 125, 113)",
+        "font": "\"IBM Plex Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif"
+      }
+    ],
+    "appBg": "rgb(229, 229, 220)"
+  },
+  {
+    "path": "/",
+    "width": 390,
+    "scrollWidth": 390,
+    "height": 1329,
+    "headings": [
+      "Tổng quan",
+      "Tổng quan tài chính",
+      "Tổng quan tài chính",
+      "Tự động ghi giao dịch định kỳ",
+      "Sức khỏe tài chính"
+    ],
+    "active": [],
+    "charts": [],
+    "gauges": 20,
+    "inputs": [
+      {
+        "bg": "rgb(240, 237, 223)",
+        "border": "rgb(119, 125, 113)",
+        "font": "\"IBM Plex Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif"
+      },
+      {
+        "bg": "rgb(240, 237, 223)",
+        "border": "rgb(119, 125, 113)",
+        "font": "\"IBM Plex Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif"
+      }
+    ],
+    "appBg": "rgb(229, 229, 220)"
+  },
+  {
+    "path": "/transactions",
+    "width": 390,
+    "scrollWidth": 390,
+    "height": 844,
+    "headings": [
+      "Giao dịch"
+    ],
+    "active": [
+      {
+        "text": "Danh sách",
+        "bg": "rgb(51, 93, 78)",
+        "color": "rgb(255, 255, 255)",
+        "border": "rgb(255, 255, 255)",
+        "font": "\"IBM Plex Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif"
+      }
+    ],
+    "charts": [],
+    "gauges": 0,
+    "inputs": [],
+    "appBg": "rgb(229, 229, 220)"
+  },
+  {
+    "path": "/accounts",
+    "width": 390,
+    "scrollWidth": 390,
+    "height": 870,
+    "headings": [
+      "Tài khoản"
+    ],
+    "active": [],
+    "charts": [],
+    "gauges": 0,
+    "inputs": [],
+    "appBg": "rgb(229, 229, 220)"
+  },
+  {
+    "path": "/assets",
+    "width": 390,
+    "scrollWidth": 390,
+    "height": 2450,
+    "headings": [
+      "Quản Lý Tài Sản & Vốn Đầu Tư"
+    ],
+    "active": [
+      {
+        "text": "Vị thế danh mục (0)",
+        "bg": "rgb(51, 93, 78)",
+        "color": "rgb(255, 255, 255)",
+        "border": "rgb(255, 255, 255)",
+        "font": "\"IBM Plex Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif"
+      },
+      {
+        "text": "Tích sản DCA",
+        "bg": "rgb(51, 93, 78)",
+        "color": "rgb(255, 255, 255)",
+        "border": "rgb(255, 255, 255)",
+        "font": "\"IBM Plex Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif"
+      }
+    ],
+    "charts": [],
+    "gauges": 0,
+    "inputs": [],
+    "appBg": "rgb(229, 229, 220)"
+  },
+  {
+    "path": "/income",
+    "width": 390,
+    "scrollWidth": 390,
+    "height": 1022,
+    "headings": [
+      "Nguồn thu & hợp đồng"
+    ],
+    "active": [
+      {
+        "text": "Nguồn thu & hợp đồng",
+        "bg": "rgb(51, 93, 78)",
+        "color": "rgb(255, 255, 255)",
+        "border": "rgb(255, 255, 255)",
+        "font": "\"IBM Plex Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif"
+      }
+    ],
+    "charts": [],
+    "gauges": 0,
+    "inputs": [
+      {
+        "bg": "rgb(240, 237, 223)",
+        "border": "rgb(119, 125, 113)",
+        "font": "\"IBM Plex Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif"
+      }
+    ],
+    "appBg": "rgb(229, 229, 220)"
+  },
+  {
+    "path": "/income",
+    "width": 390,
+    "scrollWidth": 390,
+    "height": 844,
+    "headings": [
+      "Quản lý Lương & Thuế Động"
+    ],
+    "active": [
+      {
+        "text": "Phiếu lương & thuế",
+        "bg": "rgb(51, 93, 78)",
+        "color": "rgb(255, 255, 255)",
+        "border": "rgb(255, 255, 255)",
+        "font": "\"IBM Plex Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif"
+      },
+      {
+        "text": "Phiếu lương",
+        "bg": "rgb(51, 93, 78)",
+        "color": "rgb(255, 255, 255)",
+        "border": "rgb(255, 255, 255)",
+        "font": "\"IBM Plex Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif"
+      }
+    ],
+    "charts": [],
+    "gauges": 0,
+    "inputs": [],
+    "appBg": "rgb(229, 229, 220)"
+  },
+  {
+    "path": "/categories",
+    "width": 390,
+    "scrollWidth": 390,
+    "height": 3329,
+    "headings": [
+      "Danh mục"
+    ],
+    "active": [
+      {
+        "text": "Chi tiêu (11)",
+        "bg": "rgb(51, 93, 78)",
+        "color": "rgb(255, 255, 255)",
+        "border": "rgb(255, 255, 255)",
+        "font": "\"IBM Plex Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif"
+      }
+    ],
+    "charts": [],
+    "gauges": 0,
+    "inputs": [],
+    "appBg": "rgb(229, 229, 220)"
+  },
+  {
+    "path": "/budgets",
+    "width": 390,
+    "scrollWidth": 390,
+    "height": 844,
+    "headings": [
+      "Ngân sách"
+    ],
+    "active": [
+      {
+        "text": "Ngân sách danh mục",
+        "bg": "rgb(51, 93, 78)",
+        "color": "rgb(255, 255, 255)",
+        "border": "rgb(255, 255, 255)",
+        "font": "\"IBM Plex Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif"
+      },
+      {
+        "text": "Ô lưới",
+        "bg": "rgb(51, 93, 78)",
+        "color": "rgb(255, 255, 255)",
+        "border": "rgb(255, 255, 255)",
+        "font": "\"IBM Plex Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif"
+      }
+    ],
+    "charts": [],
+    "gauges": 0,
+    "inputs": [],
+    "appBg": "rgb(229, 229, 220)"
+  },
+  {
+    "path": "/savings",
+    "width": 390,
+    "scrollWidth": 390,
+    "height": 844,
+    "headings": [
+      "Mục tiêu tiết kiệm"
+    ],
+    "active": [
+      {
+        "text": "Ô lưới",
+        "bg": "rgb(51, 93, 78)",
+        "color": "rgb(255, 255, 255)",
+        "border": "rgb(255, 255, 255)",
+        "font": "\"IBM Plex Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif"
+      }
+    ],
+    "charts": [],
+    "gauges": 0,
+    "inputs": [],
+    "appBg": "rgb(229, 229, 220)"
+  },
+  {
+    "path": "/debts",
+    "width": 390,
+    "scrollWidth": 390,
+    "height": 844,
+    "headings": [
+      "Quản lý Vay & Nợ"
+    ],
+    "active": [
+      {
+        "text": "Ô lưới",
+        "bg": "rgb(51, 93, 78)",
+        "color": "rgb(255, 255, 255)",
+        "border": "rgb(255, 255, 255)",
+        "font": "\"IBM Plex Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif"
+      }
+    ],
+    "charts": [],
+    "gauges": 0,
+    "inputs": [],
+    "appBg": "rgb(229, 229, 220)"
+  },
+  {
+    "path": "/reports",
+    "width": 1440,
+    "scrollWidth": 1430,
+    "height": 1240,
+    "headings": [
+      "Báo cáo & Thống kê"
+    ],
+    "active": [
+      {
+        "text": "Dòng tiền",
+        "bg": "rgb(51, 93, 78)",
+        "color": "rgb(255, 255, 255)",
+        "border": "rgb(255, 255, 255)",
+        "font": "\"IBM Plex Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif"
+      },
+      {
+        "text": "Thẻ dòng",
+        "bg": "rgb(51, 93, 78)",
+        "color": "rgb(255, 255, 255)",
+        "border": "rgb(255, 255, 255)",
+        "font": "\"IBM Plex Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif"
+      }
+    ],
+    "charts": [],
+    "gauges": 0,
+    "inputs": [
+      {
+        "bg": "rgb(240, 237, 223)",
+        "border": "rgb(119, 125, 113)",
+        "font": "\"IBM Plex Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif"
+      }
+    ],
+    "appBg": "rgb(229, 229, 220)"
+  },
+  {
+    "path": "/reports",
+    "width": 768,
+    "scrollWidth": 758,
+    "height": 1618,
+    "headings": [
+      "Báo cáo & Thống kê"
+    ],
+    "active": [
+      {
+        "text": "Dòng tiền",
+        "bg": "rgb(51, 93, 78)",
+        "color": "rgb(255, 255, 255)",
+        "border": "rgb(255, 255, 255)",
+        "font": "\"IBM Plex Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif"
+      },
+      {
+        "text": "Thẻ dòng",
+        "bg": "rgb(51, 93, 78)",
+        "color": "rgb(255, 255, 255)",
+        "border": "rgb(255, 255, 255)",
+        "font": "\"IBM Plex Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif"
+      }
+    ],
+    "charts": [],
+    "gauges": 0,
+    "inputs": [
+      {
+        "bg": "rgb(240, 237, 223)",
+        "border": "rgb(119, 125, 113)",
+        "font": "\"IBM Plex Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif"
+      }
+    ],
+    "appBg": "rgb(229, 229, 220)"
+  },
+  {
+    "path": "/reports",
+    "width": 390,
+    "scrollWidth": 390,
+    "height": 1711,
+    "headings": [
+      "Báo cáo & Thống kê"
+    ],
+    "active": [
+      {
+        "text": "Dòng tiền",
+        "bg": "rgb(51, 93, 78)",
+        "color": "rgb(255, 255, 255)",
+        "border": "rgb(255, 255, 255)",
+        "font": "\"IBM Plex Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif"
+      },
+      {
+        "text": "Thẻ dòng",
+        "bg": "rgb(51, 93, 78)",
+        "color": "rgb(255, 255, 255)",
+        "border": "rgb(255, 255, 255)",
+        "font": "\"IBM Plex Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif"
+      }
+    ],
+    "charts": [],
+    "gauges": 0,
+    "inputs": [
+      {
+        "bg": "rgb(240, 237, 223)",
+        "border": "rgb(119, 125, 113)",
+        "font": "\"IBM Plex Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif"
+      }
+    ],
+    "appBg": "rgb(229, 229, 220)"
+  },
+  {
+    "path": "/settings",
+    "width": 390,
+    "scrollWidth": 390,
+    "height": 3174,
+    "headings": [
+      "Cài đặt"
+    ],
+    "active": [],
+    "charts": [],
+    "gauges": 0,
+    "inputs": [
+      {
+        "bg": "rgb(240, 237, 223)",
+        "border": "rgb(119, 125, 113)",
+        "font": "\"IBM Plex Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif"
+      },
+      {
+        "bg": "rgb(240, 237, 223)",
+        "border": "rgb(119, 125, 113)",
+        "font": "\"IBM Plex Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif"
+      }
+    ],
+    "appBg": "rgb(229, 229, 220)"
+  },
+  {
+    "path": "/pricing",
+    "width": 390,
+    "scrollWidth": 390,
+    "height": 2710,
+    "headings": [
+      "Danh Sách Gói Dịch Vụ & Bảng Giá",
+      "Chính sách dùng thử 30 ngày hoạt động thế nào?",
+      "Điều gì xảy ra khi thời hạn 30 ngày dùng thử kết thúc?",
+      "Tại sao Tích Sản không có chức năng nạp tiền số dư vào ví app?"
+    ],
+    "active": [
+      {
+        "text": "Thanh toán theo năm (Tiết kiệm 50%)",
+        "bg": "rgb(51, 93, 78)",
+        "color": "rgb(51, 93, 78)",
+        "border": "rgb(51, 93, 78)",
+        "font": "\"IBM Plex Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif"
+      }
+    ],
+    "charts": [],
+    "gauges": 0,
+    "inputs": [],
+    "appBg": "rgb(229, 229, 220)"
+  },
+  {
+    "path": "/transactions",
+    "width": 390,
+    "scrollWidth": 390,
+    "height": 897,
+    "headings": [
+      "Giao dịch"
+    ],
+    "active": [
+      {
+        "text": "Lịch",
+        "bg": "rgb(51, 93, 78)",
+        "color": "rgb(255, 255, 255)",
+        "border": "rgb(255, 255, 255)",
+        "font": "\"IBM Plex Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif"
+      }
+    ],
+    "charts": [],
+    "gauges": 0,
+    "inputs": [
+      {
+        "bg": "rgb(240, 237, 223)",
+        "border": "rgb(119, 125, 113)",
+        "font": "\"IBM Plex Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif"
+      },
+      {
+        "bg": "rgb(240, 237, 223)",
+        "border": "rgb(119, 125, 113)",
+        "font": "\"IBM Plex Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif"
+      }
+    ],
+    "appBg": "rgb(229, 229, 220)"
+  },
+  {
+    "path": "/transactions",
+    "width": 390,
+    "scrollWidth": 390,
+    "height": 844,
+    "headings": [
+      "Giao dịch",
+      "Lịch định kỳ"
+    ],
+    "active": [
+      {
+        "text": "Định kỳ",
+        "bg": "rgb(51, 93, 78)",
+        "color": "rgb(255, 255, 255)",
+        "border": "rgb(255, 255, 255)",
+        "font": "\"IBM Plex Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif"
+      }
+    ],
+    "charts": [],
+    "gauges": 0,
+    "inputs": [],
+    "appBg": "rgb(229, 229, 220)"
+  }
+]

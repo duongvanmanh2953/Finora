@@ -94,7 +94,7 @@ export function SplashScreen({
             sx={{
               position: 'absolute',
               inset: -8,
-              borderRadius: '28px',
+              borderRadius: '8px',
               bgcolor: 'rgba(53, 94, 82, 0.35)',
               filter: 'blur(16px)',
               zIndex: 0
@@ -109,7 +109,7 @@ export function SplashScreen({
               zIndex: 1,
               width: '100%',
               height: '100%',
-              borderRadius: { xs: '24px', sm: '28px' },
+              borderRadius: { xs: '8px', sm: '8px' },
               boxShadow: '0 12px 32px rgba(0, 0, 0, 0.45)',
               objectFit: 'contain'
             }}
@@ -120,13 +120,12 @@ export function SplashScreen({
         <Typography
           variant="h4"
           sx={{
-            fontWeight: 900,
-            letterSpacing: '0.06em',
+            fontWeight: 600,
+            letterSpacing: '0.015em',
             color: '#FFFFFF',
             fontSize: { xs: '1.75rem', sm: '2.1rem' },
-            textTransform: 'uppercase',
             lineHeight: 1.2,
-            textShadow: '0 2px 12px rgba(0,0,0,0.4)'
+            textShadow: 'none'
           }}
         >
           Tích Sản
@@ -156,7 +155,7 @@ export function SplashScreen({
               mt: 2,
               height: 24,
               fontSize: '0.72rem',
-              fontWeight: 700,
+              fontWeight: 600,
               bgcolor: 'rgba(252, 211, 77, 0.15)',
               color: '#FCD34D',
               border: '1px solid rgba(252, 211, 77, 0.35)'
@@ -173,11 +172,11 @@ export function SplashScreen({
           sx={{
             width: '100%',
             height: 3,
-            borderRadius: 9999,
+            borderRadius: 8,
             bgcolor: 'rgba(255, 255, 255, 0.12)',
             '& .MuiLinearProgress-bar': {
               bgcolor: '#10B981',
-              borderRadius: 9999,
+              borderRadius: 8,
               transition: 'transform 0.2s ease'
             }
           }}

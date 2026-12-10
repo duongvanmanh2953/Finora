@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { PrivateAmount } from '../../components/common/PrivateAmount';
 import {
   Box,
   Paper,
@@ -18,7 +19,6 @@ import {
   CheckCircle2,
   Compass,
   Flame,
-  Sparkles,
   Trophy,
   ChevronDown,
   ChevronUp,
@@ -42,6 +42,12 @@ import {
 } from '../../lib/investmentAdvisoryEngine';
 import { RecommendationActionModal } from '../../components/investment/RecommendationActionModal';
 import { FinancialHealthGaugeCluster } from '../../components/gauges/FinancialHealthGaugeCluster';
+
+const advisoryCategoryLabels = {
+  investment: 'Đầu tư',
+  budget: 'Ngân sách',
+  defense: 'Dự phòng & nợ'
+} as const;
 
 export function FinancialHealthFutureSection() {
   const data = useFinance(s => s.data);
@@ -87,19 +93,29 @@ export function FinancialHealthFutureSection() {
 
   // Status Color Helper
   const getStatusColor = (status: 'safe' | 'warning' | 'danger') => {
-    if (status === 'safe') return '#10B981';
-    if (status === 'warning') return '#F59E0B';
-    return '#EF4444';
+    if (status === 'safe') return 'var(--accent-income)';
+    if (status === 'warning') return 'var(--finance-orange)';
+    return 'var(--accent-expense)';
   };
 
   return (
-    <Box sx={{ width: '100%', mb: 4, display: 'flex', flexDirection: 'column', gap: 3 }}>
+    <Box sx={{
+      width: '100%', minWidth: 0, mb: { xs: 2, sm: 4 }, display: 'flex', flexDirection: 'column', gap: { xs: 1.5, sm: 2.5 },
+      '& svg': { flexShrink: 0 },
+      '& > .MuiPaper-root': { borderRadius: 0, boxShadow: 'none' },
+      '& .MuiChip-root:not(.MuiChip-clickable)': {
+        borderRadius: '8px !important', height: 'auto', minHeight: 24, maxWidth: '100%', fontSize: 12
+      },
+      '& .MuiChip-root:not(.MuiChip-clickable) .MuiChip-label': {
+        whiteSpace: 'normal', overflowWrap: 'anywhere', py: 0.375, lineHeight: 1.25
+      }
+    }}>
       {/* 1. SPEEDOMETER GAUGES CLUSTER */}
       <Paper
         variant="outlined"
         sx={{
-          p: { xs: 2, sm: 2.75 },
-          borderRadius: '12px',
+          p: { xs: 1.5, sm: 2.5 },
+          borderRadius: '8px',
           bgcolor: 'background.paper',
           borderColor: 'var(--border-subtle)',
           boxShadow: '0 2px 10px rgba(0,0,0,0.04)'
@@ -112,8 +128,8 @@ export function FinancialHealthFutureSection() {
       <Paper
         variant="outlined"
         sx={{
-          p: { xs: 2, sm: 2.75 },
-          borderRadius: '12px',
+          p: { xs: 1.5, sm: 2.5 },
+          borderRadius: '8px',
           bgcolor: 'background.paper',
           borderColor: 'var(--border-subtle)',
           boxShadow: '0 2px 10px rgba(0,0,0,0.04)'
@@ -123,12 +139,12 @@ export function FinancialHealthFutureSection() {
           <Box>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <Zap size={20} color="var(--brand-primary)" />
-              <Typography variant="subtitle1" sx={{ fontWeight: 800, fontSize: 16.5 }}>
-                Chẩn Đoán Số Dư Thực Chi An Toàn (True Spendable)
+              <Typography variant="subtitle1" sx={{ fontWeight: 600, fontSize: { xs: 15, sm: 16.5 } }}>
+                Số tiền có thể chi
               </Typography>
             </Box>
             <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 12 }}>
-              Khấu trừ các nghĩa vụ sắp tới (hóa đơn, thẻ tín dụng, nợ đến hạn) để xác định số tiền thực sự có thể chi tiêu
+              Số dư sau khi trừ các khoản sắp đến hạn.
             </Typography>
           </Box>
           <Chip
@@ -137,73 +153,73 @@ export function FinancialHealthFutureSection() {
             sx={{
               bgcolor: `${getStatusColor(spendable.status)}1A`,
               color: getStatusColor(spendable.status),
-              fontWeight: 800,
+              fontWeight: 600,
               border: `1px solid ${getStatusColor(spendable.status)}4D`
             }}
           />
         </Box>
 
-        {/* 4 CARDS: LIQUIDITY -> DEDUCTIONS -> TRUE BALANCE -> DAILY LIMIT */}
+        {/* 4 CARDS: LIQUIDITY -> DEDUCTIONS -> TRUE BALANCE -> DAILY LIMIT (2/2 GRID ON MOBILE) */}
         <Box
           sx={{
             display: 'grid',
-            gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' },
-            gap: 2,
-            mb: 3
+            gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, 1fr)' },
+            gap: { xs: 1.25, sm: 2 },
+            mb: { xs: 2, sm: 3 }
           }}
         >
           {/* Card 1: Total Liquid */}
-          <Paper variant="outlined" sx={{ p: 2, borderRadius: '10px', bgcolor: 'action.hover', borderLeft: '4px solid #3B82F6' }}>
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700 }}>
-              1. TỔNG THANH KHOẢN HIỆN CÓ
+          <Paper variant="outlined" sx={{ p: { xs: 1.25, sm: 2 }, borderRadius: '8px', bgcolor: 'var(--finance-cash-surface)', borderLeft: '4px solid var(--finance-cash)' }}>
+            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: { xs: '0.68rem', sm: '0.75rem' }, lineHeight: 1.2, display: 'block' }}>
+              1. TỔNG THANH KHOẢN
             </Typography>
-            <Typography variant="h6" sx={{ fontWeight: 800, mt: 0.5, color: '#3B82F6' }}>
-              {money(spendable.liquidity)}
+            <Typography variant="h6" sx={{ fontWeight: 600, mt: 0.5, color: 'var(--finance-cash)', fontSize: { xs: '0.95rem', sm: '1.25rem' } }}>
+              {<PrivateAmount>{money(spendable.liquidity)}</PrivateAmount>}
             </Typography>
-            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.5 }}>
-              Tiền mặt + Ngân hàng khả dụng
+            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.35, fontSize: { xs: '0.65rem', sm: '0.75rem' } }}>
+              Tiền mặt + Ngân hàng
             </Typography>
           </Paper>
 
           {/* Card 2: Committed Obligations */}
-          <Paper variant="outlined" sx={{ p: 2, borderRadius: '10px', bgcolor: 'action.hover', borderLeft: '4px solid #EF4444' }}>
-            <Typography variant="caption" sx={{ color: '#EF4444', fontWeight: 700 }}>
+          <Paper variant="outlined" sx={{ p: { xs: 1.25, sm: 2 }, borderRadius: '8px', bgcolor: 'var(--finance-expense-surface)', borderLeft: '4px solid var(--finance-expense)' }}>
+            <Typography variant="caption" sx={{ color: 'var(--finance-expense)', fontWeight: 600, fontSize: { xs: '0.68rem', sm: '0.75rem' }, lineHeight: 1.2, display: 'block' }}>
               2. (-) NGHĨA VỤ ĐÃ CAM KẾT
             </Typography>
-            <Typography variant="h6" sx={{ fontWeight: 800, mt: 0.5, color: '#EF4444' }}>
-              -{money(spendable.upcomingRecurringBills + spendable.creditCardDueBalance + spendable.debtsDueThisMonth)}
+            <Typography variant="h6" sx={{ fontWeight: 600, mt: 0.5, color: 'var(--finance-expense)', fontSize: { xs: '0.95rem', sm: '1.25rem' } }}>
+              -{<PrivateAmount>{money(spendable.upcomingRecurringBills + spendable.creditCardDueBalance + spendable.debtsDueThisMonth)}</PrivateAmount>}
             </Typography>
-            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.5 }}>
-              Hóa đơn ({money(spendable.upcomingRecurringBills)}) + Nợ/Thẻ ({money(spendable.creditCardDueBalance + spendable.debtsDueThisMonth)})
+            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.35, fontSize: { xs: '0.65rem', sm: '0.75rem' } }}>
+              Hóa đơn & Nợ đến hạn
             </Typography>
           </Paper>
 
           {/* Card 3: True Balance */}
-          <Paper variant="outlined" sx={{ p: 2, borderRadius: '10px', bgcolor: 'action.hover', borderLeft: `4px solid ${getStatusColor(spendable.status)}` }}>
-            <Typography variant="caption" sx={{ color: getStatusColor(spendable.status), fontWeight: 800 }}>
+          <Paper variant="outlined" sx={{ p: { xs: 1.25, sm: 2 }, borderRadius: '8px', bgcolor: spendable.status === 'safe' ? 'var(--finance-green-surface)' : spendable.status === 'warning' ? 'var(--finance-orange-surface)' : 'var(--finance-expense-surface)', borderLeft: `4px solid ${getStatusColor(spendable.status)}` }}>
+            <Typography variant="caption" sx={{ color: getStatusColor(spendable.status), fontWeight: 600, fontSize: { xs: '0.68rem', sm: '0.75rem' }, lineHeight: 1.2, display: 'block' }}>
               3. (=) SỐ DƯ THỰC AN TOÀN
             </Typography>
-            <Typography variant="h6" sx={{ fontWeight: 800, mt: 0.5, color: getStatusColor(spendable.status) }}>
-              {money(spendable.trueBalance)}
+            <Typography variant="h6" sx={{ fontWeight: 600, mt: 0.5, color: getStatusColor(spendable.status), fontSize: { xs: '0.95rem', sm: '1.25rem' } }}>
+              {<PrivateAmount>{money(spendable.trueBalance)}</PrivateAmount>}
             </Typography>
-            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.5 }}>
-              Số tiền tiêu mà không sợ hụt tiền trả nợ
+            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.35, fontSize: { xs: '0.65rem', sm: '0.75rem' } }}>
+              Thực chi không sợ hụt
             </Typography>
           </Paper>
 
           {/* Card 4: Daily Limit & Burn Rate */}
-          <Paper variant="outlined" sx={{ p: 2, borderRadius: '10px', bgcolor: 'action.hover', borderLeft: '4px solid #8B5CF6' }}>
+          <Paper variant="outlined" sx={{ p: { xs: 1.25, sm: 2 }, borderRadius: '8px', bgcolor: 'var(--finance-purple-surface)', borderLeft: '4px solid var(--finance-purple)' }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Typography variant="caption" sx={{ color: '#8B5CF6', fontWeight: 750 }}>
+              <Typography variant="caption" sx={{ color: 'var(--finance-purple)', fontWeight: 600, fontSize: { xs: '0.68rem', sm: '0.75rem' }, lineHeight: 1.2 }}>
                 4. HẠN MỨC TIÊU/NGÀY
               </Typography>
-              <Flame size={15} color="#8B5CF6" />
+              <Flame size={14} color="var(--finance-purple)" />
             </Box>
-            <Typography variant="h6" sx={{ fontWeight: 800, mt: 0.5, color: '#8B5CF6' }}>
-              {money(spendable.dailySafeToSpend)}<span style={{ fontSize: '0.75rem', fontWeight: 600 }}>/ngày</span>
+            <Typography variant="h6" sx={{ fontWeight: 600, mt: 0.5, color: 'var(--finance-purple)', fontSize: { xs: '0.95rem', sm: '1.25rem' } }}>
+              {<PrivateAmount>{money(spendable.dailySafeToSpend)}</PrivateAmount>}<span style={{ fontSize: '0.7rem', fontWeight: 600 }}>/ngày</span>
             </Typography>
-            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.5 }}>
-              Còn {spendable.daysRemainingInMonth} ngày trong tháng hiện tại
+            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.35, fontSize: { xs: '0.65rem', sm: '0.75rem' } }}>
+              Còn {spendable.daysRemainingInMonth} ngày trong tháng
             </Typography>
           </Paper>
         </Box>
@@ -212,11 +228,11 @@ export function FinancialHealthFutureSection() {
         <Box sx={{ p: 1.75, borderRadius: '8px', bgcolor: 'action.hover', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1.5 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <Flame size={17} color="#F59E0B" />
-            <Typography variant="body2" sx={{ fontWeight: 700 }}>
-              Tốc độ đốt tiền 7 ngày gần nhất: <strong>{money(spendable.burnRate7Days)}/ngày</strong>
+            <Typography variant="body2" sx={{ fontWeight: 600 }}>
+              Tốc độ đốt tiền 7 ngày gần nhất: <strong>{<PrivateAmount>{money(spendable.burnRate7Days)}</PrivateAmount>}/ngày</strong>
             </Typography>
           </Box>
-          <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650 }}>
+          <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
             {spendable.burnRateDaysLeft < 999 ? (
               <span>Dự kiến cạn kiệt thanh khoản sau: <strong style={{ color: spendable.burnRateDaysLeft < 30 ? '#EF4444' : '#F59E0B' }}>{spendable.burnRateDaysLeft} ngày</strong> ({spendable.burnRateExhaustionDate})</span>
             ) : (
@@ -230,11 +246,11 @@ export function FinancialHealthFutureSection() {
       <Paper
         variant="outlined"
         sx={{
-          p: { xs: 2, sm: 2.75 },
-          borderRadius: '12px',
+          p: { xs: 1.5, sm: 2.5 },
+          borderRadius: '8px',
           bgcolor: 'background.paper',
           borderColor: riskAlerts.length ? 'rgba(239, 68, 68, 0.35)' : 'var(--border-subtle)',
-          borderLeft: riskAlerts.length ? '5px solid #EF4444' : '5px solid #10B981',
+          borderLeft: riskAlerts.length ? '5px solid #EF4444' : '5px solid var(--accent-income)',
           boxShadow: '0 2px 10px rgba(0,0,0,0.04)'
         }}
       >
@@ -251,18 +267,18 @@ export function FinancialHealthFutureSection() {
                 justifyContent: 'center'
               }}
             >
-              <ShieldAlert size={18} color={riskAlerts.length ? "#EF4444" : "#10B981"} />
+              <ShieldAlert size={18} color={riskAlerts.length ? "#EF4444" : "var(--accent-income)"} />
             </Box>
             <Box>
-              <Typography variant="subtitle1" sx={{ fontWeight: 850, fontSize: 16.5, color: riskAlerts.length ? '#DC2626' : '#059669' }}>
-                🚨 CẢNH BÁO RỦI RO & BẤT THƯỜNG ({riskAlerts.length})
+              <Typography variant="subtitle1" sx={{ fontWeight: 600, fontSize: { xs: 15, sm: 16.5 }, color: riskAlerts.length ? '#DC2626' : 'var(--accent-income)' }}>
+                Cảnh báo rủi ro ({riskAlerts.length})
               </Typography>
               <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11.5 }}>
-                Phát hiện sớm nguy cơ thiếu hụt dòng tiền, quá hạn thanh toán và thâm hụt danh mục
+                Thiếu hụt dòng tiền và khoản quá hạn.
               </Typography>
             </Box>
           </Box>
-          <IconButton size="small" onClick={() => setExpandedAlerts(prev => !prev)}>
+          <IconButton size="small" aria-label="Cảnh báo rủi ro" aria-expanded={expandedAlerts} onClick={() => setExpandedAlerts(prev => !prev)}>
             {expandedAlerts ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
           </IconButton>
         </Box>
@@ -273,8 +289,8 @@ export function FinancialHealthFutureSection() {
               {riskAlerts.map(alert => {
                 const isCritical = alert.level === 'critical';
                 const isWarning = alert.level === 'warning';
-                const color = isCritical ? '#EF4444' : isWarning ? '#F59E0B' : '#3B82F6';
-                const titleColor = isCritical ? '#B91C1C' : isWarning ? '#B45309' : '#1D4ED8';
+                const color = isCritical ? 'var(--finance-expense)' : isWarning ? 'var(--finance-orange)' : 'var(--finance-cash)';
+                const titleColor = color;
                 return (
                   <Box
                     key={alert.id}
@@ -298,7 +314,7 @@ export function FinancialHealthFutureSection() {
                         <Info size={18} color={color} style={{ marginTop: 2, flexShrink: 0 }} />
                       )}
                       <Box>
-                        <Typography variant="body2" sx={{ fontWeight: 800, color: titleColor }}>
+                        <Typography variant="body2" sx={{ fontWeight: 600, color: titleColor }}>
                           {alert.title}
                         </Typography>
                         <Typography variant="caption" sx={{ color: 'text.secondary', mt: 0.25, display: 'block' }}>
@@ -312,7 +328,7 @@ export function FinancialHealthFutureSection() {
                         label={alert.actionLabel}
                         size="small"
                         sx={{
-                          fontWeight: 700,
+                          fontWeight: 600,
                           fontSize: 11,
                           bgcolor: `${color}1A`,
                           color,
@@ -327,8 +343,8 @@ export function FinancialHealthFutureSection() {
             </Box>
           ) : (
             <Box sx={{ p: 2, textAlign: 'center', bgcolor: 'rgba(16, 185, 129, 0.06)', border: '1px solid rgba(16, 185, 129, 0.2)', borderRadius: '8px' }}>
-              <CheckCircle2 size={24} color="#10B981" style={{ margin: '0 auto 8px auto' }} />
-              <Typography variant="body2" sx={{ fontWeight: 800, color: '#10B981' }}>
+              <CheckCircle2 size={24} color="var(--accent-income)" style={{ margin: '0 auto 8px auto' }} />
+              <Typography variant="body2" sx={{ fontWeight: 600, color: 'var(--accent-income)' }}>
                 Hệ thống ổn định: Chưa phát hiện rủi ro nợ xấu hoặc thâm hụt ngân sách
               </Typography>
               <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.5 }}>
@@ -343,87 +359,54 @@ export function FinancialHealthFutureSection() {
       <Paper
         variant="outlined"
         sx={{
-          p: { xs: 2, sm: 2.75 },
-          borderRadius: '14px',
+          p: { xs: 1.5, sm: 2.5 },
+          borderRadius: '8px',
           bgcolor: 'background.paper',
           borderColor: 'rgba(16, 185, 129, 0.35)',
-          borderLeft: '5px solid #10B981',
+          borderLeft: '5px solid var(--accent-income)',
           boxShadow: '0 4px 20px rgba(0,0,0,0.03)'
         }}
       >
-        {/* Header with Health Score & Subtitle */}
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: { xs: 'flex-start', sm: 'center' }, flexWrap: 'wrap', gap: 1.5, mb: 2 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-            <Box
-              sx={{
-                width: 36,
-                height: 36,
-                borderRadius: '10px',
-                bgcolor: 'rgba(16, 185, 129, 0.12)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: '#10B981'
-              }}
-            >
-              <Sparkles size={20} />
-            </Box>
-            <Box>
-              <Typography variant="subtitle1" sx={{ fontWeight: 850, fontSize: { xs: 15.5, sm: 17 }, color: 'text.primary', letterSpacing: '-0.01em' }}>
-                💡 TRỢ LÝ ĐÁNH GIÁ ĐẦU TƯ & KHUYẾN NGHỊ HÀNH ĐỘNG
-              </Typography>
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11.5 }}>
-                {healthScore.evaluationText}
-              </Typography>
-            </Box>
-          </Box>
-
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Chip
-              icon={<TrendingUp size={14} color="#10B981" />}
-              label={`Điểm Sức Khỏe Cơ Cấu: ${healthScore.totalScore}/100`}
-              sx={{
-                bgcolor: 'rgba(16, 185, 129, 0.12)',
-                color: '#059669',
-                fontWeight: 800,
-                fontSize: 11.5,
-                border: '1px solid rgba(16, 185, 129, 0.3)'
-              }}
-            />
-          </Box>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 0.75, mb: 1.5 }}>
+          <Typography component="h2" variant="subtitle1" sx={{ fontWeight: 600, fontSize: { xs: 15, sm: 17 } }}>
+            Khuyến nghị tài chính
+          </Typography>
+          <Typography variant="body2" sx={{ color: 'var(--accent-income)', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
+            Điểm cơ cấu {healthScore.totalScore}/100
+          </Typography>
+          <Typography variant="caption" sx={{ width: '100%', color: 'text.secondary' }}>
+            {healthScore.evaluationText}
+          </Typography>
         </Box>
 
-        {/* Clean Filter Chips */}
-        <Box sx={{ display: 'flex', gap: 1, overflowX: 'auto', pb: 1, mb: 2, '::-webkit-scrollbar': { display: 'none' } }}>
-          {[
-            { id: 'all', label: `Tất cả (${advisoryRecs.length})` },
-            { id: 'investment', label: '📈 Đầu tư & Tích sản' },
-            { id: 'budget', label: '💰 Ngân sách & Dòng tiền' },
-            { id: 'defense', label: '🛡️ Phòng thủ & Nợ' }
-          ].map(tab => (
-            <Chip
-              key={tab.id}
-              label={tab.label}
-              onClick={() => setSelectedCategory(tab.id as AdvisoryCategory)}
-              variant={selectedCategory === tab.id ? 'filled' : 'outlined'}
+        <Box role="group" aria-label="Lọc khuyến nghị" sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mb: 1.5 }}>
+          {([
+            ['all', `Tất cả (${advisoryRecs.length})`],
+            ['investment', advisoryCategoryLabels.investment],
+            ['budget', advisoryCategoryLabels.budget],
+            ['defense', advisoryCategoryLabels.defense]
+          ] as const).map(([id, label]) => (
+            <Button
+              key={id}
               size="small"
+              aria-pressed={selectedCategory === id}
+              onClick={() => setSelectedCategory(id)}
               sx={{
-                fontWeight: 750,
-                fontSize: 11.5,
-                cursor: 'pointer',
-                bgcolor: selectedCategory === tab.id ? '#10B981' : 'transparent',
-                color: selectedCategory === tab.id ? '#FFFFFF' : 'text.secondary',
-                borderColor: selectedCategory === tab.id ? '#10B981' : 'var(--border-subtle)',
-                '&:hover': {
-                  bgcolor: selectedCategory === tab.id ? '#059669' : 'action.hover'
-                }
+                minWidth: 0, minHeight: '8px !important', px: '8px !important', borderRadius: '0 !important', textTransform: 'none',
+                fontSize: 12, borderBottom: '2px solid',
+                borderColor: selectedCategory === id ? 'primary.main' : 'transparent',
+                color: selectedCategory === id ? 'primary.main' : 'text.secondary'
               }}
-            />
+            >
+              {label}
+            </Button>
           ))}
         </Box>
 
-        {/* Recommendations Cards Grid */}
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: { xs: 1.5, sm: 2 } }}>
+        {filteredRecs.length === 0 && (
+          <Typography variant="body2" sx={{ color: 'text.secondary', py: 1 }}>Chưa có khuyến nghị trong mục này.</Typography>
+        )}
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' }, gap: { xs: 1.5, sm: 2 } }}>
           {filteredRecs.map(rec => (
             <Paper
               key={rec.id}
@@ -431,7 +414,9 @@ export function FinancialHealthFutureSection() {
               onClick={() => setSelectedRec(rec)}
               sx={{
                 p: { xs: 1.75, sm: 2.25 },
-                borderRadius: '12px',
+                borderRadius: 0,
+                minWidth: 0,
+                overflowWrap: 'anywhere',
                 bgcolor: 'background.paper',
                 border: '1px solid var(--border-subtle)',
                 borderLeft: `4px solid ${rec.badgeColor}`,
@@ -442,56 +427,21 @@ export function FinancialHealthFutureSection() {
                 cursor: 'pointer',
                 transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
                 '&:hover': {
-                  borderColor: rec.badgeColor,
-                  boxShadow: `0 6px 20px ${rec.badgeColor}22`,
-                  transform: 'translateY(-2px)'
+                  borderColor: rec.badgeColor
                 }
               }}
             >
               <Box>
-                {/* Badge Row */}
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8 }}>
-                    <Chip
-                      label={rec.categoryLabel}
-                      size="small"
-                      sx={{
-                        height: 20,
-                        fontSize: 9.5,
-                        fontWeight: 800,
-                        letterSpacing: '0.04em',
-                        bgcolor: `${rec.badgeColor}18`,
-                        color: rec.badgeColor
-                      }}
-                    />
-                    <Chip
-                      label={rec.badge}
-                      size="small"
-                      sx={{
-                        height: 20,
-                        fontSize: 10,
-                        fontWeight: 700,
-                        bgcolor: 'action.hover',
-                        color: 'text.secondary'
-                      }}
-                    />
-                  </Box>
-                  <Chip
-                    label={rec.impactMetric}
-                    size="small"
-                    sx={{
-                      height: 22,
-                      fontSize: 10.5,
-                      fontWeight: 850,
-                      bgcolor: `${rec.impactColor}15`,
-                      color: rec.impactColor,
-                      border: `1px solid ${rec.impactColor}33`
-                    }}
-                  />
+                <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 8px', mb: 1 }}>
+                  <Chip label={advisoryCategoryLabels[rec.category]} size="small" sx={{ bgcolor: 'action.hover', color: 'text.secondary' }} />
+                  <Chip label={rec.badge} size="small" sx={{ bgcolor: 'action.hover', color: 'text.primary' }} />
+                  <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.primary', overflowWrap: 'anywhere' }}>
+                    {rec.impactMetric}
+                  </Typography>
                 </Box>
 
                 {/* Title */}
-                <Typography variant="body2" sx={{ fontWeight: 800, color: 'text.primary', fontSize: { xs: '0.85rem', sm: '0.925rem' }, lineHeight: 1.35, mb: 0.75 }}>
+                <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary', fontSize: { xs: '0.85rem', sm: '0.925rem' }, lineHeight: 1.35, mb: 0.75 }}>
                   {rec.title}
                 </Typography>
 
@@ -502,10 +452,7 @@ export function FinancialHealthFutureSection() {
               </Box>
 
               {/* Action Button */}
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: 1, borderTop: '1px solid var(--border-subtle)' }}>
-                <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11, fontWeight: 600 }}>
-                  Nhấn để xem mô phỏng & hành động
-                </Typography>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', borderTop: '1px solid var(--border-subtle)' }}>
                 <Button
                   size="small"
                   variant="text"
@@ -515,9 +462,10 @@ export function FinancialHealthFutureSection() {
                     setSelectedRec(rec);
                   }}
                   sx={{
-                    p: 0,
+                    px: 0.5,
+                    minHeight: '44px !important',
                     minWidth: 'auto',
-                    fontWeight: 800,
+                    fontWeight: 600,
                     fontSize: 12,
                     color: rec.badgeColor,
                     textTransform: 'none',
@@ -543,11 +491,11 @@ export function FinancialHealthFutureSection() {
       <Paper
         variant="outlined"
         sx={{
-          p: { xs: 2, sm: 2.75 },
-          borderRadius: '12px',
+          p: { xs: 1.5, sm: 2.5 },
+          borderRadius: '8px',
           bgcolor: 'background.paper',
           borderColor: 'rgba(16, 185, 129, 0.35)',
-          borderLeft: '5px solid #10B981',
+          borderLeft: '5px solid var(--accent-income)',
           boxShadow: '0 2px 10px rgba(0,0,0,0.04)'
         }}
       >
@@ -563,11 +511,11 @@ export function FinancialHealthFutureSection() {
               justifyContent: 'center'
             }}
           >
-            <Trophy size={18} color="#10B981" />
+            <Trophy size={18} color="var(--accent-income)" />
           </Box>
           <Box>
-            <Typography variant="subtitle1" sx={{ fontWeight: 850, fontSize: 16.5, color: '#059669' }}>
-              🎯 ĐẠT MỤC TIÊU & TIẾN ĐỘ TÍCH SẢN
+            <Typography variant="subtitle1" sx={{ fontWeight: 600, fontSize: { xs: 15, sm: 16.5 }, color: 'var(--accent-income)' }}>
+              Mục tiêu tiết kiệm
             </Typography>
             <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11.5 }}>
               Theo dõi các mục tiêu tài chính đã hoàn thành và tiến độ các mục tiêu đang bám đuổi
@@ -575,39 +523,34 @@ export function FinancialHealthFutureSection() {
           </Box>
         </Box>
 
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2 }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' }, gap: 2 }}>
           {/* Card: Đã đạt mục tiêu */}
           <Paper
             variant="outlined"
             sx={{
               p: 2,
-              borderRadius: '10px',
+              borderRadius: '8px',
               bgcolor: 'rgba(16, 185, 129, 0.04)',
               border: '1px solid rgba(16, 185, 129, 0.25)'
             }}
           >
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <CheckCircle2 size={16} color="#10B981" />
-                <Typography variant="body2" sx={{ fontWeight: 800, color: '#047857' }}>
-                  Mục tiêu đã hoàn thành ({completedGoals.length})
+                <CheckCircle2 size={16} color="var(--accent-income)" />
+                <Typography variant="body2" sx={{ fontWeight: 600, color: 'var(--accent-income)' }}>
+                  Đã hoàn thành ({completedGoals.length})
                 </Typography>
               </Box>
-              <Chip
-                label="Thành tích xuất sắc"
-                size="small"
-                sx={{ fontSize: 10.5, fontWeight: 800, bgcolor: 'rgba(16, 185, 129, 0.15)', color: '#059669' }}
-              />
             </Box>
             {completedGoals.length > 0 ? (
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, mt: 1 }}>
                 {completedGoals.slice(0, 3).map(g => (
                   <Box key={g.id} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.primary' }}>
+                    <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.primary' }}>
                       {g.name}
                     </Typography>
-                    <Typography variant="caption" sx={{ fontWeight: 800, color: '#10B981' }}>
-                      {money(goalSaved(g))} / {money(g.target)} (100%)
+                    <Typography variant="caption" sx={{ fontWeight: 600, color: 'var(--accent-income)' }}>
+                      {<PrivateAmount>{money(goalSaved(g))}</PrivateAmount>} / {<PrivateAmount>{money(g.target)}</PrivateAmount>} (100%)
                     </Typography>
                   </Box>
                 ))}
@@ -619,28 +562,23 @@ export function FinancialHealthFutureSection() {
             )}
           </Paper>
 
-          {/* Card: Tiến độ đang hoàn thành */}
+          {/* Card: Đang thực hiện */}
           <Paper
             variant="outlined"
             sx={{
               p: 2,
-              borderRadius: '10px',
-              bgcolor: 'rgba(6, 182, 212, 0.04)',
-              border: '1px solid rgba(6, 182, 212, 0.25)'
+              borderRadius: '8px',
+              bgcolor: 'transparent',
+              border: '1px solid var(--border-subtle)'
             }}
           >
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <TrendingUp size={16} color="#06B6D4" />
-                <Typography variant="body2" sx={{ fontWeight: 800, color: '#0891B2' }}>
-                  Tiến độ đang hoàn thành ({inProgressGoals.length})
+                <TrendingUp size={16} color="var(--finance-cash)" />
+                <Typography variant="body2" sx={{ fontWeight: 600, color: 'var(--finance-cash)' }}>
+                  Đang thực hiện ({inProgressGoals.length})
                 </Typography>
               </Box>
-              <Chip
-                label="Đang tăng tốc"
-                size="small"
-                sx={{ fontSize: 10.5, fontWeight: 800, bgcolor: 'rgba(6, 182, 212, 0.15)', color: '#0891B2' }}
-              />
             </Box>
             {inProgressGoals.length > 0 ? (
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25, mt: 1 }}>
@@ -650,11 +588,11 @@ export function FinancialHealthFutureSection() {
                   return (
                     <Box key={g.id}>
                       <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
-                        <Typography variant="caption" sx={{ fontWeight: 700 }}>
+                        <Typography variant="caption" sx={{ fontWeight: 600 }}>
                           {g.name}
                         </Typography>
-                        <Typography variant="caption" sx={{ fontWeight: 800, color: '#0891B2' }}>
-                          {pct}% ({money(saved)})
+                        <Typography variant="caption" sx={{ fontWeight: 600, color: 'var(--finance-cash)' }}>
+                          {pct}% ({<PrivateAmount>{money(saved)}</PrivateAmount>})
                         </Typography>
                       </Box>
                       <LinearProgress
@@ -663,8 +601,8 @@ export function FinancialHealthFutureSection() {
                         sx={{
                           height: 6,
                           borderRadius: 3,
-                          bgcolor: 'rgba(6, 182, 212, 0.15)',
-                          '& .MuiLinearProgress-bar': { bgcolor: '#06B6D4', borderRadius: 3 }
+                          bgcolor: 'var(--finance-cash-surface)',
+                          '& .MuiLinearProgress-bar': { bgcolor: 'var(--finance-cash)', borderRadius: 3 }
                         }}
                       />
                     </Box>
@@ -680,15 +618,15 @@ export function FinancialHealthFutureSection() {
         </Box>
       </Paper>
 
-      {/* 6. FUTURE OUTLOOK & FINANCIAL FREEDOM ROADMAP (CYBER BLUE & CYAN) */}
+      {/* 6. FUTURE OUTLOOK & FINANCIAL FREEDOM ROADMAP */}
       <Paper
         variant="outlined"
         sx={{
-          p: { xs: 2, sm: 2.75 },
-          borderRadius: '12px',
+          p: { xs: 1.5, sm: 2.5 },
+          borderRadius: '8px',
           bgcolor: 'background.paper',
-          borderColor: 'rgba(2, 132, 199, 0.35)',
-          borderLeft: '5px solid #0284C7',
+          borderColor: 'var(--border-subtle)',
+          borderLeft: '5px solid var(--finance-cash)',
           boxShadow: '0 2px 10px rgba(0,0,0,0.04)'
         }}
       >
@@ -699,24 +637,24 @@ export function FinancialHealthFutureSection() {
                 width: 32,
                 height: 32,
                 borderRadius: '8px',
-                bgcolor: 'rgba(2, 132, 199, 0.12)',
+                bgcolor: 'var(--finance-cash-surface)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center'
               }}
             >
-              <Compass size={18} color="#0284C7" />
+              <Compass size={18} color="var(--finance-cash)" />
             </Box>
-            <Box>
-              <Typography variant="subtitle1" sx={{ fontWeight: 850, fontSize: 16.5, color: '#0369A1' }}>
-                🚀 HƯỚNG TỚI TƯƠNG LAI: LỘ TRÌNH TỰ DO TÀI CHÍNH (FIRE)
+            <Box sx={{ p: 1.25, borderRadius: '8px', bgcolor: 'var(--finance-cash-surface)' }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 600, fontSize: { xs: 15, sm: 16.5 }, color: 'var(--finance-cash)' }}>
+                Lộ trình tự do tài chính
               </Typography>
               <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11.5 }}>
-                Đo lường mức độ độc lập tài chính và số tháng tự do nếu dừng hoàn toàn công việc
+                Ước tính thời gian có thể trang trải chi phí.
               </Typography>
             </Box>
           </Box>
-          <IconButton size="small" onClick={() => setExpandedFuture(prev => !prev)}>
+          <IconButton size="small" aria-label="Lộ trình tự do tài chính" aria-expanded={expandedFuture} onClick={() => setExpandedFuture(prev => !prev)}>
             {expandedFuture ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
           </IconButton>
         </Box>
@@ -726,19 +664,19 @@ export function FinancialHealthFutureSection() {
           <Box
             sx={{
               p: 2,
-              borderRadius: '10px',
-              bgcolor: 'action.hover',
+              borderRadius: '8px',
+              bgcolor: 'transparent',
               display: 'grid',
               gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' },
               gap: 2,
               mb: 3
             }}
           >
-            <Box>
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700 }}>
+            <Box sx={{ p: 1.25, borderRadius: '8px', bgcolor: 'var(--finance-cash-surface)' }}>
+              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                 TỶ LỆ TỰ DO TÀI CHÍNH
               </Typography>
-              <Typography variant="h5" sx={{ fontWeight: 900, color: '#0284C7', mt: 0.5 }}>
+              <Typography variant="h5" sx={{ fontWeight: 600, color: 'var(--finance-cash)', mt: 0.5 }}>
                 {freedom.freedomRatio}%
               </Typography>
               <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
@@ -746,23 +684,23 @@ export function FinancialHealthFutureSection() {
               </Typography>
             </Box>
 
-            <Box>
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700 }}>
+            <Box sx={{ p: 1.25, borderRadius: '8px', bgcolor: 'var(--finance-green-surface)' }}>
+              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                 THU NHẬP THỤ ĐỘNG/THÁNG
               </Typography>
-              <Typography variant="h5" sx={{ fontWeight: 900, color: '#10B981', mt: 0.5 }}>
-                {money(freedom.monthlyPassiveIncome)}
+              <Typography variant="h5" sx={{ fontWeight: 600, color: 'var(--accent-income)', mt: 0.5 }}>
+                {<PrivateAmount>{money(freedom.monthlyPassiveIncome)}</PrivateAmount>}
               </Typography>
               <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
                 Từ cổ tức, lãi tiền gửi, tiền thuê
               </Typography>
             </Box>
 
-            <Box>
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700 }}>
+            <Box sx={{ p: 1.25, borderRadius: '8px', bgcolor: 'var(--finance-purple-surface)' }}>
+              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                 SỐ THÁNG TỰ DO DỰ KIẾN
               </Typography>
-              <Typography variant="h5" sx={{ fontWeight: 900, color: '#8B5CF6', mt: 0.5 }}>
+              <Typography variant="h5" sx={{ fontWeight: 600, color: 'var(--finance-purple)', mt: 0.5 }}>
                 {freedom.freedomRunwayMonths > 999 ? '∞ Vô hạn' : `${freedom.freedomRunwayMonths} tháng`}
               </Typography>
               <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
@@ -772,66 +710,66 @@ export function FinancialHealthFutureSection() {
           </Box>
 
           {/* 4 STAGES ROADMAP */}
-          <Typography variant="body2" sx={{ fontWeight: 800, mb: 1.5, color: 'text.primary' }}>
+          <Typography variant="body2" sx={{ fontWeight: 600, mb: 1.5, color: 'text.primary' }}>
             Hành trình 4 Cột mốc Vững bền:
           </Typography>
 
           <Box
             sx={{
               display: 'grid',
-              gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' },
-              gap: 1.5
+              gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, 1fr)' },
+              gap: { xs: 1, sm: 1.5 }
             }}
           >
             {/* Stage 1 */}
-            <Box sx={{ p: 1.5, borderRadius: '8px', border: '1px solid rgba(59, 130, 246, 0.3)', bgcolor: 'background.paper', borderTop: '3px solid #3B82F6' }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.5 }}>
-                <Chip label="Cột mốc 1" size="small" sx={{ height: 20, fontSize: 10, fontWeight: 800, bgcolor: 'rgba(59, 130, 246, 0.15)', color: '#3B82F6' }} />
-                <Typography variant="body2" sx={{ fontWeight: 750, color: '#1D4ED8' }}>
+            <Box sx={{ p: { xs: 1.1, sm: 1.5 }, borderRadius: '8px', border: '1px solid var(--border-subtle)', bgcolor: 'var(--finance-cash-surface)', borderTop: '3px solid var(--finance-cash)' }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.5, flexWrap: 'wrap' }}>
+                <Chip label="Cột mốc 1" size="small" sx={{ height: 18, fontSize: 9.5, fontWeight: 600, bgcolor: 'var(--finance-cash-surface)', color: 'var(--finance-cash)' }} />
+                <Typography variant="body2" sx={{ fontWeight: 600, color: 'var(--finance-cash)', fontSize: { xs: '0.78rem', sm: '0.875rem' } }}>
                   Phòng thủ an toàn
                 </Typography>
               </Box>
-              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
+              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', fontSize: { xs: '0.68rem', sm: '0.75rem' } }}>
                 Xây dựng quỹ khẩn cấp đủ 3–6 tháng chi phí sinh hoạt.
               </Typography>
             </Box>
 
             {/* Stage 2 */}
-            <Box sx={{ p: 1.5, borderRadius: '8px', border: '1px solid rgba(6, 182, 212, 0.3)', bgcolor: 'background.paper', borderTop: '3px solid #06B6D4' }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.5 }}>
-                <Chip label="Cột mốc 2" size="small" sx={{ height: 20, fontSize: 10, fontWeight: 800, bgcolor: 'rgba(6, 182, 212, 0.15)', color: '#06B6D4' }} />
-                <Typography variant="body2" sx={{ fontWeight: 750, color: '#0891B2' }}>
+            <Box sx={{ p: { xs: 1.1, sm: 1.5 }, borderRadius: '8px', border: '1px solid var(--border-subtle)', bgcolor: 'var(--finance-yellow-surface)', borderTop: '3px solid var(--finance-yellow)' }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.5, flexWrap: 'wrap' }}>
+                <Chip label="Cột mốc 2" size="small" sx={{ height: 18, fontSize: 9.5, fontWeight: 600, bgcolor: 'var(--finance-yellow-surface)', color: 'var(--finance-yellow)' }} />
+                <Typography variant="body2" sx={{ fontWeight: 600, color: 'var(--finance-yellow)', fontSize: { xs: '0.78rem', sm: '0.875rem' } }}>
                   Sạch nợ tiêu dùng
                 </Typography>
               </Box>
-              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
+              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', fontSize: { xs: '0.68rem', sm: '0.75rem' } }}>
                 Xóa sạch dư nợ thẻ tín dụng và các khoản nợ lãi suất cao.
               </Typography>
             </Box>
 
             {/* Stage 3 */}
-            <Box sx={{ p: 1.5, borderRadius: '8px', border: '1px solid rgba(139, 92, 246, 0.3)', bgcolor: 'background.paper', borderTop: '3px solid #8B5CF6' }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.5 }}>
-                <Chip label="Cột mốc 3" size="small" sx={{ height: 20, fontSize: 10, fontWeight: 800, bgcolor: 'rgba(139, 92, 246, 0.15)', color: '#8B5CF6' }} />
-                <Typography variant="body2" sx={{ fontWeight: 750, color: '#7C3AED' }}>
+            <Box sx={{ p: { xs: 1.1, sm: 1.5 }, borderRadius: '8px', border: '1px solid var(--border-subtle)', bgcolor: 'var(--finance-purple-surface)', borderTop: '3px solid var(--finance-purple)' }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.5, flexWrap: 'wrap' }}>
+                <Chip label="Cột mốc 3" size="small" sx={{ height: 18, fontSize: 9.5, fontWeight: 600, bgcolor: 'var(--finance-purple-surface)', color: 'var(--finance-purple)' }} />
+                <Typography variant="body2" sx={{ fontWeight: 600, color: 'var(--finance-purple)', fontSize: { xs: '0.78rem', sm: '0.875rem' } }}>
                   Tăng tốc tích sản
                 </Typography>
               </Box>
-              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
+              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', fontSize: { xs: '0.68rem', sm: '0.75rem' } }}>
                 Đạt tỷ lệ tiết kiệm &gt; 30%, dòng tiền thụ động bù đắp 50% chi phí.
               </Typography>
             </Box>
 
             {/* Stage 4 */}
-            <Box sx={{ p: 1.5, borderRadius: '8px', border: '1px solid rgba(16, 185, 129, 0.3)', bgcolor: 'background.paper', borderTop: '3px solid #10B981' }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.5 }}>
-                <Chip label="Cột mốc 4" size="small" sx={{ height: 20, fontSize: 10, fontWeight: 800, bgcolor: 'rgba(16, 185, 129, 0.15)', color: '#10B981' }} />
-                <Typography variant="body2" sx={{ fontWeight: 750, color: '#059669' }}>
+            <Box sx={{ p: { xs: 1.1, sm: 1.5 }, borderRadius: '8px', border: '1px solid var(--border-subtle)', bgcolor: 'var(--finance-green-surface)', borderTop: '3px solid var(--finance-green)' }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.5, flexWrap: 'wrap' }}>
+                <Chip label="Cột mốc 4" size="small" sx={{ height: 18, fontSize: 9.5, fontWeight: 600, bgcolor: 'var(--finance-green-surface)', color: 'var(--finance-green)' }} />
+                <Typography variant="body2" sx={{ fontWeight: 600, color: 'var(--finance-green)', fontSize: { xs: '0.78rem', sm: '0.875rem' } }}>
                   Tự do tài chính
                 </Typography>
               </Box>
-              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
-                Thu nhập thụ động vượt 100% chi phí sinh hoạt. Tự chủ thời gian trọn vẹn.
+              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', fontSize: { xs: '0.68rem', sm: '0.75rem' } }}>
+                Dòng tiền thụ động &gt; 100% tổng chi tiêu tối thiểu hàng tháng.
               </Typography>
             </Box>
           </Box>

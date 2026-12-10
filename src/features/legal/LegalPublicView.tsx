@@ -28,7 +28,7 @@ export default function LegalPublicView() {
           <Button
             startIcon={<ArrowLeft size={16} />}
             onClick={() => navigate('/')}
-            sx={{ fontWeight: 700, borderRadius: '8px', color: 'text.secondary' }}
+            sx={{ fontWeight: 600, borderRadius: '8px', color: 'text.secondary' }}
           >
             Quay lại Ứng dụng
           </Button>
@@ -48,7 +48,7 @@ export default function LegalPublicView() {
             >
               <ShieldCheck size={16} />
             </Box>
-            <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary' }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 600, color: 'text.primary' }}>
               Tích Sản Legal & Trust Center
             </Typography>
           </Box>
@@ -61,7 +61,7 @@ export default function LegalPublicView() {
             variant="outlined"
             sx={{
               p: 2,
-              borderRadius: '12px',
+              borderRadius: '8px',
               height: 'fit-content',
               position: { md: 'sticky' },
               top: 24,
@@ -70,7 +70,7 @@ export default function LegalPublicView() {
               gap: 1
             }}
           >
-            <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary', textTransform: 'uppercase', mb: 0.5 }}>
+            <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', textTransform: 'uppercase', mb: 0.5 }}>
               MỤC LỤC CHÍNH SÁCH
             </Typography>
 
@@ -83,7 +83,7 @@ export default function LegalPublicView() {
                   alignItems: 'flex-start',
                   textAlign: 'left',
                   textTransform: 'none',
-                  fontWeight: 700,
+                  fontWeight: 600,
                   fontSize: '0.85rem',
                   borderRadius: '8px',
                   minHeight: 40,
@@ -116,7 +116,7 @@ export default function LegalPublicView() {
             variant="outlined"
             sx={{
               p: { xs: 2.5, sm: 4 },
-              borderRadius: '12px',
+              borderRadius: '8px',
               bgcolor: 'background.paper',
               display: 'flex',
               flexDirection: 'column',
@@ -127,7 +127,7 @@ export default function LegalPublicView() {
             <Box sx={{ borderBottom: '1px solid', borderColor: 'divider', pb: 2.5 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
                 <Scale size={20} style={{ color: 'var(--brand-primary)' }} />
-                <Typography variant="h1" sx={{ fontWeight: 850, fontSize: { xs: '1.4rem', sm: '1.75rem' } }}>
+                <Typography variant="h1" sx={{ fontWeight: 600, fontSize: { xs: '1.4rem', sm: '1.75rem' } }}>
                   {currentDoc.title}
                 </Typography>
               </Box>
@@ -136,7 +136,7 @@ export default function LegalPublicView() {
                 <Chip
                   size="small"
                   label={`Phiên bản v${currentDoc.version}`}
-                  sx={{ borderRadius: '6px', fontWeight: 750, bgcolor: 'action.hover' }}
+                  sx={{ borderRadius: '6px', fontWeight: 600, bgcolor: 'action.hover' }}
                 />
                 <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.78rem' }}>
                   Hiệu lực từ ngày: <strong>{currentDoc.effectiveDate}</strong> · Cập nhật lần cuối: <strong>{currentDoc.lastUpdated}</strong>
@@ -157,7 +157,7 @@ export default function LegalPublicView() {
                 color: 'text.primary',
                 '& h3': {
                   fontSize: '1.1rem',
-                  fontWeight: 800,
+                  fontWeight: 600,
                   mt: 2,
                   mb: 1,
                   color: 'var(--brand-primary)'

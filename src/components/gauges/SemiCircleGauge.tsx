@@ -1,13 +1,19 @@
-import { useEffect, useRef, useState, useId } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Box, Typography, Tooltip, Paper, useTheme } from '@mui/material';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import gsap from 'gsap';
+import { FINORA_TOKENS } from '../../theme/designTokens';
 
 export interface GaugeZone {
   min: number;
   max: number;
   color: string;
   label: string;
+  darkColor: string;
+  contrastLight: string;
+  contrastDark: string;
+  surfaceLight: string;
+  surfaceDark: string;
 }
 
 export interface SemiCircleGaugeProps {
@@ -23,21 +29,24 @@ export interface SemiCircleGaugeProps {
   unitLabel?: string; // default '/100'
 }
 
-// 5 crisp status zones (Critical -> Poor -> Average -> Good -> Excellent/Tím Trần)
-const HEALTH_ZONES: GaugeZone[] = [
-  { min: 0, max: 20, color: '#EF4444', label: 'Nguy cấp' },
-  { min: 20, max: 40, color: '#F97316', label: 'Cần chú ý' },
-  { min: 40, max: 60, color: '#FBBF24', label: 'Trung bình' },
-  { min: 60, max: 80, color: '#10B981', label: 'Tốt' },
-  { min: 80, max: 100, color: '#8B5CF6', label: 'Rất tốt' }
-];
+const HEALTH_ZONES: GaugeZone[] = FINORA_TOKENS.financialHealth.zones.map(zone => ({
+  min: zone.min,
+  max: zone.max,
+  label: zone.label,
+  color: zone.light,
+  darkColor: zone.dark,
+  contrastLight: zone.contrastLight,
+  contrastDark: zone.contrastDark,
+  surfaceLight: zone.surfaceLight,
+  surfaceDark: zone.surfaceDark
+}));
 
 const RISK_ZONES: GaugeZone[] = [
-  { min: 0, max: 20, color: '#8B5CF6', label: 'Rất an toàn' },
-  { min: 20, max: 40, color: '#10B981', label: 'An toàn' },
-  { min: 40, max: 60, color: '#FBBF24', label: 'Trung bình' },
-  { min: 60, max: 80, color: '#F97316', label: 'Rủi ro cao' },
-  { min: 80, max: 100, color: '#EF4444', label: 'Báo động' }
+  ...HEALTH_ZONES.map((zone, index) => {
+    const riskZone = HEALTH_ZONES[HEALTH_ZONES.length - 1 - index];
+    const riskLabels = ['Rất an toàn', 'An toàn', 'Ổn định', 'Cần chú ý', 'Rủi ro cao', 'Báo động'];
+    return { ...riskZone, min: zone.min, max: zone.max, label: riskLabels[index] };
+  })
 ];
 
 export function SemiCircleGauge({
@@ -54,7 +63,6 @@ export function SemiCircleGauge({
 }: SemiCircleGaugeProps) {
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
-  const filterId = useId().replace(/:/g, '-');
 
   const clampedScore = Math.max(0, Math.min(100, Math.round(score)));
   const zones = inverted ? RISK_ZONES : HEALTH_ZONES;
@@ -121,6 +129,7 @@ export function SemiCircleGauge({
     z => displayScore >= z.min && (displayScore < z.max || (displayScore === 100 && z.max === 100))
   );
   const currentActiveZone = zones[activeIndex >= 0 ? activeIndex : 0];
+  const activeDisplayColor = isDark ? currentActiveZone.darkColor : currentActiveZone.color;
 
   const polarToCartesian = (cx: number, cy: number, r: number, angleInDegrees: number) => {
     const angleInRadians = (angleInDegrees * Math.PI) / 180;
@@ -139,8 +148,10 @@ export function SemiCircleGauge({
 
   // 5 equal contiguous segments (36 degrees each: -180deg to 0deg)
   const zoneArcs = zones.map((z, idx) => {
-    const startAngle = -180 + idx * 36;
-    const endAngle = -180 + (idx + 1) * 36;
+    const segmentSize = 180 / zones.length;
+    const seamGap = 1.7;
+    const startAngle = -180 + idx * segmentSize + seamGap;
+    const endAngle = -180 + (idx + 1) * segmentSize - seamGap;
     return {
       ...z,
       d: describeArc(centerX, centerY, radius, startAngle, endAngle)
@@ -149,13 +160,16 @@ export function SemiCircleGauge({
 
   return (
     <Paper
+      data-health-tone="true"
       elevation={0}
       sx={{
-        p: { xs: 1.75, sm: 2.25 },
-        borderRadius: '10px',
+        p: { xs: 1.5, sm: 2.25 },
+        borderRadius: '16px',
         border: '1px solid',
-        borderColor: isDark ? 'rgba(255, 255, 255, 0.14)' : '#E2E8F0',
-        bgcolor: isDark ? '#111822' : '#FFFFFF',
+        borderColor: 'var(--border-subtle)',
+        '--health-tone-border': 'var(--border-subtle)',
+        '--health-tone-surface': 'var(--bg-surface)',
+        bgcolor: 'var(--bg-surface)',
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
@@ -164,17 +178,19 @@ export function SemiCircleGauge({
         width: '100%',
         maxWidth: '100%',
         boxSizing: 'border-box',
-        transition: 'all 0.2s ease',
+        transition: 'border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease',
         '&:hover': {
-          borderColor: isDark ? 'rgba(255, 255, 255, 0.25)' : '#CBD5E1',
-          boxShadow: isDark ? '0 8px 24px rgba(0,0,0,0.5)' : '0 4px 16px rgba(0,0,0,0.06)'
+          borderColor: activeDisplayColor,
+          boxShadow: isDark
+            ? `0 1px 0 rgba(255,255,255,.07) inset, 0 0 0 1px ${activeDisplayColor}40, 0 10px 24px -14px ${activeDisplayColor}70`
+            : `0 1px 0 rgba(255,255,255,.92) inset, 0 0 0 1px ${activeDisplayColor}45, 0 10px 22px -14px ${activeDisplayColor}80`
         }
       }}
     >
       {/* Header: Title, Subtitle & Info Tooltip */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', minWidth: 0 }}>
         <Box sx={{ minWidth: 0, mr: 1 }}>
-          <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary', fontSize: '0.88rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+        <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary', fontSize: '0.9rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {title}
           </Typography>
           {subtitle && (
@@ -188,7 +204,7 @@ export function SemiCircleGauge({
           <Tooltip
             title={
               <Box sx={{ p: 0.5, maxWidth: 260 }}>
-                <Typography variant="caption" sx={{ fontWeight: 750, display: 'block', mb: 0.5 }}>
+                <Typography variant="caption" sx={{ fontWeight: 600, display: 'block', mb: 0.5 }}>
                   Công thức & Tiêu chí đánh giá:
                 </Typography>
                 <Typography variant="caption" sx={{ fontSize: '0.72rem', lineHeight: 1.4 }}>
@@ -210,45 +226,21 @@ export function SemiCircleGauge({
           viewBox={`-${pad} -${pad} ${size + pad * 2} ${size / 2 + 18 + pad * 2}`}
           style={{ width: '100%', maxWidth: size, height: 'auto', display: 'block', overflow: 'visible' }}
         >
-          {/* SVG Glow Filter for the Active Zone: userSpaceOnUse with generous bounds completely eliminates square clipping */}
-          <defs>
-            <filter id={`glow-${filterId}`} filterUnits="userSpaceOnUse" x={-pad * 2} y={-pad * 2} width={size + pad * 4} height={size + pad * 4}>
-              <feGaussianBlur stdDeviation="4.5" result="blur" />
-              <feMerge>
-                <feMergeNode in="blur" />
-                <feMergeNode in="blur" />
-              </feMerge>
-            </filter>
-          </defs>
-
-          {/* 1. LAYER 1: 5 Zones with Active Zone Highlighting */}
+      {/* Fixed color stops with physical gaps keep neighboring hues crisp on every display. */}
           {zoneArcs.map((arc, i) => {
             const isActive = i === (activeIndex >= 0 ? activeIndex : 0);
             return (
               <g key={i}>
-                {/* Glowing halo for the zone that needle is pointing to */}
-                {isActive && (
-                  <path
-                    d={arc.d}
-                    fill="none"
-                    stroke={arc.color}
-                    strokeWidth={strokeWidth + 6}
-                    strokeLinecap="round"
-                    opacity={isDark ? 0.75 : 0.6}
-                    filter={`url(#glow-${filterId})`}
-                  />
-                )}
                 {/* Sharp arc segment */}
                 <path
                   d={arc.d}
                   fill="none"
-                  stroke={arc.color}
+                  stroke={isActive ? activeDisplayColor : arc.color}
                   strokeWidth={isActive ? strokeWidth + 2.5 : strokeWidth - 2}
-                  strokeLinecap={isActive ? 'round' : i === 0 || i === zoneArcs.length - 1 ? 'round' : 'butt'}
-                  opacity={isActive ? 1.0 : isDark ? 0.22 : 0.28}
+                  strokeLinecap="butt"
+                  opacity={isActive ? 1 : isDark ? 0.72 : 0.78}
                   style={{
-                    transition: 'stroke-width 0.2s ease, opacity 0.2s ease',
-                    filter: isActive ? 'brightness(1.15)' : 'none'
+                    transition: 'stroke-width 0.2s ease, opacity 0.2s ease'
                   }}
                 />
               </g>
@@ -266,10 +258,10 @@ export function SemiCircleGauge({
             {/* Needle Body colored to match active zone */}
             <polygon
               points={`${centerX - 3},${centerY} ${centerX + 3},${centerY} ${centerX},${centerY - radius + 4}`}
-              fill={currentActiveZone.color}
+              fill={activeDisplayColor}
             />
             {/* Needle Center Anchor Extension */}
-            <circle cx={centerX} cy={centerY} r={6} fill={currentActiveZone.color} />
+            <circle cx={centerX} cy={centerY} r={6} fill={activeDisplayColor} />
           </g>
 
           {/* 3. LAYER 3: Center Pivot Cap (Rendered strictly on TOP of the needle) */}
@@ -277,11 +269,11 @@ export function SemiCircleGauge({
             cx={centerX}
             cy={centerY}
             r={8.5}
-            fill={isDark ? '#0F172A' : '#1E293B'}
-            stroke={currentActiveZone.color}
+            fill={isDark ? '#0F172A' : '#20373E'}
+            stroke={activeDisplayColor}
             strokeWidth={1.5}
           />
-          <circle cx={centerX} cy={centerY} r={4} fill={currentActiveZone.color} />
+          <circle cx={centerX} cy={centerY} r={4} fill={activeDisplayColor} />
         </svg>
 
         {/* Value and Zone Badge sitting cleanly under the speedometer */}
@@ -290,17 +282,17 @@ export function SemiCircleGauge({
             <Typography
               variant="h4"
               sx={{
-                fontWeight: 900,
-                color: currentActiveZone.color,
+                fontWeight: 600,
+                color: activeDisplayColor,
                 letterSpacing: '-0.02em',
                 lineHeight: 1,
-                fontSize: { xs: '1.75rem', sm: '2rem' },
+                fontSize: { xs: '1.45rem', sm: '2rem' },
                 fontFeatureSettings: '"tnum"'
               }}
             >
               {displayScore}
             </Typography>
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, fontSize: '0.85rem' }}>
+            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: '0.85rem' }}>
               {unitLabel}
             </Typography>
           </Box>
@@ -312,17 +304,18 @@ export function SemiCircleGauge({
                 px: 1.25,
                 py: 0.35,
                 borderRadius: '4px',
-                fontWeight: 800,
-                fontSize: '0.72rem',
-                bgcolor: `${currentActiveZone.color}1A`,
-                color: currentActiveZone.color,
-                border: `1px solid ${currentActiveZone.color}40`,
+                fontWeight: 600,
+                fontSize: '0.78rem',
+                bgcolor: activeDisplayColor,
+                color: isDark ? currentActiveZone.contrastDark : currentActiveZone.contrastLight,
+                border: 0,
+                boxShadow: '0 1px 0 rgba(255,255,255,0.22) inset, 0 1px 3px rgba(47,48,42,0.18)',
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 0.5
               }}
             >
-              <span style={{ width: 6, height: 6, borderRadius: '50%', background: currentActiveZone.color }} />
+              <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'currentColor', opacity: 0.8 }} />
               {currentActiveZone.label}
             </Typography>
 
@@ -337,20 +330,24 @@ export function SemiCircleGauge({
 
       {/* Factors / Driver details if provided */}
       {factors.length > 0 && (
-        <Box sx={{ pt: 1, borderTop: '1px solid', borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#F1F5F9', minWidth: 0 }}>
+        <Box sx={{ pt: 1, minWidth: 0 }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, minWidth: 0 }}>
             {factors.map((f, i) => (
-              <Box key={i} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.72rem', minWidth: 0, gap: 1 }}>
-                <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 'inherit', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>
+            <Box key={i} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.72rem', minWidth: 0, gap: 1, px: 0.85, py: 0.65, borderRadius: '6px', bgcolor: isDark ? 'rgba(255,255,255,0.055)' : '#F4EAE7', boxShadow: isDark ? 'inset 0 1px 0 rgba(255,255,255,0.035)' : '0 1px 0 rgba(255,255,255,0.82) inset, 0 1px 2px rgba(83,55,48,0.08)' }}>
+                <Typography variant="caption" sx={{ color: 'text.primary', fontSize: 'inherit', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>
                   {f.label}
                 </Typography>
                 <Typography
                   variant="caption"
                   sx={{
-                    fontWeight: 700,
+                    fontWeight: 600,
                     fontSize: 'inherit',
                     flexShrink: 0,
-                    color: f.isPositive ? '#10B981' : '#EF4444'
+                    color: f.isPositive ? 'var(--accent-income)' : 'var(--accent-expense)',
+                    bgcolor: isDark ? (f.isPositive ? 'rgba(52,211,153,0.18)' : 'rgba(248,113,113,0.18)') : (f.isPositive ? '#DCEFE2' : '#F1E2DF'),
+                    borderRadius: '4px',
+                    px: 0.65,
+                    py: 0.2
                   }}
                 >
                   {f.impact}
@@ -369,11 +366,11 @@ export function SemiCircleGauge({
             display: 'block',
             p: 1,
             borderRadius: '6px',
-            bgcolor: isDark ? 'rgba(255,255,255,0.04)' : '#F8FAFC',
-            color: 'text.secondary',
+            bgcolor: isDark ? currentActiveZone.surfaceDark : currentActiveZone.surfaceLight,
+            color: 'text.primary',
             fontSize: '0.70rem',
             lineHeight: 1.4,
-            borderLeft: `3px solid ${currentActiveZone.color}`,
+            boxShadow: isDark ? 'inset 0 1px 0 rgba(255,255,255,0.035)' : '0 1px 0 rgba(255,255,255,0.76) inset, 0 1px 2px rgba(47,48,42,0.08)',
             wordBreak: 'break-word',
             minWidth: 0
           }}

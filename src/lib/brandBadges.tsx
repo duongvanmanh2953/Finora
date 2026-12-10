@@ -577,7 +577,7 @@ export function DebtLogoBadge({
           justifyContent: 'center',
           bgcolor: '#00A859',
           color: '#FFFFFF',
-          fontWeight: 900,
+          fontWeight: 600,
           fontSize: dim * 0.28,
           flexShrink: 0
         }}
@@ -599,7 +599,7 @@ export function DebtLogoBadge({
           justifyContent: 'center',
           bgcolor: '#EE2E24',
           color: '#FFFFFF',
-          fontWeight: 900,
+          fontWeight: 600,
           fontSize: dim * 0.24,
           flexShrink: 0
         }}
@@ -696,7 +696,7 @@ export function AssetLogoBadge({
         component="span"
         sx={{
           color: '#FFFFFF',
-          fontWeight: 900,
+          fontWeight: 600,
           fontSize: dim * 0.28,
           letterSpacing: '-0.02em',
           textShadow: '0 1px 2px rgba(0,0,0,0.4)'
@@ -713,7 +713,7 @@ export function AssetLogoBadge({
   // 2. CRYPTOCURRENCIES / COINS
   if (sym === 'BTC' || sym.startsWith('BTC')) {
     return wrapBadge(
-      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 900, fontSize: dim * 0.42, lineHeight: 1 }}>
+      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 600, fontSize: dim * 0.42, lineHeight: 1 }}>
         ₿
       </Typography>,
       'linear-gradient(135deg, #F7931A 0%, #E27907 100%)',
@@ -724,7 +724,7 @@ export function AssetLogoBadge({
 
   if (sym === 'ETH' || sym.startsWith('ETH')) {
     return wrapBadge(
-      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 900, fontSize: dim * 0.44, lineHeight: 1 }}>
+      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 600, fontSize: dim * 0.44, lineHeight: 1 }}>
         Ξ
       </Typography>,
       'linear-gradient(135deg, #627EEA 0%, #455FC7 100%)',
@@ -763,7 +763,7 @@ export function AssetLogoBadge({
 
   if (sym === 'USDT' || sym.startsWith('USDT')) {
     return wrapBadge(
-      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 900, fontSize: dim * 0.4, lineHeight: 1 }}>
+      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 600, fontSize: dim * 0.4, lineHeight: 1 }}>
         ₮
       </Typography>,
       'linear-gradient(135deg, #26A17B 0%, #198060 100%)',
@@ -774,7 +774,7 @@ export function AssetLogoBadge({
 
   if (sym === 'USDC' || sym.startsWith('USDC')) {
     return wrapBadge(
-      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 900, fontSize: dim * 0.38, lineHeight: 1 }}>
+      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 600, fontSize: dim * 0.38, lineHeight: 1 }}>
         $
       </Typography>,
       'linear-gradient(135deg, #2775CA 0%, #1D5CA2 100%)',
@@ -785,7 +785,7 @@ export function AssetLogoBadge({
 
   if (sym === 'XRP') {
     return wrapBadge(
-      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 900, fontSize: dim * 0.28, letterSpacing: '0.04em' }}>
+      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 600, fontSize: dim * 0.28, letterSpacing: '0.04em' }}>
         XRP
       </Typography>,
       'linear-gradient(135deg, #23292F 0%, #000000 100%)',
@@ -796,7 +796,7 @@ export function AssetLogoBadge({
 
   if (sym === 'ADA') {
     return wrapBadge(
-      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 900, fontSize: dim * 0.3, letterSpacing: '0.04em' }}>
+      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 600, fontSize: dim * 0.3, letterSpacing: '0.04em' }}>
         ADA
       </Typography>,
       'linear-gradient(135deg, #0033AD 0%, #002275 100%)',
@@ -806,7 +806,7 @@ export function AssetLogoBadge({
 
   if (sym === 'DOGE') {
     return wrapBadge(
-      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 900, fontSize: dim * 0.4, lineHeight: 1 }}>
+      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 600, fontSize: dim * 0.4, lineHeight: 1 }}>
         Ð
       </Typography>,
       'linear-gradient(135deg, #C2A633 0%, #9B8220 100%)',
@@ -844,7 +844,7 @@ export function AssetLogoBadge({
   }
   if (sym === 'HDB' || lowerName.includes('hdbank')) {
     return wrapBadge(
-      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 900, fontSize: dim * 0.28 }}>
+      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 600, fontSize: dim * 0.28 }}>
         HDB
       </Typography>,
       'linear-gradient(135deg, #ED1C24 0%, #B80F16 100%)',
@@ -853,7 +853,7 @@ export function AssetLogoBadge({
   }
   if (sym === 'SHB') {
     return wrapBadge(
-      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 900, fontSize: dim * 0.28 }}>
+      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 600, fontSize: dim * 0.28 }}>
         SHB
       </Typography>,
       'linear-gradient(135deg, #F58220 0%, #D4670E 100%)',
@@ -862,7 +862,7 @@ export function AssetLogoBadge({
   }
   if (sym === 'VIB') {
     return wrapBadge(
-      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 900, fontSize: dim * 0.28 }}>
+      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 600, fontSize: dim * 0.28 }}>
         VIB
       </Typography>,
       'linear-gradient(135deg, #0054A6 0%, #00366D 100%)',
@@ -871,7 +871,7 @@ export function AssetLogoBadge({
   }
   if (sym === 'LPB') {
     return wrapBadge(
-      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 900, fontSize: dim * 0.28 }}>
+      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 600, fontSize: dim * 0.28 }}>
         LPB
       </Typography>,
       'linear-gradient(135deg, #F37021 0%, #D45811 100%)',
@@ -880,7 +880,7 @@ export function AssetLogoBadge({
   }
   if (sym === 'MSB') {
     return wrapBadge(
-      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 900, fontSize: dim * 0.28 }}>
+      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 600, fontSize: dim * 0.28 }}>
         MSB
       </Typography>,
       'linear-gradient(135deg, #ED1C24 0%, #F58220 100%)',
@@ -892,7 +892,7 @@ export function AssetLogoBadge({
   if (sym === 'HPG' || lowerName.includes('hòa phát')) {
     return wrapBadge(
       <Box sx={{ textAlign: 'center', lineHeight: 1 }}>
-        <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 950, fontSize: dim * 0.29, letterSpacing: '-0.02em', display: 'block' }}>
+        <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 600, fontSize: dim * 0.29, letterSpacing: '-0.02em', display: 'block' }}>
           HPG
         </Typography>
       </Box>,
@@ -904,7 +904,7 @@ export function AssetLogoBadge({
 
   if (sym === 'FPT' || lowerName.includes('fpt')) {
     return wrapBadge(
-      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 950, fontSize: dim * 0.3, letterSpacing: '-0.02em' }}>
+      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 600, fontSize: dim * 0.3, letterSpacing: '-0.02em' }}>
         FPT
       </Typography>,
       'linear-gradient(135deg, #F37024 0%, #0066B3 50%, #009944 100%)',
@@ -915,7 +915,7 @@ export function AssetLogoBadge({
 
   if (sym === 'VNM' || lowerName.includes('vinamilk')) {
     return wrapBadge(
-      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 950, fontSize: dim * 0.28 }}>
+      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 600, fontSize: dim * 0.28 }}>
         VNM
       </Typography>,
       'linear-gradient(135deg, #004B87 0%, #00284A 100%)',
@@ -925,7 +925,7 @@ export function AssetLogoBadge({
 
   if (sym === 'VIC' || lowerName.includes('vingroup')) {
     return wrapBadge(
-      <Typography component="span" sx={{ color: '#FEF08A', fontWeight: 950, fontSize: dim * 0.3 }}>
+      <Typography component="span" sx={{ color: '#FEF08A', fontWeight: 600, fontSize: dim * 0.3 }}>
         VIC
       </Typography>,
       'linear-gradient(135deg, #C8102E 0%, #8C0B20 100%)',
@@ -935,7 +935,7 @@ export function AssetLogoBadge({
 
   if (sym === 'VHM' || lowerName.includes('vinhomes')) {
     return wrapBadge(
-      <Typography component="span" sx={{ color: '#FEF08A', fontWeight: 950, fontSize: dim * 0.28 }}>
+      <Typography component="span" sx={{ color: '#FEF08A', fontWeight: 600, fontSize: dim * 0.28 }}>
         VHM
       </Typography>,
       'linear-gradient(135deg, #8C6D37 0%, #5B4620 100%)',
@@ -945,7 +945,7 @@ export function AssetLogoBadge({
 
   if (sym === 'MWG' || lowerName.includes('thế giới di động')) {
     return wrapBadge(
-      <Typography component="span" sx={{ color: '#111827', fontWeight: 950, fontSize: dim * 0.28 }}>
+      <Typography component="span" sx={{ color: '#111827', fontWeight: 600, fontSize: dim * 0.28 }}>
         MWG
       </Typography>,
       'linear-gradient(135deg, #FFD200 0%, #F59E0B 100%)',
@@ -955,7 +955,7 @@ export function AssetLogoBadge({
 
   if (sym === 'MSN' || lowerName.includes('masan')) {
     return wrapBadge(
-      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 950, fontSize: dim * 0.28 }}>
+      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 600, fontSize: dim * 0.28 }}>
         MSN
       </Typography>,
       'linear-gradient(135deg, #E30613 0%, #9E040D 100%)',
@@ -965,7 +965,7 @@ export function AssetLogoBadge({
 
   if (sym === 'SSI') {
     return wrapBadge(
-      <Typography component="span" sx={{ color: '#FCD34D', fontWeight: 950, fontSize: dim * 0.3 }}>
+      <Typography component="span" sx={{ color: '#FCD34D', fontWeight: 600, fontSize: dim * 0.3 }}>
         SSI
       </Typography>,
       'linear-gradient(135deg, #00205B 0%, #001233 100%)',
@@ -975,7 +975,7 @@ export function AssetLogoBadge({
 
   if (sym === 'VND') {
     return wrapBadge(
-      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 950, fontSize: dim * 0.28 }}>
+      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 600, fontSize: dim * 0.28 }}>
         VND
       </Typography>,
       'linear-gradient(135deg, #F26522 0%, #C4470C 100%)',
@@ -985,7 +985,7 @@ export function AssetLogoBadge({
 
   if (sym === 'GAS' || sym.includes('PETRO') || sym === 'PVD' || sym === 'PVS') {
     return wrapBadge(
-      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 950, fontSize: dim * 0.28 }}>
+      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 600, fontSize: dim * 0.28 }}>
         {sym.slice(0, 3)}
       </Typography>,
       'linear-gradient(135deg, #0284C7 0%, #0369A1 100%)',
@@ -997,7 +997,7 @@ export function AssetLogoBadge({
   if (assetClass === 'savings' || sym.includes('SAVING') || lowerName.includes('tiết kiệm') || lowerName.includes('sổ')) {
     return wrapBadge(
       <Box sx={{ textAlign: 'center', lineHeight: 1 }}>
-        <Typography component="span" sx={{ color: '#FEF08A', fontWeight: 900, fontSize: dim * 0.25, display: 'block' }}>
+        <Typography component="span" sx={{ color: '#FEF08A', fontWeight: 600, fontSize: dim * 0.25, display: 'block' }}>
           SAV
         </Typography>
       </Box>,
@@ -1009,7 +1009,7 @@ export function AssetLogoBadge({
 
   if (assetClass === 'bond' || sym.includes('BOND') || lowerName.includes('trái phiếu')) {
     return wrapBadge(
-      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 900, fontSize: dim * 0.24 }}>
+      <Typography component="span" sx={{ color: '#FFFFFF', fontWeight: 600, fontSize: dim * 0.24 }}>
         BOND
       </Typography>,
       'linear-gradient(135deg, #1E3A8A 0%, #0F172A 100%)',
@@ -1019,7 +1019,7 @@ export function AssetLogoBadge({
 
   if (assetClass === 'fund' || sym.includes('ETF') || sym.includes('CCQ') || sym.includes('VN30') || sym.includes('FUE')) {
     return wrapBadge(
-      <Typography component="span" sx={{ color: '#C7D2FE', fontWeight: 900, fontSize: dim * 0.26 }}>
+      <Typography component="span" sx={{ color: '#C7D2FE', fontWeight: 600, fontSize: dim * 0.26 }}>
         ETF
       </Typography>,
       'linear-gradient(135deg, #4338CA 0%, #312E81 100%)',
@@ -1033,7 +1033,7 @@ export function AssetLogoBadge({
       component="span"
       sx={{
         color: '#6EE7B7',
-        fontWeight: 900,
+        fontWeight: 600,
         fontSize: dim * 0.28,
         letterSpacing: '-0.02em'
       }}

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { PrivateAmount } from '../../components/common/PrivateAmount';
 import { addDays, format, isMatch } from 'date-fns';
 import { Plus, CalendarClock, Pencil, Trash2, Play, Sparkles, Bell } from 'lucide-react';
 import {
@@ -34,6 +35,7 @@ import { recordRecurring } from './recordRecurring';
 
 export default function Recurring() {
   const data = useFinance(s => s.data)!;
+  const balanceVisible = useFinance(s => s.balanceVisible);
   const update = useFinance(s => s.update);
   const notify = useFinance(s => s.notify);
   const openPricing = useFinance(s => s.openPricing);
@@ -52,7 +54,8 @@ export default function Recurring() {
     frequency: 'monthly' as RecurringTransaction['frequency'],
     nextDate: todayKey(),
     active: true,
-    autoExecute: false
+    autoExecute: false,
+    reminderDaysBefore: 3
   };
   const [form, setForm] = useState(blank);
 
@@ -76,7 +79,8 @@ export default function Recurring() {
           frequency: r.frequency,
           nextDate: r.nextDate,
           active: r.active,
-          autoExecute: r.autoExecute || false
+          autoExecute: r.autoExecute || false,
+          reminderDaysBefore: r.reminderDaysBefore ?? 3
         }
         : blank
     );
@@ -103,9 +107,9 @@ export default function Recurring() {
       ...d,
       recurring: edit
         ? d.recurring.map(r =>
-          r.id === edit.id ? { ...r, ...form, categoryId: category, amount: n } : r
+          r.id === edit.id ? { ...r, ...form, reminderDaysBefore: Number(form.reminderDaysBefore) as 0 | 1 | 3 | 7, categoryId: category, amount: n } : r
         )
-        : [...d.recurring, { ...form, categoryId: category, id: uid(), amount: n }]
+        : [...d.recurring, { ...form, reminderDaysBefore: Number(form.reminderDaysBefore) as 0 | 1 | 3 | 7, categoryId: category, id: uid(), amount: n }]
     }));
     setOpen(false);
   };
@@ -167,7 +171,7 @@ export default function Recurring() {
         >
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1 }}>
             <Bell size={18} color="#059669" />
-            <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#059669' }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#059669' }}>
               {upcomingBills.length} khoản chi đến hạn hoặc sắp đến hạn
             </Typography>
           </Box>
@@ -179,10 +183,10 @@ export default function Recurring() {
               <Chip
                 key={b.id}
                 icon={<CalendarClock size={13} color="#059669" />}
-                label={`${b.name}: ${money(b.amount)} · Hạn ${dateLabel(b.nextDate)}`}
+                label={balanceVisible ? `${b.name}: ${money(b.amount)} · Hạn ${dateLabel(b.nextDate)}` : `${b.name}: •••••• · Hạn ${dateLabel(b.nextDate)}`}
                 size="small"
                 sx={{
-                  fontWeight: 700,
+                  fontWeight: 600,
                   bgcolor: '#e9f9f2',
                   color: '#059669'
                 }}
@@ -224,7 +228,7 @@ export default function Recurring() {
                       label="Auto"
                       size="small"
                       color="success"
-                      sx={{ height: 22, fontSize: 10, fontWeight: 700 }}
+                      sx={{ height: 22, fontSize: 10, fontWeight: 600 }}
                     />
                   )}
                   <Chip
@@ -232,12 +236,12 @@ export default function Recurring() {
                     size="small"
                     color={r.active ? 'primary' : 'default'}
                     variant="outlined"
-                    sx={{ height: 22, fontSize: 11, fontWeight: 700 }}
+                    sx={{ height: 22, fontSize: 11, fontWeight: 600 }}
                   />
                 </Box>
               </Box>
 
-              <Typography variant="h6" sx={{ fontWeight: 800, mb: 0.25 }}>
+              <Typography variant="h6" sx={{ fontWeight: 600, mb: 0.25 }}>
                 {r.name}
               </Typography>
               <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5 }}>
@@ -247,19 +251,24 @@ export default function Recurring() {
               <Typography
                 variant="h5"
                 sx={{
-                  fontWeight: 900,
+                  fontWeight: 600,
                   color: r.type === 'income' ? '#059669' : '#ef4444',
                   mb: 1
                 }}
               >
                 {r.type === 'income' ? '+' : '-'}
-                {money(r.amount)}
+                {<PrivateAmount>{money(r.amount)}</PrivateAmount>}
               </Typography>
 
               <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5 }}>
                 {data.accounts.find(a => a.id === r.accountId)?.name} ·{' '}
                 {data.categories.find(c => c.id === r.categoryId)?.name}
               </Typography>
+              {r.type === 'expense' && (
+                <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5 }}>
+                  {r.reminderDaysBefore === 0 ? 'Đã tắt nhắc hạn' : `Nhắc trước ${r.reminderDaysBefore ?? 3} ngày`}
+                </Typography>
+              )}
 
               {/* Auto Execute Switch */}
               <Box sx={{ mb: 1.5, p: 1, borderRadius: '4px', bgcolor: 'action.hover', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -318,7 +327,7 @@ export default function Recurring() {
 
       {/* Add / Edit Recurring Modal */}
       <Dialog open={open} onClose={() => setOpen(false)} maxWidth="xs" fullWidth>
-        <DialogTitle sx={{ fontWeight: 800 }}>
+        <DialogTitle sx={{ fontWeight: 600 }}>
           {edit ? 'Sửa lịch định kỳ' : 'Tạo lịch định kỳ mới'}
         </DialogTitle>
         <DialogContent dividers sx={{ display: 'grid', gap: 2, pt: '16px !important' }}>
@@ -373,6 +382,24 @@ export default function Recurring() {
             value={form.nextDate}
             onChange={val => setForm({ ...form, nextDate: val })}
           />
+          {form.type === 'expense' && (
+            <Box>
+              <MuiSelect
+                label="Nhắc thanh toán trước hạn"
+                value={String(form.reminderDaysBefore ?? 3)}
+                onChange={val => setForm({ ...form, reminderDaysBefore: Number(val) as 0 | 1 | 3 | 7 })}
+                options={[
+                  { value: '0', label: 'Tắt nhắc' },
+                  { value: '1', label: 'Trước 1 ngày' },
+                  { value: '3', label: 'Trước 3 ngày' },
+                  { value: '7', label: 'Trước 7 ngày' }
+                ]}
+              />
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
+                Nhắc sẽ xuất hiện trong trung tâm thông báo khi bạn mở Finora.
+              </Typography>
+            </Box>
+          )}
           <FormControlLabel
             control={
               <Switch

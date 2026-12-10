@@ -27,7 +27,9 @@ import { aiApiClient } from '../services/aiApiClient';
 import type { AIChatMessage, ActionPlan } from '../server/ai/types';
 import { AIActionPlanCard } from './ai/AIActionPlanCard';
 import { FinoraButton } from './ui/FinoraButton';
+import { AIReply } from './ai/AIReply';
 import { HorizontalScrollBox } from './common/HorizontalScrollBox';
+import { maskFinancialText } from '../utils/privacy';
 
 export function AiAssistantDrawer({
   open,
@@ -36,7 +38,7 @@ export function AiAssistantDrawer({
   open: boolean;
   onClose: () => void;
 }) {
-  const { data, update, openPricing } = useFinance();
+  const { data, update, openPricing, balanceVisible } = useFinance();
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [messages, setMessages] = useState<AIChatMessage[]>([
@@ -44,8 +46,8 @@ export function AiAssistantDrawer({
       id: 'welcome',
       sender: 'assistant',
       type: 'text',
-      text: 'Xin chào! Tôi là **Tích Sản AI** — Trợ lý Trí tuệ & Điều hành Tài chính cá nhân của bạn.\n\nTôi có thể giúp bạn:\n• Phân tích thu chi, ngân sách và dòng tiền thực tế.\n• Kiểm tra danh mục đầu tư, lãi/lỗ và cảnh báo cắt lỗ SL/TP.\n• Đề xuất và tự động lập kế hoạch **Action Plan** nhiều bước (Ghi nhận chi tiêu, tạo ngân sách) có chọn lọc trước khi bạn phê duyệt.',
-      timestamp: '18:00'
+      text: 'Hỏi Tích Sản AI về thu chi, ngân sách hoặc danh mục đầu tư. Bạn cũng có thể soạn giao dịch để duyệt trước khi ghi sổ.',
+      timestamp: ''
     }
   ]);
 
@@ -81,7 +83,7 @@ export function AiAssistantDrawer({
     setLoading(true);
 
     try {
-      const responseMsg = await aiApiClient.sendMessage(textToSend, data);
+      const responseMsg = await aiApiClient.sendMessage(textToSend, data, messages);
       setMessages(prev => [...prev, responseMsg]);
     } catch (err: any) {
       setMessages(prev => [
@@ -114,7 +116,7 @@ export function AiAssistantDrawer({
             id: `ai-exec-${Date.now()}`,
             sender: 'assistant',
             type: 'action_result',
-            text: `**KẾT QUẢ THỰC THI THÀNH CÔNG**:\n\n${result.summaryText}\n\n` +
+            text: `### Kết quả ghi sổ\n\n${result.summaryText}\n\n` +
               result.results.map(r => `• [${r.status === 'success' ? 'THÀNH CÔNG' : 'THẤT BẠI'}]: ${r.message}`).join('\n'),
             timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
           }
@@ -145,6 +147,8 @@ export function AiAssistantDrawer({
         paper: {
           sx: {
             width: { xs: '100%', sm: 460 },
+            maxWidth: '100%',
+            padding: 'env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px)',
             display: 'flex',
             flexDirection: 'column',
             bgcolor: 'background.default',
@@ -181,7 +185,7 @@ export function AiAssistantDrawer({
           </Box>
           <Box>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-              <Typography variant="subtitle1" sx={{ fontWeight: 800, fontSize: 15 }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 600, fontSize: 15 }}>
                 Tích Sản AI
               </Typography>
 
@@ -198,7 +202,7 @@ export function AiAssistantDrawer({
                   border: '1px solid #EED99D',
                   color: '#A9791D',
                   fontSize: 10,
-                  fontWeight: 800,
+                  fontWeight: 600,
                   letterSpacing: '0.04em'
                 }}
               >
@@ -215,7 +219,7 @@ export function AiAssistantDrawer({
           </Box>
         </Box>
 
-        <IconButton size="small" onClick={onClose} sx={{ borderRadius: '4px' }}>
+        <IconButton size="small" aria-label="Đóng Tích Sản AI" onClick={onClose} sx={{ borderRadius: '4px' }}>
           <X size={18} />
         </IconButton>
       </Box>
@@ -240,7 +244,7 @@ export function AiAssistantDrawer({
                   }}
                 >
                   <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>
-                    {msg.text}
+                    {balanceVisible ? msg.text : maskFinancialText(msg.text)}
                   </Typography>
                   <Typography variant="caption" sx={{ display: 'block', textAlign: 'right', mt: 0.5, opacity: 0.8, fontSize: 10 }}>
                     {msg.timestamp}
@@ -269,7 +273,7 @@ export function AiAssistantDrawer({
                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: '#A9791D' }}>
                       <Crown size={20} color="#C99A32" />
-                      <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
+                      <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
                         Đạt Giới Hạn Gói Miễn Phí (Free Tier Quota)
                       </Typography>
                     </Box>
@@ -291,14 +295,16 @@ export function AiAssistantDrawer({
                     </FinoraButton>
                   </Box>
                 ) : (
-                  <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', color: 'text.primary', fontSize: 13.5 }}>
-                    {msg.text}
-                  </Typography>
+                  <AIReply text={msg.text} />
                 )}
 
-                <Typography variant="caption" sx={{ display: 'block', mt: 1, color: 'text.secondary', fontSize: 10 }}>
-                  {msg.timestamp} · Tích Sản AI Copilot
-                </Typography>
+                {msg.timestamp && (
+                  <Typography variant="caption" sx={{ display: 'block', mt: 1, color: 'text.secondary' }}>
+                    {msg.timestamp}
+                    {msg.source === 'gemini' && ' · Gemini · Sổ đã đồng bộ'}
+                    {msg.source === 'local' && ' · Báo cáo trên thiết bị · Gemini chưa trả lời'}
+                  </Typography>
+                )}
               </Paper>
 
               {/* Action Plan Interactive Cards */}
@@ -306,6 +312,7 @@ export function AiAssistantDrawer({
                 <AIActionPlanCard
                   plan={msg.actionPlan}
                   onExecute={handleExecuteActionPlan}
+                  showAmounts={balanceVisible}
                 />
               )}
             </Box>
@@ -316,7 +323,7 @@ export function AiAssistantDrawer({
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, color: 'text.secondary', p: 1 }}>
             <CircularProgress size={16} color="primary" />
             <Typography variant="caption" sx={{ fontSize: 12 }}>
-              Tích Sản AI đang phân tích dữ liệu và lập kế hoạch tài chính...
+              Đang xử lý câu hỏi…
             </Typography>
           </Box>
         )}
@@ -326,7 +333,7 @@ export function AiAssistantDrawer({
 
       {/* Quick Suggestion Chips */}
       <Box sx={{ px: 2, pt: 1, pb: 0.5, borderTop: '1px solid var(--border-subtle)', bgcolor: 'background.paper' }}>
-        <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary', fontSize: 11, display: 'block', mb: 0.75 }}>
+        <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', fontSize: 11, display: 'block', mb: 0.75 }}>
           Gợi ý nhanh cho bạn:
         </Typography>
         <HorizontalScrollBox gap="6px" buttonSize={22} scrollStep={180}>
@@ -375,20 +382,22 @@ export function AiAssistantDrawer({
           <InputBase
             fullWidth
             placeholder="Hỏi về chi tiêu, đầu tư hoặc gõ lệnh 'thêm 3 khoản chi'..."
+            inputProps={{ maxLength: 2000, 'aria-label': 'Câu hỏi cho Tích Sản AI' }}
             value={input}
             onChange={e => setInput(e.target.value)}
             onKeyDown={e => {
-              if (e.key === 'Enter' && !e.shiftKey) {
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                 e.preventDefault();
                 handleSend();
               }
             }}
             disabled={loading}
-            sx={{ fontSize: 13.5, px: 1 }}
+            sx={{ fontSize: { xs: 16, sm: 13.5 }, px: 1 }}
           />
 
           <IconButton
             color="primary"
+            aria-label="Gửi câu hỏi"
             disabled={!input.trim() || loading}
             onClick={() => handleSend()}
             sx={{ p: 0.75, borderRadius: '4px' }}

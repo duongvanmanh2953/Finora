@@ -11,6 +11,7 @@ dist-ssr
 .env
 .env.production
 .env.local
+.env.save
 .env.*.local
 .env.*.production
 *.pem
@@ -37,3 +38,10 @@ android/app/build
 *.apk
 !public/downloads/*.apk
 __pycache__/
+
+# Environment and temporary files
+.env
+.env.*
+!.env.example
+*.swp
+*.swo

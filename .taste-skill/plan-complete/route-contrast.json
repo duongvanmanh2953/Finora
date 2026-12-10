@@ -1,0 +1,434 @@
+{
+  "mobile": [
+    {
+      "path": "/",
+      "width": 390,
+      "scrollWidth": 390,
+      "heading": [
+        "Tổng quan",
+        "Tổng quan tài chính"
+      ],
+      "lowContrastCount": 0,
+      "lowContrast": [],
+      "buttons": [
+        {
+          "name": "Đóng menu",
+          "size": "19px",
+          "weight": "650"
+        },
+        {
+          "name": "Nâng cấp Pro",
+          "size": "13px",
+          "weight": "500"
+        },
+        {
+          "name": "Bỏ ghim yêu thích",
+          "size": "18px",
+          "weight": "600"
+        }
+      ]
+    },
+    {
+      "path": "/transactions",
+      "width": 390,
+      "scrollWidth": 390,
+      "heading": [
+        "Giao dịch"
+      ],
+      "lowContrastCount": 0,
+      "lowContrast": [],
+      "buttons": [
+        {
+          "name": "Đóng menu",
+          "size": "19px",
+          "weight": "650"
+        },
+        {
+          "name": "Nâng cấp Pro",
+          "size": "13px",
+          "weight": "500"
+        },
+        {
+          "name": "Bỏ ghim yêu thích",
+          "size": "18px",
+          "weight": "600"
+        }
+      ]
+    },
+    {
+      "path": "/accounts",
+      "width": 390,
+      "scrollWidth": 390,
+      "heading": [
+        "Tài khoản"
+      ],
+      "lowContrastCount": 0,
+      "lowContrast": [],
+      "buttons": [
+        {
+          "name": "Đóng menu",
+          "size": "19px",
+          "weight": "650"
+        },
+        {
+          "name": "Nâng cấp Pro",
+          "size": "13px",
+          "weight": "500"
+        },
+        {
+          "name": "Bỏ ghim yêu thích",
+          "size": "18px",
+          "weight": "600"
+        }
+      ]
+    },
+    {
+      "path": "/assets",
+      "width": 390,
+      "scrollWidth": 390,
+      "heading": [
+        "Quản Lý Tài Sản & Vốn Đầu Tư"
+      ],
+      "lowContrastCount": 0,
+      "lowContrast": [],
+      "buttons": [
+        {
+          "name": "Đóng menu",
+          "size": "19px",
+          "weight": "650"
+        },
+        {
+          "name": "Nâng cấp Pro",
+          "size": "13px",
+          "weight": "500"
+        },
+        {
+          "name": "Bỏ ghim yêu thích",
+          "size": "18px",
+          "weight": "600"
+        }
+      ]
+    },
+    {
+      "path": "/income",
+      "width": 390,
+      "scrollWidth": 390,
+      "heading": [
+        "Nguồn thu & hợp đồng"
+      ],
+      "lowContrastCount": 0,
+      "lowContrast": [],
+      "buttons": [
+        {
+          "name": "Đóng menu",
+          "size": "19px",
+          "weight": "650"
+        },
+        {
+          "name": "Nâng cấp Pro",
+          "size": "13px",
+          "weight": "500"
+        },
+        {
+          "name": "Bỏ ghim yêu thích",
+          "size": "18px",
+          "weight": "600"
+        }
+      ]
+    },
+    {
+      "path": "/payroll",
+      "width": 390,
+      "scrollWidth": 390,
+      "heading": [
+        "Quản lý Lương & Thuế Động"
+      ],
+      "lowContrastCount": 0,
+      "lowContrast": [],
+      "buttons": [
+        {
+          "name": "Đóng menu",
+          "size": "19px",
+          "weight": "650"
+        },
+        {
+          "name": "Nâng cấp Pro",
+          "size": "13px",
+          "weight": "500"
+        },
+        {
+          "name": "Bỏ ghim yêu thích",
+          "size": "18px",
+          "weight": "600"
+        }
+      ]
+    },
+    {
+      "path": "/categories",
+      "width": 390,
+      "scrollWidth": 390,
+      "heading": [
+        "Danh mục"
+      ],
+      "lowContrastCount": 0,
+      "lowContrast": [],
+      "buttons": [
+        {
+          "name": "Đóng menu",
+          "size": "19px",
+          "weight": "650"
+        },
+        {
+          "name": "Nâng cấp Pro",
+          "size": "13px",
+          "weight": "500"
+        },
+        {
+          "name": "Bỏ ghim yêu thích",
+          "size": "18px",
+          "weight": "600"
+        }
+      ]
+    },
+    {
+      "path": "/budgets",
+      "width": 390,
+      "scrollWidth": 390,
+      "heading": [
+        "Ngân sách"
+      ],
+      "lowContrastCount": 0,
+      "lowContrast": [],
+      "buttons": [
+        {
+          "name": "Đóng menu",
+          "size": "19px",
+          "weight": "650"
+        },
+        {
+          "name": "Nâng cấp Pro",
+          "size": "13px",
+          "weight": "500"
+        },
+        {
+          "name": "Bỏ ghim yêu thích",
+          "size": "18px",
+          "weight": "600"
+        }
+      ]
+    },
+    {
+      "path": "/savings",
+      "width": 390,
+      "scrollWidth": 390,
+      "heading": [
+        "Mục tiêu tiết kiệm"
+      ],
+      "lowContrastCount": 0,
+      "lowContrast": [],
+      "buttons": [
+        {
+          "name": "Đóng menu",
+          "size": "19px",
+          "weight": "650"
+        },
+        {
+          "name": "Nâng cấp Pro",
+          "size": "13px",
+          "weight": "500"
+        },
+        {
+          "name": "Bỏ ghim yêu thích",
+          "size": "18px",
+          "weight": "600"
+        }
+      ]
+    },
+    {
+      "path": "/debts",
+      "width": 390,
+      "scrollWidth": 390,
+      "heading": [
+        "Quản lý Vay & Nợ"
+      ],
+      "lowContrastCount": 0,
+      "lowContrast": [],
+      "buttons": [
+        {
+          "name": "Đóng menu",
+          "size": "19px",
+          "weight": "650"
+        },
+        {
+          "name": "Nâng cấp Pro",
+          "size": "13px",
+          "weight": "500"
+        },
+        {
+          "name": "Bỏ ghim yêu thích",
+          "size": "18px",
+          "weight": "600"
+        }
+      ]
+    },
+    {
+      "path": "/reports",
+      "width": 390,
+      "scrollWidth": 390,
+      "heading": [
+        "Báo cáo & Thống kê"
+      ],
+      "lowContrastCount": 0,
+      "lowContrast": [],
+      "buttons": [
+        {
+          "name": "Đóng menu",
+          "size": "19px",
+          "weight": "650"
+        },
+        {
+          "name": "Nâng cấp Pro",
+          "size": "13px",
+          "weight": "500"
+        },
+        {
+          "name": "Bỏ ghim yêu thích",
+          "size": "18px",
+          "weight": "600"
+        }
+      ]
+    },
+    {
+      "path": "/settings",
+      "width": 390,
+      "scrollWidth": 390,
+      "heading": [
+        "Cài đặt"
+      ],
+      "lowContrastCount": 0,
+      "lowContrast": [],
+      "buttons": [
+        {
+          "name": "Đóng menu",
+          "size": "19px",
+          "weight": "650"
+        },
+        {
+          "name": "Nâng cấp Pro",
+          "size": "13px",
+          "weight": "500"
+        },
+        {
+          "name": "Bỏ ghim yêu thích",
+          "size": "18px",
+          "weight": "600"
+        }
+      ]
+    },
+    {
+      "path": "/pricing",
+      "width": 390,
+      "scrollWidth": 390,
+      "heading": [
+        "Danh Sách Gói Dịch Vụ & Bảng Giá"
+      ],
+      "lowContrastCount": 0,
+      "lowContrast": [],
+      "buttons": [
+        {
+          "name": "Đóng menu",
+          "size": "19px",
+          "weight": "650"
+        },
+        {
+          "name": "Nâng cấp Pro",
+          "size": "13px",
+          "weight": "500"
+        },
+        {
+          "name": "Bỏ ghim yêu thích",
+          "size": "18px",
+          "weight": "600"
+        }
+      ]
+    },
+    {
+      "path": "/calendar",
+      "width": 390,
+      "scrollWidth": 390,
+      "heading": [],
+      "lowContrastCount": 0,
+      "lowContrast": [],
+      "buttons": [
+        {
+          "name": "Đóng menu",
+          "size": "19px",
+          "weight": "650"
+        },
+        {
+          "name": "Nâng cấp Pro",
+          "size": "13px",
+          "weight": "500"
+        },
+        {
+          "name": "Bỏ ghim yêu thích",
+          "size": "18px",
+          "weight": "600"
+        }
+      ]
+    },
+    {
+      "path": "/recurring",
+      "width": 390,
+      "scrollWidth": 390,
+      "heading": [
+        "Giao dịch"
+      ],
+      "lowContrastCount": 0,
+      "lowContrast": [],
+      "buttons": [
+        {
+          "name": "Đóng menu",
+          "size": "19px",
+          "weight": "650"
+        },
+        {
+          "name": "Nâng cấp Pro",
+          "size": "13px",
+          "weight": "500"
+        },
+        {
+          "name": "Bỏ ghim yêu thích",
+          "size": "18px",
+          "weight": "600"
+        }
+      ]
+    }
+  ],
+  "desktop": [
+    {
+      "path": "/",
+      "width": 1440,
+      "scrollWidth": 1430,
+      "bodyWidth": 1430
+    },
+    {
+      "path": "/transactions",
+      "width": 1440,
+      "scrollWidth": 1430,
+      "bodyWidth": 1430
+    },
+    {
+      "path": "/reports",
+      "width": 1440,
+      "scrollWidth": 1430,
+      "bodyWidth": 1430
+    },
+    {
+      "path": "/settings",
+      "width": 1440,
+      "scrollWidth": 1430,
+      "bodyWidth": 1430
+    }
+  ]
+}

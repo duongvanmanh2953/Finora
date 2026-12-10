@@ -181,11 +181,11 @@ export function PricingDialog({
         open={open}
         onClose={onClose}
         fullWidth
-        maxWidth="md"
+        maxWidth="lg"
         slotProps={{
           paper: {
             sx: {
-              borderRadius: '12px',
+              borderRadius: '8px',
               p: 1,
               overflow: 'hidden'
             }
@@ -197,14 +197,14 @@ export function PricingDialog({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            p: 2.5,
-            pb: 1.5
+            p: { xs: 1.5, sm: 2.5 },
+            pb: { xs: 1, sm: 1.5 }
           }}
         >
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
             <TierBadgeIcon tier="gold" size={42} iconSize={22} showTooltip={false} />
             <Box>
-              <Typography variant="h6" sx={{ fontWeight: 800, lineHeight: 1.2 }}>
+              <Typography variant="h6" sx={{ fontWeight: 600, lineHeight: 1.2 }}>
                 {step === 'compare' ? 'Nâng cấp Finora Pro' : 'Thanh Toán & Kích Hoạt'}
               </Typography>
               <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 500 }}>
@@ -226,8 +226,8 @@ export function PricingDialog({
               <Box
                 sx={{
                   display: 'grid',
-                  gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' },
-                  gap: 2,
+                  gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(3, minmax(0, 1fr))' },
+                  gap: { xs: 1.25, sm: 1.5 },
                   mb: 3
                 }}
               >
@@ -238,7 +238,7 @@ export function PricingDialog({
                       key={plan.id}
                       variant="outlined"
                       sx={{
-                        borderRadius: '10px',
+                        borderRadius: '8px',
                         position: 'relative',
                         borderWidth: isSelected ? 2 : 1,
                         borderColor: isSelected ? 'primary.main' : 'divider',
@@ -260,7 +260,7 @@ export function PricingDialog({
                             top: 10,
                             right: 10,
                             fontSize: 10,
-                            fontWeight: 700,
+                            fontWeight: 600,
                             height: 20
                           }}
                         />
@@ -269,18 +269,18 @@ export function PricingDialog({
                         onClick={() => setSelectedPlan(plan)}
                         sx={{ p: 2.5, height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}
                       >
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 1, minWidth: 0 }}>
                           <TierBadgeIcon
                             tier={plan.id === 'lifetime' ? 'elite' : plan.id === 'year' ? 'gold' : 'pro'}
-                            size={32}
-                            iconSize={17}
+                            size={28}
+                            iconSize={15}
                             showTooltip={false}
                           />
-                          <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary' }}>
+                          <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary', minWidth: 0, overflowWrap: 'anywhere' }}>
                             {plan.name}
                           </Typography>
                         </Box>
-                        <Typography variant="h5" sx={{ fontWeight: 800, color: 'text.primary', mb: 0.5 }}>
+                        <Typography variant="h5" sx={{ fontWeight: 600, color: 'text.primary', mb: 0.5, fontSize: { xs: 18, sm: 20 } }}>
                           {new Intl.NumberFormat('vi-VN').format(plan.price)} ₫
                         </Typography>
                         <Typography variant="caption" sx={{ color: 'text.secondary', mb: 1.5, minHeight: 32 }}>
@@ -355,7 +355,7 @@ export function PricingDialog({
                     alignItems: 'center',
                     p: 2,
                     bgcolor: '#ffffff',
-                    borderRadius: '12px',
+                    borderRadius: '8px',
                     boxShadow: '0 4px 20px rgba(0,0,0,0.06)',
                     border: '1px solid #e2e8f0',
                     textAlign: 'center'
@@ -371,13 +371,13 @@ export function PricingDialog({
                       label="Quét Mở App Bank"
                       icon={<Smartphone size={14} />}
                       iconPosition="start"
-                      sx={{ fontSize: 11, fontWeight: 700, minHeight: 36, textTransform: 'none' }}
+                      sx={{ fontSize: 11, fontWeight: 600, minHeight: 36, textTransform: 'none' }}
                     />
                     <Tab
                       label="VietQR Napas"
                       icon={<QrCode size={14} />}
                       iconPosition="start"
-                      sx={{ fontSize: 11, fontWeight: 700, minHeight: 36, textTransform: 'none' }}
+                      sx={{ fontSize: 11, fontWeight: 600, minHeight: 36, textTransform: 'none' }}
                     />
                   </Tabs>
 
@@ -419,7 +419,7 @@ export function PricingDialog({
                     )}
                   </Box>
 
-                  <Typography variant="caption" sx={{ mt: 1.5, fontWeight: 700, color: '#0f172a' }}>
+                  <Typography variant="caption" sx={{ mt: 1.5, fontWeight: 600, color: '#0f172a' }}>
                     {qrTab === 0
                       ? 'Quét bằng Camera iPhone/Android hoặc Zalo để mở app ngân hàng'
                       : 'Quét từ chức năng quét QR trong App Ngân Hàng của bạn'}
@@ -428,7 +428,7 @@ export function PricingDialog({
 
                 {/* Transfer Details & Quick Action Buttons */}
                 <Box>
-                  <Typography variant="h6" sx={{ fontWeight: 800, mb: 0.5 }}>
+                  <Typography variant="h6" sx={{ fontWeight: 600, mb: 0.5 }}>
                     Thông tin thanh toán ({selectedPlan.name})
                   </Typography>
                   <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
@@ -436,7 +436,7 @@ export function PricingDialog({
                   </Typography>
 
                   {/* Transfer Details Paper */}
-                  <Paper variant="outlined" sx={{ p: 2, borderRadius: '10px', bgcolor: 'action.hover', mb: 2 }}>
+                  <Paper variant="outlined" sx={{ p: 2, borderRadius: '8px', bgcolor: 'action.hover', mb: 2 }}>
                     <Box sx={{ display: 'grid', gap: 1.25, fontSize: 13 }}>
                       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <span style={{ color: 'var(--text-secondary)' }}>Ngân hàng:</span>
@@ -481,7 +481,7 @@ export function PricingDialog({
                       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <span style={{ color: 'var(--text-secondary)' }}>Số tiền:</span>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                          <strong style={{ color: '#D65B58', fontSize: 16 }}>
+                          <strong style={{ color: 'var(--accent-expense)', fontSize: 16 }}>
                             {new Intl.NumberFormat('vi-VN').format(selectedPlan.price)} ₫
                           </strong>
                           <Tooltip title="Sao chép số tiền">
@@ -509,7 +509,7 @@ export function PricingDialog({
                             label={qrTransferContent}
                             size="small"
                             color="primary"
-                            sx={{ fontWeight: 700, fontFamily: 'monospace' }}
+                            sx={{ fontWeight: 600, fontFamily: 'monospace' }}
                           />
                           <Tooltip title="Sao chép nội dung">
                             <IconButton
@@ -548,7 +548,7 @@ export function PricingDialog({
                         py: 1.25,
                         bgcolor: '#1039bb',
                         color: '#ffffff',
-                        fontWeight: 700,
+                        fontWeight: 600,
                         borderRadius: '8px',
                         textTransform: 'none',
                         '&:hover': { bgcolor: '#0b2b8c' }
@@ -564,7 +564,7 @@ export function PricingDialog({
                       startIcon={<Smartphone size={16} />}
                       sx={{
                         py: 1,
-                        fontWeight: 700,
+                        fontWeight: 600,
                         borderRadius: '8px',
                         textTransform: 'none',
                         borderColor: '#cbd5e1',
@@ -600,7 +600,7 @@ export function PricingDialog({
                   px: 2,
                   py: 0.75,
                   fontSize: '0.82rem',
-                  fontWeight: 700,
+                  fontWeight: 600,
                   borderRadius: '6px',
                   textTransform: 'none'
                 }}
@@ -619,7 +619,7 @@ export function PricingDialog({
                 onClick={handleActivatePro}
                 disabled={processing}
                 startIcon={<Sparkles size={16} />}
-                sx={{ px: 2, py: 0.75, fontSize: '0.82rem', fontWeight: 700, borderRadius: '6px', textTransform: 'none' }}
+                sx={{ px: 2, py: 0.75, fontSize: '0.82rem', fontWeight: 600, borderRadius: '6px', textTransform: 'none' }}
               >
                 {processing ? 'Đang kích hoạt...' : 'Tôi đã thanh toán (Demo kích hoạt Pro ngay)'}
               </Button>
@@ -635,13 +635,13 @@ export function PricingDialog({
         fullWidth
         maxWidth="sm"
         slotProps={{
-          paper: { sx: { borderRadius: '12px', p: 1 } }
+          paper: { sx: { borderRadius: '8px', p: 1 } }
         }}
       >
         <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <Smartphone size={20} color="#20705B" />
-            <Typography variant="h6" sx={{ fontWeight: 800 }}>
+            <Typography variant="h6" sx={{ fontWeight: 600 }}>
               Chọn Ứng Dụng Ngân Hàng Của Bạn
             </Typography>
           </Box>
@@ -680,7 +680,7 @@ export function PricingDialog({
                 }}
                 sx={{
                   p: 1.5,
-                  borderRadius: '10px',
+                  borderRadius: '8px',
                   display: 'flex',
                   alignItems: 'center',
                   gap: 1.5,
@@ -712,14 +712,14 @@ export function PricingDialog({
                   }}
                 />
                 <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 700, fontSize: 13, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 600, fontSize: 13, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {bank.shortName}
                   </Typography>
                   <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', fontSize: 11, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {bank.name}
                   </Typography>
                 </Box>
-                <Button size="small" variant="text" sx={{ minWidth: 40, fontWeight: 700, textTransform: 'none', color: bank.brandColor || 'primary.main' }}>
+                <Button size="small" variant="text" sx={{ minWidth: 40, fontWeight: 600, textTransform: 'none', color: bank.brandColor || 'primary.main' }}>
                   Mở
                 </Button>
               </Paper>

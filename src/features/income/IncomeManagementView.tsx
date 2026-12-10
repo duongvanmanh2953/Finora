@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { PrivateAmount } from '../../components/common/PrivateAmount';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Box,
@@ -37,6 +38,7 @@ import { useFinance } from '../../store';
 import { money, todayKey, uid, formatVnDate, formatVnMonth } from '../../lib/finance';
 import { PageHead, Confirm } from '../../components/ui';
 import { AddToOverviewButton } from '../../components/common/AddToOverviewButton';
+import { HorizontalScrollBox } from '../../components/common/HorizontalScrollBox';
 import {
   calculateContractProgress,
   calculateIncomeOverview,
@@ -60,7 +62,7 @@ export default function IncomeManagementView() {
   const activeView = searchParams.get('tab') === 'payroll' ? 'payroll' : 'contracts';
 
   return (
-    <Box sx={{ width: '100%', p: { xs: 2, sm: 3 } }}>
+    <Box sx={{ width: '100%', p: { xs: 0, sm: 2 } }}>
       <ToggleButtonGroup
         exclusive
         value={activeView}
@@ -69,7 +71,21 @@ export default function IncomeManagementView() {
           setSearchParams(value === 'contracts' ? {} : { tab: 'payroll' });
         }}
         aria-label="Chế độ quản lý thu nhập"
-        sx={{ mb: 2.5, '& .MuiToggleButton-root': { minHeight: 40, px: 2.5, textTransform: 'none' } }}
+        sx={{
+          mb: { xs: 1.5, sm: 2.5 },
+          width: { xs: '100%', sm: 'auto' },
+          display: 'flex',
+          '& .MuiToggleButton-root': {
+            flex: { xs: 1, sm: 'none' },
+            minHeight: { xs: 36, sm: 40 },
+            px: { xs: 1.25, sm: 2.5 },
+            py: 0.5,
+            fontSize: { xs: 12, sm: 13.5 },
+            fontWeight: 600,
+            textTransform: 'none',
+            whiteSpace: 'nowrap'
+          }
+        }}
       >
         <ToggleButton value="contracts">Nguồn thu & hợp đồng</ToggleButton>
         <ToggleButton value="payroll">Phiếu lương & thuế</ToggleButton>
@@ -81,7 +97,7 @@ export default function IncomeManagementView() {
 
 function IncomeContractsView() {
   const navigate = useNavigate();
-  const { data, update, notify, syncNow, load } = useFinance();
+  const { data, update, notify, syncNow, load, balanceVisible } = useFinance();
   const [refreshing, setRefreshing] = useState(false);
 
   const handleRefresh = async () => {
@@ -334,7 +350,7 @@ function IncomeContractsView() {
         ...d,
         incomeContracts: (d.incomeContracts || []).map(c => c.id === updatedContract.id ? updatedContract : c),
         transactions: [newTransaction, ...(d.transactions || [])]
-      }), `Đã ghi nhận tiền về: +${money(activeMilestoneForReceive.amount)} vào ví!`);
+      }), `Đã ghi nhận tiền về: +${balanceVisible ? money(activeMilestoneForReceive.amount) : '••••••'} vào ví!`);
 
       setReceiveModalOpen(false);
     } catch (err: any) {
@@ -368,7 +384,7 @@ function IncomeContractsView() {
         title="Nguồn thu & hợp đồng"
         subtitle="Theo dõi giá trị hợp đồng, các đợt thanh toán và tiền đã nhận."
         actions={
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', width: { xs: '100%', sm: 'auto' } }}>
             <Tooltip title="Làm mới & gọi lại API cập nhật dữ liệu mới nhất">
               <Button
                 variant="outlined"
@@ -376,7 +392,7 @@ function IncomeContractsView() {
                 startIcon={<RotateCw size={14} className={refreshing ? 'animate-spin' : ''} />}
                 onClick={handleRefresh}
                 disabled={refreshing}
-                sx={{ fontWeight: 700, borderRadius: 2, textTransform: 'none', height: 38 }}
+                sx={{ fontWeight: 600, borderRadius: 1, textTransform: 'none', height: { xs: 38, sm: 38 }, fontSize: { xs: 12, sm: 13 } }}
               >
                 {refreshing ? 'Đang cập nhật...' : 'Cập nhật'}
               </Button>
@@ -385,88 +401,89 @@ function IncomeContractsView() {
             <Button
               variant="contained"
               color="primary"
-              startIcon={<Plus size={18} />}
+              size="small"
+              startIcon={<Plus size={16} />}
               onClick={handleOpenCreateModal}
-              sx={{ fontWeight: 700, borderRadius: 2 }}
+              sx={{ fontWeight: 600, borderRadius: 1, height: { xs: 38, sm: 38 }, fontSize: { xs: 12, sm: 13 } }}
             >
-              Tạo nguồn thu / hợp đồng
+              Tạo hợp đồng
             </Button>
           </Box>
         }
       />
 
-      {/* 4 OVERVIEW STATS CARDS */}
+      {/* 4 OVERVIEW STATS CARDS (2/2 GRID ON MOBILE) */}
       <Box
         sx={{
           display: 'grid',
-          gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' },
-          gap: 2,
-          mb: 3
+          gridTemplateColumns: { xs: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' },
+          gap: { xs: 1.25, sm: 2 },
+          mb: { xs: 2, sm: 3 }
         }}
       >
         {/* 1. Expected Revenue */}
-        <Card variant="outlined" sx={{ p: 2.5, borderRadius: 2 }}>
+        <Card variant="outlined" sx={{ p: { xs: 1.5, sm: 2.5 }, borderRadius: 2, bgcolor: 'var(--finance-green-surface)' }}>
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700 }}>
-              DOANH THU DỰ KIẾN (HỢP ĐỒNG)
+            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: { xs: '0.68rem', sm: '0.75rem' }, lineHeight: 1.2 }}>
+              DOANH THU DỰ KIẾN
             </Typography>
-            <Tooltip title="Tổng giá trị các hợp đồng đang tiến hành. Chưa tính vào số dư tiền mặt thực tế.">
-              <HelpCircle size={15} color="#94a3b8" />
+            <Tooltip title="Tổng giá trị các hợp đồng đang tiến hành.">
+              <HelpCircle size={14} color="#94a3b8" />
             </Tooltip>
           </Box>
-          <Typography variant="h5" sx={{ fontWeight: 800, mt: 1, color: '#3b82f6' }}>
-            {money(overview.totalExpectedRevenue)}
+            <Typography variant="h5" sx={{ fontWeight: 600, mt: 0.75, color: 'var(--finance-green)', fontSize: { xs: '1.05rem', sm: '1.5rem' } }}>
+            {<PrivateAmount>{money(overview.totalExpectedRevenue)}</PrivateAmount>}
           </Typography>
-          <Typography variant="caption" sx={{ color: 'text.secondary', mt: 0.5, display: 'block' }}>
+          <Typography variant="caption" sx={{ color: 'text.secondary', mt: 0.35, display: 'block', fontSize: { xs: '0.65rem', sm: '0.75rem' } }}>
             Từ {overview.activeContractsCount} hợp đồng / dự án
           </Typography>
         </Card>
 
         {/* 2. Actually Received */}
-        <Card variant="outlined" sx={{ p: 2.5, borderRadius: 2, borderLeft: '4px solid #10b981' }}>
+        <Card variant="outlined" sx={{ p: { xs: 1.5, sm: 2.5 }, borderRadius: 2, bgcolor: 'var(--finance-green-surface)', borderLeft: '4px solid var(--finance-green)' }}>
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Typography variant="caption" sx={{ color: '#10b981', fontWeight: 700 }}>
-              TIỀN THỰC TẾ ĐÃ NHẬN VÀO VÍ
+            <Typography variant="caption" sx={{ color: 'var(--accent-income)', fontWeight: 600, fontSize: { xs: '0.68rem', sm: '0.75rem' }, lineHeight: 1.2 }}>
+              TIỀN ĐÃ NHẬN VÀO VÍ
             </Typography>
-            <CheckCircle2 size={16} color="#10b981" />
+            <CheckCircle2 size={15} color="var(--accent-income)" />
           </Box>
-          <Typography variant="h5" sx={{ fontWeight: 800, mt: 1, color: '#10b981' }}>
-            {money(overview.totalActuallyReceived)}
+          <Typography variant="h5" sx={{ fontWeight: 600, mt: 0.75, color: 'var(--accent-income)', fontSize: { xs: '1.05rem', sm: '1.5rem' } }}>
+            {<PrivateAmount>{money(overview.totalActuallyReceived)}</PrivateAmount>}
           </Typography>
-          <Typography variant="caption" sx={{ color: 'text.secondary', mt: 0.5, display: 'block' }}>
-            Đã cộng vào số dư tài khoản
+          <Typography variant="caption" sx={{ color: 'text.secondary', mt: 0.35, display: 'block', fontSize: { xs: '0.65rem', sm: '0.75rem' } }}>
+            Đã cộng vào số dư ví
           </Typography>
         </Card>
 
         {/* 3. Pending Receivables */}
-        <Card variant="outlined" sx={{ p: 2.5, borderRadius: 2, borderLeft: '4px solid #f59e0b' }}>
+        <Card variant="outlined" sx={{ p: { xs: 1.5, sm: 2.5 }, borderRadius: 2, bgcolor: 'var(--finance-orange-surface)', borderLeft: '4px solid var(--finance-orange)' }}>
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Typography variant="caption" sx={{ color: '#f59e0b', fontWeight: 700 }}>
-              CÒN PHẢI THU (CHƯA VỀ TÀI KHOẢN)
+            <Typography variant="caption" sx={{ color: 'var(--finance-orange)', fontWeight: 600, fontSize: { xs: '0.68rem', sm: '0.75rem' }, lineHeight: 1.2 }}>
+              CÒN PHẢI THU
             </Typography>
-            <Clock size={16} color="#f59e0b" />
+            <Clock size={15} color="var(--finance-orange)" />
           </Box>
-          <Typography variant="h5" sx={{ fontWeight: 800, mt: 1, color: '#f59e0b' }}>
-            {money(overview.totalPendingReceivables)}
+          <Typography variant="h5" sx={{ fontWeight: 600, mt: 0.75, color: 'var(--finance-orange)', fontSize: { xs: '1.05rem', sm: '1.5rem' } }}>
+            {<PrivateAmount>{money(overview.totalPendingReceivables)}</PrivateAmount>}
           </Typography>
-          <Typography variant="caption" sx={{ color: 'text.secondary', mt: 0.5, display: 'block' }}>
-            Các đợt đang chờ giải ngân
+          <Typography variant="caption" sx={{ color: 'text.secondary', mt: 0.35, display: 'block', fontSize: { xs: '0.65rem', sm: '0.75rem' } }}>
+            Đang chờ giải ngân
           </Typography>
         </Card>
 
         {/* 4. Collection Progress */}
-        <Card variant="outlined" sx={{ p: 2.5, borderRadius: 2 }}>
-          <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700 }}>
-            TỶ LỆ THU TIỀN THỰC TẾ
+        <Card variant="outlined" sx={{ p: { xs: 1.5, sm: 2.5 }, borderRadius: 2, bgcolor: 'var(--finance-green-surface)' }}>
+          <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: { xs: '0.68rem', sm: '0.75rem' }, lineHeight: 1.2 }}>
+            TỶ LỆ THU TIỀN
           </Typography>
-          <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1, mt: 1 }}>
-            <Typography variant="h5" sx={{ fontWeight: 800, color: '#059669' }}>
+          <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 0.75, mt: 0.75 }}>
+            <Typography variant="h5" sx={{ fontWeight: 600, color: 'var(--finance-green)', fontSize: { xs: '1.05rem', sm: '1.5rem' } }}>
               {overview.totalExpectedRevenue > 0
                 ? Math.round((overview.totalActuallyReceived / overview.totalExpectedRevenue) * 100)
                 : 0}%
             </Typography>
-            <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-              tiến độ thanh toán
+            <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: { xs: '0.65rem', sm: '0.75rem' } }}>
+              tiến độ
             </Typography>
           </Box>
           <LinearProgress
@@ -477,8 +494,8 @@ function IncomeContractsView() {
                 : 0
             }
             sx={{
-              mt: 1.5,
-              height: 6,
+              mt: 1.25,
+              height: 5,
               borderRadius: 3,
               bgcolor: 'action.hover',
               '& .MuiLinearProgress-bar': { bgcolor: '#10b981' }
@@ -510,7 +527,7 @@ function IncomeContractsView() {
               sx={{
                 width: 42,
                 height: 42,
-                borderRadius: '10px',
+                borderRadius: '8px',
                 bgcolor: '#3B82F6',
                 color: '#fff',
                 display: 'flex',
@@ -522,11 +539,11 @@ function IncomeContractsView() {
               <Briefcase size={22} />
             </Box>
             <Box>
-              <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
                 Đồng bộ Bảng Lương Tháng {formatVnMonth(latestPayroll.month)}
               </Typography>
               <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: '0.82rem' }}>
-                Lương thực nhận Net: <strong style={{ color: '#059669' }}>{money(latestPayroll.netSalary)}</strong>
+                Lương thực nhận Net: <strong style={{ color: 'var(--accent-income)' }}>{<PrivateAmount>{money(latestPayroll.netSalary)}</PrivateAmount>}</strong>
                 {' · '}
                 Trạng thái: <strong>{latestPayroll.status === 'paid' ? 'Đã nhận vào ví' : 'Chờ thanh toán'}</strong>
                 {' · '}
@@ -539,7 +556,7 @@ function IncomeContractsView() {
               size="small"
               variant="outlined"
               onClick={() => navigate('/income?tab=payroll')}
-              sx={{ flex: { xs: 1, md: 'none' }, fontWeight: 700, borderRadius: 1.5, textTransform: 'none' }}
+              sx={{ flex: { xs: 1, md: 'none' }, fontWeight: 600, borderRadius: 1.5, textTransform: 'none' }}
             >
               Mở phiếu lương & thuế
             </Button>
@@ -558,25 +575,35 @@ function IncomeContractsView() {
           mb: 3
         }}
       >
-        {/* Source Pills */}
-        <Box sx={{ display: 'flex', gap: 1, overflowX: 'auto', pb: { xs: 1, sm: 0 } }}>
-          <Chip
-            label="Tất cả nguồn"
-            clickable
-            color={selectedSourceFilter === 'all' ? 'primary' : 'default'}
-            onClick={() => setSelectedSourceFilter('all')}
-            sx={{ fontWeight: 700 }}
-          />
-          {SOURCE_OPTIONS.map(opt => (
+        {/* Source Pills with HorizontalScrollBox */}
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <HorizontalScrollBox gap="6px" buttonSize={22} scrollStep={140}>
             <Chip
-              key={opt.value}
-              label={opt.label}
+              className="finora-selection-control"
+              aria-pressed={selectedSourceFilter === 'all'}
+              label="Tất cả nguồn"
               clickable
-              color={selectedSourceFilter === opt.value ? 'primary' : 'default'}
-              onClick={() => setSelectedSourceFilter(opt.value)}
-              sx={{ fontWeight: 600 }}
+              size="small"
+              data-active={selectedSourceFilter === 'all'}
+              color={selectedSourceFilter === 'all' ? 'primary' : 'default'}
+              onClick={() => setSelectedSourceFilter('all')}
+              sx={{ fontWeight: 600, flexShrink: 0, fontSize: { xs: 11, sm: 12 }, height: { xs: 26, sm: 28 } }}
             />
-          ))}
+            {SOURCE_OPTIONS.map(opt => (
+              <Chip
+                key={opt.value}
+                className="finora-selection-control"
+                aria-pressed={selectedSourceFilter === opt.value}
+                label={opt.label}
+                clickable
+                size="small"
+                data-active={selectedSourceFilter === opt.value}
+                color={selectedSourceFilter === opt.value ? 'primary' : 'default'}
+                onClick={() => setSelectedSourceFilter(opt.value)}
+                sx={{ fontWeight: 600, flexShrink: 0, fontSize: { xs: 11, sm: 12 }, height: { xs: 26, sm: 28 } }}
+              />
+            ))}
+          </HorizontalScrollBox>
         </Box>
 
         {/* Status Filter */}
@@ -599,7 +626,7 @@ function IncomeContractsView() {
       {filteredContracts.length === 0 ? (
         <Card variant="outlined" sx={{ p: 6, textAlign: 'center', borderRadius: 2 }}>
           <Briefcase size={48} color="#94a3b8" style={{ margin: '0 auto 16px' }} />
-          <Typography variant="h6" sx={{ fontWeight: 700, mb: 1 }}>
+          <Typography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>
             Chưa có hợp đồng hoặc nguồn thu nào
           </Typography>
           <Typography variant="body2" sx={{ color: 'text.secondary', maxWidth: 460, mx: 'auto', mb: 3 }}>
@@ -610,7 +637,7 @@ function IncomeContractsView() {
             color="primary"
             startIcon={<Plus size={18} />}
             onClick={handleOpenCreateModal}
-            sx={{ fontWeight: 700 }}
+            sx={{ fontWeight: 600 }}
           >
             Tạo hợp đồng đầu tiên
           </Button>
@@ -626,7 +653,7 @@ function IncomeContractsView() {
                 key={c.id}
                 variant="outlined"
                 sx={{
-                  p: { xs: 2, sm: 3 },
+                  p: { xs: 1.5, sm: 2.5 },
                   borderRadius: 2,
                   transition: 'all 0.2s',
                   '&:hover': { borderColor: 'primary.main', boxShadow: '0 4px 12px rgba(0,0,0,0.05)' }
@@ -640,12 +667,12 @@ function IncomeContractsView() {
                     justifyContent: 'space-between',
                     alignItems: { xs: 'flex-start', sm: 'center' },
                     gap: 1.5,
-                    mb: 2
+                    mb: 1.5
                   }}
                 >
                   <Box>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-                      <Typography variant="h6" sx={{ fontWeight: 800 }}>
+                      <Typography variant="h6" sx={{ fontWeight: 600, fontSize: { xs: '0.98rem', sm: '1.25rem' } }}>
                         {c.title}
                       </Typography>
                       <Chip
@@ -654,31 +681,32 @@ function IncomeContractsView() {
                         sx={{
                           bgcolor: `${sourceMeta.color}15`,
                           color: sourceMeta.color,
-                          fontWeight: 700,
-                          fontSize: '0.75rem'
+                          fontWeight: 600,
+                          fontSize: '0.72rem',
+                          height: 22
                         }}
                       />
                       <Chip
                         label={c.status === 'completed' ? 'Hoàn tất' : c.status === 'canceled' ? 'Đã hủy' : 'Đang thực hiện'}
                         size="small"
                         color={c.status === 'completed' ? 'success' : c.status === 'canceled' ? 'default' : 'info'}
-                        sx={{ fontWeight: 700, fontSize: '0.75rem' }}
+                        sx={{ fontWeight: 600, fontSize: '0.72rem', height: 22 }}
                       />
                     </Box>
                     {c.clientName && (
-                      <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
+                      <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.35, fontSize: { xs: '0.78rem', sm: '0.875rem' } }}>
                         Đối tác / Khách hàng: <strong>{c.clientName}</strong>
                       </Typography>
                     )}
                   </Box>
 
                   {/* ACTION BUTTONS */}
-                  <Box sx={{ display: 'flex', gap: 1 }}>
+                  <Box sx={{ display: 'flex', gap: 0.5, alignSelf: { xs: 'flex-end', sm: 'center' } }}>
                     <IconButton size="small" onClick={() => handleOpenEditModal(c)}>
-                      <Pencil size={17} />
+                      <Pencil size={16} />
                     </IconButton>
                     <IconButton size="small" color="error" onClick={() => setDeletingContract(c)}>
-                      <Trash2 size={17} />
+                      <Trash2 size={16} />
                     </IconButton>
                   </Box>
                 </Box>
@@ -686,54 +714,54 @@ function IncomeContractsView() {
                 {/* PROGRESS METRICS */}
                 <Box
                   sx={{
-                    p: 2,
+                    p: { xs: 1.25, sm: 2 },
                     bgcolor: 'action.hover',
                     borderRadius: 2,
-                    mb: 2.5,
+                    mb: 2,
                     display: 'grid',
-                    gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' },
-                    gap: 2
+                    gridTemplateColumns: { xs: 'repeat(3, 1fr)', sm: 'repeat(3, 1fr)' },
+                    gap: { xs: 1, sm: 2 }
                   }}
                 >
                   <Box>
-                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                      Tổng giá trị hợp đồng
+                    <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: { xs: '0.65rem', sm: '0.75rem' }, lineHeight: 1.2, display: 'block' }}>
+                      Tổng giá trị
                     </Typography>
-                    <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>
-                      {money(progress.totalValue)}
+                    <Typography variant="subtitle1" sx={{ fontWeight: 600, fontSize: { xs: '0.85rem', sm: '1rem' } }}>
+                      {<PrivateAmount>{money(progress.totalValue)}</PrivateAmount>}
                     </Typography>
                   </Box>
                   <Box>
-                    <Typography variant="caption" sx={{ color: '#10b981', fontWeight: 700 }}>
+                    <Typography variant="caption" sx={{ color: '#10b981', fontWeight: 600, fontSize: { xs: '0.65rem', sm: '0.75rem' }, lineHeight: 1.2, display: 'block' }}>
                       Đã nhận ({progress.progressPercent}%)
                     </Typography>
-                    <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#10b981' }}>
-                      {money(progress.receivedAmount)}
+                    <Typography variant="subtitle1" sx={{ fontWeight: 600, color: '#10b981', fontSize: { xs: '0.85rem', sm: '1rem' } }}>
+                      {<PrivateAmount>{money(progress.receivedAmount)}</PrivateAmount>}
                     </Typography>
                   </Box>
                   <Box>
-                    <Typography variant="caption" sx={{ color: '#f59e0b', fontWeight: 700 }}>
+                    <Typography variant="caption" sx={{ color: '#f59e0b', fontWeight: 600, fontSize: { xs: '0.65rem', sm: '0.75rem' }, lineHeight: 1.2, display: 'block' }}>
                       Còn phải thu
                     </Typography>
-                    <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#f59e0b' }}>
-                      {money(progress.receivableAmount)}
+                    <Typography variant="subtitle1" sx={{ fontWeight: 600, color: '#f59e0b', fontSize: { xs: '0.85rem', sm: '1rem' } }}>
+                      {<PrivateAmount>{money(progress.receivableAmount)}</PrivateAmount>}
                     </Typography>
                   </Box>
                 </Box>
 
-                {/* MILESTONES TABLE */}
-                <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>
+                {/* MILESTONES TABLE (CONTAINED WITH HORIZONTAL SCROLL ON MOBILE) */}
+                <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1, fontSize: { xs: '0.82rem', sm: '0.875rem' } }}>
                   Các đợt thanh toán ({progress.completedMilestonesCount}/{progress.totalMilestonesCount} đợt đã thanh toán)
                 </Typography>
-                <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 1.5 }}>
-                  <Table size="small">
+                <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 1.5, overflowX: 'auto', width: '100%', WebkitOverflowScrolling: 'touch' }}>
+                  <Table size="small" sx={{ minWidth: 520 }}>
                     <TableHead sx={{ bgcolor: 'action.hover' }}>
                       <TableRow>
-                        <TableCell sx={{ fontWeight: 700 }}>Đợt thanh toán</TableCell>
-                        <TableCell align="right" sx={{ fontWeight: 700 }}>Số tiền</TableCell>
-                        <TableCell sx={{ fontWeight: 700 }}>Thời gian dự kiến / Thực nhận</TableCell>
-                        <TableCell sx={{ fontWeight: 700 }}>Trạng thái</TableCell>
-                        <TableCell align="right" sx={{ fontWeight: 700 }}>Thao tác</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Đợt thanh toán</TableCell>
+                        <TableCell align="right" sx={{ fontWeight: 600 }}>Số tiền</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Thời gian dự kiến / Thực nhận</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Trạng thái</TableCell>
+                        <TableCell align="right" sx={{ fontWeight: 600 }}>Thao tác</TableCell>
                       </TableRow>
                     </TableHead>
                     <TableBody>
@@ -751,8 +779,8 @@ function IncomeContractsView() {
                         return (
                           <TableRow key={m.id} hover>
                             <TableCell sx={{ fontWeight: 600 }}>{m.name}</TableCell>
-                            <TableCell align="right" sx={{ fontWeight: 700, color: isReceived ? '#10b981' : 'inherit' }}>
-                              {money(m.amount)}
+                            <TableCell align="right" sx={{ fontWeight: 600, color: isReceived ? '#10b981' : 'inherit' }}>
+                              {<PrivateAmount>{money(m.amount)}</PrivateAmount>}
                             </TableCell>
                             <TableCell>
                               <Typography variant="body2" sx={{ fontSize: '0.825rem' }}>
@@ -767,7 +795,7 @@ function IncomeContractsView() {
                                 size="small"
                                 color={isReceived ? 'success' : 'warning'}
                                 variant={isReceived ? 'filled' : 'outlined'}
-                                sx={{ fontWeight: 700, fontSize: '0.7rem', height: 22 }}
+                                sx={{ fontWeight: 600, fontSize: '0.7rem', height: 22 }}
                               />
                             </TableCell>
                             <TableCell align="right">
@@ -778,7 +806,7 @@ function IncomeContractsView() {
                                   size="small"
                                   onClick={() => handleOpenReceiveModal(c, m)}
                                   startIcon={<CheckCircle2 size={14} />}
-                                  sx={{ textTransform: 'none', fontWeight: 700, py: 0.5, px: 1.5, fontSize: '0.75rem' }}
+                                  sx={{ textTransform: 'none', fontWeight: 600, py: 0.5, px: 1.5, fontSize: '0.75rem' }}
                                 >
                                   Ghi nhận tiền về
                                 </Button>
@@ -807,9 +835,9 @@ function IncomeContractsView() {
         onClose={() => setOpenContractModal(false)}
         maxWidth="sm"
         fullWidth
-        slotProps={{ paper: { sx: { borderRadius: '12px', maxWidth: { xs: '100%', sm: 560 } } } }}
+        slotProps={{ paper: { sx: { borderRadius: '8px', maxWidth: { xs: '100%', sm: 560 } } } }}
       >
-        <DialogTitle sx={{ fontWeight: 800, pb: 1 }}>
+        <DialogTitle sx={{ fontWeight: 600, pb: 1 }}>
           {editingContract ? 'Chỉnh sửa Hợp đồng / Nguồn thu' : 'Tạo Hợp đồng / Nguồn thu Mới'}
         </DialogTitle>
         <DialogContent dividers sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
@@ -859,7 +887,7 @@ function IncomeContractsView() {
           {/* MILESTONE BUILDER */}
           <Box sx={{ p: 2, bgcolor: 'action.hover', borderRadius: 2, border: '1px solid var(--border-subtle)' }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5, flexWrap: 'wrap', gap: 1 }}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
                 Thiết lập các đợt thanh toán (Milestones)
               </Typography>
               {/* Presets */}
@@ -929,19 +957,19 @@ function IncomeContractsView() {
               <Typography
                 variant="body2"
                 sx={{
-                  fontWeight: 700,
+                  fontWeight: 600,
                   color: isMilestonesBalanced ? '#10b981' : '#f59e0b'
                 }}
               >
-                Tổng các đợt: {money(draftMilestonesSum)} / {money(targetDraftTotal)}
-                {!isMilestonesBalanced && ` (Chênh lệch: ${money(Math.abs(draftMilestonesSum - targetDraftTotal))})`}
+                Tổng các đợt: {<PrivateAmount>{money(draftMilestonesSum)}</PrivateAmount>} / {<PrivateAmount>{money(targetDraftTotal)}</PrivateAmount>}
+                {!isMilestonesBalanced && <> (Chênh lệch: <PrivateAmount>{money(Math.abs(draftMilestonesSum - targetDraftTotal))}</PrivateAmount>)</>}
               </Typography>
             </Box>
           </Box>
         </DialogContent>
         <DialogActions sx={{ p: 2 }}>
           <Button onClick={() => setOpenContractModal(false)}>Hủy</Button>
-          <Button variant="contained" color="primary" onClick={handleSaveContract} sx={{ fontWeight: 700 }}>
+          <Button variant="contained" color="primary" onClick={handleSaveContract} sx={{ fontWeight: 600 }}>
             {editingContract ? 'Lưu thay đổi' : 'Tạo hợp đồng'}
           </Button>
         </DialogActions>
@@ -955,7 +983,7 @@ function IncomeContractsView() {
         fullWidth
         slotProps={{ paper: { sx: { borderRadius: '8px' } } }}
       >
-        <DialogTitle sx={{ fontWeight: 800 }}>
+        <DialogTitle sx={{ fontWeight: 600 }}>
           Ghi nhận Tiền về Tài khoản
         </DialogTitle>
         <DialogContent dividers sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -963,8 +991,8 @@ function IncomeContractsView() {
             <Typography variant="caption" sx={{ color: 'text.secondary' }}>
               Hợp đồng: <strong>{activeContractForReceive?.title}</strong>
             </Typography>
-            <Typography variant="h6" sx={{ fontWeight: 800, color: '#10b981', mt: 0.5 }}>
-              +{money(activeMilestoneForReceive?.amount || 0)}
+            <Typography variant="h6" sx={{ fontWeight: 600, color: '#10b981', mt: 0.5 }}>
+              +{<PrivateAmount>{money(activeMilestoneForReceive?.amount || 0)}</PrivateAmount>}
             </Typography>
             <Typography variant="body2" sx={{ color: 'text.secondary' }}>
               Đợt thanh toán: {activeMilestoneForReceive?.name}
@@ -975,7 +1003,7 @@ function IncomeContractsView() {
             label="Chọn Tài khoản / Ví nhận tiền *"
             value={targetAccountId}
             onChange={(val) => setTargetAccountId(val)}
-            options={accounts.map(a => ({ value: a.id, label: `${a.name} (${money(a.openingBalance)})` }))}
+            options={accounts.map(a => ({ value: a.id, label: balanceVisible ? `${a.name} (${money(a.openingBalance)})` : `${a.name} (••••••)` }))}
           />
 
           <MuiDatePicker
@@ -1001,7 +1029,7 @@ function IncomeContractsView() {
             color="success"
             onClick={handleConfirmReceivePayment}
             startIcon={<CheckCircle2 size={16} />}
-            sx={{ fontWeight: 700 }}
+            sx={{ fontWeight: 600 }}
           >
             Xác nhận Nhận tiền
           </Button>

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Tích Sản — UI mockup laptop & iPhone</title>
+<style>
+:root{color-scheme:dark;--ink:#eee8dc;--muted:#a59d8e;--gold:#d5b65c;--line:rgba(238,232,220,.12)}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0%,#2c2920 0,#171817 43%,#101212 100%);color:var(--ink);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh;padding:38px 4vw 52px}
+header{max-width:1460px;margin:0 auto 26px;display:flex;align-items:end;justify-content:space-between;gap:24px}header small{color:var(--gold);text-transform:uppercase;letter-spacing:.16em;font-size:10px;font-weight:800}h1{font-size:clamp(25px,3vw,38px);letter-spacing:-.04em;margin:5px 0 0}header p{margin:0;color:var(--muted);max-width:390px;text-align:right}
+.stage{max-width:1460px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) 286px;align-items:center;gap:38px}.device-label{display:flex;align-items:center;gap:10px;color:#d9d0be;font-weight:750;font-size:12px;letter-spacing:.04em;margin:0 0 13px 9px}.device-label:before{content:"";width:7px;height:7px;background:var(--gold);border-radius:50%;box-shadow:0 0 14px #d5b65c88}
+.laptop{padding:13px 13px 16px;background:linear-gradient(145deg,#4a4c4a,#171919 22%,#252827 72%,#555653);border-radius:17px 17px 11px 11px;box-shadow:0 32px 70px #0009, inset 0 1px #ffffff45;position:relative}.laptop:after{content:"";position:absolute;bottom:-12px;left:-4%;width:108%;height:13px;background:linear-gradient(#858681,#333635 45%,#171919);border-radius:2px 2px 12px 12px;box-shadow:0 12px 20px #0008}.screen{border:1px solid #080909;border-radius:8px;overflow:hidden;background:#111}.screen img{display:block;width:100%;height:auto}.camera{position:absolute;z-index:1;top:4px;left:50%;width:4px;height:4px;border-radius:50%;background:#131516;box-shadow:0 0 0 1px #555;transform:translateX(-50%)}
+.phone-wrap{display:flex;justify-content:center}.phone{width:252px;padding:8px;background:linear-gradient(145deg,#5e625f,#181a19 18%,#383a38 78%,#666763);border-radius:39px;box-shadow:0 28px 60px #0009,inset 0 1px #ffffff66;position:relative}.phone-screen{overflow:hidden;border-radius:31px;background:#111;position:relative}.phone-screen img{width:100%;height:auto;display:block}.island{position:absolute;z-index:2;top:8px;left:50%;transform:translateX(-50%);width:74px;height:18px;background:#080909;border-radius:20px}.caption{font-size:11px;color:var(--muted);margin:16px 8px 0}
+@media(max-width:850px){body{padding:26px 16px 40px}header{align-items:start;flex-direction:column}header p{text-align:left}.stage{grid-template-columns:1fr;gap:50px}.laptop{margin-right:8px}.phone{width:min(252px,70vw)}}
+</style></head>
+<body>
+<header><div><small>Finora · Tích Sản</small><h1>Giao diện tài chính, gọn và rõ</h1></div><p>Mockup responsive từ màn tổng quan hiện tại · bảng màu vàng champagne, nền trung tính và điểm nhấn theo ngữ nghĩa tài chính.</p></header>
+<main class="stage">
+<section><div class="device-label">LAPTOP · TỔNG QUAN</div><div class="laptop"><span class="camera"></span><div class="screen"><img src="dashboard-laptop-current.png" alt="Màn tổng quan Tích Sản trên laptop"></div></div><p class="caption">Bố cục rộng với thanh điều hướng, tóm tắt dòng tiền và thẻ sức khỏe tài chính.</p></section>
+<section><div class="device-label">IPHONE · TỔNG QUAN</div><div class="phone-wrap"><div class="phone"><div class="island"></div><div class="phone-screen"><img src="dashboard-iphone-current.png" alt="Màn tổng quan Tích Sản trên iPhone"></div></div></div><p class="caption">Màn hình hẹp giữ nội dung trong khung, không tràn ngang.</p></section>
+</main></body></html>

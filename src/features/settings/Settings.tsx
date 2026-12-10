@@ -86,14 +86,16 @@ export default function Settings() {
   ];
 
   const isPro = isProUser(data);
+  const isGuest = data.user.isGuest === true;
 
   const save = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !/^\S+@\S+\.\S+$/.test(email)) return;
+    const normalizedEmail = email.trim();
+    if (!name.trim() || (normalizedEmail && !/^\S+@\S+\.\S+$/.test(normalizedEmail)) || (!isGuest && !normalizedEmail)) return;
     update(
       d => ({
         ...d,
-        user: { ...d.user, name: name.trim(), email, financialMonthStart: day }
+        user: { ...d.user, name: name.trim(), email: normalizedEmail, financialMonthStart: day }
       }),
       'Đã lưu thông tin cài đặt'
     );
@@ -160,7 +162,7 @@ export default function Settings() {
                 <UserRound size={18} />
               </Box>
               <Box>
-                <Typography variant="h6" sx={{ fontWeight: 800, fontSize: '1.05rem', lineHeight: 1.2 }}>
+                <Typography variant="h6" sx={{ fontWeight: 600, fontSize: '1.05rem', lineHeight: 1.2 }}>
                   Thông tin cá nhân & Tài chính
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary' }}>
@@ -181,7 +183,8 @@ export default function Settings() {
                 type="email"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
-                required
+                required={!isGuest}
+                helperText={isGuest ? 'Không bắt buộc khi dùng ngoại tuyến.' : undefined}
               />
               <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
                 <MuiSelect
@@ -210,7 +213,7 @@ export default function Settings() {
                 color="primary"
                 sx={{
                   width: 'fit-content',
-                  fontWeight: 750,
+                  fontWeight: 600,
                   borderRadius: '8px',
                   px: 3,
                   py: 0.8,
@@ -241,7 +244,7 @@ export default function Settings() {
                 <Palette size={18} />
               </Box>
               <Box>
-                <Typography variant="h6" sx={{ fontWeight: 800, fontSize: '1.05rem', lineHeight: 1.2 }}>
+                <Typography variant="h6" sx={{ fontWeight: 600, fontSize: '1.05rem', lineHeight: 1.2 }}>
                   Giao diện & Trải nghiệm
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary' }}>
@@ -280,7 +283,7 @@ export default function Settings() {
                     {theme === 'dark' ? <Moon size={17} /> : <Sun size={17} />}
                   </Box>
                   <Box>
-                    <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                    <Typography variant="body2" sx={{ fontWeight: 600 }}>
                       Giao diện tối (Dark Mode)
                     </Typography>
                     <Typography variant="caption" sx={{ color: 'text.secondary' }}>
@@ -323,7 +326,7 @@ export default function Settings() {
                     <Bell size={17} />
                   </Box>
                   <Box>
-                    <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                    <Typography variant="body2" sx={{ fontWeight: 600 }}>
                       Thông báo trong ứng dụng
                     </Typography>
                     <Typography variant="caption" sx={{ color: 'text.secondary' }}>
@@ -361,7 +364,7 @@ export default function Settings() {
                 <Database size={18} />
               </Box>
               <Box>
-                <Typography variant="h6" sx={{ fontWeight: 800, fontSize: '1.05rem', lineHeight: 1.2 }}>
+                <Typography variant="h6" sx={{ fontWeight: 600, fontSize: '1.05rem', lineHeight: 1.2 }}>
                   Quản lý dữ liệu & Sao lưu
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary' }}>
@@ -380,7 +383,7 @@ export default function Settings() {
                   sx={{
                     height: 44,
                     borderRadius: '8px',
-                    fontWeight: 700,
+                    fontWeight: 600,
                     textTransform: 'none',
                     fontSize: '0.82rem',
                     borderColor: 'var(--border-subtle)'
@@ -403,7 +406,7 @@ export default function Settings() {
                 sx={{
                   height: 44,
                   borderRadius: '8px',
-                  fontWeight: 700,
+                  fontWeight: 600,
                   textTransform: 'none',
                   fontSize: '0.82rem',
                   borderColor: 'var(--border-subtle)'
@@ -420,7 +423,7 @@ export default function Settings() {
                 sx={{
                   height: 44,
                   borderRadius: '8px',
-                  fontWeight: 700,
+                  fontWeight: 600,
                   textTransform: 'none',
                   fontSize: '0.82rem'
                 }}
@@ -452,7 +455,7 @@ export default function Settings() {
                 <Crown size={18} />
               </Box>
               <Box>
-                <Typography variant="h6" sx={{ fontWeight: 800, fontSize: '1.05rem', lineHeight: 1.2 }}>
+                <Typography variant="h6" sx={{ fontWeight: 600, fontSize: '1.05rem', lineHeight: 1.2 }}>
                   Gói cước & Bản quyền
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary' }}>
@@ -474,7 +477,7 @@ export default function Settings() {
             >
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1.5 }}>
                 <Box>
-                  <Typography variant="subtitle1" sx={{ fontWeight: 800, color: isPro ? '#B45309' : 'text.primary', display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 600, color: isPro ? '#B45309' : 'text.primary', display: 'flex', alignItems: 'center', gap: 0.75 }}>
                     <Crown size={17} color={isPro ? '#F59E0B' : 'currentColor'} />
                     {isPro ? 'Tích Sản VIP Gold' : 'Gói Cơ Bản (Free)'}
                   </Typography>
@@ -488,7 +491,7 @@ export default function Settings() {
                   label={isPro ? 'ĐANG KÍCH HOẠT' : 'MIỄN PHÍ'}
                   color={isPro ? 'warning' : 'default'}
                   size="small"
-                  sx={{ fontWeight: 750, fontSize: 10.5, letterSpacing: '0.04em' }}
+                  sx={{ fontWeight: 600, fontSize: 10.5, letterSpacing: '0.04em' }}
                 />
               </Box>
 
@@ -500,7 +503,7 @@ export default function Settings() {
                   startIcon={<Sparkles size={15} />}
                   onClick={() => openPricing('Nâng cấp Tích Sản VIP Gold')}
                   sx={{
-                    fontWeight: 750,
+                    fontWeight: 600,
                     borderRadius: '8px',
                     textTransform: 'none',
                     py: 0.8,
@@ -513,7 +516,7 @@ export default function Settings() {
               ) : (
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1 }}>
                   <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: 'success.main' }} />
-                  <Typography variant="caption" sx={{ color: 'success.main', fontWeight: 700 }}>
+                  <Typography variant="caption" sx={{ color: 'success.main', fontWeight: 600 }}>
                     Hiệu lực bản quyền: {data.user.proExpiresAt || 'Vô thời hạn'}
                   </Typography>
                 </Box>
@@ -532,7 +535,7 @@ export default function Settings() {
             >
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <Box>
-                  <Typography variant="body2" sx={{ fontWeight: 750 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 600 }}>
                     Dev Mode: Chuyển đổi nhanh Free ↔ Pro
                   </Typography>
                   <Typography variant="caption" sx={{ color: 'text.secondary' }}>
@@ -561,7 +564,7 @@ export default function Settings() {
                   <Smartphone size={24} />
                 </Box>
                 <Box>
-                  <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
                     Ứng dụng Android (Finora APK)
                   </Typography>
                   <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: 13, maxWidth: 360, lineHeight: 1.4 }}>
@@ -578,7 +581,7 @@ export default function Settings() {
                 sx={{
                   bgcolor: '#059669',
                   color: '#FFFFFF',
-                  fontWeight: 750,
+                  fontWeight: 600,
                   px: 2.5,
                   py: 1,
                   borderRadius: '8px',
@@ -598,7 +601,7 @@ export default function Settings() {
         <Box sx={{ display: 'flex', alignItems: { xs: 'flex-start', sm: 'center' }, justifyContent: 'space-between', flexDirection: { xs: 'column', sm: 'row' }, gap: 1.5, mb: 2 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0, flexWrap: 'wrap' }}>
             <Star size={20} fill="#F59E0B" stroke="none" strokeWidth={0} style={{ flexShrink: 0 }} />
-            <Typography variant="h6" sx={{ fontWeight: 800, fontSize: { xs: '0.95rem', sm: '1.1rem' }, lineHeight: 1.3 }}>
+            <Typography variant="h6" sx={{ fontWeight: 600, fontSize: { xs: '0.95rem', sm: '1.1rem' }, lineHeight: 1.3 }}>
               Tùy chỉnh Thanh Điều Hướng (Mục Yêu Thích)
             </Typography>
             <Tooltip
@@ -626,7 +629,7 @@ export default function Settings() {
               sx={{
                 fontSize: '0.75rem',
                 textTransform: 'none',
-                fontWeight: 650,
+                fontWeight: 600,
                 borderRadius: '6px',
                 borderColor: 'var(--border-subtle)'
               }}
@@ -636,7 +639,7 @@ export default function Settings() {
             <Chip
               label={`${favorites.length}/${ALL_FEATURES.length} mục đã ghim`}
               size="small"
-              sx={{ bgcolor: 'rgba(245, 158, 11, 0.12)', color: '#D97706', fontWeight: 750, fontSize: '0.76rem', flexShrink: 0 }}
+              sx={{ bgcolor: 'rgba(118, 91, 39, 0.12)', color: 'var(--accent-warning)', fontWeight: 600, fontSize: '0.76rem', flexShrink: 0 }}
             />
           </Box>
         </Box>
@@ -694,7 +697,7 @@ export default function Settings() {
                 }}
               >
                 <Box sx={{ minWidth: 0, pr: 1 }}>
-                  <Typography variant="body2" sx={{ fontWeight: isFav ? 800 : 650, color: isFav ? '#B45309' : 'text.primary', fontSize: '0.88rem' }}>
+                  <Typography variant="body2" sx={{ fontWeight: isFav ? 600 : 650, color: isFav ? '#B45309' : 'text.primary', fontSize: '0.88rem' }}>
                     {feat.label}
                   </Typography>
                   <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.72rem' }}>

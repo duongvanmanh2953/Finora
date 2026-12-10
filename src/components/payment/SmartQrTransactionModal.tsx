@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { PrivateAmount } from '../common/PrivateAmount';
 import {
   Box,
   Button,
@@ -62,7 +63,7 @@ interface Props {
 }
 
 export function SmartQrTransactionModal({ open, onClose }: Props) {
-  const { data, update, notify } = useFinance();
+  const { data, update, notify, balanceVisible } = useFinance();
   const accounts = data?.accounts || [];
   const categories = data?.categories || [];
   const transactions = data?.transactions || [];
@@ -396,7 +397,7 @@ export function SmartQrTransactionModal({ open, onClose }: Props) {
       }));
 
       notify({
-        message: `Xác nhận tự động thành công! Đã ghi nhận chi tiêu ${money(transaction.amount)} từ ${simulatedNotification.bankCode}.`,
+        message: `Xác nhận tự động thành công! Đã ghi nhận chi tiêu ${balanceVisible ? money(transaction.amount) : '••••••'} từ ${simulatedNotification.bankCode}.`,
         severity: 'success'
       });
 
@@ -435,7 +436,7 @@ export function SmartQrTransactionModal({ open, onClose }: Props) {
     }));
 
     notify({
-      message: `Đã xác nhận chi tiêu ${money(transaction.amount)} vào sổ giao dịch!`,
+      message: `Đã xác nhận chi tiêu ${balanceVisible ? money(transaction.amount) : '••••••'} vào sổ giao dịch!`,
       severity: 'success'
     });
 
@@ -477,7 +478,7 @@ export function SmartQrTransactionModal({ open, onClose }: Props) {
       slotProps={{
         paper: {
           sx: {
-            borderRadius: '12px',
+            borderRadius: '8px',
             maxWidth: { xs: '100%', sm: 540 },
             m: { xs: 1, sm: 2 }
           }
@@ -507,7 +508,7 @@ export function SmartQrTransactionModal({ open, onClose }: Props) {
             <QrCode size={20} />
           </Box>
           <Box>
-            <Typography variant="subtitle1" sx={{ fontWeight: 800, lineHeight: 1.2 }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 600, lineHeight: 1.2 }}>
               Smart QR & Xác Nhận Tự Động
             </Typography>
             <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.75rem' }}>
@@ -571,7 +572,7 @@ export function SmartQrTransactionModal({ open, onClose }: Props) {
                     width: '100%',
                     height: 280,
                     bgcolor: '#000000',
-                    borderRadius: '10px',
+                    borderRadius: '8px',
                     overflow: 'hidden',
                     display: 'flex',
                     alignItems: 'center',
@@ -596,7 +597,7 @@ export function SmartQrTransactionModal({ open, onClose }: Props) {
                       width: 200,
                       height: 200,
                       border: '2px solid rgba(16, 185, 129, 0.8)',
-                      borderRadius: '16px',
+                      borderRadius: '8px',
                       boxShadow: '0 0 0 9999px rgba(0, 0, 0, 0.45)',
                       pointerEvents: 'none',
                       '&::before, &::after': {
@@ -647,7 +648,7 @@ export function SmartQrTransactionModal({ open, onClose }: Props) {
               <Box
                 sx={{
                   border: '2px dashed var(--border-subtle)',
-                  borderRadius: '10px',
+                  borderRadius: '8px',
                   p: 4,
                   display: 'flex',
                   flexDirection: 'column',
@@ -659,7 +660,7 @@ export function SmartQrTransactionModal({ open, onClose }: Props) {
                 <Box sx={{ p: 2, borderRadius: '50%', bgcolor: 'action.hover' }}>
                   <Upload size={32} color="#10b981" />
                 </Box>
-                <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
                   Tải ảnh mã VietQR từ thư viện ảnh
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary', maxWidth: 360 }}>
@@ -692,7 +693,7 @@ export function SmartQrTransactionModal({ open, onClose }: Props) {
                     if (!receiptText.trim()) return;
                     const res = parseReceiptText(receiptText);
                     notify({
-                      message: `Đã nhận diện: ${res.merchantName || 'Đơn vị bán lẻ'} - ${money(res.amount)}`,
+                      message: `Đã nhận diện: ${res.merchantName || 'Đơn vị bán lẻ'} - ${balanceVisible ? money(res.amount) : '••••••'}`,
                       severity: 'success'
                     });
                   }}
@@ -724,7 +725,7 @@ export function SmartQrTransactionModal({ open, onClose }: Props) {
                       }}
                     >
                       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
+                        <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
                           {intent.beneficiary_name || intent.destination_bank}
                         </Typography>
                         <Chip
@@ -737,12 +738,12 @@ export function SmartQrTransactionModal({ open, onClose }: Props) {
                           }
                           size="small"
                           color={intent.status === 'REVIEW_REQUIRED' ? 'warning' : 'primary'}
-                          sx={{ fontSize: 11, fontWeight: 700 }}
+                          sx={{ fontSize: 11, fontWeight: 600 }}
                         />
                       </Box>
                       <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                         STK: {intent.destination_account} ({intent.destination_bank}) •{' '}
-                        {intent.amount ? `${money(intent.amount)}` : 'Chưa định số tiền'}
+                        {intent.amount ? (balanceVisible ? `${money(intent.amount)}` : '••••••') : 'Chưa định số tiền'}
                       </Typography>
                       <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end', mt: 0.5 }}>
                         <Button
@@ -788,7 +789,7 @@ export function SmartQrTransactionModal({ open, onClose }: Props) {
               }}
             >
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700 }}>
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                   NGƯỜI THỤ HƯỞNG (VIETQR)
                 </Typography>
                 {activeIntent.crc_valid && (
@@ -836,7 +837,7 @@ export function SmartQrTransactionModal({ open, onClose }: Props) {
                   </Box>
                 )}
                 <Box sx={{ minWidth: 0, flex: 1 }}>
-                  <Typography variant="h6" noWrap sx={{ fontWeight: 800, color: 'text.primary', lineHeight: 1.2, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  <Typography variant="h6" noWrap sx={{ fontWeight: 600, color: 'text.primary', lineHeight: 1.2, overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {activeIntent.beneficiary_name || 'Tài khoản người nhận'}
                   </Typography>
                   <Typography variant="body2" noWrap sx={{ color: 'text.secondary', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -858,7 +859,7 @@ export function SmartQrTransactionModal({ open, onClose }: Props) {
             {classification && (
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 0.5 }}>
                     <Sparkles size={14} color="#10b981" />
                     Danh mục gợi ý thông minh:
                   </Typography>
@@ -882,7 +883,7 @@ export function SmartQrTransactionModal({ open, onClose }: Props) {
 
             {/* Paying Bank Selector */}
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700 }}>
+              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                 Chọn ứng dụng ngân hàng thanh toán của bạn:
               </Typography>
               <MuiSelect
@@ -923,18 +924,18 @@ export function SmartQrTransactionModal({ open, onClose }: Props) {
                 <Box sx={{ p: 2, borderRadius: '50%', bgcolor: 'rgba(16, 185, 129, 0.1)', color: '#10b981' }}>
                   <CheckCircle2 size={44} />
                 </Box>
-                <Typography variant="h6" sx={{ fontWeight: 800 }}>
+                <Typography variant="h6" sx={{ fontWeight: 600 }}>
                   Thanh Toán Đã Được Xác Nhận!
                 </Typography>
                 <Typography variant="body2" sx={{ color: 'text.secondary', maxWidth: 420 }}>
-                  Đã ghi nhận giao dịch chi tiêu <strong>{money(activeIntent.amount || 0)}</strong> vào sổ. Toàn bộ số dư, ngân sách và báo cáo tài chính đã được tự động cập nhật.
+                  Đã ghi nhận giao dịch chi tiêu <strong>{<PrivateAmount>{money(activeIntent.amount || 0)}</PrivateAmount>}</strong> vào sổ. Toàn bộ số dư, ngân sách và báo cáo tài chính đã được tự động cập nhật.
                 </Typography>
               </>
             ) : (
               <>
                 <CircularProgress size={42} thickness={4} sx={{ color: '#10b981' }} />
                 <Box>
-                  <Typography variant="h6" sx={{ fontWeight: 800 }}>
+                  <Typography variant="h6" sx={{ fontWeight: 600 }}>
                     Đang Chờ Xác Nhận Thanh Toán...
                   </Typography>
                   <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5, maxWidth: 420 }}>

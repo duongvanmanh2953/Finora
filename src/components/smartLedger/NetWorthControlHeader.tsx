@@ -6,6 +6,7 @@ import {
   Button,
   useTheme
 } from '@mui/material';
+import { PrivateAmount } from '../common/PrivateAmount';
 import ShieldRounded from '@mui/icons-material/ShieldRounded';
 import AccountBalanceWalletRounded from '@mui/icons-material/AccountBalanceWalletRounded';
 import TrendingUpRounded from '@mui/icons-material/TrendingUpRounded';
@@ -47,8 +48,8 @@ export function NetWorthControlHeader({
               display: 'inline-flex',
               alignItems: 'center',
               gap: 0.5,
-              color: hideRiskyAssets ? (isDark ? '#34D399' : '#059669') : 'text.primary',
-              fontWeight: 700,
+              color: hideRiskyAssets ? (isDark ? '#34D399' : 'var(--accent-income)') : 'text.primary',
+              fontWeight: 600,
               fontSize: '0.82rem'
             }}
           >
@@ -93,7 +94,7 @@ export function NetWorthControlHeader({
                 px: 1.25,
                 fontSize: '0.75rem',
                 fontWeight: hideRiskyAssets ? 700 : 500,
-                color: hideRiskyAssets ? (isDark ? '#34D399' : '#059669') : 'text.secondary',
+                color: hideRiskyAssets ? (isDark ? '#34D399' : 'var(--accent-income)') : 'text.secondary',
                 bgcolor: hideRiskyAssets ? (isDark ? '#064E3B' : '#FFFFFF') : 'transparent',
                 borderRadius: '4px',
                 boxShadow: hideRiskyAssets ? '0 1px 2px rgba(0,0,0,0.1)' : 'none',
@@ -113,7 +114,7 @@ export function NetWorthControlHeader({
           sx={{
             height: 24,
             fontSize: '0.72rem',
-            fontWeight: 650,
+            fontWeight: 600,
             borderRadius: '4px',
             bgcolor: isDark ? '#1E2633' : '#F8FAFC',
             color: 'text.primary',
@@ -147,22 +148,22 @@ export function NetWorthControlHeader({
           }}
         >
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, fontSize: '0.72rem', letterSpacing: '0.04em' }}>
+            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: '0.72rem', letterSpacing: '0.04em' }}>
               TỔNG TÀI SẢN RÒNG
             </Typography>
-            <AccountBalanceWalletRounded sx={{ fontSize: 18, color: hideRiskyAssets ? (isDark ? '#34D399' : '#059669') : '#3B82F6' }} />
+            <AccountBalanceWalletRounded sx={{ fontSize: 18, color: hideRiskyAssets ? (isDark ? '#34D399' : 'var(--accent-income)') : '#3B82F6' }} />
           </Box>
           <Typography
             variant="h5"
             sx={{
-              fontWeight: 800,
+              fontWeight: 600,
               color: isDark ? '#FFFFFF' : '#0F172A',
               letterSpacing: '-0.02em',
               fontFeatureSettings: '"tnum"',
               lineHeight: 1.2
             }}
           >
-            {money(summary.headlineNetWorth)}
+            {<PrivateAmount>{money(summary.headlineNetWorth)}</PrivateAmount>}
           </Typography>
           <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.72rem' }}>
             {hideRiskyAssets ? 'Chế độ thận trọng (loại rủi ro)' : 'Toàn bộ danh mục đầu tư'}
@@ -185,22 +186,22 @@ export function NetWorthControlHeader({
           }}
         >
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, fontSize: '0.72rem', letterSpacing: '0.04em' }}>
+            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: '0.72rem', letterSpacing: '0.04em' }}>
               TIỀN THỰC CÓ
             </Typography>
-            <SavingsRounded sx={{ fontSize: 18, color: isDark ? '#34D399' : '#059669' }} />
+            <SavingsRounded sx={{ fontSize: 18, color: isDark ? '#34D399' : 'var(--accent-income)' }} />
           </Box>
           <Typography
             variant="h5"
             sx={{
-              fontWeight: 800,
-              color: isDark ? '#34D399' : '#059669',
+              fontWeight: 600,
+              color: isDark ? '#34D399' : 'var(--accent-income)',
               letterSpacing: '-0.02em',
               fontFeatureSettings: '"tnum"',
               lineHeight: 1.2
             }}
           >
-            {money(summary.cashBalance)}
+            {<PrivateAmount>{money(summary.cashBalance)}</PrivateAmount>}
           </Typography>
           <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.72rem' }}>
             Tiền mặt & số dư ngân hàng
@@ -223,25 +224,25 @@ export function NetWorthControlHeader({
           }}
         >
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, fontSize: '0.72rem', letterSpacing: '0.04em' }}>
+            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: '0.72rem', letterSpacing: '0.04em' }}>
               VỐN CHƯA THU HỒI
             </Typography>
-            <LayersRounded sx={{ fontSize: 18, color: isDark ? '#FBBF24' : '#D97706' }} />
+            <LayersRounded sx={{ fontSize: 18, color: isDark ? '#FBBF24' : 'var(--accent-warning)' }} />
           </Box>
           <Typography
             variant="h5"
             sx={{
-              fontWeight: 800,
-              color: isDark ? '#FBBF24' : '#D97706',
+              fontWeight: 600,
+              color: isDark ? '#FBBF24' : 'var(--accent-warning)',
               letterSpacing: '-0.02em',
               fontFeatureSettings: '"tnum"',
               lineHeight: 1.2
             }}
           >
-            {money(summary.unrecoveredCapital)}
+            {<PrivateAmount>{money(summary.unrecoveredCapital)}</PrivateAmount>}
           </Typography>
           <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.72rem' }}>
-            Góp: {money(summary.totalInvestedCapital)} · Thu: {money(summary.totalRecoveredCapital)}
+            Góp: {<PrivateAmount>{money(summary.totalInvestedCapital)}</PrivateAmount>} · Thu: {<PrivateAmount>{money(summary.totalRecoveredCapital)}</PrivateAmount>}
           </Typography>
         </Paper>
 
@@ -261,33 +262,33 @@ export function NetWorthControlHeader({
           }}
         >
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, fontSize: '0.72rem', letterSpacing: '0.04em' }}>
+            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: '0.72rem', letterSpacing: '0.04em' }}>
               GIÁ TRỊ HIỆN TẠI
             </Typography>
-            <TrendingUpRounded sx={{ fontSize: 18, color: isDark ? '#A78BFA' : '#7C3AED' }} />
+            <TrendingUpRounded sx={{ fontSize: 18, color: isDark ? '#A78BFA' : 'var(--brand-accent)' }} />
           </Box>
           <Typography
             variant="h5"
             sx={{
-              fontWeight: 800,
-              color: isDark ? '#C4B5FD' : '#7C3AED',
+              fontWeight: 600,
+              color: isDark ? '#C4B5FD' : 'var(--brand-accent)',
               letterSpacing: '-0.02em',
               fontFeatureSettings: '"tnum"',
               lineHeight: 1.2
             }}
           >
-            {money(summary.totalInvestmentValue)}
+            {<PrivateAmount>{money(summary.totalInvestmentValue)}</PrivateAmount>}
           </Typography>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
             <Typography
               variant="caption"
               sx={{
-                fontWeight: 700,
+                fontWeight: 600,
                 fontSize: '0.72rem',
-                color: summary.unrealizedPnL >= 0 ? (isDark ? '#34D399' : '#059669') : (isDark ? '#F87171' : '#DC2626')
+                color: summary.unrealizedPnL >= 0 ? (isDark ? '#34D399' : 'var(--accent-income)') : (isDark ? '#F87171' : '#DC2626')
               }}
             >
-              {summary.unrealizedPnL >= 0 ? '+' : ''}{money(summary.unrealizedPnL)}
+              {summary.unrealizedPnL >= 0 ? '+' : ''}{<PrivateAmount>{money(summary.unrealizedPnL)}</PrivateAmount>}
             </Typography>
             <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.72rem' }}>
               chênh lệch giá
@@ -312,7 +313,7 @@ export function NetWorthControlHeader({
         }}
       >
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
-          <Typography variant="caption" sx={{ fontWeight: 700, fontSize: '0.76rem', color: 'text.primary' }}>
+          <Typography variant="caption" sx={{ fontWeight: 600, fontSize: '0.76rem', color: 'text.primary' }}>
             Cơ cấu rủi ro danh mục
           </Typography>
           {summary.riskBreakdown.high.percentage > 30 && (
@@ -321,7 +322,7 @@ export function NetWorthControlHeader({
               label={`Cảnh báo: Rủi ro cao chiếm ${summary.riskBreakdown.high.percentage}%`}
               sx={{
                 borderRadius: '4px',
-                fontWeight: 700,
+                fontWeight: 600,
                 fontSize: '0.68rem',
                 height: 18,
                 bgcolor: isDark ? 'rgba(239, 68, 68, 0.2)' : '#FEE2E2',
@@ -341,8 +342,8 @@ export function NetWorthControlHeader({
             bgcolor: isDark ? '#232E3D' : '#E2E8F0'
           }}
         >
-          <Box sx={{ width: `${summary.riskBreakdown.safe.percentage}%`, bgcolor: '#10B981' }} />
-          <Box sx={{ width: `${summary.riskBreakdown.low.percentage}%`, bgcolor: '#3B82F6' }} />
+          <Box sx={{ width: `${summary.riskBreakdown.safe.percentage}%`, bgcolor: 'var(--accent-income-fill)' }} />
+          <Box sx={{ width: `${summary.riskBreakdown.low.percentage}%`, bgcolor: '#168044' }} />
           <Box sx={{ width: `${summary.riskBreakdown.medium.percentage}%`, bgcolor: '#F59E0B' }} />
           <Box sx={{ width: `${summary.riskBreakdown.high.percentage}%`, bgcolor: '#EF4444' }} />
         </Box>
@@ -359,30 +360,30 @@ export function NetWorthControlHeader({
           }}
         >
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-            <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: '#10B981' }} />
+            <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: 'var(--accent-income-fill)' }} />
             <Typography variant="caption" sx={{ fontSize: '0.72rem', color: 'text.secondary' }}>
-              An toàn: <strong style={{ color: isDark ? '#F8FAFC' : '#0F172A' }}>{money(summary.riskBreakdown.safe.amount)}</strong> ({summary.riskBreakdown.safe.percentage}%)
+              An toàn: <strong style={{ color: isDark ? '#F8FAFC' : '#0F172A' }}>{<PrivateAmount>{money(summary.riskBreakdown.safe.amount)}</PrivateAmount>}</strong> ({summary.riskBreakdown.safe.percentage}%)
             </Typography>
           </Box>
 
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-            <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: '#3B82F6' }} />
+            <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: '#168044' }} />
             <Typography variant="caption" sx={{ fontSize: '0.72rem', color: 'text.secondary' }}>
-              Thấp: <strong style={{ color: isDark ? '#F8FAFC' : '#0F172A' }}>{money(summary.riskBreakdown.low.amount)}</strong> ({summary.riskBreakdown.low.percentage}%)
+              Thấp: <strong style={{ color: isDark ? '#F8FAFC' : '#0F172A' }}>{<PrivateAmount>{money(summary.riskBreakdown.low.amount)}</PrivateAmount>}</strong> ({summary.riskBreakdown.low.percentage}%)
             </Typography>
           </Box>
 
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
             <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: '#F59E0B' }} />
             <Typography variant="caption" sx={{ fontSize: '0.72rem', color: 'text.secondary' }}>
-              Trung bình: <strong style={{ color: isDark ? '#F8FAFC' : '#0F172A' }}>{money(summary.riskBreakdown.medium.amount)}</strong> ({summary.riskBreakdown.medium.percentage}%)
+              Trung bình: <strong style={{ color: isDark ? '#F8FAFC' : '#0F172A' }}>{<PrivateAmount>{money(summary.riskBreakdown.medium.amount)}</PrivateAmount>}</strong> ({summary.riskBreakdown.medium.percentage}%)
             </Typography>
           </Box>
 
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
             <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: '#EF4444' }} />
             <Typography variant="caption" sx={{ fontSize: '0.72rem', color: 'text.secondary' }}>
-              Cao: <strong style={{ color: isDark ? '#F8FAFC' : '#0F172A' }}>{money(summary.riskBreakdown.high.amount)}</strong> ({summary.riskBreakdown.high.percentage}%)
+              Cao: <strong style={{ color: isDark ? '#F8FAFC' : '#0F172A' }}>{<PrivateAmount>{money(summary.riskBreakdown.high.amount)}</PrivateAmount>}</strong> ({summary.riskBreakdown.high.percentage}%)
             </Typography>
           </Box>
         </Box>

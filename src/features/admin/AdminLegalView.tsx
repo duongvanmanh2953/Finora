@@ -45,30 +45,30 @@ export function AdminLegalView() {
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1.5 }}>
         <Box>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Scale size={22} style={{ color: '#10B981' }} />
-            <Typography variant="h2" sx={{ fontWeight: 800, fontSize: '1.25rem' }}>
+            <Scale size={22} style={{ color: '#4F6D35' }} />
+            <Typography variant="h2" sx={{ fontWeight: 600, fontSize: '1.25rem' }}>
               Legal & Policy Content Management (CMS)
             </Typography>
           </Box>
           <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.78rem' }}>
-            Quản trị các tài liệu pháp lý công khai, chính sách bảo mật, hoàn tiền và phiên bản tuân thủ Nghị định 13/2023/NĐ-CP
+            Chỉnh sửa bản xem trước tài liệu pháp lý trong trình duyệt này.
           </Typography>
         </Box>
       </Box>
 
       {/* Table of Legal Documents */}
-      <Card sx={{ p: 0, overflow: 'hidden', borderRadius: '12px', border: '1px solid', borderColor: 'divider' }}>
+      <Card sx={{ p: 0, overflow: 'hidden', borderRadius: '8px', border: '1px solid', borderColor: 'divider' }}>
         <TableContainer>
           <Table size="small">
             <TableHead sx={{ bgcolor: 'action.hover' }}>
               <TableRow>
-                <TableCell sx={{ fontWeight: 800, fontSize: '0.78rem' }}>TÀI LIỆU PHÁP LÝ</TableCell>
-                <TableCell sx={{ fontWeight: 800, fontSize: '0.78rem' }}>PHIÊN BẢN</TableCell>
-                <TableCell sx={{ fontWeight: 800, fontSize: '0.78rem' }}>TRẠNG THÁI</TableCell>
-                <TableCell sx={{ fontWeight: 800, fontSize: '0.78rem' }}>NGÀY HIỆU LỰC</TableCell>
-                <TableCell sx={{ fontWeight: 800, fontSize: '0.78rem' }}>CẬP NHẬT GẦN NHẤT</TableCell>
-                <TableCell sx={{ fontWeight: 800, fontSize: '0.78rem' }}>NGƯỜI BIÊN SOẠN</TableCell>
-                <TableCell align="center" sx={{ fontWeight: 800, fontSize: '0.78rem' }}>THAO TÁC</TableCell>
+                <TableCell sx={{ fontWeight: 600, fontSize: '0.78rem' }}>TÀI LIỆU PHÁP LÝ</TableCell>
+                <TableCell sx={{ fontWeight: 600, fontSize: '0.78rem' }}>PHIÊN BẢN</TableCell>
+                <TableCell sx={{ fontWeight: 600, fontSize: '0.78rem' }}>TRẠNG THÁI</TableCell>
+                <TableCell sx={{ fontWeight: 600, fontSize: '0.78rem' }}>NGÀY HIỆU LỰC</TableCell>
+                <TableCell sx={{ fontWeight: 600, fontSize: '0.78rem' }}>CẬP NHẬT GẦN NHẤT</TableCell>
+                <TableCell sx={{ fontWeight: 600, fontSize: '0.78rem' }}>NGƯỜI BIÊN SOẠN</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 600, fontSize: '0.78rem' }}>THAO TÁC</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -78,7 +78,7 @@ export function AdminLegalView() {
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                       <FileText size={16} style={{ color: '#6C63B5' }} />
                       <Box>
-                        <Typography variant="body2" sx={{ fontWeight: 750 }}>
+                        <Typography variant="body2" sx={{ fontWeight: 600 }}>
                           {doc.title}
                         </Typography>
                         <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.72rem' }}>
@@ -87,16 +87,16 @@ export function AdminLegalView() {
                       </Box>
                     </Box>
                   </TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: '0.8rem' }}>
+                  <TableCell sx={{ fontWeight: 600, fontSize: '0.8rem' }}>
                     v{doc.version}
                   </TableCell>
                   <TableCell>
                     <Chip
                       size="small"
-                      label={doc.status === 'published' ? 'Đã xuất bản' : doc.status === 'draft' ? 'Bản nháp' : 'Lưu trữ'}
+                      label={doc.status === 'published' ? 'Bản công khai' : doc.status === 'draft' ? 'Bản nháp' : 'Lưu trữ'}
                       sx={{
                         borderRadius: '6px',
-                        fontWeight: 750,
+                        fontWeight: 600,
                         fontSize: '0.7rem',
                         height: 22,
                         bgcolor: doc.status === 'published' ? 'rgba(21, 128, 61, 0.12)' : 'rgba(180, 83, 9, 0.12)',
@@ -144,7 +144,7 @@ export function AdminLegalView() {
 
       {/* MODAL: EDIT LEGAL DOCUMENT CMS */}
       <Dialog open={Boolean(editingDoc)} onClose={() => setEditingDoc(null)} maxWidth="md" fullWidth>
-        <DialogTitle sx={{ fontWeight: 800, fontSize: '1.1rem' }}>
+        <DialogTitle sx={{ fontWeight: 600, fontSize: '1.1rem' }}>
           Soạn Thảo Văn Bản Pháp Lý: {editingDoc?.title}
         </DialogTitle>
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: '10px !important' }}>
@@ -200,7 +200,7 @@ export function AdminLegalView() {
           <Button
             variant="outlined"
             onClick={() => handleSave(false)}
-            sx={{ fontWeight: 700, borderRadius: '6px' }}
+            sx={{ fontWeight: 600, borderRadius: '6px' }}
           >
             Lưu Bản Nháp
           </Button>
@@ -209,16 +209,16 @@ export function AdminLegalView() {
             color="primary"
             startIcon={<CheckCircle2 size={16} />}
             onClick={() => handleSave(true)}
-            sx={{ fontWeight: 800, borderRadius: '6px', bgcolor: 'var(--brand-primary, #355E52)' }}
+            sx={{ fontWeight: 600, borderRadius: '6px', bgcolor: 'var(--brand-primary, #355E52)' }}
           >
-            Xuất Bản Chính Thức
+            Lưu bản xem trước
           </Button>
         </DialogActions>
       </Dialog>
 
       {/* MODAL: PREVIEW LEGAL DOCUMENT */}
       <Dialog open={Boolean(previewDoc)} onClose={() => setPreviewDoc(null)} maxWidth="sm" fullWidth>
-        <DialogTitle sx={{ fontWeight: 800 }}>
+        <DialogTitle sx={{ fontWeight: 600 }}>
           {previewDoc?.title}
         </DialogTitle>
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, pt: '10px !important' }}>

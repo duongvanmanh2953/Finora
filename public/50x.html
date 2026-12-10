@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#17191a" />
+    <title>Dịch vụ tạm thời không truy cập được · Tích Sản</title>
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; background: #17191a; color: #f2eee5; font: 16px/1.55 system-ui, sans-serif; }
+      main { width: min(100%, 440px); text-align: center; padding: 36px 28px; border: 1px solid #393735; border-radius: 18px; background: #212426; box-shadow: 0 12px 30px #0005; }
+      .brand { color: #d2b45e; font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
+      h1 { margin: 10px 0; font-size: clamp(24px, 6vw, 32px); letter-spacing: -.04em; }
+      p { margin: 0; color: #b8b7b1; }
+      nav { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 26px; }
+      a, button { min-height: 42px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #776637; border-radius: 9px; padding: 0 16px; color: #f5e5b1; background: #332d1f; font: inherit; text-decoration: none; cursor: pointer; }
+      a.primary { color: #1c180d; background: #d2b45e; border-color: #d2b45e; font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="brand">Tích Sản</div>
+      <h1>Dịch vụ tạm thời không truy cập được</h1>
+      <p>Máy chủ đang gặp sự cố kết nối. Đây không phải đường dẫn sai; vui lòng thử tải lại sau ít phút.</p>
+      <nav>
+        <button type="button" onclick="location.reload()">Thử tải lại</button>
+        <a class="primary" href="/">Về trang chủ</a>
+      </nav>
+    </main>
+  </body>
+</html>

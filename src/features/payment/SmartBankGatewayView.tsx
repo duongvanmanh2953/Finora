@@ -147,7 +147,7 @@ export function SmartBankGatewayView() {
         color: '#0f172a',
         py: { xs: 3, sm: 6 },
         px: 2,
-        fontFamily: 'Inter, system-ui, -apple-system, sans-serif'
+        fontFamily: 'var(--font-sans)'
       }}
     >
       <Container maxWidth="sm">
@@ -160,10 +160,10 @@ export function SmartBankGatewayView() {
               gap: 1.5,
               px: 2,
               py: 0.75,
-              borderRadius: '24px',
+              borderRadius: '8px',
               bgcolor: 'rgba(32, 112, 91, 0.1)',
               color: '#20705B',
-              fontWeight: 700,
+              fontWeight: 600,
               fontSize: 13,
               mb: 1.5
             }}
@@ -171,7 +171,7 @@ export function SmartBankGatewayView() {
             <ShieldCheck size={18} />
             Cổng Chuyển Hướng Thanh Toán Finora
           </Box>
-          <Typography variant="h5" sx={{ fontWeight: 800, color: '#0f172a', mb: 0.5 }}>
+          <Typography variant="h5" sx={{ fontWeight: 600, color: '#0f172a', mb: 0.5 }}>
             Xác Nhận & Mở App Ngân Hàng
           </Typography>
           <Typography variant="body2" sx={{ color: '#64748b' }}>
@@ -184,7 +184,7 @@ export function SmartBankGatewayView() {
           elevation={0}
           sx={{
             p: 3,
-            borderRadius: '16px',
+            borderRadius: '8px',
             bgcolor: '#ffffff',
             border: '1px solid #e2e8f0',
             boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.01)',
@@ -201,7 +201,7 @@ export function SmartBankGatewayView() {
                 width: 54,
                 height: 54,
                 objectFit: 'contain',
-                borderRadius: '12px',
+                borderRadius: '8px',
                 p: 0.75,
                 bgcolor: '#ffffff',
                 border: '1px solid #e2e8f0',
@@ -215,10 +215,10 @@ export function SmartBankGatewayView() {
               <Typography variant="caption" sx={{ color: '#64748b', fontWeight: 600, textTransform: 'uppercase' }}>
                 Ngân Hàng Thụ Hưởng
               </Typography>
-              <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#0f172a', lineHeight: 1.2 }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 600, color: '#0f172a', lineHeight: 1.2 }}>
                 {selectedBank.name}
               </Typography>
-              <Typography variant="body2" sx={{ color: '#20705B', fontWeight: 700, mt: 0.25 }}>
+              <Typography variant="body2" sx={{ color: '#20705B', fontWeight: 600, mt: 0.25 }}>
                 {nameParam}
               </Typography>
             </Box>
@@ -229,7 +229,7 @@ export function SmartBankGatewayView() {
             <Box
               sx={{
                 p: 2,
-                borderRadius: '12px',
+                borderRadius: '8px',
                 bgcolor: 'rgba(214, 91, 88, 0.08)',
                 border: '1px solid rgba(214, 91, 88, 0.2)',
                 mb: 2.5,
@@ -242,7 +242,7 @@ export function SmartBankGatewayView() {
                 <Typography variant="caption" sx={{ color: '#64748b', fontWeight: 600 }}>
                   Số tiền cần chuyển:
                 </Typography>
-                <Typography variant="h5" sx={{ fontWeight: 800, color: '#D65B58', letterSpacing: '-0.5px' }}>
+                <Typography variant="h5" sx={{ fontWeight: 600, color: 'var(--accent-expense)', letterSpacing: '-0.5px' }}>
                   {new Intl.NumberFormat('vi-VN').format(amountParam)} ₫
                 </Typography>
               </Box>
@@ -252,11 +252,11 @@ export function SmartBankGatewayView() {
                 startIcon={copiedField === 'amount' ? <CheckCircle2 size={15} /> : <Copy size={15} />}
                 onClick={() => handleCopy(amountParam.toString(), 'amount')}
                 sx={{
-                  borderColor: '#D65B58',
-                  color: '#D65B58',
-                  fontWeight: 700,
+                  borderColor: 'var(--accent-expense)',
+                  color: 'var(--accent-expense)',
+                  fontWeight: 600,
                   textTransform: 'none',
-                  '&:hover': { bgcolor: 'rgba(214, 91, 88, 0.1)', borderColor: '#D65B58' }
+                  '&:hover': { bgcolor: 'rgba(214, 91, 88, 0.1)', borderColor: 'var(--accent-expense)' }
                 }}
               >
                 {copiedField === 'amount' ? 'Đã copy' : 'Copy số tiền'}
@@ -270,7 +270,7 @@ export function SmartBankGatewayView() {
             <Box
               sx={{
                 p: 1.5,
-                borderRadius: '10px',
+                borderRadius: '8px',
                 bgcolor: '#f8fafc',
                 border: '1px solid #e2e8f0',
                 display: 'flex',
@@ -282,7 +282,7 @@ export function SmartBankGatewayView() {
                 <Typography variant="caption" sx={{ color: '#64748b', display: 'block', fontWeight: 600 }}>
                   Số tài khoản nhận:
                 </Typography>
-                <Typography variant="body1" sx={{ fontWeight: 800, fontFamily: 'monospace', fontSize: 17, color: '#0f172a' }}>
+                <Typography variant="body1" sx={{ fontWeight: 600, fontFamily: 'monospace', fontSize: 17, color: '#0f172a' }}>
                   {accParam}
                 </Typography>
               </Box>
@@ -302,7 +302,7 @@ export function SmartBankGatewayView() {
               <Box
                 sx={{
                   p: 1.5,
-                  borderRadius: '10px',
+                  borderRadius: '8px',
                   bgcolor: '#f8fafc',
                   border: '1px solid #e2e8f0',
                   display: 'flex',
@@ -314,7 +314,7 @@ export function SmartBankGatewayView() {
                   <Typography variant="caption" sx={{ color: '#64748b', display: 'block', fontWeight: 600 }}>
                     Nội dung chuyển khoản (bắt buộc):
                   </Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 700, fontFamily: 'monospace', color: '#0f172a', wordBreak: 'break-all' }}>
+                  <Typography variant="body2" sx={{ fontWeight: 600, fontFamily: 'monospace', color: '#0f172a', wordBreak: 'break-all' }}>
                     {noteParam}
                   </Typography>
                 </Box>
@@ -349,10 +349,10 @@ export function SmartBankGatewayView() {
             endIcon={<ExternalLink size={18} />}
             sx={{
               py: 1.6,
-              borderRadius: '12px',
+              borderRadius: '8px',
               bgcolor: selectedBank.brandColor || '#20705B',
               color: '#ffffff',
-              fontWeight: 800,
+              fontWeight: 600,
               fontSize: 16,
               textTransform: 'none',
               boxShadow: '0 4px 14px 0 rgba(0,0,0,0.15)',
@@ -377,11 +377,11 @@ export function SmartBankGatewayView() {
         {/* Bank Chooser Section: "Hoặc chọn ứng dụng ngân hàng khác của bạn" */}
         <Box sx={{ mb: 4 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1.5 }}>
-            <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#0f172a', display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 600, color: '#0f172a', display: 'flex', alignItems: 'center', gap: 1 }}>
               <Smartphone size={18} color="#20705B" />
               Hoặc mở bằng App Ngân Hàng khác:
             </Typography>
-            <Chip label={`${BANK_APP_REGISTRY.length} Ngân hàng & Ví`} size="small" sx={{ fontWeight: 700, fontSize: 11 }} />
+            <Chip label={`${BANK_APP_REGISTRY.length} Ngân hàng & Ví`} size="small" sx={{ fontWeight: 600, fontSize: 11 }} />
           </Box>
 
           {/* Search Input */}
@@ -398,7 +398,7 @@ export function SmartBankGatewayView() {
                     <Search size={16} color="#94a3b8" />
                   </InputAdornment>
                 ),
-                sx: { borderRadius: '10px', bgcolor: '#ffffff', mb: 2 }
+                sx: { borderRadius: '8px', bgcolor: '#ffffff', mb: 2 }
               }
             }}
           />
@@ -426,7 +426,7 @@ export function SmartBankGatewayView() {
                   }}
                   sx={{
                     p: 1.5,
-                    borderRadius: '12px',
+                    borderRadius: '8px',
                     bgcolor: isSelected ? 'rgba(32, 112, 91, 0.05)' : '#ffffff',
                     border: '1px solid',
                     borderColor: isSelected ? '#20705B' : '#e2e8f0',
@@ -464,7 +464,7 @@ export function SmartBankGatewayView() {
                     <Typography
                       variant="subtitle2"
                       sx={{
-                        fontWeight: 700,
+                        fontWeight: 600,
                         color: '#0f172a',
                         whiteSpace: 'nowrap',
                         overflow: 'hidden',
@@ -492,7 +492,7 @@ export function SmartBankGatewayView() {
                     variant="text"
                     sx={{
                       minWidth: 40,
-                      fontWeight: 700,
+                      fontWeight: 600,
                       color: bank.brandColor || '#20705B',
                       fontSize: 12,
                       textTransform: 'none',
@@ -521,7 +521,7 @@ export function SmartBankGatewayView() {
             </Button>
 
             {showQrModal && (
-              <Box sx={{ mt: 2, p: 2, bgcolor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', display: 'inline-block' }}>
+              <Box sx={{ mt: 2, p: 2, bgcolor: '#ffffff', borderRadius: '8px', border: '1px solid #e2e8f0', display: 'inline-block' }}>
                 <Box component="img" src={qrDataUrl} alt="QR Code" sx={{ width: 180, height: 180, display: 'block', mx: 'auto' }} />
                 <Typography variant="caption" sx={{ display: 'block', mt: 1, color: '#64748b' }}>
                   Quét bằng Camera điện thoại hoặc Zalo để mở trang này
@@ -542,7 +542,7 @@ export function SmartBankGatewayView() {
         <Alert
           onClose={() => setToastMsg(null)}
           severity="success"
-          sx={{ width: '100%', fontWeight: 700, borderRadius: '8px', boxShadow: 3 }}
+          sx={{ width: '100%', fontWeight: 600, borderRadius: '8px', boxShadow: 3 }}
         >
           {toastMsg}
         </Alert>

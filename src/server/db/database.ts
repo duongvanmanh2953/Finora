@@ -219,11 +219,6 @@ class TichSanDatabase {
         this.persist();
       }
 
-      // Ensure initial third-party costs exist for monitoring
-      if (this.schema.thirdPartyCosts.length === 0) {
-        this.seedThirdPartyCosts();
-        this.persist();
-      }
     } catch {
       this.seedInitialData();
     }
@@ -328,64 +323,6 @@ class TichSanDatabase {
     }
   }
 
-  private seedThirdPartyCosts() {
-    this.schema.thirdPartyCosts = [
-      {
-        id: 'cost-hetzner',
-        provider: 'Hetzner Cloud VPS',
-        category: 'server',
-        amount: 320000,
-        currency: 'VND',
-        billingCycle: 'monthly',
-        dueDate: '2026-11-20',
-        status: 'paid',
-        approvedBy: 'Admin',
-        createdAt: '2026-11-01',
-        paidAt: '2026-11-02',
-        notes: 'Máy chủ chạy node runtime & Nginx production'
-      },
-      {
-        id: 'cost-cloudflare',
-        provider: 'Cloudflare Registrar & DNS',
-        category: 'domain',
-        amount: 240000,
-        currency: 'VND',
-        billingCycle: 'annual',
-        dueDate: '2027-05-15',
-        status: 'paid',
-        approvedBy: 'Admin',
-        createdAt: '2026-05-15',
-        paidAt: '2026-05-15',
-        notes: 'Tên miền tichsan.site & SSL wildcard'
-      },
-      {
-        id: 'cost-resend',
-        provider: 'Resend SMTP Email',
-        category: 'email',
-        amount: 0,
-        currency: 'VND',
-        billingCycle: 'monthly',
-        dueDate: '2026-11-30',
-        status: 'paid',
-        approvedBy: 'Admin',
-        createdAt: '2026-11-01',
-        notes: 'Gói miễn phí 3.000 emails/tháng xác minh tài khoản'
-      },
-      {
-        id: 'cost-gemini-ai',
-        provider: 'Google Gemini Pro / Flash API',
-        category: 'ai',
-        amount: 150000,
-        currency: 'VND',
-        billingCycle: 'usage_based',
-        dueDate: '2026-12-05',
-        status: 'pending',
-        createdAt: '2026-11-01',
-        notes: 'API phân tích dòng tiền & trợ lý AI cá nhân'
-      }
-    ];
-  }
-
   private seedInitialData() {
     // Production database: starts clean with zero demo accounts!
     this.schema.users = {};
@@ -409,7 +346,6 @@ class TichSanDatabase {
     ];
 
     this.seedDefaultPlans();
-    this.seedThirdPartyCosts();
   }
 
   // --- USER AUTHENTICATION & TRIAL MANAGEMENT ---
@@ -1186,7 +1122,9 @@ class TichSanDatabase {
   }
 
   public getThirdPartyCosts(): ThirdPartyCost[] {
-    return [...this.schema.thirdPartyCosts];
+    this.reloadFromDiskIfNeeded();
+    const legacySampleIds = new Set(['cost-hetzner', 'cost-cloudflare', 'cost-resend', 'cost-gemini-ai']);
+    return this.schema.thirdPartyCosts.filter(cost => !legacySampleIds.has(cost.id));
   }
 
   public addThirdPartyCost(cost: Omit<ThirdPartyCost, 'id' | 'createdAt'>): ThirdPartyCost {
@@ -1220,6 +1158,20 @@ class TichSanDatabase {
     this.schema.orders[order.id] = order;
     this.persist();
     return order;
+  }
+
+  public getOrders(): PaymentOrder[] {
+    this.reloadFromDiskIfNeeded();
+    return Object.values(this.schema.orders).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+
+  public getStorageStatus(): 'available' | 'unavailable' {
+    try {
+      fs.accessSync(DB_FILE, fs.constants.R_OK | fs.constants.W_OK);
+      return 'available';
+    } catch {
+      return 'unavailable';
+    }
   }
 
   public getOrder(orderId: string): PaymentOrder | null {

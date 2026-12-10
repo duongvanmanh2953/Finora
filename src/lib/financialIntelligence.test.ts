@@ -6,6 +6,7 @@ import {
   queryFinancialData
 } from './financialIntelligence';
 import type { FinanceData, Transaction, Category, Account } from '../types';
+import { todayKey } from './finance';
 
 const mockCategories: Category[] = [
   { id: 'food', name: 'Ăn uống', icon: 'Utensils', color: '#10B981', type: 'expense', hidden: false },
@@ -101,6 +102,7 @@ describe('Phase 3 — Financial Intelligence Assistant', () => {
   });
 
   describe('3.4. Natural Language Financial Query', () => {
+    const currentMonth = todayKey().slice(0, 7);
     const mockData: FinanceData = {
       user: {
         id: 'u1',
@@ -114,12 +116,12 @@ describe('Phase 3 — Financial Intelligence Assistant', () => {
       accounts: mockAccounts,
       categories: mockCategories,
       transactions: [
-        { id: '1', name: 'Ăn lẩu', amount: 400000, type: 'expense', categoryId: 'food', accountId: 'bank', date: '2026-11-02', method: 'Tiền mặt', note: '', status: 'completed' },
-        { id: '2', name: 'Tiền điện', amount: 350000, type: 'expense', categoryId: 'bills', accountId: 'bank', date: '2026-11-05', method: 'Tiền mặt', note: '', status: 'completed' },
-        { id: '3', name: 'Cơm tấm', amount: 50000, type: 'expense', categoryId: 'food', accountId: 'bank', date: '2026-11-10', method: 'Tiền mặt', note: '', status: 'completed' }
+        { id: '1', name: 'Ăn lẩu', amount: 400000, type: 'expense', categoryId: 'food', accountId: 'bank', date: `${currentMonth}-02`, method: 'Tiền mặt', note: '', status: 'completed' },
+        { id: '2', name: 'Tiền điện', amount: 350000, type: 'expense', categoryId: 'bills', accountId: 'bank', date: `${currentMonth}-05`, method: 'Tiền mặt', note: '', status: 'completed' },
+        { id: '3', name: 'Cơm tấm', amount: 50000, type: 'expense', categoryId: 'food', accountId: 'bank', date: `${currentMonth}-10`, method: 'Tiền mặt', note: '', status: 'completed' }
       ],
       budgets: [
-        { id: 'b1', name: 'Ăn uống', categoryId: 'food', limit: 3000000, month: '2026-11' }
+        { id: 'b1', name: 'Ăn uống', categoryId: 'food', limit: 3000000, month: currentMonth }
       ],
       goals: [],
       recurring: [],
@@ -132,7 +134,7 @@ describe('Phase 3 — Financial Intelligence Assistant', () => {
     it('trả lời đúng tổng chi tháng này từ dữ liệu thật', () => {
       const res = queryFinancialData('Tháng này tôi đã tiêu bao nhiêu tiền?', mockData);
       expect(res.intent).toBe('TOTAL_EXPENSE');
-      expect(res.answerText).toContain('800,000 ₫');
+      expect(res.answerText).toContain('800.000 ₫');
       expect(res.data.count).toBe(3);
     });
 

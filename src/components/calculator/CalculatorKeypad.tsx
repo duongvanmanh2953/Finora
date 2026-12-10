@@ -122,7 +122,7 @@ export function CalculatorKeypad({
         <Typography
           variant="h6"
           sx={{
-            fontWeight: 700,
+            fontWeight: 600,
             fontFamily: 'var(--font-tabular, monospace)',
             color: preview.isValid ? 'success.main' : 'error.main'
           }}
@@ -152,7 +152,7 @@ export function CalculatorKeypad({
                 onClick={handleApply}
                 disabled={!preview.isValid || preview.value === null}
                 sx={{
-                  fontWeight: 700,
+                  fontWeight: 600,
                   fontSize: '1.1rem',
                   borderRadius: 2,
                   py: 1,
@@ -195,7 +195,7 @@ export function CalculatorKeypad({
                 color="error"
                 onClick={handleClear}
                 sx={{
-                  fontWeight: 700,
+                  fontWeight: 600,
                   borderRadius: 2,
                   py: 1,
                   minWidth: 0

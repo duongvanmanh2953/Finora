@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { PrivateAmount } from '../../components/common/PrivateAmount';
 import {
   Box,
   Button,
@@ -19,6 +20,7 @@ import {
   TableRow,
   TableCell,
   TableBody,
+  TableContainer,
   IconButton,
   Tooltip,
   Alert,
@@ -51,7 +53,7 @@ import type { PayrollRecord } from '../../types';
 export default function Payroll() {
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
-  const { data, update, notify } = useFinance();
+  const { data, update, notify, balanceVisible } = useFinance();
   const [selectedMonth, setSelectedMonth] = useState('2026-11');
   const [activeTab, setActiveTab] = useState<'records' | 'history' | 'calculator'>('records');
   const [fullscreenSlipOpen, setFullscreenSlipOpen] = useState(false);
@@ -106,9 +108,9 @@ export default function Payroll() {
     return accounts.map(a => ({
       value: a.id,
       label: a.name,
-      subtitle: `${money(a.openingBalance || 0)} · ${a.type === 'bank' ? 'Ngân hàng' : a.type === 'ewallet' ? 'Ví điện tử' : a.type === 'cash' ? 'Tiền mặt' : 'Tài khoản'}`
+      subtitle: `${balanceVisible ? money(a.openingBalance || 0) : '••••••'} · ${a.type === 'bank' ? 'Ngân hàng' : a.type === 'ewallet' ? 'Ví điện tử' : a.type === 'cash' ? 'Tiền mặt' : 'Tài khoản'}`
     }));
-  }, [accounts]);
+  }, [accounts, balanceVisible]);
 
   // Active or selected payroll record
   const currentRecord = useMemo(() => {
@@ -153,7 +155,7 @@ export default function Payroll() {
     setRecordToPay(record);
     setPayDate(todayKey());
     setPayAccountId(record.targetAccountId || accounts[0]?.id || 'bank');
-    setPayNote(`Lương tháng ${formatVnMonth(record.month)} (Net: ${money(record.netSalary)})`);
+    setPayNote(`Lương tháng ${formatVnMonth(record.month)}`);
     setPayModalOpen(true);
   };
 
@@ -189,7 +191,7 @@ export default function Payroll() {
         accountId: targetAcc.id,
         date: payDate,
         method: targetAcc.type === 'cash' ? 'Tiền mặt' : 'Chuyển khoản',
-        note: `Phiếu lương tháng ${formatVnMonth(recordToPay.month)} (Gross: ${money(recordToPay.grossIncome)}, Thuế: ${money(recordToPay.pitWithheld)}, BH: ${money(recordToPay.totalInsuranceEmployee)})`,
+        note: `Phiếu lương tháng ${formatVnMonth(recordToPay.month)} đã được ghi nhận.`,
         status: 'completed' as const
       };
 
@@ -198,7 +200,7 @@ export default function Payroll() {
         payrolls: updatedPayrolls,
         transactions: [newTx, ...d.transactions]
       };
-    }, `Đã ghi nhận nhận lương ${money(recordToPay.netSalary)} vào "${targetAcc.name}" ngày ${formatVnDate(payDate)}!`);
+    }, `Đã ghi nhận nhận lương ${balanceVisible ? money(recordToPay.netSalary) : '••••••'} vào "${targetAcc.name}" ngày ${formatVnDate(payDate)}!`);
 
     setPayModalOpen(false);
     setRecordToPay(null);
@@ -310,7 +312,7 @@ export default function Payroll() {
                   amount: savedRecord.netSalary,
                   date: form.actualPaidDate || t.date,
                   accountId: form.targetAccountId || t.accountId,
-                  note: `Phiếu lương tháng ${formatVnMonth(slipMonth)} (Gross: ${money(savedRecord.grossIncome)}, Thuế: ${money(savedRecord.pitWithheld)}, BH: ${money(savedRecord.totalInsuranceEmployee)}, Phạt/khấu trừ: ${money(savedRecord.lateDeductions || 0)})`
+                  note: `Phiếu lương tháng ${formatVnMonth(slipMonth)} đã được ghi nhận.`
                 }
               : t
           );
@@ -385,11 +387,11 @@ export default function Payroll() {
                 minHeight: 34,
                 fontSize: { xs: 12.5, sm: 13 },
                 px: { xs: 1.5, sm: 2 },
-                fontWeight: 750,
+                fontWeight: 600,
                 borderRadius: '6px',
                 whiteSpace: 'nowrap',
-                bgcolor: '#10B981',
-                '&:hover': { bgcolor: '#059669' }
+                bgcolor: 'var(--accent-income-fill)',
+                '&:hover': { bgcolor: 'var(--accent-income-fill)' }
               }}
             >
               Lập phiếu mới
@@ -404,7 +406,7 @@ export default function Payroll() {
           elevation={0}
           sx={{
             p: 2,
-            borderRadius: '10px',
+            borderRadius: '8px',
             border: '1px solid',
             borderColor: currentRecord.status === 'paid'
               ? (isDark ? 'rgba(52, 211, 153, 0.3)' : 'rgba(16, 185, 129, 0.3)')
@@ -425,7 +427,7 @@ export default function Payroll() {
                 width: 40,
                 height: 40,
                 borderRadius: '8px',
-                bgcolor: currentRecord.status === 'paid' ? '#10B981' : 'var(--brand-primary, #2041F6)',
+                bgcolor: currentRecord.status === 'paid' ? 'var(--accent-income-fill)' : 'var(--brand-primary)',
                 color: '#fff',
                 display: 'flex',
                 alignItems: 'center',
@@ -436,10 +438,10 @@ export default function Payroll() {
               <Coins size={20} />
             </Box>
             <Box>
-              <Typography variant="subtitle2" sx={{ fontWeight: 750 }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
                 {currentRecord.status === 'paid'
-                  ? `Đã ghi nhận lương tháng ${formatVnMonth(currentRecord.month)}: ${money(currentRecord.netSalary)}`
-                  : `Kỳ nhận lương tháng ${formatVnMonth(currentRecord.month)}: Dự kiến ${money(currentRecord.netSalary)}`}
+                  ? `Đã ghi nhận lương tháng ${formatVnMonth(currentRecord.month)}: ${balanceVisible ? money(currentRecord.netSalary) : '••••••'}`
+                  : `Kỳ nhận lương tháng ${formatVnMonth(currentRecord.month)}: Dự kiến ${balanceVisible ? money(currentRecord.netSalary) : '••••••'}`}
               </Typography>
               <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
                 {currentRecord.status === 'paid'
@@ -454,7 +456,7 @@ export default function Payroll() {
               variant="outlined"
               startIcon={<Edit2 size={14} />}
               onClick={() => handleOpenEditModal(currentRecord)}
-              sx={{ flex: { xs: 1, sm: 'none' }, textTransform: 'none', fontWeight: 650, borderRadius: '6px' }}
+              sx={{ flex: { xs: 1, sm: 'none' }, textTransform: 'none', fontWeight: 600, borderRadius: '6px' }}
             >
               Kiểm tra & Sửa
             </Button>
@@ -465,7 +467,7 @@ export default function Payroll() {
                 color="success"
                 startIcon={<CheckCircle2 size={14} />}
                 onClick={() => handleOpenPayModal(currentRecord)}
-                sx={{ flex: { xs: 1, sm: 'none' }, textTransform: 'none', fontWeight: 700, borderRadius: '6px' }}
+                sx={{ flex: { xs: 1, sm: 'none' }, textTransform: 'none', fontWeight: 600, borderRadius: '6px' }}
               >
                 Nhận tiền
               </Button>
@@ -480,11 +482,19 @@ export default function Payroll() {
           value={activeTab}
           onChange={(_, v) => setActiveTab(v)}
           variant="scrollable"
-          scrollButtons={false}
+          scrollButtons="auto"
+          allowScrollButtonsMobile
           className="no-scrollbar"
           sx={{
             minHeight: 38,
-            '& .MuiTabs-scroller': { overflowX: 'auto !important' }
+            '& .MuiTabs-scroller': { overflowX: 'auto !important' },
+            '& .MuiTab-root': {
+              minHeight: 36,
+              fontSize: { xs: '0.8rem', sm: '0.875rem' },
+              px: { xs: 1.25, sm: 2 },
+              fontWeight: 600,
+              textTransform: 'none'
+            }
           }}
         >
           <Tab
@@ -495,13 +505,18 @@ export default function Payroll() {
           />
           <Tab
             value="history"
-            label="Lịch sử nhận lương"
+            label={(
+              <>
+                <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>Lịch sử nhận lương</Box>
+                <Box component="span" sx={{ display: { xs: 'inline', sm: 'none' } }}>Lịch sử</Box>
+              </>
+            )}
             icon={<History size={15} />}
             iconPosition="start"
           />
           <Tab
             value="calculator"
-            label="Gross ⇄ Net"
+            label="Gross/Net"
             icon={<Calculator size={15} />}
             iconPosition="start"
           />
@@ -523,21 +538,24 @@ export default function Payroll() {
               flexWrap: { xs: 'wrap', sm: 'nowrap' }
             }}
           >
-            <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.secondary', display: 'flex', alignItems: 'center', gap: 1, whiteSpace: 'nowrap', flexShrink: 0 }}>
-              <Calendar size={16} /> Chọn kỳ lương:
+            <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.secondary', display: 'flex', alignItems: 'center', gap: 1, whiteSpace: 'nowrap', flexShrink: 0, fontSize: { xs: '0.8rem', sm: '0.875rem' } }}>
+              <Calendar size={15} /> Chọn kỳ lương:
             </Typography>
 
-            <HorizontalScrollBox gap="8px" buttonSize={24} scrollStep={180} sx={{ flex: 1, minWidth: 0 }}>
+            <HorizontalScrollBox ariaLabel="Các kỳ lương đã lưu" gap="6px" buttonSize={22} scrollStep={140} sx={{ flex: 1, minWidth: 0 }}>
               {payrolls.map(p => (
                 <Chip
                   key={p.id}
+                  className="finora-selection-control"
+                  aria-pressed={selectedMonth === p.month}
                   label={`Tháng ${formatVnMonth(p.month)} (${p.status === 'paid' ? 'Đã nhận' : 'Chờ nhận'})`}
                   clickable
+                  data-active={selectedMonth === p.month}
                   color={selectedMonth === p.month ? 'primary' : 'default'}
                   variant={selectedMonth === p.month ? 'filled' : 'outlined'}
                   onClick={() => setSelectedMonth(p.month)}
-                  icon={p.status === 'paid' ? <CheckCircle2 size={14} /> : undefined}
-                  sx={{ flexShrink: 0, fontWeight: selectedMonth === p.month ? 700 : 500 }}
+                  icon={p.status === 'paid' ? <CheckCircle2 size={13} /> : undefined}
+                  sx={{ flexShrink: 0, fontWeight: selectedMonth === p.month ? 700 : 500, fontSize: { xs: 11, sm: 12 }, height: { xs: 26, sm: 28 } }}
                 />
               ))}
             </HorizontalScrollBox>
@@ -559,7 +577,7 @@ export default function Payroll() {
               <Card id="tour-payroll-net" sx={{ p: 3, display: 'flex', flexDirection: 'column', gap: 2, height: '100%', position: 'relative', overflow: 'hidden' }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                   <Box>
-                    <Typography variant="caption" sx={{ textTransform: 'uppercase', letterSpacing: 0.8, color: 'text.secondary', fontWeight: 700, display: 'block' }}>
+                    <Typography variant="caption" sx={{ textTransform: 'uppercase', letterSpacing: 0.8, color: 'text.secondary', fontWeight: 600, display: 'block' }}>
                       Lương Thực Nhận (Net Take-Home)
                     </Typography>
                     {currentRecord.isCustomNet && (
@@ -568,7 +586,7 @@ export default function Payroll() {
                         label="Nhập tay"
                         color="secondary"
                         variant="outlined"
-                        sx={{ mt: 0.5, height: 20, fontSize: 10, fontWeight: 700 }}
+                        sx={{ mt: 0.5, height: 20, fontSize: 10, fontWeight: 600 }}
                       />
                     )}
                   </Box>
@@ -577,18 +595,18 @@ export default function Payroll() {
                     label={currentRecord.status === 'paid' ? 'ĐÃ NHẬN TIỀN' : 'CHỜ THANH TOÁN'}
                     color={currentRecord.status === 'paid' ? 'success' : 'warning'}
                     variant="outlined"
-                    sx={{ fontWeight: 700, fontSize: '0.7rem' }}
+                    sx={{ fontWeight: 600, fontSize: '0.7rem' }}
                   />
                 </Box>
 
-                <Typography variant="h3" sx={{ fontWeight: 800, color: 'primary.main', my: 1, fontSize: { xs: '1.65rem', sm: '2.2rem', md: '2.8rem' }, lineHeight: 1.2 }}>
-                  {money(currentRecord.netSalary)}
+                <Typography variant="h3" sx={{ fontWeight: 600, color: 'primary.main', my: 1, fontSize: { xs: '1.65rem', sm: '2.2rem', md: '2.8rem' }, lineHeight: 1.2 }}>
+                  {<PrivateAmount>{money(currentRecord.netSalary)}</PrivateAmount>}
                 </Typography>
 
                 <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                  Tổng Gross: <strong>{money(currentRecord.grossIncome)}</strong> · Trích nộp:{' '}
+                  Tổng Gross: <strong>{<PrivateAmount>{money(currentRecord.grossIncome)}</PrivateAmount>}</strong> · Trích nộp:{' '}
                   <strong style={{ color: '#ef4444' }}>
-                    -{money(currentRecord.totalInsuranceEmployee + currentRecord.pitWithheld + (currentRecord.lateDeductions || 0) + (currentRecord.otherDeductions || 0))}
+                    -{<PrivateAmount>{money(currentRecord.totalInsuranceEmployee + currentRecord.pitWithheld + (currentRecord.lateDeductions || 0) + (currentRecord.otherDeductions || 0))}</PrivateAmount>}
                   </strong>
                 </Typography>
 
@@ -612,7 +630,7 @@ export default function Payroll() {
                       color="success"
                       startIcon={<Coins size={18} />}
                       onClick={() => handleOpenPayModal(currentRecord)}
-                      sx={{ py: 1.2, fontWeight: 700 }}
+                      sx={{ py: 1.2, fontWeight: 600 }}
                     >
                       Xác nhận & Nhận vào Tài khoản
                     </Button>
@@ -631,7 +649,7 @@ export default function Payroll() {
                         flex: 1,
                         minWidth: 0,
                         textTransform: 'none',
-                        fontWeight: 650,
+                        fontWeight: 600,
                         borderRadius: '6px'
                       }}
                       variant="outlined"
@@ -671,7 +689,7 @@ export default function Payroll() {
 
               {/* Deductions & Statutory Breakdown */}
               <Card sx={{ p: 3, height: '100%' }}>
-                <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
                   <ShieldCheck size={20} color="#10b981" />
                   Cơ cấu Trích nộp Bảo hiểm & Biểu thuế TNCN 7 bậc
                 </Typography>
@@ -682,22 +700,22 @@ export default function Payroll() {
                       <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                         Bảo hiểm NLĐ đóng (10.5%)
                       </Typography>
-                      <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#ef4444' }}>
-                        -{money(currentRecord.totalInsuranceEmployee)}
+                      <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#ef4444' }}>
+                        -{<PrivateAmount>{money(currentRecord.totalInsuranceEmployee)}</PrivateAmount>}
                       </Typography>
                     </Box>
                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, fontSize: '0.8rem', color: 'text.secondary' }}>
                       <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                         <span>• BHXH (8%):</span>
-                        <span>{money(currentRecord.socialInsuranceEmployee)}</span>
+                        <span>{<PrivateAmount>{money(currentRecord.socialInsuranceEmployee)}</PrivateAmount>}</span>
                       </Box>
                       <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                         <span>• BHYT (1.5%):</span>
-                        <span>{money(currentRecord.healthInsuranceEmployee)}</span>
+                        <span>{<PrivateAmount>{money(currentRecord.healthInsuranceEmployee)}</PrivateAmount>}</span>
                       </Box>
                       <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                         <span>• BHTN (1%):</span>
-                        <span>{money(currentRecord.unemploymentInsuranceEmployee)}</span>
+                        <span>{<PrivateAmount>{money(currentRecord.unemploymentInsuranceEmployee)}</PrivateAmount>}</span>
                       </Box>
                     </Box>
                   </Paper>
@@ -707,8 +725,8 @@ export default function Payroll() {
                       <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                         Thuế TNCN khấu trừ (PIT)
                       </Typography>
-                      <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#ef4444' }}>
-                        -{money(currentRecord.pitWithheld)}
+                      <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#ef4444' }}>
+                        -{<PrivateAmount>{money(currentRecord.pitWithheld)}</PrivateAmount>}
                       </Typography>
                     </Box>
                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, fontSize: '0.8rem', color: 'text.secondary' }}>
@@ -718,11 +736,11 @@ export default function Payroll() {
                       </Box>
                       <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                         <span>• Giảm trừ người phụ thuộc:</span>
-                        <span>{money(currentRecord.dependentDeductionTotal)} ({currentRecord.dependentCount} người)</span>
+                        <span>{<PrivateAmount>{money(currentRecord.dependentDeductionTotal)}</PrivateAmount>} ({currentRecord.dependentCount} người)</span>
                       </Box>
                       <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                         <span>• Thu nhập tính thuế:</span>
-                        <span>{money(currentRecord.assessableIncome)}</span>
+                        <span>{<PrivateAmount>{money(currentRecord.assessableIncome)}</PrivateAmount>}</span>
                       </Box>
                     </Box>
                   </Paper>
@@ -730,7 +748,7 @@ export default function Payroll() {
 
                 {/* Progressive Brackets Visual Indicator */}
                 <Box sx={{ mt: 3, pt: 2, borderTop: '1px solid', borderColor: 'divider' }}>
-                  <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                  <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: 0.5 }}>
                     Phân bổ bậc thuế thu nhập hiện tại
                   </Typography>
                   <Box sx={{ display: 'flex', gap: 1, mt: 1, flexWrap: 'wrap' }}>
@@ -740,7 +758,7 @@ export default function Payroll() {
                           key={b.bracket}
                           size="small"
                           variant="outlined"
-                          label={`Bậc ${b.bracket} (${b.rate * 100}%): ${money(b.tax)}`}
+                          label={`Bậc ${b.bracket} (${b.rate * 100}%): ${balanceVisible ? money(b.tax) : '••••••'}`}
                           sx={{ fontSize: '0.75rem', fontWeight: 600 }}
                         />
                       ))
@@ -756,54 +774,54 @@ export default function Payroll() {
               {/* Detailed Breakdown Card */}
               <Box sx={{ gridColumn: '1 / -1' }}>
                 <Card sx={{ p: 3 }}>
-                  <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
                     <Receipt size={20} /> Chi tiết Bảng Lương Tháng {formatVnMonth(currentRecord.month)}
                   </Typography>
 
                   <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(6, 1fr)' }, gap: 1.5 }}>
                     <Box>
                       <Typography variant="caption" sx={{ color: 'text.secondary' }}>Lương Hợp đồng</Typography>
-                      <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>{money(currentRecord.contractSalary)}</Typography>
+                      <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>{<PrivateAmount>{money(currentRecord.contractSalary)}</PrivateAmount>}</Typography>
                       {currentRecord.isProbation && (
                         <Chip size="small" label={`Thử việc ${(currentRecord.probationRate * 100).toFixed(0)}%`} color="warning" sx={{ mt: 0.5 }} />
                       )}
                     </Box>
                     <Box>
                       <Typography variant="caption" sx={{ color: 'text.secondary' }}>Ngày công (Thực / Chuẩn)</Typography>
-                      <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                      <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
                         {currentRecord.actualWorkDays} / {currentRecord.standardWorkDays} ngày
                       </Typography>
                       {currentRecord.workDayDeductions ? (
                         <Typography variant="caption" sx={{ color: '#ef4444', display: 'block' }}>
-                          Trừ công: -{money(currentRecord.workDayDeductions)}
+                          Trừ công: -{<PrivateAmount>{money(currentRecord.workDayDeductions)}</PrivateAmount>}
                         </Typography>
                       ) : null}
                     </Box>
                     <Box>
                       <Typography variant="caption" sx={{ color: 'text.secondary' }}>Làm thêm giờ (OT)</Typography>
-                      <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-                        +{money(currentRecord.overtimePayTotal)}
+                      <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
+                        +{<PrivateAmount>{money(currentRecord.overtimePayTotal)}</PrivateAmount>}
                       </Typography>
                       <Typography variant="caption" sx={{ color: 'success.main', display: 'block' }}>
-                        Miễn thuế: {money(currentRecord.overtimeTaxExemptPay)}
+                        Miễn thuế: {<PrivateAmount>{money(currentRecord.overtimeTaxExemptPay)}</PrivateAmount>}
                       </Typography>
                     </Box>
                     <Box>
                       <Typography variant="caption" sx={{ color: 'text.secondary' }}>Phụ cấp & Thưởng</Typography>
-                      <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-                        +{money(currentRecord.taxableAllowances + currentRecord.nonTaxableAllowances + currentRecord.performanceBonus)}
+                      <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
+                        +{<PrivateAmount>{money(currentRecord.taxableAllowances + currentRecord.nonTaxableAllowances + currentRecord.performanceBonus)}</PrivateAmount>}
                       </Typography>
                     </Box>
                     <Box>
                       <Typography variant="caption" sx={{ color: 'text.secondary' }}>Phạt đi muộn / vi phạm</Typography>
-                      <Typography variant="subtitle2" sx={{ fontWeight: 700, color: currentRecord.lateDeductions ? '#ef4444' : 'text.primary' }}>
-                        {currentRecord.lateDeductions ? `-${money(currentRecord.lateDeductions)}` : '0 ₫'}
+                      <Typography variant="subtitle2" sx={{ fontWeight: 600, color: currentRecord.lateDeductions ? '#ef4444' : 'text.primary' }}>
+                        {currentRecord.lateDeductions ? (balanceVisible ? `-${money(currentRecord.lateDeductions)}` : '••••••') : (balanceVisible ? '0 ₫' : '••••••')}
                       </Typography>
                     </Box>
                     <Box>
                       <Typography variant="caption" sx={{ color: 'text.secondary' }}>Khấu trừ khác</Typography>
-                      <Typography variant="subtitle2" sx={{ fontWeight: 700, color: currentRecord.otherDeductions ? '#ef4444' : 'text.primary' }}>
-                        {currentRecord.otherDeductions ? `-${money(currentRecord.otherDeductions)}` : '0 ₫'}
+                      <Typography variant="subtitle2" sx={{ fontWeight: 600, color: currentRecord.otherDeductions ? '#ef4444' : 'text.primary' }}>
+                        {currentRecord.otherDeductions ? (balanceVisible ? `-${money(currentRecord.otherDeductions)}` : '••••••') : (balanceVisible ? '0 ₫' : '••••••')}
                       </Typography>
                     </Box>
                   </Box>
@@ -825,8 +843,8 @@ export default function Payroll() {
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' }, gap: 2 }}>
             <Paper variant="outlined" sx={{ p: 2 }}>
               <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>TỔNG LƯƠNG ĐÃ NHẬN</Typography>
-              <Typography variant="h5" sx={{ fontWeight: 800, color: 'success.main', mt: 0.5 }}>
-                {money(historyStats.totalPaid)}
+              <Typography variant="h5" sx={{ fontWeight: 600, color: 'success.main', mt: 0.5 }}>
+                {<PrivateAmount>{money(historyStats.totalPaid)}</PrivateAmount>}
               </Typography>
               <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                 Từ {historyStats.paidCount} kỳ lương đã thanh toán
@@ -835,8 +853,8 @@ export default function Payroll() {
 
             <Paper variant="outlined" sx={{ p: 2 }}>
               <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>TRUNG BÌNH THỰC NHẬN / THÁNG</Typography>
-              <Typography variant="h5" sx={{ fontWeight: 800, color: 'primary.main', mt: 0.5 }}>
-                {money(historyStats.avgNet)}
+              <Typography variant="h5" sx={{ fontWeight: 600, color: 'primary.main', mt: 0.5 }}>
+                {<PrivateAmount>{money(historyStats.avgNet)}</PrivateAmount>}
               </Typography>
               <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                 Lương thực tế chuyển vào tài khoản
@@ -845,7 +863,7 @@ export default function Payroll() {
 
             <Paper variant="outlined" sx={{ p: 2 }}>
               <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>TỔNG SỐ KỲ LƯƠNG ĐÃ LƯU</Typography>
-              <Typography variant="h5" sx={{ fontWeight: 800, color: 'text.primary', mt: 0.5 }}>
+              <Typography variant="h5" sx={{ fontWeight: 600, color: 'text.primary', mt: 0.5 }}>
                 {historyStats.totalSlips} kỳ
               </Typography>
               <Typography variant="caption" sx={{ color: 'text.secondary' }}>
@@ -857,7 +875,7 @@ export default function Payroll() {
           {/* History Records Table */}
           <Card sx={{ p: 0, overflow: 'hidden' }}>
             <Box sx={{ p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid', borderColor: 'divider' }}>
-              <Typography variant="subtitle1" sx={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 1 }}>
                 <History size={18} /> Danh sách Lịch sử Nhận Lương các Kỳ
               </Typography>
               <Button
@@ -870,17 +888,18 @@ export default function Payroll() {
               </Button>
             </Box>
 
-            <Table>
+            <TableContainer role="region" aria-label="Lịch sử các kỳ lương, cuộn ngang để xem thêm cột" tabIndex={0} sx={{ overflowX: 'auto', width: '100%', WebkitOverflowScrolling: 'touch', '&:focus-visible': { outline: 'none', outlineOffset: 0 } }}>
+              <Table sx={{ minWidth: 700 }}>
               <TableHead>
                 <TableRow>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12 }}>KỲ LƯƠNG</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12 }}>NGÀY NHẬN TIỀN</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12 }}>LƯƠNG GROSS</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12 }}>TRÍCH TRỪ (BH & THUẾ)</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12 }}>THỰC NHẬN (NET)</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12 }}>TÀI KHOẢN NHẬN</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12 }}>TRẠNG THÁI</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 700, fontSize: 12 }}>THAO TÁC</TableCell>
+                  <TableCell sx={{ fontWeight: 600, fontSize: 12 }}>KỲ LƯƠNG</TableCell>
+                  <TableCell sx={{ fontWeight: 600, fontSize: 12 }}>NGÀY NHẬN TIỀN</TableCell>
+                  <TableCell sx={{ fontWeight: 600, fontSize: 12 }}>LƯƠNG GROSS</TableCell>
+                  <TableCell sx={{ fontWeight: 600, fontSize: 12 }}>TRÍCH TRỪ (BH & THUẾ)</TableCell>
+                  <TableCell sx={{ fontWeight: 600, fontSize: 12 }}>THỰC NHẬN (NET)</TableCell>
+                  <TableCell sx={{ fontWeight: 600, fontSize: 12 }}>TÀI KHOẢN NHẬN</TableCell>
+                  <TableCell sx={{ fontWeight: 600, fontSize: 12 }}>TRẠNG THÁI</TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 600, fontSize: 12 }}>THAO TÁC</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -891,20 +910,20 @@ export default function Payroll() {
 
                     return (
                       <TableRow key={p.id} hover>
-                        <TableCell sx={{ fontWeight: 700 }}>
+                        <TableCell sx={{ fontWeight: 600 }}>
                           Tháng {formatVnMonth(p.month)}
                         </TableCell>
                         <TableCell sx={{ fontSize: 13, color: 'text.secondary' }}>
                           {p.actualPaidDate ? formatVnDate(p.actualPaidDate) : '—'}
                         </TableCell>
                         <TableCell sx={{ fontSize: 13 }}>
-                          {money(p.grossIncome)}
+                          {<PrivateAmount>{money(p.grossIncome)}</PrivateAmount>}
                         </TableCell>
                         <TableCell sx={{ fontSize: 13, color: '#ef4444' }}>
-                          -{money(totalDeductions)}
+                          -{<PrivateAmount>{money(totalDeductions)}</PrivateAmount>}
                         </TableCell>
-                        <TableCell sx={{ fontWeight: 800, color: 'primary.main', fontSize: 14 }}>
-                          {money(p.netSalary)}
+                        <TableCell sx={{ fontWeight: 600, color: 'primary.main', fontSize: 14 }}>
+                          {<PrivateAmount>{money(p.netSalary)}</PrivateAmount>}
                           {p.isCustomNet && (
                             <Chip size="small" label="Nhập tay" color="secondary" variant="outlined" sx={{ ml: 1, height: 18, fontSize: 10 }} />
                           )}
@@ -918,7 +937,7 @@ export default function Payroll() {
                             label={p.status === 'paid' ? 'Đã nhận' : 'Chờ nhận'}
                             color={p.status === 'paid' ? 'success' : 'warning'}
                             variant="filled"
-                            sx={{ fontWeight: 700, fontSize: 11 }}
+                            sx={{ fontWeight: 600, fontSize: 11 }}
                           />
                         </TableCell>
                         <TableCell align="right">
@@ -979,6 +998,7 @@ export default function Payroll() {
                 )}
               </TableBody>
             </Table>
+            </TableContainer>
           </Card>
         </Box>
       )}
@@ -986,7 +1006,7 @@ export default function Payroll() {
       {/* ===================== TAB 3: GROSS ⇄ NET CALCULATOR ===================== */}
       {activeTab === 'calculator' && (
         <Card sx={{ p: 3 }}>
-          <Typography variant="h6" sx={{ fontWeight: 700, mb: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Typography variant="h6" sx={{ fontWeight: 600, mb: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
             <Calculator size={20} /> Công cụ Tính Lương & Thuế Động (Gross ⇄ Net)
           </Typography>
           <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3 }}>
@@ -1089,29 +1109,29 @@ export default function Payroll() {
 
             {/* Live Result View */}
             <Paper variant="outlined" sx={{ p: 3, display: 'flex', flexDirection: 'column', gap: 2, bgcolor: 'background.default' }}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'text.secondary', textTransform: 'uppercase' }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.secondary', textTransform: 'uppercase' }}>
                 Kết Quả Tính Toán
               </Typography>
 
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <Typography variant="body1">1. Tổng Gross thu nhập:</Typography>
-                <Typography variant="h6" sx={{ fontWeight: 700 }}>{money(liveCalculated.grossIncome)}</Typography>
+                <Typography variant="h6" sx={{ fontWeight: 600 }}>{<PrivateAmount>{money(liveCalculated.grossIncome)}</PrivateAmount>}</Typography>
               </Box>
 
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#ef4444' }}>
                 <Typography variant="body2">• Trừ bảo hiểm (10.5%):</Typography>
-                <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>-{money(liveCalculated.totalInsuranceEmployee)}</Typography>
+                <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>-{<PrivateAmount>{money(liveCalculated.totalInsuranceEmployee)}</PrivateAmount>}</Typography>
               </Box>
 
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#ef4444' }}>
                 <Typography variant="body2">• Trừ thuế TNCN (7 bậc):</Typography>
-                <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>-{money(liveCalculated.pitWithheld)}</Typography>
+                <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>-{<PrivateAmount>{money(liveCalculated.pitWithheld)}</PrivateAmount>}</Typography>
               </Box>
 
               <Box sx={{ pt: 2, borderTop: '2px dashed', borderColor: 'divider', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Lương Thực Nhận (NET):</Typography>
-                <Typography variant="h4" sx={{ fontWeight: 800, color: 'primary.main' }}>
-                  {money(liveCalculated.netSalary)}
+                <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>Lương Thực Nhận (NET):</Typography>
+                <Typography variant="h4" sx={{ fontWeight: 600, color: 'primary.main' }}>
+                  {<PrivateAmount>{money(liveCalculated.netSalary)}</PrivateAmount>}
                 </Typography>
               </Box>
 
@@ -1134,7 +1154,7 @@ export default function Payroll() {
 
       {/* ===================== MODAL: LẬP / CHỈNH SỬA PHIẾU LƯƠNG ===================== */}
       <Dialog open={openSlipModal} onClose={() => setOpenSlipModal(false)} maxWidth="md" fullWidth>
-        <DialogTitle sx={{ fontWeight: 700 }}>
+        <DialogTitle sx={{ fontWeight: 600 }}>
           {editingSlipId ? `Chỉnh Sửa Phiếu Lương Tháng ${formatVnMonth(form.month)}` : 'Lập Phiếu Lương Mới'}
         </DialogTitle>
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2.5, pt: 1 }}>
@@ -1182,7 +1202,7 @@ export default function Payroll() {
               onChange={e => setForm({ ...form, actualWorkDays: Number(e.target.value) })}
               helperText={
                 (liveCalculated.workDayDeductions || 0) > 0
-                  ? `Khấu trừ do thiếu ngày công: -${money(liveCalculated.workDayDeductions || 0)}`
+                  ? `Khấu trừ do thiếu ngày công: ${balanceVisible ? `-${money(liveCalculated.workDayDeductions || 0)}` : '••••••'}`
                   : 'Đủ hoặc vượt ngày công chuẩn'
               }
               fullWidth
@@ -1193,7 +1213,7 @@ export default function Payroll() {
           <Paper variant="outlined" sx={{ p: 2, bgcolor: form.isCustomNet ? 'primary.50' : 'background.paper', borderRadius: 2 }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <Box>
-                <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
                   Lương Thực Nhận (Net Take-Home)
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary' }}>
@@ -1232,7 +1252,7 @@ export default function Payroll() {
           </Paper>
 
           {/* Additional details: allowances, bonus, deductions */}
-          <Typography variant="subtitle2" sx={{ fontWeight: 700, mt: 1 }}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 600, mt: 1 }}>
             Các khoản Phụ cấp, Thưởng & Khấu trừ
           </Typography>
 
@@ -1288,9 +1308,9 @@ export default function Payroll() {
 
           {/* Preview banner */}
           <Alert severity="info" icon={<Receipt size={18} />}>
-            Tổng Gross: <strong>{money(liveCalculated.grossIncome)}</strong> · Bảo hiểm:{' '}
-            <strong>-{money(liveCalculated.totalInsuranceEmployee)}</strong> · Thuế:{' '}
-            <strong>-{money(liveCalculated.pitWithheld)}</strong> · <strong>Thực nhận Net: {money(liveCalculated.netSalary)}</strong>
+            Tổng Gross: <strong>{<PrivateAmount>{money(liveCalculated.grossIncome)}</PrivateAmount>}</strong> · Bảo hiểm:{' '}
+            <strong>-{<PrivateAmount>{money(liveCalculated.totalInsuranceEmployee)}</PrivateAmount>}</strong> · Thuế:{' '}
+            <strong>-{<PrivateAmount>{money(liveCalculated.pitWithheld)}</PrivateAmount>}</strong> · <strong>Thực nhận Net: {<PrivateAmount>{money(liveCalculated.netSalary)}</PrivateAmount>}</strong>
           </Alert>
         </DialogContent>
         <DialogActions sx={{ p: 2 }}>
@@ -1303,17 +1323,17 @@ export default function Payroll() {
 
       {/* ===================== MODAL: XÁC NHẬN NHẬN TIỀN VÀO TÀI KHOẢN ===================== */}
       <Dialog open={payModalOpen} onClose={() => setPayModalOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle sx={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+        <DialogTitle sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 1 }}>
           <Coins size={20} color="#10b981" /> Xác Nhận Nhận Lương Vào Tài Khoản
         </DialogTitle>
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
           {recordToPay && (
             <Paper variant="outlined" sx={{ p: 2, bgcolor: 'background.default' }}>
               <Typography variant="caption" sx={{ color: 'text.secondary' }}>KỲ LƯƠNG</Typography>
-              <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Tháng {formatVnMonth(recordToPay.month)}</Typography>
+              <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>Tháng {formatVnMonth(recordToPay.month)}</Typography>
               <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 1 }}>SỐ TIỀN THỰC NHẬN (NET)</Typography>
-              <Typography variant="h4" sx={{ fontWeight: 800, color: 'success.main' }}>
-                {money(recordToPay.netSalary)}
+              <Typography variant="h4" sx={{ fontWeight: 600, color: 'success.main' }}>
+                {<PrivateAmount>{money(recordToPay.netSalary)}</PrivateAmount>}
               </Typography>
             </Paper>
           )}
@@ -1367,9 +1387,9 @@ export default function Payroll() {
             <Paper variant="outlined" sx={{ p: 2.5, bgcolor: 'background.paper', borderRadius: '8px' }}>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
                 <Box>
-                  <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>Lương Thực Nhận (NET Take-Home)</Typography>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>Lương Thực Nhận (NET Take-Home)</Typography>
                   {currentRecord.isCustomNet && (
-                    <Chip size="small" label="Nhập tay" color="secondary" variant="outlined" sx={{ height: 20, fontSize: 10, fontWeight: 700 }} />
+                    <Chip size="small" label="Nhập tay" color="secondary" variant="outlined" sx={{ height: 20, fontSize: 10, fontWeight: 600 }} />
                   )}
                 </Box>
                 <Chip
@@ -1378,13 +1398,13 @@ export default function Payroll() {
                   color={currentRecord.status === 'paid' ? 'success' : 'warning'}
                 />
               </Box>
-              <Typography variant="h3" sx={{ fontWeight: 900, color: 'primary.main', mb: 1 }}>
-                {money(currentRecord.netSalary)}
+              <Typography variant="h3" sx={{ fontWeight: 600, color: 'primary.main', mb: 1 }}>
+                {<PrivateAmount>{money(currentRecord.netSalary)}</PrivateAmount>}
               </Typography>
               <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                Tổng Gross: <strong>{money(currentRecord.grossIncome)}</strong> · Tổng trích trừ:{' '}
+                Tổng Gross: <strong>{<PrivateAmount>{money(currentRecord.grossIncome)}</PrivateAmount>}</strong> · Tổng trích trừ:{' '}
                 <strong style={{ color: '#ef4444' }}>
-                  -{money(currentRecord.totalInsuranceEmployee + currentRecord.pitWithheld + (currentRecord.otherDeductions || 0))}
+                  -{<PrivateAmount>{money(currentRecord.totalInsuranceEmployee + currentRecord.pitWithheld + (currentRecord.otherDeductions || 0))}</PrivateAmount>}
                 </strong>
                 {currentRecord.actualPaidDate && (
                   <span> · Ngày nhận: <strong>{formatVnDate(currentRecord.actualPaidDate)}</strong></span>
@@ -1394,31 +1414,31 @@ export default function Payroll() {
 
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2 }}>
               <Paper variant="outlined" sx={{ p: 2.5, borderRadius: '8px' }}>
-                <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 1.5 }}>Bảo Hiểm Bắt Buộc (10.5%)</Typography>
+                <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1.5 }}>Bảo Hiểm Bắt Buộc (10.5%)</Typography>
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span>• BHXH (8%):</span><strong>{money(currentRecord.socialInsuranceEmployee)}</strong>
+                    <span>• BHXH (8%):</span><strong>{<PrivateAmount>{money(currentRecord.socialInsuranceEmployee)}</PrivateAmount>}</strong>
                   </Box>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span>• BHYT (1.5%):</span><strong>{money(currentRecord.healthInsuranceEmployee)}</strong>
+                    <span>• BHYT (1.5%):</span><strong>{<PrivateAmount>{money(currentRecord.healthInsuranceEmployee)}</PrivateAmount>}</strong>
                   </Box>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span>• BHTN (1%):</span><strong>{money(currentRecord.unemploymentInsuranceEmployee)}</strong>
+                    <span>• BHTN (1%):</span><strong>{<PrivateAmount>{money(currentRecord.unemploymentInsuranceEmployee)}</PrivateAmount>}</strong>
                   </Box>
                 </Box>
               </Paper>
 
               <Paper variant="outlined" sx={{ p: 2.5, borderRadius: '8px' }}>
-                <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 1.5 }}>Thuế Thu Nhập Cá Nhân (PIT)</Typography>
+                <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1.5 }}>Thuế Thu Nhập Cá Nhân (PIT)</Typography>
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                     <span>• Giảm trừ bản thân:</span><strong>11.000.000 ₫</strong>
                   </Box>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span>• Giảm trừ người phụ thuộc:</span><strong>{money(currentRecord.dependentDeductionTotal)}</strong>
+                    <span>• Giảm trừ người phụ thuộc:</span><strong>{<PrivateAmount>{money(currentRecord.dependentDeductionTotal)}</PrivateAmount>}</strong>
                   </Box>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span>• Thuế TNCN khấu trừ:</span><strong style={{ color: '#ef4444' }}>-{money(currentRecord.pitWithheld)}</strong>
+                    <span>• Thuế TNCN khấu trừ:</span><strong style={{ color: '#ef4444' }}>-{<PrivateAmount>{money(currentRecord.pitWithheld)}</PrivateAmount>}</strong>
                   </Box>
                 </Box>
               </Paper>

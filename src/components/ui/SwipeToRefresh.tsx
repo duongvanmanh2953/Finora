@@ -180,7 +180,7 @@ export function SwipeToRefresh({
             gap: 1.1,
             px: 2,
             py: 0.9,
-            borderRadius: '9999px',
+            borderRadius: '8px',
             bgcolor: 'var(--bg-surface, #1E293B)',
             color: 'var(--text-primary, #FFFFFF)',
             border: '1.5px solid',
@@ -218,7 +218,7 @@ export function SwipeToRefresh({
           <Typography
             variant="caption"
             sx={{
-              fontWeight: 750,
+              fontWeight: 600,
               fontSize: '12px',
               letterSpacing: '-0.01em',
               color: isSuccess

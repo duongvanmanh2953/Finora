@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
+import { PrivateAmount } from '../../components/common/PrivateAmount';
 import type { MouseEvent } from 'react';
 import {
   Box,
@@ -77,7 +78,7 @@ export function SmartCalendarView({
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const isDark = theme.palette.mode === 'dark';
 
-  const { data } = useFinance();
+  const { data, balanceVisible } = useFinance();
   const transactions = useMemo(() => data?.transactions || [], [data?.transactions]);
   const accounts = useMemo(() => data?.accounts || [], [data?.accounts]);
   const categories = useMemo(() => data?.categories || [], [data?.categories]);
@@ -173,7 +174,7 @@ export function SmartCalendarView({
         elevation={0}
         sx={{
           p: { xs: 2, sm: 2.5 },
-          borderRadius: '16px',
+          borderRadius: '8px',
           bgcolor: isDark ? 'rgba(255, 255, 255, 0.03)' : '#FFFFFF',
           border: '1px solid',
           borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0',
@@ -198,7 +199,7 @@ export function SmartCalendarView({
               sx={{
                 width: { xs: 38, sm: 44 },
                 height: { xs: 38, sm: 44 },
-                borderRadius: '12px',
+                borderRadius: '8px',
                 background: 'linear-gradient(135deg, rgba(32, 65, 246, 0.15) 0%, rgba(124, 58, 237, 0.15) 100%)',
                 color: 'var(--brand-primary, #2041F6)',
                 border: '1px solid',
@@ -215,7 +216,7 @@ export function SmartCalendarView({
               <Typography
                 variant="h6"
                 sx={{
-                  fontWeight: 800,
+                  fontWeight: 600,
                   fontSize: { xs: '1.05rem', sm: '1.3rem' },
                   lineHeight: 1.25,
                   color: 'text.primary'
@@ -237,9 +238,9 @@ export function SmartCalendarView({
               onClick={handleGoToday}
               startIcon={<Clock size={13} />}
               sx={{
-                borderRadius: '10px',
+                borderRadius: '8px',
                 textTransform: 'none',
-                fontWeight: 650,
+                fontWeight: 600,
                 fontSize: { xs: '0.78rem', sm: '0.82rem' },
                 bgcolor: isMobile ? 'var(--brand-primary, #2041F6)' : undefined,
                 color: isMobile ? '#FFFFFF' : 'text.primary',
@@ -261,7 +262,7 @@ export function SmartCalendarView({
               sx={{
                 border: '1px solid',
                 borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : '#E2E8F0',
-                borderRadius: '10px',
+                borderRadius: '8px',
                 p: { xs: 0.6, sm: 0.75 }
               }}
               title="Tháng trước"
@@ -274,7 +275,7 @@ export function SmartCalendarView({
               sx={{
                 border: '1px solid',
                 borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : '#E2E8F0',
-                borderRadius: '10px',
+                borderRadius: '8px',
                 p: { xs: 0.6, sm: 0.75 }
               }}
               title="Tháng sau"
@@ -292,7 +293,7 @@ export function SmartCalendarView({
               gridTemplateColumns: 'repeat(3, 1fr)',
               gap: 1,
               p: 1.5,
-              borderRadius: '14px',
+              borderRadius: '8px',
               bgcolor: isDark ? 'rgba(255, 255, 255, 0.03)' : '#F8FAFC',
               border: '1px solid',
               borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#E6E8ED',
@@ -300,56 +301,56 @@ export function SmartCalendarView({
             }}
           >
             <Box>
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, fontSize: 11, display: 'block' }}>
+              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: 11, display: 'block' }}>
                 Tổng thu
               </Typography>
               <Typography
                 variant="subtitle2"
                 sx={{
-                  fontWeight: 850,
-                  color: isDark ? '#34D399' : '#059669',
+                  fontWeight: 600,
+                  color: isDark ? '#34D399' : 'var(--accent-income)',
                   fontSize: '0.88rem',
                   fontVariantNumeric: 'tabular-nums',
                   whiteSpace: 'nowrap'
                 }}
               >
-                +{money(calendarSummary.totalMonthIncome)}
+                +{<PrivateAmount>{money(calendarSummary.totalMonthIncome)}</PrivateAmount>}
               </Typography>
             </Box>
             <Box>
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, fontSize: 11, display: 'block' }}>
+              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: 11, display: 'block' }}>
                 Tổng chi
               </Typography>
               <Typography
                 variant="subtitle2"
                 sx={{
-                  fontWeight: 850,
+                  fontWeight: 600,
                   color: isDark ? '#F87171' : '#DC2626',
                   fontSize: '0.88rem',
                   fontVariantNumeric: 'tabular-nums',
                   whiteSpace: 'nowrap'
                 }}
               >
-                -{money(calendarSummary.totalMonthExpense)}
+                -{<PrivateAmount>{money(calendarSummary.totalMonthExpense)}</PrivateAmount>}
               </Typography>
             </Box>
             <Box>
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, fontSize: 11, display: 'block' }}>
+              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: 11, display: 'block' }}>
                 Chênh lệch
               </Typography>
               <Typography
                 variant="subtitle2"
                 sx={{
-                  fontWeight: 850,
+                  fontWeight: 600,
                   color: calendarSummary.netCashflow >= 0
-                    ? (isDark ? '#34D399' : '#059669')
+                    ? (isDark ? '#34D399' : 'var(--accent-income)')
                     : (isDark ? '#F87171' : '#DC2626'),
                   fontSize: '0.88rem',
                   fontVariantNumeric: 'tabular-nums',
                   whiteSpace: 'nowrap'
                 }}
               >
-                {calendarSummary.netCashflow >= 0 ? '+' : ''}{money(calendarSummary.netCashflow)}
+                {calendarSummary.netCashflow >= 0 ? '+' : ''}{<PrivateAmount>{money(calendarSummary.netCashflow)}</PrivateAmount>}
               </Typography>
             </Box>
           </Box>
@@ -365,28 +366,28 @@ export function SmartCalendarView({
             <Box
               sx={{
                 p: 1.5,
-                borderRadius: '12px',
+                borderRadius: '8px',
                 bgcolor: isDark ? 'rgba(16, 185, 129, 0.1)' : 'rgba(22, 163, 74, 0.06)',
                 border: '1px solid',
                 borderColor: isDark ? 'rgba(52, 211, 153, 0.3)' : 'rgba(22, 163, 74, 0.2)'
               }}
             >
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.5 }}>
-                <TrendingUp size={16} color={isDark ? '#34D399' : '#059669'} />
-                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650 }}>
+                <TrendingUp size={16} color={isDark ? '#34D399' : 'var(--accent-income)'} />
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                   Tổng thu tháng
                 </Typography>
               </Box>
               <Typography
                 variant="subtitle1"
                 sx={{
-                  fontWeight: 850,
-                  color: isDark ? '#34D399' : '#059669',
+                  fontWeight: 600,
+                  color: isDark ? '#34D399' : 'var(--accent-income)',
                   fontSize: { xs: '1rem', sm: '1.18rem' },
                   fontVariantNumeric: 'tabular-nums'
                 }}
               >
-                +{money(calendarSummary.totalMonthIncome)}
+                +{<PrivateAmount>{money(calendarSummary.totalMonthIncome)}</PrivateAmount>}
               </Typography>
             </Box>
 
@@ -394,7 +395,7 @@ export function SmartCalendarView({
             <Box
               sx={{
                 p: 1.5,
-                borderRadius: '12px',
+                borderRadius: '8px',
                 bgcolor: isDark ? 'rgba(239, 68, 68, 0.1)' : 'rgba(229, 72, 77, 0.06)',
                 border: '1px solid',
                 borderColor: isDark ? 'rgba(248, 113, 113, 0.3)' : 'rgba(229, 72, 77, 0.2)'
@@ -402,20 +403,20 @@ export function SmartCalendarView({
             >
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.5 }}>
                 <TrendingDown size={16} color={isDark ? '#F87171' : '#DC2626'} />
-                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650 }}>
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                   Tổng chi tháng
                 </Typography>
               </Box>
               <Typography
                 variant="subtitle1"
                 sx={{
-                  fontWeight: 850,
+                  fontWeight: 600,
                   color: isDark ? '#F87171' : '#DC2626',
                   fontSize: { xs: '1rem', sm: '1.18rem' },
                   fontVariantNumeric: 'tabular-nums'
                 }}
               >
-                -{money(calendarSummary.totalMonthExpense)}
+                -{<PrivateAmount>{money(calendarSummary.totalMonthExpense)}</PrivateAmount>}
               </Typography>
             </Box>
 
@@ -423,7 +424,7 @@ export function SmartCalendarView({
             <Box
               sx={{
                 p: 1.5,
-                borderRadius: '12px',
+                borderRadius: '8px',
                 bgcolor: isDark
                   ? calendarSummary.netCashflow >= 0
                     ? 'rgba(52, 211, 153, 0.08)'
@@ -441,23 +442,23 @@ export function SmartCalendarView({
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.5 }}>
                 <Scale
                   size={16}
-                  color={calendarSummary.netCashflow >= 0 ? (isDark ? '#34D399' : '#059669') : (isDark ? '#F87171' : '#DC2626')}
+                  color={calendarSummary.netCashflow >= 0 ? (isDark ? '#34D399' : 'var(--accent-income)') : (isDark ? '#F87171' : 'var(--accent-expense)')}
                 />
-                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650 }}>
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                   Chênh lệch thu chi
                 </Typography>
               </Box>
               <Typography
                 variant="subtitle1"
                 sx={{
-                  fontWeight: 850,
-                  color: calendarSummary.netCashflow >= 0 ? (isDark ? '#34D399' : '#059669') : (isDark ? '#F87171' : '#DC2626'),
+                  fontWeight: 600,
+                  color: calendarSummary.netCashflow >= 0 ? (isDark ? '#34D399' : 'var(--accent-income)') : (isDark ? '#F87171' : 'var(--accent-expense)'),
                   fontSize: { xs: '1rem', sm: '1.18rem' },
                   fontVariantNumeric: 'tabular-nums'
                 }}
               >
                 {calendarSummary.netCashflow >= 0 ? '+' : ''}
-                {money(calendarSummary.netCashflow)}
+                {<PrivateAmount>{money(calendarSummary.netCashflow)}</PrivateAmount>}
               </Typography>
             </Box>
 
@@ -465,7 +466,7 @@ export function SmartCalendarView({
             <Box
               sx={{
                 p: 1.5,
-                borderRadius: '12px',
+                borderRadius: '8px',
                 bgcolor: isDark ? 'rgba(108, 99, 181, 0.08)' : 'rgba(108, 99, 181, 0.06)',
                 border: '1px solid',
                 borderColor: 'rgba(108, 99, 181, 0.2)'
@@ -480,7 +481,7 @@ export function SmartCalendarView({
               <Typography
                 variant="subtitle1"
                 sx={{
-                  fontWeight: 750,
+                  fontWeight: 600,
                   color: '#6C63B5',
                   fontSize: { xs: '1rem', sm: '1.15rem' }
                 }}
@@ -497,7 +498,7 @@ export function SmartCalendarView({
         elevation={0}
         sx={{
           p: 1.5,
-          borderRadius: '12px',
+          borderRadius: '8px',
           bgcolor: isDark ? 'rgba(255, 255, 255, 0.02)' : '#F8FAFC',
           border: '1px solid',
           borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : '#E2E8F0',
@@ -509,7 +510,7 @@ export function SmartCalendarView({
       >
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, color: 'text.secondary' }}>
           <Filter size={16} />
-          <Typography variant="caption" sx={{ fontWeight: 650, textTransform: 'uppercase' }}>
+          <Typography variant="caption" sx={{ fontWeight: 600, textTransform: 'uppercase' }}>
             Bộ lọc:
           </Typography>
         </Box>
@@ -537,7 +538,7 @@ export function SmartCalendarView({
                 color:
                   typeFilter === f
                     ? f === 'income'
-                      ? '#10b981'
+                      ? 'var(--accent-income)'
                       : f === 'expense'
                       ? '#f43f5e'
                       : '#FFFFFF'
@@ -546,7 +547,7 @@ export function SmartCalendarView({
                 borderColor:
                   typeFilter === f
                     ? f === 'income'
-                      ? '#10b981'
+                      ? 'var(--accent-income)'
                       : f === 'expense'
                       ? '#f43f5e'
                       : 'var(--brand-primary, #355E52)'
@@ -615,7 +616,7 @@ export function SmartCalendarView({
             sx={{
               ml: { xs: 0, sm: 'auto' },
               fontSize: '0.75rem',
-              fontWeight: 650,
+              fontWeight: 600,
               textTransform: 'none',
               color: 'text.secondary',
               '&:hover': { color: 'text.primary' }
@@ -630,7 +631,7 @@ export function SmartCalendarView({
       <Paper
         elevation={0}
         sx={{
-          borderRadius: '14px',
+          borderRadius: '8px',
           overflow: 'hidden',
           bgcolor: isDark ? 'rgba(255, 255, 255, 0.02)' : '#FFFFFF',
           border: '1px solid',
@@ -657,8 +658,8 @@ export function SmartCalendarView({
               variant="caption"
               align="center"
               sx={{
-                fontWeight: 750,
-                color: w.key === 'cn' ? '#EF4444' : 'text.secondary',
+                fontWeight: 600,
+                color: w.key === 'cn' ? 'var(--accent-expense)' : 'text.secondary',
                 fontSize: { xs: '0.72rem', sm: '0.8rem' }
               }}
             >
@@ -722,8 +723,8 @@ export function SmartCalendarView({
                   hasTransactions ? `${cell.transactionCount} giao dịch` : 'Chưa có giao dịch',
                   hasPending && 'Có giao dịch chờ xử lý',
                   hasRecurring && 'Có lịch định kỳ',
-                  hasIncome && `Thu: +${money(cell.totalIncome)}`,
-                  hasExpense && `Chi: -${money(cell.totalExpense)}`
+                  hasIncome && (balanceVisible ? `Thu: +${money(cell.totalIncome)}` : 'Thu: ••••••'),
+                  hasExpense && (balanceVisible ? `Chi: -${money(cell.totalExpense)}` : 'Chi: ••••••')
                 ].filter(Boolean).join(' · ')}
                 arrow
                 enterDelay={350}
@@ -852,10 +853,10 @@ export function SmartCalendarView({
                         variant="caption"
                         sx={{
                           fontSize: { xs: '0.6rem', sm: '0.67rem' },
-                          fontWeight: 800,
+                          fontWeight: 600,
                           fontVariantNumeric: 'tabular-nums',
                           color: isSurplus
-                            ? (isDark ? '#34D399' : '#059669')
+                            ? (isDark ? '#34D399' : 'var(--accent-income)')
                             : isDeficit
                             ? (isDark ? '#F87171' : '#DC2626')
                             : 'text.secondary',
@@ -928,7 +929,7 @@ export function SmartCalendarView({
               <Box
                 sx={{
                   p: 1.5,
-                  borderRadius: '14px',
+                  borderRadius: '8px',
                   bgcolor: isDark ? 'rgba(255, 255, 255, 0.03)' : '#F8FAFC',
                   border: '1px solid',
                   borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#E6E8ED',
@@ -939,29 +940,29 @@ export function SmartCalendarView({
                 }}
               >
                 <Box>
-                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, fontSize: 11, display: 'block' }}>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: 11, display: 'block' }}>
                     Tổng thu
                   </Typography>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 850, color: isDark ? '#34D399' : '#047857', fontSize: '0.88rem', fontVariantNumeric: 'tabular-nums' }}>
-                    +{money(currentSelectedDayCell.totalIncome)}
+                  <Typography variant="subtitle2" sx={{ fontWeight: 600, color: isDark ? '#34D399' : '#047857', fontSize: '0.88rem', fontVariantNumeric: 'tabular-nums' }}>
+                    +{<PrivateAmount>{money(currentSelectedDayCell.totalIncome)}</PrivateAmount>}
                   </Typography>
                 </Box>
                 <Box>
-                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, fontSize: 11, display: 'block' }}>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: 11, display: 'block' }}>
                     Tổng chi
                   </Typography>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 850, color: isDark ? '#F87171' : '#B91C1C', fontSize: '0.88rem', fontVariantNumeric: 'tabular-nums' }}>
-                    -{money(currentSelectedDayCell.totalExpense)}
+                  <Typography variant="subtitle2" sx={{ fontWeight: 600, color: isDark ? '#F87171' : '#B91C1C', fontSize: '0.88rem', fontVariantNumeric: 'tabular-nums' }}>
+                    -{<PrivateAmount>{money(currentSelectedDayCell.totalExpense)}</PrivateAmount>}
                   </Typography>
                 </Box>
                 <Box>
-                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, fontSize: 11, display: 'block' }}>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: 11, display: 'block' }}>
                     Chênh lệch
                   </Typography>
                   <Typography
                     variant="subtitle2"
                     sx={{
-                      fontWeight: 850,
+                      fontWeight: 600,
                       color: currentSelectedDayCell.netDifference >= 0
                         ? (isDark ? '#34D399' : '#047857')
                         : (isDark ? '#F87171' : '#B91C1C'),
@@ -970,7 +971,7 @@ export function SmartCalendarView({
                     }}
                   >
                     {currentSelectedDayCell.netDifference >= 0 ? '+' : ''}
-                    {money(currentSelectedDayCell.netDifference)}
+                    {<PrivateAmount>{money(currentSelectedDayCell.netDifference)}</PrivateAmount>}
                   </Typography>
                 </Box>
               </Box>
@@ -979,7 +980,7 @@ export function SmartCalendarView({
               <Box
                 sx={{
                   p: 0.6,
-                  borderRadius: '12px',
+                  borderRadius: '8px',
                   bgcolor: isDark ? 'rgba(255, 255, 255, 0.03)' : '#F8FAFC',
                   border: '1px solid',
                   borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#E6E8ED',
@@ -995,9 +996,9 @@ export function SmartCalendarView({
                   }}
                   sx={{
                     flex: 1,
-                    borderRadius: '9px',
+                    borderRadius: '8px',
                     textTransform: 'none',
-                    fontWeight: 700,
+                    fontWeight: 600,
                     fontSize: '0.85rem',
                     height: 40,
                     border: '1px solid',
@@ -1021,9 +1022,9 @@ export function SmartCalendarView({
                   }}
                   sx={{
                     flex: 1,
-                    borderRadius: '9px',
+                    borderRadius: '8px',
                     textTransform: 'none',
-                    fontWeight: 700,
+                    fontWeight: 600,
                     fontSize: '0.85rem',
                     height: 40,
                     border: '1px solid',
@@ -1046,7 +1047,7 @@ export function SmartCalendarView({
                 <Box
                   sx={{
                     p: 1.5,
-                    borderRadius: '12px',
+                    borderRadius: '8px',
                     bgcolor: isDark ? 'rgba(139, 92, 246, 0.1)' : 'rgba(124, 58, 237, 0.05)',
                     border: '1px solid',
                     borderColor: isDark ? 'rgba(167, 139, 250, 0.3)' : 'rgba(124, 58, 237, 0.2)',
@@ -1057,7 +1058,7 @@ export function SmartCalendarView({
                 >
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <CalendarClock size={16} color={isDark ? '#C4B5FD' : '#6D28D9'} />
-                    <Typography variant="subtitle2" sx={{ fontWeight: 800, color: isDark ? '#C4B5FD' : '#6D28D9', fontSize: '0.84rem' }}>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 600, color: isDark ? '#C4B5FD' : '#6D28D9', fontSize: '0.84rem' }}>
                       Lịch biểu & Định kỳ đến hạn ({currentSelectedDayCell.recurringBills.length} khoản)
                     </Typography>
                   </Box>
@@ -1076,11 +1077,11 @@ export function SmartCalendarView({
                       }}
                     >
                       <Box sx={{ minWidth: 0, flex: 1, pr: 1 }}>
-                        <Typography variant="body2" sx={{ fontWeight: 700, fontSize: '0.84rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.84rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                           {r.name}
                         </Typography>
                         <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.74rem' }}>
-                          {r.type === 'income' ? 'Khoản thu' : 'Khoản chi'} · {money(r.amount)}
+                          {r.type === 'income' ? 'Khoản thu' : 'Khoản chi'} · {<PrivateAmount>{money(r.amount)}</PrivateAmount>}
                         </Typography>
                       </Box>
                       <Button
@@ -1095,7 +1096,7 @@ export function SmartCalendarView({
                         sx={{
                           borderRadius: '7px',
                           textTransform: 'none',
-                          fontWeight: 700,
+                          fontWeight: 600,
                           fontSize: '0.74rem',
                           py: 0.3,
                           px: 1,
@@ -1116,7 +1117,7 @@ export function SmartCalendarView({
                 {currentSelectedDayCell.transactions.length === 0 ? (
                   <Box sx={{ textAlign: 'center', py: 3, color: 'text.secondary' }}>
                     <CalendarIcon size={32} style={{ margin: '0 auto 8px', opacity: 0.3 }} />
-                    <Typography variant="body2" sx={{ fontWeight: 650, fontSize: '0.9rem' }}>
+                    <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.9rem' }}>
                       Chưa có giao dịch trong ngày này
                     </Typography>
                     <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.78rem' }}>
@@ -1137,7 +1138,7 @@ export function SmartCalendarView({
                         onClick={() => onViewTransaction && onViewTransaction(tx)}
                         sx={{
                           p: 1.5,
-                          borderRadius: '12px',
+                          borderRadius: '8px',
                           border: '1px solid',
                           borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#E6E8ED',
                           bgcolor: isDark ? 'rgba(255, 255, 255, 0.02)' : '#FFFFFF',
@@ -1166,7 +1167,7 @@ export function SmartCalendarView({
                             <Typography
                               variant="body2"
                               sx={{
-                                fontWeight: 700,
+                                fontWeight: 600,
                                 fontSize: '0.88rem',
                                 color: 'text.primary',
                                 whiteSpace: 'nowrap',
@@ -1212,7 +1213,7 @@ export function SmartCalendarView({
                           <Typography
                             variant="subtitle2"
                             sx={{
-                              fontWeight: 850,
+                              fontWeight: 600,
                               fontSize: '0.92rem',
                               fontVariantNumeric: 'tabular-nums',
                               color: isInc
@@ -1224,7 +1225,7 @@ export function SmartCalendarView({
                             }}
                           >
                             {isInc ? '+' : isExp ? '-' : ''}
-                            {money(tx.amount)}
+                            {<PrivateAmount>{money(tx.amount)}</PrivateAmount>}
                           </Typography>
 
                           {/* Action buttons */}
@@ -1303,7 +1304,7 @@ export function SmartCalendarView({
               {/* Drawer Header */}
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Box>
-                  <Typography variant="h6" sx={{ fontWeight: 750 }}>
+                  <Typography variant="h6" sx={{ fontWeight: 600 }}>
                     {format(parseISO(currentSelectedDayCell.date), 'EEEE, dd/MM/yyyy', { locale: vi })}
                   </Typography>
                   <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 500 }}>
@@ -1319,7 +1320,7 @@ export function SmartCalendarView({
               <Box
                 sx={{
                   p: 2,
-                  borderRadius: '12px',
+                  borderRadius: '8px',
                   bgcolor: isDark ? 'rgba(255, 255, 255, 0.03)' : '#F8FAFC',
                   border: '1px solid',
                   borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0',
@@ -1330,29 +1331,29 @@ export function SmartCalendarView({
                 }}
               >
                 <Box>
-                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650 }}>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                     Tổng thu
                   </Typography>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 850, color: isDark ? '#34D399' : '#047857', fontVariantNumeric: 'tabular-nums' }}>
-                    +{money(currentSelectedDayCell.totalIncome)}
+                  <Typography variant="subtitle2" sx={{ fontWeight: 600, color: isDark ? '#34D399' : '#047857', fontVariantNumeric: 'tabular-nums' }}>
+                    +{<PrivateAmount>{money(currentSelectedDayCell.totalIncome)}</PrivateAmount>}
                   </Typography>
                 </Box>
                 <Box>
-                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650 }}>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                     Tổng chi
                   </Typography>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 850, color: isDark ? '#F87171' : '#B91C1C', fontVariantNumeric: 'tabular-nums' }}>
-                    -{money(currentSelectedDayCell.totalExpense)}
+                  <Typography variant="subtitle2" sx={{ fontWeight: 600, color: isDark ? '#F87171' : '#B91C1C', fontVariantNumeric: 'tabular-nums' }}>
+                    -{<PrivateAmount>{money(currentSelectedDayCell.totalExpense)}</PrivateAmount>}
                   </Typography>
                 </Box>
                 <Box>
-                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650 }}>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                     Chênh lệch
                   </Typography>
                   <Typography
                     variant="subtitle2"
                     sx={{
-                      fontWeight: 850,
+                      fontWeight: 600,
                       color: currentSelectedDayCell.netDifference >= 0
                         ? (isDark ? '#34D399' : '#047857')
                         : (isDark ? '#F87171' : '#B91C1C'),
@@ -1360,7 +1361,7 @@ export function SmartCalendarView({
                     }}
                   >
                     {currentSelectedDayCell.netDifference >= 0 ? '+' : ''}
-                    {money(currentSelectedDayCell.netDifference)}
+                    {<PrivateAmount>{money(currentSelectedDayCell.netDifference)}</PrivateAmount>}
                   </Typography>
                 </Box>
               </Box>
@@ -1369,7 +1370,7 @@ export function SmartCalendarView({
               <Box
                 sx={{
                   p: 0.6,
-                  borderRadius: '12px',
+                  borderRadius: '8px',
                   bgcolor: isDark ? 'rgba(255, 255, 255, 0.03)' : '#F8FAFC',
                   border: '1px solid',
                   borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0',
@@ -1385,9 +1386,9 @@ export function SmartCalendarView({
                   }}
                   sx={{
                     flex: 1,
-                    borderRadius: '9px',
+                    borderRadius: '8px',
                     textTransform: 'none',
-                    fontWeight: 700,
+                    fontWeight: 600,
                     fontSize: '0.85rem',
                     height: 40,
                     border: '1px solid',
@@ -1411,9 +1412,9 @@ export function SmartCalendarView({
                   }}
                   sx={{
                     flex: 1,
-                    borderRadius: '9px',
+                    borderRadius: '8px',
                     textTransform: 'none',
-                    fontWeight: 700,
+                    fontWeight: 600,
                     fontSize: '0.85rem',
                     height: 40,
                     border: '1px solid',
@@ -1436,7 +1437,7 @@ export function SmartCalendarView({
                 <Box
                   sx={{
                     p: 1.5,
-                    borderRadius: '12px',
+                    borderRadius: '8px',
                     bgcolor: isDark ? 'rgba(139, 92, 246, 0.1)' : 'rgba(124, 58, 237, 0.05)',
                     border: '1px solid',
                     borderColor: isDark ? 'rgba(167, 139, 250, 0.3)' : 'rgba(124, 58, 237, 0.2)',
@@ -1447,7 +1448,7 @@ export function SmartCalendarView({
                 >
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <CalendarClock size={16} color={isDark ? '#C4B5FD' : '#6D28D9'} />
-                    <Typography variant="subtitle2" sx={{ fontWeight: 800, color: isDark ? '#C4B5FD' : '#6D28D9', fontSize: '0.84rem' }}>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 600, color: isDark ? '#C4B5FD' : '#6D28D9', fontSize: '0.84rem' }}>
                       Lịch biểu & Định kỳ đến hạn ({currentSelectedDayCell.recurringBills.length} khoản)
                     </Typography>
                   </Box>
@@ -1466,11 +1467,11 @@ export function SmartCalendarView({
                       }}
                     >
                       <Box sx={{ minWidth: 0, flex: 1, pr: 1 }}>
-                        <Typography variant="body2" sx={{ fontWeight: 700, fontSize: '0.84rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.84rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                           {r.name}
                         </Typography>
                         <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.74rem' }}>
-                          {r.type === 'income' ? 'Khoản thu' : 'Khoản chi'} · {money(r.amount)}
+                          {r.type === 'income' ? 'Khoản thu' : 'Khoản chi'} · {<PrivateAmount>{money(r.amount)}</PrivateAmount>}
                         </Typography>
                       </Box>
                       <Button
@@ -1485,7 +1486,7 @@ export function SmartCalendarView({
                         sx={{
                           borderRadius: '7px',
                           textTransform: 'none',
-                          fontWeight: 700,
+                          fontWeight: 600,
                           fontSize: '0.74rem',
                           py: 0.3,
                           px: 1,
@@ -1527,7 +1528,7 @@ export function SmartCalendarView({
                         onClick={() => onViewTransaction && onViewTransaction(tx)}
                         sx={{
                           p: 1.5,
-                          borderRadius: '10px',
+                          borderRadius: '8px',
                           border: '1px solid',
                           borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0',
                           display: 'flex',
@@ -1549,7 +1550,7 @@ export function SmartCalendarView({
                           <Box sx={{ minWidth: 0, flex: 1 }}>
                             <Typography
                               variant="body2"
-                              sx={{ fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
+                              sx={{ fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
                             >
                               {tx.name}
                             </Typography>
@@ -1586,7 +1587,7 @@ export function SmartCalendarView({
                           <Typography
                             variant="subtitle2"
                             sx={{
-                              fontWeight: 850,
+                              fontWeight: 600,
                               color: isInc
                                 ? (isDark ? '#34D399' : '#047857')
                                 : isExp
@@ -1597,7 +1598,7 @@ export function SmartCalendarView({
                             }}
                           >
                             {isInc ? '+' : isExp ? '-' : ''}
-                            {money(tx.amount)}
+                            {<PrivateAmount>{money(tx.amount)}</PrivateAmount>}
                           </Typography>
 
                           {/* Action buttons */}

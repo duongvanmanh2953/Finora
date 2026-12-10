@@ -128,7 +128,7 @@ export function CloudSyncModal({ open, onClose }: CloudSyncModalProps) {
       <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <HardDrive size={20} color="#0f766e" />
-          <Typography variant="h6" sx={{ fontWeight: 800 }}>
+          <Typography variant="h6" sx={{ fontWeight: 600 }}>
             Lưu trữ Offline & Đồng bộ Cloud
           </Typography>
         </Box>
@@ -137,7 +137,7 @@ export function CloudSyncModal({ open, onClose }: CloudSyncModalProps) {
           label="Offline-First"
           size="small"
           sx={{
-            fontWeight: 750,
+            fontWeight: 600,
             fontSize: 11,
             bgcolor: 'rgba(22, 163, 74, 0.1)',
             color: '#15803d'
@@ -168,12 +168,12 @@ export function CloudSyncModal({ open, onClose }: CloudSyncModalProps) {
             border: '1px solid var(--border-subtle)'
           }}
         >
-          <Typography variant="subtitle2" sx={{ fontWeight: 750, mb: 1, color: 'text.secondary', fontSize: 12 }}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1, color: 'text.secondary', fontSize: 12 }}>
             DỮ LIỆU ĐANG LƯU TRÊN MÁY BẠN
           </Typography>
           <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1.5, textAlign: 'center' }}>
             <Box sx={{ p: 1, bgcolor: 'var(--bg-surface)', borderRadius: '4px' }}>
-              <Typography variant="h6" sx={{ fontWeight: 900 }}>
+              <Typography variant="h6" sx={{ fontWeight: 600 }}>
                 {txCount}
               </Typography>
               <Typography variant="caption" sx={{ color: 'var(--text-muted)' }}>
@@ -181,7 +181,7 @@ export function CloudSyncModal({ open, onClose }: CloudSyncModalProps) {
               </Typography>
             </Box>
             <Box sx={{ p: 1, bgcolor: 'var(--bg-surface)', borderRadius: '4px' }}>
-              <Typography variant="h6" sx={{ fontWeight: 900 }}>
+              <Typography variant="h6" sx={{ fontWeight: 600 }}>
                 {accCount}
               </Typography>
               <Typography variant="caption" sx={{ color: 'var(--text-muted)' }}>
@@ -189,7 +189,7 @@ export function CloudSyncModal({ open, onClose }: CloudSyncModalProps) {
               </Typography>
             </Box>
             <Box sx={{ p: 1, bgcolor: 'var(--bg-surface)', borderRadius: '4px' }}>
-              <Typography variant="h6" sx={{ fontWeight: 900 }}>
+              <Typography variant="h6" sx={{ fontWeight: 600 }}>
                 ~{approxSizeKb} KB
               </Typography>
               <Typography variant="caption" sx={{ color: 'var(--text-muted)' }}>
@@ -211,7 +211,7 @@ export function CloudSyncModal({ open, onClose }: CloudSyncModalProps) {
             <Box sx={{ p: 2, borderRadius: '8px', bgcolor: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.3)' }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
                 <Sparkles size={18} color="#10B981" />
-                <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary' }}>
+                <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary' }}>
                   Đồng bộ Cloud yêu cầu tài khoản
                 </Typography>
               </Box>
@@ -225,7 +225,7 @@ export function CloudSyncModal({ open, onClose }: CloudSyncModalProps) {
                   color="primary"
                   onClick={() => handleRedirectToAuth('register')}
                   startIcon={<UserPlus size={16} />}
-                  sx={{ py: 1.1, fontWeight: 800, fontSize: 13, textTransform: 'none' }}
+                  sx={{ py: 1.1, fontWeight: 600, fontSize: 13, textTransform: 'none' }}
                 >
                   Tạo tài khoản để đồng bộ ngay
                 </Button>
@@ -233,7 +233,7 @@ export function CloudSyncModal({ open, onClose }: CloudSyncModalProps) {
                   variant="outlined"
                   onClick={() => handleRedirectToAuth('login')}
                   startIcon={<LogIn size={15} />}
-                  sx={{ py: 1.1, fontWeight: 700, fontSize: 12.5, textTransform: 'none' }}
+                  sx={{ py: 1.1, fontWeight: 600, fontSize: 12.5, textTransform: 'none' }}
                 >
                   Đăng nhập tài khoản
                 </Button>
@@ -274,7 +274,7 @@ export function CloudSyncModal({ open, onClose }: CloudSyncModalProps) {
               disabled={syncing}
               onClick={handleSyncToCloud}
               fullWidth
-              sx={{ py: 1.1, fontWeight: 750 }}
+              sx={{ py: 1.1, fontWeight: 600 }}
             >
               {syncing ? 'Đang đồng bộ...' : 'Đồng bộ lên Cloud theo yêu cầu'}
             </Button>

@@ -99,10 +99,12 @@ export function CookieConsentBanner() {
           ...(inAuthFlow && { bottom: 'auto', left: 'auto', right: 'auto', mx: 'auto', my: 2 }),
           maxWidth: { xs: 'calc(100vw - 24px)', sm: 540 },
           width: '100%',
-          zIndex: 9999,
+          // Keep consent UI above the page, but below dialogs so it cannot
+          // cover primary actions in transaction forms.
+          zIndex: 1200,
           bgcolor: (theme) => (theme.palette.mode === 'dark' ? 'rgba(22, 27, 34, 0.95)' : 'rgba(255, 255, 255, 0.97)'),
           color: 'text.primary',
-          borderRadius: '12px',
+          borderRadius: '8px',
           border: (theme) =>
             theme.palette.mode === 'dark'
               ? '1px solid rgba(255, 255, 255, 0.14)'
@@ -130,7 +132,7 @@ export function CookieConsentBanner() {
               width: 38,
               height: 38,
               minWidth: 38,
-              borderRadius: '9px',
+              borderRadius: '8px',
               bgcolor: (theme) =>
                 theme.palette.mode === 'dark' ? 'rgba(16, 185, 129, 0.18)' : 'rgba(16, 185, 129, 0.12)',
               color: '#10B981',
@@ -143,7 +145,7 @@ export function CookieConsentBanner() {
           {/* Text Content */}
           <Box sx={{ flex: 1, minWidth: 0, pr: 0.5 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.5 }}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 800, fontSize: 13.5, lineHeight: 1.2 }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 600, fontSize: 13.5, lineHeight: 1.2 }}>
                 Chấp thuận Điều khoản & Cookies
               </Typography>
               <IconButton
@@ -176,7 +178,7 @@ export function CookieConsentBanner() {
                 target="_blank"
                 style={{
                   color: 'var(--brand-primary, #10B981)',
-                  fontWeight: 700,
+                  fontWeight: 600,
                   textDecoration: 'underline'
                 }}
               >
@@ -188,7 +190,7 @@ export function CookieConsentBanner() {
                 target="_blank"
                 style={{
                   color: 'var(--brand-primary, #10B981)',
-                  fontWeight: 700,
+                  fontWeight: 600,
                   textDecoration: 'underline'
                 }}
               >
@@ -207,7 +209,7 @@ export function CookieConsentBanner() {
                   py: 0.65,
                   px: 1.75,
                   fontSize: 12,
-                  fontWeight: 750,
+                  fontWeight: 600,
                   borderRadius: '7px',
                   textTransform: 'none',
                   bgcolor: 'var(--brand-primary, #10B981)',
@@ -229,7 +231,7 @@ export function CookieConsentBanner() {
                   py: 0.65,
                   px: 1.5,
                   fontSize: 12,
-                  fontWeight: 650,
+                  fontWeight: 600,
                   borderRadius: '7px',
                   textTransform: 'none',
                   borderColor: 'var(--border-subtle)',

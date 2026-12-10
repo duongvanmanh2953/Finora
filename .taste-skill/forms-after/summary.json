@@ -1,0 +1,131 @@
+[
+  {
+    "name": "transaction-entry",
+    "triggerFound": true,
+    "url": "/transactions",
+    "opened": true,
+    "title": "Chi tiêu\nThu nhập\nTiết kiệm\nĐầu tư\nNgày ghi nhận:\nHôm nay\nHôm qua\n08/\n",
+    "dialog": {
+      "width": 390,
+      "height": 832,
+      "scrollWidth": 388,
+      "clientWidth": 388,
+      "scrollHeight": 830,
+      "clientHeight": 830
+    },
+    "bodyWidth": 390,
+    "viewport": 390,
+    "buttons": [
+      "Chi tiêu",
+      "Thu nhập",
+      "Tiết kiệm",
+      "Đầu tư",
+      "Gợi ý",
+      "Phím số",
+      "Hủy",
+      "Xem trước"
+    ]
+  },
+  {
+    "name": "statement-import",
+    "triggerFound": true,
+    "url": "/transactions",
+    "opened": true,
+    "title": "Trình Hướng Dẫn Chuyển Đổi Dữ Liệu (Import Wizard)\nChọn file\nBước 1/8\n",
+    "dialog": {
+      "width": 358,
+      "height": 465,
+      "scrollWidth": 356,
+      "clientWidth": 356,
+      "scrollHeight": 463,
+      "clientHeight": 463
+    },
+    "bodyWidth": 390,
+    "viewport": 390,
+    "buttons": []
+  },
+  {
+    "name": "account-create",
+    "triggerFound": true,
+    "url": "/accounts",
+    "opened": true,
+    "title": "Thêm tài khoản mới\nTên tài khoản *\nTên tài khoản *\nLoại tài khoản\nNgân",
+    "dialog": {
+      "width": 358,
+      "height": 493,
+      "scrollWidth": 356,
+      "clientWidth": 356,
+      "scrollHeight": 491,
+      "clientHeight": 491
+    },
+    "bodyWidth": 390,
+    "viewport": 390,
+    "buttons": [
+      "Hủy",
+      "Lưu tài khoản"
+    ]
+  },
+  {
+    "name": "budget-create",
+    "triggerFound": true,
+    "url": "/budgets",
+    "opened": true,
+    "title": "Tạo ngân sách mới\nTên ngân sách *\nTên ngân sách *\nDanh mục áp dụng\n​\nD",
+    "dialog": {
+      "width": 358,
+      "height": 360,
+      "scrollWidth": 356,
+      "clientWidth": 356,
+      "scrollHeight": 358,
+      "clientHeight": 358
+    },
+    "bodyWidth": 390,
+    "viewport": 390,
+    "buttons": [
+      "Hủy",
+      "Lưu ngân sách"
+    ]
+  },
+  {
+    "name": "goal-create",
+    "triggerFound": true,
+    "url": "/savings",
+    "opened": true,
+    "title": "Tạo mục tiêu tiết kiệm mới\nTên mục tiêu *\nTên mục tiêu *\nSố tiền mục t",
+    "dialog": {
+      "width": 358,
+      "height": 480,
+      "scrollWidth": 356,
+      "clientWidth": 356,
+      "scrollHeight": 478,
+      "clientHeight": 478
+    },
+    "bodyWidth": 390,
+    "viewport": 390,
+    "buttons": [
+      "Hủy",
+      "Lưu mục tiêu"
+    ]
+  },
+  {
+    "name": "debt-create",
+    "triggerFound": true,
+    "url": "/debts",
+    "opened": true,
+    "title": "Thêm khoản nợ mới\nTên người hoặc khoản nợ *\nTên người hoặc khoản nợ *\n",
+    "dialog": {
+      "width": 358,
+      "height": 529,
+      "scrollWidth": 356,
+      "clientWidth": 356,
+      "scrollHeight": 527,
+      "clientHeight": 527
+    },
+    "bodyWidth": 390,
+    "viewport": 390,
+    "buttons": [
+      "Hủy",
+      "Lưu khoản nợ"
+    ]
+  }
+]

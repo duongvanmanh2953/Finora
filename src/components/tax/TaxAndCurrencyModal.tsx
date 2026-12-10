@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { PrivateAmount } from '../common/PrivateAmount';
 import {
   Dialog,
   DialogTitle,
@@ -69,7 +70,7 @@ export const TaxAndCurrencyModal: React.FC<TaxAndCurrencyModalProps> = ({ open, 
       onClose={onClose}
       maxWidth="sm"
       fullWidth
-      slotProps={{ paper: { sx: { borderRadius: '12px', maxWidth: { xs: '100%', sm: 580 } } } }}
+      slotProps={{ paper: { sx: { borderRadius: '8px', maxWidth: { xs: '100%', sm: 580 } } } }}
     >
       <DialogTitle sx={{ pb: 1 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
@@ -85,7 +86,7 @@ export const TaxAndCurrencyModal: React.FC<TaxAndCurrencyModalProps> = ({ open, 
             {tabIndex === 0 ? <Receipt size={22} /> : <Coins size={22} />}
           </Box>
           <Box>
-            <Typography variant="h6" sx={{ fontWeight: 700 }}>
+            <Typography variant="h6" sx={{ fontWeight: 600 }}>
               Công Cụ Tài Chính Nâng Cao
             </Typography>
             <Typography variant="caption" color="text.secondary">
@@ -117,7 +118,7 @@ export const TaxAndCurrencyModal: React.FC<TaxAndCurrencyModalProps> = ({ open, 
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             {/* Salary PIT Calculator */}
             <Paper elevation={0} sx={{ p: 2, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Calculator size={18} color={primaryColor} />
                 Tính Thuế TNCN Hàng Tháng (Hợp đồng lao động)
               </Typography>
@@ -163,24 +164,24 @@ export const TaxAndCurrencyModal: React.FC<TaxAndCurrencyModalProps> = ({ open, 
                   <Typography variant="caption" color="text.secondary">
                     Tổng giảm trừ gia cảnh
                   </Typography>
-                  <Typography variant="body1" sx={{ fontWeight: 700 }}>
-                    {money(monthlyPit.totalDeduction)}
+                  <Typography variant="body1" sx={{ fontWeight: 600 }}>
+                    {<PrivateAmount>{money(monthlyPit.totalDeduction)}</PrivateAmount>}
                   </Typography>
                 </Box>
                 <Box>
                   <Typography variant="caption" color="text.secondary">
                     Thu nhập tính thuế
                   </Typography>
-                  <Typography variant="body1" sx={{ fontWeight: 700 }}>
-                    {money(monthlyPit.taxableIncome)}
+                  <Typography variant="body1" sx={{ fontWeight: 600 }}>
+                    {<PrivateAmount>{money(monthlyPit.taxableIncome)}</PrivateAmount>}
                   </Typography>
                 </Box>
                 <Box>
                   <Typography variant="caption" color="text.secondary">
                     Thuế TNCN tạm nộp/tháng
                   </Typography>
-                  <Typography variant="body1" sx={{ fontWeight: 800, color: 'error.main' }}>
-                    {money(monthlyPit.taxDue)}
+                  <Typography variant="body1" sx={{ fontWeight: 600, color: 'error.main' }}>
+                    {<PrivateAmount>{money(monthlyPit.taxDue)}</PrivateAmount>}
                   </Typography>
                 </Box>
               </Box>
@@ -188,7 +189,7 @@ export const TaxAndCurrencyModal: React.FC<TaxAndCurrencyModalProps> = ({ open, 
 
             {/* Freelance Withholding */}
             <Paper elevation={0} sx={{ p: 2, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
                 <TrendingUp size={18} color="#f59e0b" />
                 Khấu Trừ Thuế Vãng Lai / Freelance (10%)
               </Typography>
@@ -204,10 +205,10 @@ export const TaxAndCurrencyModal: React.FC<TaxAndCurrencyModalProps> = ({ open, 
                 <Box>
                   <Typography variant="body2">
                     Thuế khấu trừ (10%):{' '}
-                    <strong style={{ color: '#ef4444' }}>{money(freelancePit.withheldTax)}</strong>
+                    <strong style={{ color: '#ef4444' }}>{<PrivateAmount>{money(freelancePit.withheldTax)}</PrivateAmount>}</strong>
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
-                    Thực nhận: <strong>{money(freelancePit.netPayout)}</strong>
+                    Thực nhận: <strong>{<PrivateAmount>{money(freelancePit.netPayout)}</PrivateAmount>}</strong>
                   </Typography>
                 </Box>
               </Box>
@@ -218,7 +219,7 @@ export const TaxAndCurrencyModal: React.FC<TaxAndCurrencyModalProps> = ({ open, 
         {tabIndex === 1 && (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
             <Paper elevation={0} sx={{ p: 2, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 2 }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 2 }}>
                 Quy Đổi Nhanh Theo Tỷ Giá Tham Chiếu
               </Typography>
 
@@ -247,7 +248,7 @@ export const TaxAndCurrencyModal: React.FC<TaxAndCurrencyModalProps> = ({ open, 
                   ))}
                 </TextField>
 
-                <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                <Typography variant="body2" sx={{ fontWeight: 600 }}>
                   =
                 </Typography>
 
@@ -272,14 +273,14 @@ export const TaxAndCurrencyModal: React.FC<TaxAndCurrencyModalProps> = ({ open, 
                 <Typography variant="caption" color="text.secondary">
                   Kết quả quy đổi
                 </Typography>
-                <Typography variant="h5" sx={{ fontWeight: 800, color: 'primary.main' }}>
+                <Typography variant="h5" sx={{ fontWeight: 600, color: 'primary.main' }}>
                   {formatCurrencyAmount(convertedResult, toCurrency)}
                 </Typography>
               </Box>
             </Paper>
 
             {/* Exchange Rate Reference Table */}
-            <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
               Bảng Tỷ Giá Chuẩn Tham Chiếu (sang VND)
             </Typography>
             <TableContainer component={Paper} elevation={0} sx={{ border: '1px solid', borderColor: 'divider' }}>

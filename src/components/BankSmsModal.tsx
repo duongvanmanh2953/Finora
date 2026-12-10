@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { PrivateAmount } from './common/PrivateAmount';
 import {
   Dialog,
   DialogTitle,
@@ -25,6 +26,7 @@ interface Props {
 
 export const BankSmsModal: React.FC<Props> = ({ open, onClose }) => {
   const data = useFinance(s => s.data);
+  const balanceVisible = useFinance(s => s.balanceVisible);
   const update = useFinance(s => s.update);
   const notify = useFinance(s => s.notify);
 
@@ -90,7 +92,7 @@ export const BankSmsModal: React.FC<Props> = ({ open, onClose }) => {
       };
     });
 
-    notify?.(`Đã tự động ghi nhận ${parsed.type === 'income' ? 'khoản thu' : 'khoản chi'} ${money(parsed.amount)} từ ${parsed.bankName}!`);
+    notify?.(`Đã tự động ghi nhận ${parsed.type === 'income' ? 'khoản thu' : 'khoản chi'} ${balanceVisible ? money(parsed.amount) : '••••••'} từ ${parsed.bankName}!`);
     onClose();
     setInputSms('');
     setParsed(null);
@@ -113,7 +115,7 @@ export const BankSmsModal: React.FC<Props> = ({ open, onClose }) => {
         }
       }}
     >
-      <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1.5, fontWeight: 800 }}>
+      <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1.5, fontWeight: 600 }}>
         <Box
           sx={{
             width: 36,
@@ -129,7 +131,7 @@ export const BankSmsModal: React.FC<Props> = ({ open, onClose }) => {
           <Landmark size={20} />
         </Box>
         <Box>
-          <Typography variant="h6" sx={{ fontWeight: 800, lineHeight: 1.2 }}>
+          <Typography variant="h6" sx={{ fontWeight: 600, lineHeight: 1.2 }}>
             Tự động bóc tách tin nhắn Ngân hàng & Ví điện tử
           </Typography>
           <Typography variant="caption" sx={{ color: 'text.secondary' }}>
@@ -141,7 +143,7 @@ export const BankSmsModal: React.FC<Props> = ({ open, onClose }) => {
       <DialogContent dividers sx={{ display: 'grid', gap: 2.5, pt: '16px !important' }}>
         {/* Sample Templates */}
         <Box>
-          <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary', display: 'block', mb: 1 }}>
+          <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', display: 'block', mb: 1 }}>
             Dán mẫu tin nhắn thử nghiệm (Click để điền ngay):
           </Typography>
           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
@@ -186,7 +188,7 @@ export const BankSmsModal: React.FC<Props> = ({ open, onClose }) => {
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <BankLogoBadge accountName={parsed.bankName} accountType="bank" size="medium" />
                 <Box>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
                     {parsed.bankName}
                   </Typography>
                   <Typography variant="caption" sx={{ color: 'text.secondary' }}>
@@ -197,9 +199,9 @@ export const BankSmsModal: React.FC<Props> = ({ open, onClose }) => {
 
               <Chip
                 icon={parsed.type === 'income' ? <ArrowDownLeft size={14} color="#059669" /> : <ArrowUpRight size={14} color="#e11d48" />}
-                label={`${parsed.type === 'income' ? '+' : '-'}${money(parsed.amount)}`}
+                label={balanceVisible ? `${parsed.type === 'income' ? '+' : '-'}${money(parsed.amount)}` : '••••••'}
                 sx={{
-                  fontWeight: 900,
+                  fontWeight: 600,
                   fontSize: 14,
                   bgcolor: parsed.type === 'income' ? '#e9f9f2' : '#fef0ef',
                   color: parsed.type === 'income' ? '#059669' : '#e11d48'
@@ -213,7 +215,7 @@ export const BankSmsModal: React.FC<Props> = ({ open, onClose }) => {
 
             {parsed.balanceAfter !== undefined && (
               <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5 }}>
-                Số dư báo về sau GD: <strong>{money(parsed.balanceAfter)}</strong>
+                Số dư báo về sau GD: <strong>{<PrivateAmount>{money(parsed.balanceAfter)}</PrivateAmount>}</strong>
               </Typography>
             )}
 

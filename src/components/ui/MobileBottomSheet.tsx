@@ -34,8 +34,7 @@ export interface MobileBottomSheetProps {
 }
 
 /**
- * MobileBottomSheet: Adaptive bottom sheet for mobile (<600px) and centered compact modal on desktop (>=600px).
- * Compact Premium Fintech UI design with drag handle indicator, sticky header & sticky footer.
+ * Bottom-aligned on phones and centered on larger screens. The body scrolls between the title and actions.
  */
 export function MobileBottomSheet({
   open,
@@ -47,33 +46,36 @@ export function MobileBottomSheet({
   maxWidth = 'sm'
 }: MobileBottomSheetProps) {
   const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+  const isMobile = useMediaQuery('(max-width: 599.98px), (max-width: 900px) and (max-height: 500px)');
   const isDark = theme.palette.mode === 'dark';
+  const titleId = React.useId();
 
   return (
     <Dialog
       open={open}
       onClose={onClose}
+      aria-labelledby={titleId}
+      className="finora-bottom-sheet"
       fullWidth
       maxWidth={maxWidth}
       slots={{
         transition: isMobile ? SlideTransition : undefined
       }}
       slotProps={{
+        container: { sx: { alignItems: isMobile ? 'flex-end' : 'center' } },
         paper: {
           sx: {
             m: isMobile ? 0 : 2,
-            position: isMobile ? 'fixed' : 'relative',
-            bottom: isMobile ? 0 : 'auto',
-            left: isMobile ? 0 : 'auto',
-            right: isMobile ? 0 : 'auto',
             width: isMobile ? '100%' : undefined,
             maxWidth: isMobile ? '100%' : undefined,
-            borderTopLeftRadius: isMobile ? 24 : 22,
-            borderTopRightRadius: isMobile ? 24 : 22,
-            borderBottomLeftRadius: isMobile ? 0 : 22,
-            borderBottomRightRadius: isMobile ? 0 : 22,
-            maxHeight: isMobile ? '88vh' : '85vh',
+            borderRadius: isMobile ? '8px 8px 0 0' : '8px',
+            borderInline: isMobile ? 0 : undefined,
+            borderBottom: isMobile ? 0 : undefined,
+            maxHeight: isMobile
+              ? 'calc(100% - max(12px, env(safe-area-inset-top, 0px)))'
+              : '85dvh',
+            paddingInline: isMobile ? 'env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px)' : undefined,
+            paddingBottom: isMobile ? 'env(safe-area-inset-bottom, 0px)' : undefined,
             display: 'flex',
             flexDirection: 'column',
             overflow: 'hidden',
@@ -94,30 +96,9 @@ export function MobileBottomSheet({
         }
       }}
     >
-      {/* Mobile Drag Handle */}
-      {isMobile && (
-        <Box
-          sx={{
-            display: 'flex',
-            justifyContent: 'center',
-            pt: 1.25,
-            pb: 0.5,
-            flexShrink: 0
-          }}
-        >
-          <Box
-            sx={{
-              width: 36,
-              height: 4,
-              borderRadius: 9999,
-              bgcolor: isDark ? 'rgba(255, 255, 255, 0.25)' : 'rgba(0, 0, 0, 0.18)'
-            }}
-          />
-        </Box>
-      )}
-
       {/* Header */}
       <DialogTitle
+        component="div"
         sx={{
           py: isMobile ? 1.25 : 1.75,
           px: isMobile ? 2 : 2.5,
@@ -131,15 +112,15 @@ export function MobileBottomSheet({
       >
         <Box sx={{ minWidth: 0, pr: 1 }}>
           <Typography
+            id={titleId}
+            component="h2"
             variant="h6"
             sx={{
-              fontSize: isMobile ? '1.05rem' : '1.15rem',
-              fontWeight: 800,
+              fontSize: isMobile ? '1rem' : '1.15rem',
+              fontWeight: 600,
               lineHeight: 1.3,
               color: 'text.primary',
-              whiteSpace: 'nowrap',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis'
+              overflowWrap: 'anywhere'
             }}
           >
             {title}
@@ -165,8 +146,9 @@ export function MobileBottomSheet({
           aria-label="Đóng"
           sx={{
             color: 'text.secondary',
-            minWidth: 36,
-            minHeight: 36,
+            minWidth: isMobile ? 44 : 36,
+            minHeight: isMobile ? 44 : 36,
+            flexShrink: 0,
             p: 0.75,
             bgcolor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)',
             '&:hover': {
@@ -190,7 +172,7 @@ export function MobileBottomSheet({
           '&::-webkit-scrollbar': { width: 4 },
           '&::-webkit-scrollbar-thumb': {
             bgcolor: isDark ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.15)',
-            borderRadius: 9999
+            borderRadius: 8
           }
         }}
       >

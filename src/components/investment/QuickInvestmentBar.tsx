@@ -48,7 +48,7 @@ const ASSET_TYPE_SHORTCUTS: { type: UnifiedAssetType; label: string; icon: any; 
 ];
 
 export function QuickInvestmentBar({ onSuccess }: QuickInvestmentBarProps) {
-  const { data, update, notify } = useFinance();
+  const { data, update, notify, balanceVisible } = useFinance();
   const [inputText, setInputText] = useState('');
   const [selectedStrategy, setSelectedStrategy] = useState<StrategyType>('DCA');
   const [selectedAssetType, setSelectedAssetType] = useState<UnifiedAssetType | null>(null);
@@ -134,7 +134,7 @@ export function QuickInvestmentBar({ onSuccess }: QuickInvestmentBarProps) {
       ...d,
       investments: [newAsset, ...(d.investments || [])],
       transactions: [newTx, ...d.transactions]
-    }), `Đã thêm tài sản ${parsed.symbol} vào danh mục [${parsed.strategy_type}] (${money(parsed.totalAmount)})!`);
+    }), `Đã thêm tài sản ${parsed.symbol} vào danh mục [${parsed.strategy_type}] (${balanceVisible ? money(parsed.totalAmount) : '••••••'})!`);
 
     setInputText('');
     setSelectedAssetType(null);
@@ -172,14 +172,14 @@ export function QuickInvestmentBar({ onSuccess }: QuickInvestmentBarProps) {
           >
             <AutoGraphRounded sx={{ fontSize: 18 }} />
           </Box>
-          <Typography variant="subtitle2" sx={{ fontWeight: 750, color: 'text.primary', fontSize: '0.90rem' }}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary', fontSize: '0.90rem' }}>
             Nhập lệnh nhanh 1 dòng
           </Typography>
         </Box>
 
         {/* Strategy Switcher: DCA Tích sản vs Lướt sóng TRADE */}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, display: { xs: 'none', sm: 'inline-block' } }}>
+          <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, display: { xs: 'none', sm: 'inline-block' } }}>
             Chiến lược:
           </Typography>
           <ToggleButtonGroup
@@ -194,14 +194,14 @@ export function QuickInvestmentBar({ onSuccess }: QuickInvestmentBarProps) {
                 px: 1.25,
                 py: 0.25,
                 fontSize: '0.75rem',
-                fontWeight: 700,
+                fontWeight: 600,
                 border: '1px solid',
                 borderColor: 'divider',
                 textTransform: 'none',
                 '&.Mui-selected': {
                   bgcolor: selectedStrategy === 'DCA' ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)',
-                  color: selectedStrategy === 'DCA' ? '#059669' : '#DC2626',
-                  borderColor: selectedStrategy === 'DCA' ? '#059669' : '#DC2626'
+                  color: selectedStrategy === 'DCA' ? 'var(--accent-income)' : '#DC2626',
+                  borderColor: selectedStrategy === 'DCA' ? 'var(--accent-income)' : '#DC2626'
                 }
               }
             }}
@@ -304,7 +304,7 @@ export function QuickInvestmentBar({ onSuccess }: QuickInvestmentBarProps) {
             <Typography
               variant="caption"
               sx={{
-                fontWeight: 750,
+                fontWeight: 600,
                 color: '#2563EB',
                 display: 'flex',
                 alignItems: 'center',
@@ -321,7 +321,7 @@ export function QuickInvestmentBar({ onSuccess }: QuickInvestmentBarProps) {
               label={parsed.symbol}
               sx={{
                 borderRadius: '4px',
-                fontWeight: 800,
+                fontWeight: 600,
                 bgcolor: '#2563EB',
                 color: '#FFFFFF',
                 height: 24,
@@ -333,24 +333,24 @@ export function QuickInvestmentBar({ onSuccess }: QuickInvestmentBarProps) {
               size="small"
               label={`${parsed.quantity.toLocaleString('vi-VN')} ${parsed.unit}`}
               variant="outlined"
-              sx={{ borderRadius: '4px', fontWeight: 650, height: 24, fontSize: '0.75rem' }}
+              sx={{ borderRadius: '4px', fontWeight: 600, height: 24, fontSize: '0.75rem' }}
             />
 
             <Chip
               size="small"
-              label={`Giá: ${money(parsed.unitPrice)}`}
+              label={balanceVisible ? `Giá: ${money(parsed.unitPrice)}` : 'Giá: ••••••'}
               variant="outlined"
-              sx={{ borderRadius: '4px', fontWeight: 650, height: 24, fontSize: '0.75rem' }}
+              sx={{ borderRadius: '4px', fontWeight: 600, height: 24, fontSize: '0.75rem' }}
             />
 
             <Chip
               size="small"
-              label={`Tổng vốn: ${money(parsed.totalAmount)}`}
+              label={balanceVisible ? `Tổng vốn: ${money(parsed.totalAmount)}` : 'Tổng vốn: ••••••'}
               sx={{
                 borderRadius: '4px',
-                fontWeight: 750,
+                fontWeight: 600,
                 bgcolor: 'rgba(16, 185, 129, 0.15)',
-                color: '#059669',
+                color: 'var(--accent-income)',
                 height: 24,
                 fontSize: '0.75rem'
               }}
@@ -358,13 +358,13 @@ export function QuickInvestmentBar({ onSuccess }: QuickInvestmentBarProps) {
 
             <Chip
               size="small"
-              icon={parsed.strategy_type === 'DCA' ? <Sprout size={13} color="#059669" /> : <Zap size={13} color="#DC2626" />}
+              icon={parsed.strategy_type === 'DCA' ? <Sprout size={13} color="var(--accent-income)" /> : <Zap size={13} color="#DC2626" />}
               label={parsed.strategy_type === 'DCA' ? 'Tích sản DCA' : 'Lướt sóng Trade'}
               sx={{
                 borderRadius: '4px',
-                fontWeight: 750,
+                fontWeight: 600,
                 bgcolor: parsed.strategy_type === 'DCA' ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)',
-                color: parsed.strategy_type === 'DCA' ? '#059669' : '#DC2626',
+                color: parsed.strategy_type === 'DCA' ? 'var(--accent-income)' : '#DC2626',
                 height: 24,
                 fontSize: '0.75rem',
                 '& .MuiChip-icon': { ml: '6px', mr: '-2px' }
@@ -377,7 +377,7 @@ export function QuickInvestmentBar({ onSuccess }: QuickInvestmentBarProps) {
                 label={`Lãi suất: ${parsed.annualYieldRate}%/năm (${parsed.termMonths || 12}T)`}
                 sx={{
                   borderRadius: '4px',
-                  fontWeight: 700,
+                  fontWeight: 600,
                   bgcolor: 'rgba(217, 119, 6, 0.15)',
                   color: '#D97706',
                   height: 24,
@@ -395,7 +395,7 @@ export function QuickInvestmentBar({ onSuccess }: QuickInvestmentBarProps) {
           variant="caption"
           sx={{
             color: 'text.secondary',
-            fontWeight: 700,
+            fontWeight: 600,
             fontSize: '0.78rem',
             mr: 0.5,
             display: 'flex',
@@ -424,7 +424,7 @@ export function QuickInvestmentBar({ onSuccess }: QuickInvestmentBarProps) {
                 px: 1.1,
                 py: 0.5,
                 fontSize: '0.78rem',
-                fontWeight: 700,
+                fontWeight: 600,
                 cursor: 'pointer',
                 borderColor: isSelected ? '#2563EB' : 'divider',
                 bgcolor: isSelected

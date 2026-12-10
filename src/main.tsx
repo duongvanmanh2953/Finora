@@ -25,6 +25,7 @@ import IncomeManagementView from './features/income/IncomeManagementView';
 import LegalPublicView from './features/legal/LegalPublicView';
 import PricingPage from './features/subscription/PricingPage';
 import LandingPage from './features/landing/LandingPage';
+import NotFound from './features/NotFound';
 import { SmartBankGatewayView } from './features/payment/SmartBankGatewayView';
 import { AdminLegalView } from './features/admin/AdminLegalView';
 import {
@@ -303,6 +304,7 @@ function App() {
     document.body.classList.remove('light', 'dark');
     document.body.classList.add(theme);
     document.documentElement.style.colorScheme = theme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0B0F14' : '#F3F5F7');
   }, [theme]);
 
   const muiTheme = useMemo(() => getFinoraTheme(theme), [theme]);
@@ -341,7 +343,7 @@ function App() {
               <Route path="legal" element={<LegalPublicView />} />
               <Route path="open-bank" element={<SmartBankGatewayView />} />
               <Route path="pay" element={<SmartBankGatewayView />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
+              <Route path="*" element={<NotFound />} />
             </Routes>
           )}
 
@@ -358,7 +360,7 @@ function App() {
               <Route path="legal" element={<LegalPublicView />} />
               <Route path="open-bank" element={<SmartBankGatewayView />} />
               <Route path="pay" element={<SmartBankGatewayView />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
+              <Route path="*" element={<NotFound />} />
             </Routes>
           )}
 
@@ -418,8 +420,8 @@ function App() {
                 <Route path="recurring" element={<RedirectToTransactions view="recurring" />} />
                 <Route path="pricing" element={<PricingPage />} />
                 <Route path="settings" element={<Settings />} />
-                <Route path="*" element={<Navigate to="/" replace />} />
               </Route>
+              <Route path="*" element={<NotFound />} />
             </Routes>
           )}
           <CookieConsentBanner />

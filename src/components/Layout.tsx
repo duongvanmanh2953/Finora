@@ -17,6 +17,8 @@ import {
   Plus,
   ChartPie,
   Search,
+  Eye,
+  EyeOff,
   Crown,
   Flame,
   CheckCircle,
@@ -123,6 +125,8 @@ export function Layout() {
     data,
     theme,
     setTheme,
+    balanceVisible,
+    setBalanceVisible,
     update,
     notify,
     pricingOpen,
@@ -154,6 +158,40 @@ export function Layout() {
       }
     }
   }, [notify, syncNow]);
+
+  useEffect(() => {
+    if (!data) return;
+    const today = todayKey();
+    const todayUtc = Date.parse(`${today}T00:00:00Z`);
+    const existingIds = new Set((data.notifications || []).map(notification => notification.id));
+    const remindedItems = new Set<string>();
+    const dueNotifications = (data.recurring || []).flatMap(item => {
+      if (!item.active || item.type !== 'expense' || (item.reminderDaysBefore ?? 3) === 0) return [];
+      if (item.lastReminderDate === item.nextDate) return [];
+      const daysUntilDue = Math.round((Date.parse(`${item.nextDate}T00:00:00Z`) - todayUtc) / 86400000);
+      const leadDays = item.reminderDaysBefore ?? 3;
+      if (daysUntilDue < -7 || daysUntilDue > leadDays) return [];
+      const id = `bill-reminder:${item.id}:${item.nextDate}`;
+      if (existingIds.has(id)) return [];
+      existingIds.add(id);
+      remindedItems.add(item.id);
+      const timing = daysUntilDue === 0
+        ? 'đến hạn hôm nay'
+        : daysUntilDue < 0
+          ? `quá hạn ${Math.abs(daysUntilDue)} ngày`
+          : `đến hạn sau ${daysUntilDue} ngày`;
+      return [{ id, title: `Nhắc thanh toán: ${item.name} ${timing}`, date: today, read: false }];
+    });
+    if (dueNotifications.length) {
+      update(current => ({
+        ...current,
+        recurring: current.recurring.map(item => remindedItems.has(item.id)
+          ? { ...item, lastReminderDate: item.nextDate }
+          : item),
+        notifications: [...dueNotifications, ...(current.notifications || [])].slice(0, 100)
+      }));
+    }
+  }, [data?.recurring, data?.notifications, update]);
 
   const handleMarkAllNotisRead = () => {
     update(d => ({
@@ -221,7 +259,7 @@ export function Layout() {
     navigateToAuth('login', navigate, { logout: 'true' });
   };
 
-  const title = nav.find(n => n[0] === loc.pathname)?.[1] || 'Tích Sản';
+  const title = nav.find(n => n[0] === loc.pathname)?.[1] || 'Finora';
   const isPro = data ? isProUser(data) : false;
   const isGold = data ? isGoldUser(data) : false;
   const trialActive = data ? isTrialActive(data.user) : false;
@@ -415,7 +453,7 @@ export function Layout() {
                     }}
                     aria-label="Tính năng VIP Gold"
                   >
-                    <Crown size={9.5} color="#DFBA73" style={{ filter: 'drop-shadow(0 0 2px rgba(223, 186, 115, 0.5))' }} />
+                    <Crown size={9.5} color="#DFBA73" />
                   </Box>
                 </Tooltip>
               )}
@@ -466,12 +504,12 @@ export function Layout() {
           <div className="sidebar-header">
             <div className="brand" style={{ alignItems: 'center' }}>
               <span className="brandmark" style={{ marginTop: 2 }}>
-                <img src="/logo.png?v=20261105" alt="Logo Tích Sản" className="brandmark-img" />
+                <img src="/logo.png?v=20261105" alt="Finora" className="brandmark-img" />
               </span>
               <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                  <span style={{ fontWeight: 850, letterSpacing: '-0.02em', fontSize: 17, color: 'var(--text-primary)', lineHeight: 1.2 }}>
-                    Tích Sản
+                  <span style={{ fontWeight: 600, letterSpacing: '-0.01em', fontSize: 17, color: 'var(--text-primary)', lineHeight: 1.2 }}>
+                    Finora
                   </span>
                   {isPro && (
                     <Chip
@@ -480,7 +518,7 @@ export function Layout() {
                       sx={{
                         height: 17,
                         fontSize: 9,
-                        fontWeight: 800,
+                        fontWeight: 600,
                         bgcolor: 'rgba(217, 119, 6, 0.15)',
                         color: '#B45309',
                         border: '1px solid rgba(217, 119, 6, 0.35)'
@@ -500,7 +538,7 @@ export function Layout() {
                     whiteSpace: 'nowrap'
                   }}
                 >
-                  Kiến tạo tự do tài chính
+                  Tích Sản · Quản lý tài chính cá nhân
                 </Typography>
               </Box>
               <button
@@ -525,7 +563,7 @@ export function Layout() {
                     color: 'text.primary',
                     borderColor: 'rgba(217, 119, 6, 0.4)',
                     fontSize: 12,
-                    fontWeight: 700,
+                    fontWeight: 600,
                     py: 0.7,
                     borderRadius: '6px',
                     '&:hover': {
@@ -545,8 +583,8 @@ export function Layout() {
             {/* 0. MỤC YÊU THÍCH (PINNED FAVORITES) */}
             {favoriteNavItems.length > 0 && (
               <Box sx={{ mb: 1.5, pb: 1, borderBottom: '1px solid var(--border-subtle)' }}>
-                <div className="navlabel" style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#F59E0B', paddingBottom: 4 }}>
-                  <Star size={12} fill="#F59E0B" stroke="none" strokeWidth={0} />
+                <div className="navlabel" style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--accent-warning)', paddingBottom: 4 }}>
+                  <Star size={12} fill="var(--accent-warning)" stroke="none" strokeWidth={0} />
                   <span>MỤC YÊU THÍCH</span>
                 </div>
                 {favoriteNavItems.map(item => renderNavItem(item, true))}
@@ -604,7 +642,7 @@ export function Layout() {
                       padding: '2px 6px',
                       borderRadius: '4px',
                       fontSize: 10,
-                      fontWeight: 800
+                      fontWeight: 600
                     }}
                   >
                     ADMIN
@@ -630,7 +668,7 @@ export function Layout() {
                 sx={{
                   minHeight: 38,
                   fontSize: 12,
-                  fontWeight: 650,
+                  fontWeight: 600,
                   borderColor: 'var(--border-subtle)',
                   color: 'text.secondary',
                   justifyContent: 'flex-start',
@@ -654,7 +692,7 @@ export function Layout() {
               sx={{
                 minHeight: 36,
                 fontSize: 12,
-                fontWeight: 650,
+                fontWeight: 600,
                 borderColor: 'var(--border-subtle)',
                 color: 'text.secondary',
                 justifyContent: 'flex-start',
@@ -687,7 +725,7 @@ export function Layout() {
             >
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Crown size={14} color={isPro ? '#DFBA73' : 'var(--text-muted)'} />
-                <span style={{ fontSize: 12, fontWeight: 700, color: isPro ? 'var(--text-primary)' : 'var(--text-secondary)' }}>
+                <span style={{ fontSize: 12, fontWeight: 600, color: isPro ? 'var(--text-primary)' : 'var(--text-secondary)' }}>
                   Chế độ PRO
                 </span>
               </Box>
@@ -697,7 +735,7 @@ export function Layout() {
                 sx={{
                   height: 19,
                   fontSize: 9,
-                  fontWeight: 800,
+                  fontWeight: 600,
                   letterSpacing: 0.5,
                   bgcolor: isPro ? '#DFBA73' : 'action.disabledBackground',
                   color: isPro ? '#1E1B13' : 'text.disabled',
@@ -721,19 +759,19 @@ export function Layout() {
                 borderColor: trialActive || isGold
                   ? 'rgba(223, 186, 115, 0.4)'
                   : isPro
-                  ? 'rgba(139, 92, 246, 0.4)'
+                  ? 'rgba(65, 105, 96, 0.4)'
                   : 'var(--border-subtle)',
                 bgcolor: trialActive || isGold
                   ? 'rgba(223, 186, 115, 0.08)'
                   : isPro
-                  ? 'rgba(139, 92, 246, 0.08)'
+                  ? 'rgba(65, 105, 96, 0.08)'
                   : 'var(--bg-subtle)',
                 transition: 'all 0.2s ease',
                 display: 'flex',
                 alignItems: 'center',
                 gap: 1.25,
                 '&:hover': {
-                  borderColor: trialActive || isGold ? '#DFBA73' : isPro ? '#8B5CF6' : 'text.secondary'
+                  borderColor: trialActive || isGold ? '#DFBA73' : isPro ? 'var(--brand-primary)' : 'text.secondary'
                 }
               }}
               title="Nhấn để quản lý tài khoản & gói dịch vụ"
@@ -746,17 +784,17 @@ export function Layout() {
                 showTooltip={false}
               />
               <Box sx={{ minWidth: 0, flex: 1 }}>
-                <Box sx={{ fontSize: 12.5, fontWeight: 750, display: 'flex', alignItems: 'center', gap: 0.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                <Box sx={{ fontSize: 12.5, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 0.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                   <span>{data?.user.name}</span>
                 </Box>
                 <Box
                   sx={{
                     fontSize: 10.5,
-                    fontWeight: 700,
+                    fontWeight: 600,
                     color: trialActive || isGold
                       ? '#DFBA73'
                       : isPro
-                      ? '#A78BFA'
+                      ? 'var(--brand-primary)'
                       : 'var(--text-muted)'
                   }}
                 >
@@ -765,7 +803,7 @@ export function Layout() {
                     : isGold
                     ? 'VIP Gold Hoàng Gia'
                     : isPro
-                    ? 'Wealth Pro Tím'
+                    ? 'Finora Pro'
                     : 'Cơ Bản (Free)'}
                 </Box>
               </Box>
@@ -808,18 +846,18 @@ export function Layout() {
                 <Menu size={20} />
               </button>
 
-              {/* Logo Tích Sản trên Mobile & Tablet */}
+              {/* Finora mark on Mobile & Tablet */}
               <Box
                 sx={{
                   display: { xs: 'flex', md: 'none' },
                   alignItems: 'center',
-                  gap: 1,
+                  gap: 0.75,
                   flexShrink: 0
                 }}
               >
                 <img
                   src="/logo.png?v=20261105"
-                  alt="Logo Tích Sản"
+                  alt="Finora"
                   style={{
                     width: 28,
                     height: 28,
@@ -830,25 +868,8 @@ export function Layout() {
                 />
               </Box>
 
-              <Box sx={{ minWidth: 0, overflow: 'hidden', display: { xs: 'none', sm: 'block' } }}>
-                <Box
-                  component="div"
-                  className="crumb"
-                >
-                  Tích Sản / Sổ tài chính
-                </Box>
-                {loc.pathname !== '/transactions' && (
-                  <h1 style={{
-                    fontSize: 'inherit',
-                    fontWeight: 800,
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    margin: 0
-                  }}>
-                    {title}
-                  </h1>
-                )}
+              <Box sx={{ minWidth: 0, overflow: 'hidden', display: 'block' }}>
+                <div className="topbar-title">{title}</div>
               </Box>
             </div>
 
@@ -861,17 +882,18 @@ export function Layout() {
               {/* Daily Streak Badge */}
               <Tooltip title={isCheckedInToday ? `Chuỗi ghi chép: ${streak} ngày liên tiếp!` : 'Chưa ghi chép hôm nay'}>
                 <Chip
-                  icon={<Flame size={14} style={{ color: '#D65B58' }} />}
+                  icon={<Flame size={14} style={{ color: 'var(--accent-expense)' }} />}
                   label={`${streak}${streak > 1 ? ' ngày' : ''}`}
                   size="small"
                   sx={{
-                    fontWeight: 700,
+                    display: { xs: 'none', sm: 'inline-flex' },
+                    fontWeight: 600,
                     fontSize: 11.5,
                     bgcolor: 'rgba(214, 91, 88, 0.08)',
-                    color: '#D65B58',
+                    color: 'var(--accent-expense)',
                     border: '1px solid rgba(214, 91, 88, 0.25)',
-                    height: 36,
-                    borderRadius: '10px',
+                    height: 32,
+                    borderRadius: '8px',
                     cursor: 'default',
                     px: { xs: 0.5, sm: 1 }
                   }}
@@ -887,9 +909,9 @@ export function Layout() {
                 sx={{
                   display: { xs: 'none', md: 'inline-flex' },
                   fontSize: 12,
-                  fontWeight: 650,
+                  fontWeight: 600,
                   height: 36,
-                  borderRadius: '10px',
+                  borderRadius: '8px',
                   borderColor: 'var(--border-subtle)',
                   color: 'text.secondary',
                   px: 1.5,
@@ -906,7 +928,6 @@ export function Layout() {
               {trialActive ? (
                 <Tooltip title={`Đang trải nghiệm VIP Gold 30 ngày (Còn ${daysRemaining} ngày). Bấm để xem bảng giá & quyền lợi.`}>
                   <Chip
-                    icon={<Crown size={14} color={GOLD_COLOR_TOKENS.goldMetallic} />}
                     label={`VIP Gold: ${daysRemaining}d`}
                     size="small"
                     onClick={() => navigate('/pricing')}
@@ -916,10 +937,10 @@ export function Layout() {
                       bgcolor: 'rgba(197, 160, 89, 0.15)',
                       color: GOLD_COLOR_TOKENS.goldMetallic,
                       border: `1px solid ${GOLD_COLOR_TOKENS.goldBorder}`,
-                      fontWeight: 800,
+                      fontWeight: 600,
                       fontSize: 11.5,
                       height: 36,
-                      borderRadius: '10px',
+                      borderRadius: '8px',
                       cursor: 'pointer',
                       px: 0.8
                     }}
@@ -928,7 +949,6 @@ export function Layout() {
               ) : isGold ? (
                 <Tooltip title="Thành viên VIP Gold cao cấp. Bấm để xem gói cước.">
                   <Chip
-                    icon={<Crown size={14} color={GOLD_COLOR_TOKENS.goldMetallic} />}
                     label="VIP GOLD"
                     size="small"
                     onClick={() => navigate('/pricing')}
@@ -938,10 +958,10 @@ export function Layout() {
                       bgcolor: 'rgba(197, 160, 89, 0.15)',
                       color: GOLD_COLOR_TOKENS.goldMetallic,
                       border: `1px solid ${GOLD_COLOR_TOKENS.goldBorder}`,
-                      fontWeight: 800,
+                      fontWeight: 600,
                       fontSize: 11.5,
                       height: 36,
-                      borderRadius: '10px',
+                      borderRadius: '8px',
                       cursor: 'pointer'
                     }}
                   />
@@ -958,44 +978,24 @@ export function Layout() {
                     height: 36,
                     minWidth: 36,
                     minHeight: 36,
-                    borderRadius: '10px',
+                    borderRadius: '8px',
                     position: 'relative',
-                    bgcolor: isPro ? 'rgba(223, 186, 115, 0.15)' : 'var(--bg-subtle)',
-                    border: '1px solid',
-                    borderColor: isPro ? 'rgba(223, 186, 115, 0.6)' : 'var(--border-subtle)',
+                    bgcolor: 'transparent',
+                    border: 'none',
+                    color: isPro ? '#D4A63A' : 'var(--text-muted)',
                     transition: 'all 0.2s ease',
                     '&:hover': {
-                      borderColor: isPro ? '#DFBA73' : 'text.secondary',
-                      bgcolor: isPro ? 'rgba(223, 186, 115, 0.25)' : 'action.hover'
+                      bgcolor: 'rgba(212, 166, 58, 0.10)'
                     }
                   }}
-                  aria-label="Chuyển chế độ Pro"
+                  aria-label={isPro ? 'Tắt chế độ Pro' : 'Bật chế độ Pro'}
                 >
-                  <Crown
-                    size={17}
-                    color={isPro ? '#DFBA73' : 'var(--text-muted)'}
-                    style={{
-                      filter: isPro ? 'drop-shadow(0 0 4px rgba(223, 186, 115, 0.6))' : 'none'
-                    }}
-                  />
-                  {isPro && (
-                    <Box
-                      sx={{
-                        position: 'absolute',
-                        top: 5,
-                        right: 5,
-                        width: 6,
-                        height: 6,
-                        borderRadius: '50%',
-                        bgcolor: '#DFBA73'
-                      }}
-                    />
-                  )}
+                  <Crown size={18} color={isPro ? '#D4A63A' : 'var(--text-muted)'} />
                 </IconButton>
               </Tooltip>
 
               {/* AI Copilot (WebMCP Drawer) */}
-              <Tooltip title="Mở Trợ lý AI Tích Sản (WebMCP Copilot)">
+              <Tooltip title="Mở trợ lý AI Finora (WebMCP Copilot)">
                 <IconButton
                   size="small"
                   onClick={() => setAiDrawerOpen(true)}
@@ -1008,7 +1008,7 @@ export function Layout() {
                     height: 36,
                     minWidth: 36,
                     minHeight: 36,
-                    borderRadius: '10px'
+                    borderRadius: '8px'
                   }}
                   aria-label="Trợ lý AI"
                 >
@@ -1026,7 +1026,7 @@ export function Layout() {
                       color: '#10B981',
                       bgcolor: 'rgba(16, 185, 129, 0.1)',
                       border: '1px solid rgba(16, 185, 129, 0.3)',
-                      borderRadius: '10px',
+                      borderRadius: '8px',
                       width: 36,
                       height: 36,
                       minWidth: 36,
@@ -1052,7 +1052,7 @@ export function Layout() {
                   gap: 1,
                   px: 1.5,
                   height: 36,
-                  borderRadius: '10px',
+                  borderRadius: '8px',
                   bgcolor: 'action.hover',
                   border: '1px solid',
                   borderColor: 'divider'
@@ -1085,11 +1085,24 @@ export function Layout() {
                     height: 36,
                     minWidth: 36,
                     minHeight: 36,
-                    borderRadius: '10px'
+                    borderRadius: '8px'
                   }}
                   aria-label="Đồng bộ Cloud"
                 >
                   <Cloud size={17} />
+                </IconButton>
+              </Tooltip>
+
+              {/* Global financial amount visibility */}
+              <Tooltip title={balanceVisible ? 'Ẩn số tiền trên các màn tài chính' : 'Hiện số tiền trên các màn tài chính'}>
+                <IconButton
+                  size="small"
+                  onClick={() => setBalanceVisible(!balanceVisible)}
+                  sx={{ color: 'text.primary', border: '1px solid var(--border-subtle)', width: 36, height: 36, minWidth: 36, minHeight: 36, borderRadius: '8px' }}
+                  aria-label={balanceVisible ? 'Ẩn số tiền' : 'Hiện số tiền'}
+                  aria-pressed={balanceVisible}
+                >
+                  {balanceVisible ? <Eye size={17} /> : <EyeOff size={17} />}
                 </IconButton>
               </Tooltip>
 
@@ -1104,7 +1117,7 @@ export function Layout() {
                   height: 36,
                   minWidth: 36,
                   minHeight: 36,
-                  borderRadius: '10px'
+                  borderRadius: '8px'
                 }}
                 aria-label="Đổi giao diện"
               >
@@ -1124,7 +1137,7 @@ export function Layout() {
                       height: 36,
                       minWidth: 36,
                       minHeight: 36,
-                      borderRadius: '10px',
+                      borderRadius: '8px',
                       position: 'relative',
                       bgcolor: notiOpen ? 'action.selected' : 'transparent',
                       '&:hover': {
@@ -1147,7 +1160,7 @@ export function Layout() {
                           top: -2,
                           right: -2,
                           bgcolor: '#EF4444',
-                          fontWeight: 800
+                          fontWeight: 600
                         }
                       }}
                     >
@@ -1174,8 +1187,8 @@ export function Layout() {
                       sx: {
                         backgroundColor: (theme) =>
                           theme.palette.mode === 'dark' ? 'rgba(6, 11, 20, 0.72)' : 'rgba(15, 23, 42, 0.58)',
-                        backdropFilter: 'blur(8px)',
-                        WebkitBackdropFilter: 'blur(8px)'
+                        backdropFilter: 'none',
+                        WebkitBackdropFilter: 'none'
                       }
                     },
                     paper: {
@@ -1183,7 +1196,7 @@ export function Layout() {
                         width: { xs: 320, sm: 380 },
                         maxWidth: 'calc(100vw - 24px)',
                         mt: 1.2,
-                        borderRadius: '16px',
+                        borderRadius: '8px',
                         bgcolor: 'background.paper',
                         border: '1px solid var(--border-subtle)',
                         boxShadow: '0 18px 48px rgba(0, 0, 0, 0.25)',
@@ -1204,7 +1217,7 @@ export function Layout() {
                     }}
                   >
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                      <Typography variant="subtitle2" sx={{ fontWeight: 800, fontSize: '0.92rem' }}>
+                      <Typography variant="subtitle2" sx={{ fontWeight: 600, fontSize: '0.92rem' }}>
                         Thông báo
                       </Typography>
                       {unreadNotiCount > 0 ? (
@@ -1214,7 +1227,7 @@ export function Layout() {
                           sx={{
                             height: 20,
                             fontSize: '0.68rem',
-                            fontWeight: 800,
+                            fontWeight: 600,
                             bgcolor: 'rgba(16, 185, 129, 0.15)',
                             color: '#10B981',
                             border: '1px solid rgba(16, 185, 129, 0.3)'
@@ -1227,7 +1240,7 @@ export function Layout() {
                           sx={{
                             height: 20,
                             fontSize: '0.68rem',
-                            fontWeight: 700,
+                            fontWeight: 600,
                             bgcolor: 'action.selected',
                             color: 'text.secondary'
                           }}
@@ -1278,7 +1291,7 @@ export function Layout() {
                         <Box sx={{ p: 1.5, borderRadius: '50%', bgcolor: 'action.hover', color: 'text.secondary', mb: 0.5 }}>
                           <BellOff size={28} />
                         </Box>
-                        <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary' }}>
+                        <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary' }}>
                           Không có thông báo nào
                         </Typography>
                         <Typography variant="caption" sx={{ color: 'text.secondary', maxWidth: 220 }}>
@@ -1313,7 +1326,7 @@ export function Layout() {
                                 width: 32,
                                 height: 32,
                                 minWidth: 32,
-                                borderRadius: '10px',
+                                borderRadius: '8px',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
@@ -1404,8 +1417,8 @@ export function Layout() {
                     : { xs: 'none', sm: 'inline-flex' },
                   height: 36,
                   px: 1.8,
-                  borderRadius: '10px',
-                  fontWeight: 750,
+                  borderRadius: '8px',
+                  fontWeight: 600,
                   fontSize: '0.82rem',
                   textTransform: 'none'
                 }}
@@ -1424,7 +1437,7 @@ export function Layout() {
                       height: 36,
                       minWidth: 36,
                       minHeight: 36,
-                      borderRadius: '10px',
+                      borderRadius: '8px',
                       p: 0,
                       border: '1.5px solid',
                       borderColor: trialActive || isGold ? GOLD_COLOR_TOKENS.goldBorder : 'var(--border-subtle)',
@@ -1442,8 +1455,8 @@ export function Layout() {
                         width: 28,
                         height: 28,
                         fontSize: 12,
-                        fontWeight: 800,
-                        bgcolor: trialActive || isGold ? GOLD_COLOR_TOKENS.goldMetallic : '#10B981',
+                        fontWeight: 600,
+                        bgcolor: trialActive || isGold ? GOLD_COLOR_TOKENS.goldMetallic : 'var(--brand-primary)',
                         color: trialActive || isGold ? '#09261E' : '#FFFFFF'
                       }}
                     >
@@ -1461,7 +1474,7 @@ export function Layout() {
                       sx: {
                         mt: 1.2,
                         minWidth: 240,
-                        borderRadius: '14px',
+                        borderRadius: '8px',
                         boxShadow: '0 12px 36px rgba(0,0,0,0.25)',
                         p: 1,
                         border: '1px solid var(--border-subtle)',
@@ -1473,7 +1486,7 @@ export function Layout() {
                   anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
                 >
                   <Box sx={{ px: 1.5, py: 1.2 }}>
-                    <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary', lineHeight: 1.2 }}>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary', lineHeight: 1.2 }}>
                       {data?.user.name}
                     </Typography>
                     <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 0.8, fontSize: '0.75rem' }}>
@@ -1492,7 +1505,7 @@ export function Layout() {
                           : 'Gói Free Cơ Bản'
                       }
                       sx={{
-                        fontWeight: 750,
+                        fontWeight: 600,
                         fontSize: '0.72rem',
                         height: 22,
                         bgcolor: trialActive || isGold ? 'rgba(245, 158, 11, 0.15)' : 'rgba(16, 185, 129, 0.1)',
@@ -1510,7 +1523,7 @@ export function Layout() {
                       setUserMenuAnchor(null);
                       navigate('/pricing');
                     }}
-                    sx={{ borderRadius: '8px', fontSize: 13, py: 1, gap: 1.2, fontWeight: 650 }}
+                    sx={{ borderRadius: '8px', fontSize: 13, py: 1, gap: 1.2, fontWeight: 600 }}
                   >
                     <Crown size={16} color={GOLD_COLOR_TOKENS.goldMetallic} />
                     Bảng giá & Gói cước
@@ -1521,7 +1534,7 @@ export function Layout() {
                       setUserMenuAnchor(null);
                       navigate('/settings');
                     }}
-                    sx={{ borderRadius: '8px', fontSize: 13, py: 1, gap: 1.2, fontWeight: 650 }}
+                    sx={{ borderRadius: '8px', fontSize: 13, py: 1, gap: 1.2, fontWeight: 600 }}
                   >
                     <Settings size={16} />
                     Cài đặt hệ thống
@@ -1536,7 +1549,7 @@ export function Layout() {
                       fontSize: 13,
                       py: 1,
                       gap: 1.2,
-                      fontWeight: 750,
+                      fontWeight: 600,
                       color: '#EF4444',
                       '&:hover': { bgcolor: 'rgba(239, 68, 68, 0.08)' }
                     }}
@@ -1614,7 +1627,7 @@ export function Layout() {
           </nav>
 
           {/* Dedicated Floating AI Chatbot Button (Mobile) - Fixed above bottom bar on right */}
-          <Tooltip title="Mở Trợ lý AI Tích Sản (WebMCP)">
+          <Tooltip title="Mở trợ lý AI Finora (WebMCP)">
             <Box
               className="mobile-ai-float-btn"
               onClick={() => setAiDrawerOpen(true)}
@@ -1624,28 +1637,27 @@ export function Layout() {
                 justifyContent: 'center',
                 position: 'fixed',
                 bottom: 'calc(68px + env(safe-area-inset-bottom, 0px))',
-                right: 14,
-                width: 38,
-                height: 38,
-                borderRadius: '50%',
-                bgcolor: 'var(--brand-primary, #1E5A48)',
-                color: '#FFFFFF',
-                boxShadow: '0 2px 8px rgba(15, 23, 42, 0.2)',
-                border: '1.5px solid rgba(255, 255, 255, 0.25)',
+                right: 'max(14px, env(safe-area-inset-right, 0px))',
+                width: 44,
+                height: 44,
+                borderRadius: '8px',
+                bgcolor: 'background.paper',
+                color: 'primary.main',
+                border: '1px solid var(--border-subtle)',
                 cursor: 'pointer',
                 zIndex: 95,
                 transition: 'all 0.15s ease',
                 '&:hover': {
-                  bgcolor: 'var(--brand-primary-hover, #164638)',
-                  boxShadow: '0 4px 12px rgba(15, 23, 42, 0.25)'
+                  bgcolor: 'var(--brand-primary-soft, #FFF3F7)',
+                  borderColor: 'var(--border-strong)'
                 },
                 '&:active': {
                   transform: 'scale(0.92)'
                 }
               }}
-              aria-label="Mở Trợ lý AI Tích Sản"
+              aria-label="Mở trợ lý AI Finora"
             >
-              <Bot size={19} color="#FFFFFF" />
+              <Bot size={20} />
             </Box>
           </Tooltip>
         </div>

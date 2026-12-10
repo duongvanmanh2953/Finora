@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { PrivateAmount } from '../common/PrivateAmount';
 import {
   Dialog,
   DialogTitle,
@@ -18,6 +19,7 @@ import {
   calculateGroupSettlement
 } from '../../lib/familyFinanceEngine';
 import { money } from '../../lib/finance';
+import { useFinance } from '../../store';
 import { FINORA_TOKENS } from '../../theme/designTokens';
 
 interface FamilySettlementModalProps {
@@ -32,6 +34,7 @@ export const FamilySettlementModal: React.FC<FamilySettlementModalProps> = ({
   sharedAccountName = 'Ví Chung Gia Đình'
 }) => {
   const primaryColor = FINORA_TOKENS.brand.primary;
+  const balanceVisible = useFinance(state => state.balanceVisible);
 
   // Demo default members for Duo/Family
   const [members] = useState<FamilyMember[]>([
@@ -76,7 +79,7 @@ export const FamilySettlementModal: React.FC<FamilySettlementModalProps> = ({
           <Users size={22} />
         </Box>
         <Box>
-          <Typography variant="h6" sx={{ fontWeight: 700 }}>
+          <Typography variant="h6" sx={{ fontWeight: 600 }}>
             Đối Soát & Quyết Toán Ví Chung
           </Typography>
           <Typography variant="caption" color="text.secondary">
@@ -102,8 +105,8 @@ export const FamilySettlementModal: React.FC<FamilySettlementModalProps> = ({
               <Typography variant="body2" color="text.secondary">
                 Tổng chi tiêu chung kỳ này
               </Typography>
-              <Typography variant="h5" sx={{ fontWeight: 800, color: primaryColor }}>
-                {money(settlement.totalGroupSpent)}
+              <Typography variant="h5" sx={{ fontWeight: 600, color: primaryColor }}>
+                {<PrivateAmount>{money(settlement.totalGroupSpent)}</PrivateAmount>}
               </Typography>
             </Box>
             <Chip
@@ -116,7 +119,7 @@ export const FamilySettlementModal: React.FC<FamilySettlementModalProps> = ({
         </Paper>
 
         {/* Member balances */}
-        <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1.5 }}>
+        <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1.5 }}>
           Đóng góp thực tế & Nghĩa vụ từng người
         </Typography>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, mb: 3 }}>
@@ -147,7 +150,7 @@ export const FamilySettlementModal: React.FC<FamilySettlementModalProps> = ({
                       {mb.name}
                     </Typography>
                     <Typography variant="caption" color="text.secondary">
-                      Đã chi: {money(mb.totalPaid)} • Phần chia: {money(mb.totalShare)}
+                      Đã chi: {<PrivateAmount>{money(mb.totalPaid)}</PrivateAmount>} • Phần chia: {<PrivateAmount>{money(mb.totalShare)}</PrivateAmount>}
                     </Typography>
                   </Box>
                 </Box>
@@ -159,12 +162,12 @@ export const FamilySettlementModal: React.FC<FamilySettlementModalProps> = ({
                     <Chip
                       label={
                         isCreditor
-                          ? `Nhận lại +${money(mb.netBalance)}`
-                          : `Cần trả ${money(Math.abs(mb.netBalance))}`
+                          ? `Nhận lại ${balanceVisible ? `+${money(mb.netBalance)}` : '••••••'}`
+                          : `Cần trả ${balanceVisible ? money(Math.abs(mb.netBalance)) : '••••••'}`
                       }
                       size="small"
                       color={isCreditor ? 'success' : 'error'}
-                      sx={{ fontWeight: 700 }}
+                      sx={{ fontWeight: 600 }}
                     />
                   )}
                 </Box>
@@ -174,7 +177,7 @@ export const FamilySettlementModal: React.FC<FamilySettlementModalProps> = ({
         </Box>
 
         {/* Settlement suggestions */}
-        <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1.5 }}>
+        <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1.5 }}>
           Đề xuất Chuyển khoản Tối ưu (Minimal Transfers)
         </Typography>
 
@@ -208,8 +211,8 @@ export const FamilySettlementModal: React.FC<FamilySettlementModalProps> = ({
                     {st.toName}
                   </Typography>
                 </Box>
-                <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'primary.main' }}>
-                  {money(st.amount)}
+                <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'primary.main' }}>
+                  {<PrivateAmount>{money(st.amount)}</PrivateAmount>}
                 </Typography>
               </Paper>
             ))}

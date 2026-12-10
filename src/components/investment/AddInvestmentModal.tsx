@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
+import { PrivateAmount } from '../common/PrivateAmount';
 import {
   Dialog,
   DialogTitle,
@@ -96,7 +97,7 @@ const ASSET_CATEGORIES: CategoryOption[] = [
     icon: Landmark,
     defaultRisk: 'SAFE',
     defaultReturn: 5.5,
-    color: '#059669'
+    color: 'var(--accent-income)'
   },
   {
     id: 'GOLD_PHYSICAL',
@@ -131,7 +132,7 @@ const ASSET_CATEGORIES: CategoryOption[] = [
 ];
 
 export function AddInvestmentModal({ open, onClose, onSuccess, initialData }: AddInvestmentModalProps) {
-  const { data, update, notify } = useFinance();
+  const { data, update, notify, balanceVisible } = useFinance();
 
   const isEdit = Boolean(initialData);
 
@@ -343,7 +344,7 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData }: Ad
           investments: updatedInvestments,
           smartInvestmentNotes: updatedNotes
         };
-      }, `Đã cập nhật khoản đầu tư "${finalTitle}" (${money(numericAmount)}) thành công!`);
+      }, `Đã cập nhật khoản đầu tư "${finalTitle}" (${balanceVisible ? money(numericAmount) : '••••••'}) thành công!`);
 
       onClose();
       onSuccess?.();
@@ -423,7 +424,7 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData }: Ad
         investments: updatedInvestments,
         transactions: updatedTransactions
       };
-    }, `Đã ghi nhận tài sản "${finalTitle}" (${money(numericAmount)}) thành công!`);
+    }, `Đã ghi nhận tài sản "${finalTitle}" (${balanceVisible ? money(numericAmount) : '••••••'}) thành công!`);
 
     onClose();
     onSuccess?.();
@@ -437,7 +438,7 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData }: Ad
           justifyContent: 'space-between',
           alignItems: 'center',
           pb: 1,
-          fontWeight: 800,
+          fontWeight: 600,
           fontSize: '1.15rem'
         }}
       >
@@ -454,7 +455,7 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData }: Ad
         <DialogContent dividers sx={{ display: 'flex', flexDirection: 'column', gap: 2.5, py: 2.5 }}>
           {/* STEP 1: Select Asset Class Cards */}
           <Box>
-            <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary', display: 'block', mb: 1, textTransform: 'uppercase' }}>
+            <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', display: 'block', mb: 1, textTransform: 'uppercase' }}>
               1. Chọn Loại Tài Sản
             </Typography>
             <Box
@@ -506,7 +507,7 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData }: Ad
                       </Box>
                       {isSelected && <CheckCircle size={15} color={cat.color} />}
                     </Box>
-                    <Typography variant="body2" sx={{ fontWeight: 800, fontSize: '0.85rem', color: isSelected ? cat.color : 'text.primary' }}>
+                    <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.85rem', color: isSelected ? cat.color : 'text.primary' }}>
                       {cat.label}
                     </Typography>
                     <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.7rem' }}>
@@ -521,7 +522,7 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData }: Ad
           {/* Catalog Quick Suggestions */}
           {suggestedTickers.length > 0 && (
             <Box sx={{ p: 1.25, borderRadius: '8px', bgcolor: 'action.hover', border: '1px solid var(--border-subtle)' }}>
-              <Typography variant="caption" sx={{ fontWeight: 750, color: 'text.secondary', display: 'block', mb: 0.75 }}>
+              <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', display: 'block', mb: 0.75 }}>
                 Mã gợi ý phổ biến ({currentCat.label}):
               </Typography>
               <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>
@@ -534,7 +535,7 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData }: Ad
                     clickable
                     variant={symbol === t.symbol ? 'filled' : 'outlined'}
                     color={symbol === t.symbol ? 'primary' : 'default'}
-                    sx={{ fontWeight: 700, fontSize: '0.75rem' }}
+                    sx={{ fontWeight: 600, fontSize: '0.75rem' }}
                   />
                 ))}
               </Box>
@@ -543,7 +544,7 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData }: Ad
 
           {/* STEP 2: Name / Symbol and Amounts */}
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary', textTransform: 'uppercase' }}>
+            <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', textTransform: 'uppercase' }}>
               2. Thông Tin Khoản Đầu Tư
             </Typography>
 
@@ -598,14 +599,14 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData }: Ad
               <Box sx={{ p: 2, borderRadius: '8px', bgcolor: 'action.hover', border: '1px solid var(--border-subtle)', display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   <Clock size={16} color="var(--brand-primary, #355E52)" />
-                  <Typography variant="subtitle2" sx={{ fontWeight: 750 }}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
                     Kỳ hạn & Đáo hạn {currentCat.label}
                   </Typography>
                 </Box>
 
                 {/* Term Quick Chips */}
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
-                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650 }}>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                     Kỳ hạn:
                   </Typography>
                   {[1, 3, 6, 9, 12, 18, 24, 36].map(m => (
@@ -647,20 +648,20 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData }: Ad
                     gap: 0.75
                   }}
                 >
-                  <Typography variant="caption" sx={{ fontWeight: 750, color: 'text.secondary', textTransform: 'uppercase' }}>
+                  <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', textTransform: 'uppercase' }}>
                     Đánh Giá Sinh Lời Khi Đáo Hạn
                   </Typography>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem' }}>
                     <span>Vốn gốc:</span>
-                    <strong>{money(numericAmount)}</strong>
+                    <strong>{<PrivateAmount>{money(numericAmount)}</PrivateAmount>}</strong>
                   </Box>
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', color: '#10B981' }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', color: 'var(--accent-income-fill)' }}>
                     <span>Lãi dự kiến ({expectedReturn}%/năm · {termMonths} tháng):</span>
-                    <strong>+{money(estimatedInterestAtMaturity)}</strong>
+                    <strong>+{<PrivateAmount>{money(estimatedInterestAtMaturity)}</PrivateAmount>}</strong>
                   </Box>
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', fontWeight: 800, pt: 0.5, borderTop: '1px dashed', borderColor: 'divider' }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', fontWeight: 600, pt: 0.5, borderTop: '1px dashed', borderColor: 'divider' }}>
                     <span>Tổng nhận về khi đáo hạn:</span>
-                    <span style={{ color: '#059669' }}>{money(numericAmount + estimatedInterestAtMaturity)}</span>
+                    <span style={{ color: 'var(--accent-income)' }}>{<PrivateAmount>{money(numericAmount + estimatedInterestAtMaturity)}</PrivateAmount>}</span>
                   </Box>
                   <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.72rem' }}>
                     * Ngày đáo hạn dự kiến: {formatVnDate(maturityDate)}. Giữ đến ngày đáo hạn để hưởng trọn lãi suất cố định.
@@ -708,7 +709,7 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData }: Ad
                 >
                   <MenuItem value="SAFE">
                     <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 1 }}>
-                      <Box component="span" sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: '#10B981', flexShrink: 0 }} />
+                      <Box component="span" sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: 'var(--accent-income-fill)', flexShrink: 0 }} />
                       <span>An toàn (Tiết kiệm Bank, Trái phiếu CP)</span>
                     </Box>
                   </MenuItem>
@@ -764,7 +765,7 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData }: Ad
         </DialogContent>
 
         <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button onClick={onClose} variant="outlined" sx={{ textTransform: 'none', fontWeight: 700 }}>
+          <Button onClick={onClose} variant="outlined" sx={{ textTransform: 'none', fontWeight: 600 }}>
             Hủy
           </Button>
           <Button
@@ -773,7 +774,7 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData }: Ad
             startIcon={isEdit ? <Pencil size={16} /> : <Plus size={16} />}
             sx={{
               textTransform: 'none',
-              fontWeight: 800,
+              fontWeight: 600,
               bgcolor: 'var(--brand-primary, #355E52)',
               '&:hover': { bgcolor: 'var(--brand-primary-hover, #2A4E44)' },
               px: 2.5

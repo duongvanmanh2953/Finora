@@ -110,7 +110,7 @@ export function TierBadgeIcon({
         height: size,
         minWidth: size,
         minHeight: size,
-        borderRadius: size <= 28 ? '6px' : '8px',
+        borderRadius: size <= 8 ? '6px' : '8px',
         display: 'inline-flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -147,7 +147,7 @@ export function TierBadgeIcon({
     <Tooltip
       title={
         <Box sx={{ p: 0.5 }}>
-          <Box sx={{ fontWeight: 800, fontSize: 12, color: config.color, mb: 0.25 }}>
+          <Box sx={{ fontWeight: 600, fontSize: 12, color: config.color, mb: 0.25 }}>
             {config.name}
           </Box>
           <Box sx={{ fontSize: 11, color: '#E2E8F0' }}>

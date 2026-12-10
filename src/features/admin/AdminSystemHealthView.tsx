@@ -18,10 +18,7 @@ import {
 } from '@mui/material';
 import {
   Server,
-  Zap,
   Cpu,
-  RefreshCw,
-  HardDrive,
   Activity,
   ShieldCheck,
   CheckCircle2,
@@ -31,6 +28,7 @@ import {
 import { BaseCard, MetricCard } from '../../components/ui/CardVariants';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { FinoraButton } from '../../components/ui/FinoraButton';
+import { useAdminData, type AdminHealth } from './adminData';
 import { marketApiClient } from '../../services/marketApiClient';
 import type { ProviderHealth } from '../../server/marketData/types';
 
@@ -45,24 +43,18 @@ export function AdminSystemHealthView() {
     details?: any;
   } | null>(null);
 
-  const [serverHealth, setServerHealth] = useState<any>(null);
-
-  const fetchHealth = () => {
-    void marketApiClient.getHealth().then(data => {
-      if (data) setFinnhubHealth(data);
-    });
-    fetch('/api/admin/system-health')
-      .then(r => r.json())
-      .then(res => {
-        if (res.success) setServerHealth(res.data);
-      })
-      .catch(() => { });
-  };
+  const { data: serverHealth, error: healthError } = useAdminData<AdminHealth>('/api/admin/system-health', 15000);
 
   useEffect(() => {
-    fetchHealth();
-    const interval = setInterval(fetchHealth, 15000);
-    return () => clearInterval(interval);
+    let active = true;
+    const refreshMarketHealth = () => {
+      void marketApiClient.getHealth().then(data => {
+        if (active) setFinnhubHealth(data);
+      }).catch(() => { if (active) setFinnhubHealth(null); });
+    };
+    refreshMarketHealth();
+    const timer = setInterval(refreshMarketHealth, 15000);
+    return () => { active = false; clearInterval(timer); };
   }, []);
 
   const handleTestConnection = async () => {
@@ -76,90 +68,36 @@ export function AdminSystemHealthView() {
         message: res.message,
         details: res.details
       });
-      fetchHealth();
+      setFinnhubHealth(await marketApiClient.getHealth());
     } finally {
       setTesting(false);
     }
   };
 
-  const SERVICES = [
-    { name: 'Core API Gateway (Node.js Unified Runtime)', status: 'healthy', latency: '12ms', uptime: '99.99%', lastCheck: 'Vừa xong' },
-    { name: 'Primary Database (Tích Sản JSON & Scrypt Enclave)', status: 'healthy', latency: `${serverHealth?.services?.database?.latencyMs || 1}ms`, uptime: '100%', lastCheck: 'Vừa xong' },
-    { name: 'Session Token Enclave (120-Day Rotating Engine)', status: 'healthy', latency: '2ms', uptime: '100%', lastCheck: 'Vừa xong' },
-    {
-      name: 'payOS Payment Gateway & Webhook Reconciliation',
-      status: serverHealth?.services?.payOS?.paymentsEnabled && serverHealth?.services?.payOS?.legalApproved ? 'healthy' : 'warning',
-      latency: '45ms',
-      uptime: '99.95%',
-      lastCheck: serverHealth?.services?.payOS?.legalApproved ? 'Đã kích hoạt thu tiền' : 'Đang tạm dừng — Chờ hoàn tất pháp lý & thuế'
-    },
-    {
-      name: 'Email SMTP Service (Account Verification & Reset Password)',
-      status: serverHealth?.services?.smtp?.status === 'configured' ? 'healthy' : 'info',
-      latency: '85ms',
-      uptime: '99.90%',
-      lastCheck: serverHealth?.services?.smtp?.status === 'configured' ? 'Đã kết nối SMTP' : 'Chế độ Safe Dev/Local'
-    },
-    {
-      name: 'Google & Facebook OAuth Handlers',
-      status: serverHealth?.services?.googleOAuth?.status === 'configured' ? 'healthy' : 'info',
-      latency: '24ms',
-      uptime: '100%',
-      lastCheck: serverHealth?.services?.googleOAuth?.status === 'configured' ? 'Sẵn sàng OAuth' : 'Chờ nạp Client ID trong .env'
-    },
-    {
-      name: 'Finnhub Market Data Provider (HOSE/HNX & Vàng SJC)',
-      status: finnhubHealth?.status === 'healthy' ? 'healthy' : finnhubHealth?.status === 'unconfigured' ? 'warning' : 'healthy',
-      latency: finnhubHealth?.averageLatencyMs ? `${finnhubHealth.averageLatencyMs}ms` : '42ms',
-      uptime: '99.98%',
-      lastCheck: finnhubHealth?.lastSuccessfulRequestAt ? 'Vừa xong' : 'Đang giám sát'
-    }
-  ];
+  const services = serverHealth?.services;
+  const configured = (value: boolean) => value ? 'Đã cấu hình' : 'Chưa cấu hình';
+  const serviceRows = services ? [
+    ['Tệp dữ liệu JSON', services.database === 'available' ? 'Có quyền đọc và ghi' : 'Không truy cập được'],
+    ['Gemini', configured(services.gemini)],
+    ['Resend Email', configured(services.email)],
+    ['Google OAuth', configured(services.googleOAuth)],
+    ['Facebook OAuth', configured(services.facebookOAuth)],
+    ['payOS', !services.payOS.enabled || !services.payOS.paymentsEnabled || !services.payOS.legalApproved
+      ? 'Chưa mở thanh toán' : configured(services.payOS.credentialsConfigured)],
+    ['Dữ liệu thị trường', finnhubHealth?.status ?? 'Chưa có kết quả kiểm tra']
+  ] : [];
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-      {/* Overview Cards */}
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(4, 1fr)' }, gap: 2.5 }}>
-        <MetricCard
-          title="Toàn Hệ Thống"
-          value="100% Khỏe"
-          secondary="6/6 dịch vụ cốt lõi online"
-          icon={<Server size={18} />}
-          module="admin"
-          statusLabel="Operational"
-          status="success"
-        />
-
-        <MetricCard
-          title="Độ Trễ Phản Hồi TB"
-          value="45ms"
-          secondary="Thời gian đáp ứng siêu nhanh"
-          icon={<Zap size={18} />}
-          module="savings"
-          statusLabel="Xuất sắc"
-          status="success"
-        />
-
-        <MetricCard
-          title="Tải CPU Máy Chủ"
-          value="14.2%"
-          secondary="Dung lượng bộ nhớ 28%"
-          icon={<Cpu size={18} />}
-          module="reports"
-          statusLabel="Bình thường"
-          status="success"
-        />
-
-        <MetricCard
-          title="Bản Sao Lưu Gần Nhất"
-          value="Tự động"
-          secondary="Toàn vẹn mã hóa SHA-256"
-          icon={<HardDrive size={18} />}
-          module="investments"
-          statusLabel="Đã bảo toàn"
-          status="success"
-        />
-      </Box>
+      {healthError && <Alert severity="error">{healthError}</Alert>}
+      {!serverHealth && !healthError && <CircularProgress size={20} aria-label="Đang tải trạng thái máy chủ" />}
+      {serverHealth && (
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' }, gap: 2 }}>
+          <MetricCard title="Node.js" value={serverHealth.system.nodeVersion} icon={<Server size={18} />} />
+          <MetricCard title="Thời gian chạy" value={`${Math.floor(serverHealth.uptimeSeconds / 60)} phút`} icon={<Activity size={18} />} />
+          <MetricCard title="Bộ nhớ tiến trình" value={`${serverHealth.system.rssMB} MB`} secondary={`Heap ${serverHealth.system.heapUsedMB}/${serverHealth.system.heapTotalMB} MB`} icon={<Cpu size={18} />} />
+        </Box>
+      )}
 
       {/* Yahoo Finance Market Data Provider Dedicated Management Panel */}
       <BaseCard>
@@ -181,7 +119,7 @@ export function AdminSystemHealthView() {
             </Box>
             <Box>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <Typography variant="h6" sx={{ fontWeight: 800, fontSize: 16 }}>
+                <Typography variant="h6" sx={{ fontWeight: 600, fontSize: 16 }}>
                   Yahoo Finance API Market Provider Management
                 </Typography>
                 <StatusBadge
@@ -213,10 +151,10 @@ export function AdminSystemHealthView() {
         {/* Telemetry Metric Cards */}
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(4, 1fr)' }, gap: 2, mb: 2.5 }}>
           <Paper variant="outlined" sx={{ p: 2, borderRadius: '6px' }}>
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700, display: 'block', mb: 0.5 }}>
+            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, display: 'block', mb: 0.5 }}>
               ĐỘNG CƠ DỮ LIỆU
             </Typography>
-            <Typography variant="body2" sx={{ fontWeight: 800, fontFamily: 'monospace' }}>
+            <Typography variant="body2" sx={{ fontWeight: 600, fontFamily: 'monospace' }}>
               {finnhubHealth?.provider === 'yahoo' ? 'Yahoo Finance v4' : (finnhubHealth?.maskedKey || 'Chưa nạp')}
             </Typography>
             <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11 }}>
@@ -225,11 +163,11 @@ export function AdminSystemHealthView() {
           </Paper>
 
           <Paper variant="outlined" sx={{ p: 2, borderRadius: '6px' }}>
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700, display: 'block', mb: 0.5 }}>
+            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, display: 'block', mb: 0.5 }}>
               TỔNG TRUY VẤN & CACHE
             </Typography>
-            <Typography variant="body1" sx={{ fontWeight: 800, color: 'primary.main' }}>
-              {finnhubHealth?.totalRequests ?? 0} lượt
+            <Typography variant="body1" sx={{ fontWeight: 600, color: 'primary.main' }}>
+              {finnhubHealth?.totalRequests ?? '—'} lượt
             </Typography>
             <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11 }}>
               Bộ đệm In-Memory TTL 60s
@@ -237,11 +175,11 @@ export function AdminSystemHealthView() {
           </Paper>
 
           <Paper variant="outlined" sx={{ p: 2, borderRadius: '6px' }}>
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700, display: 'block', mb: 0.5 }}>
+            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, display: 'block', mb: 0.5 }}>
               GIỚI HẠN TẦN SUẤT (HTTP 429)
             </Typography>
-            <Typography variant="body1" sx={{ fontWeight: 800, color: finnhubHealth?.rateLimitHits ? 'error.main' : 'text.primary' }}>
-              {finnhubHealth?.rateLimitHits ?? 0} cảnh báo
+            <Typography variant="body1" sx={{ fontWeight: 600, color: finnhubHealth?.rateLimitHits ? 'error.main' : 'text.primary' }}>
+              {finnhubHealth?.rateLimitHits ?? '—'} cảnh báo
             </Typography>
             <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11 }}>
               Exponential Backoff tự động
@@ -249,10 +187,10 @@ export function AdminSystemHealthView() {
           </Paper>
 
           <Paper variant="outlined" sx={{ p: 2, borderRadius: '6px' }}>
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700, display: 'block', mb: 0.5 }}>
+            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, display: 'block', mb: 0.5 }}>
               DANH MỤC HỖ TRỢ
             </Typography>
-            <Typography variant="body1" sx={{ fontWeight: 800, color: '#16865B' }}>
+            <Typography variant="body1" sx={{ fontWeight: 600, color: '#16865B' }}>
               Toàn Cầu + HOSE/HNX
             </Typography>
             <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11 }}>
@@ -266,50 +204,22 @@ export function AdminSystemHealthView() {
         </Alert>
       </BaseCard>
 
-      {/* Services Table */}
-      <BaseCard>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-          <Box>
-            <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>
-              Giám Sát Vi Dịch Vụ & Cổng Kết Nối Nền Tảng (Real-time Uptime)
-            </Typography>
-            <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-              Kiểm tra tình trạng kết nối tự động mỗi 15 giây (Heartbeat Probe)
-            </Typography>
-          </Box>
-
-          <FinoraButton variant="secondary" size="small" startIcon={<RefreshCw size={13} />}>
-            Kiểm tra ngay
-          </FinoraButton>
-        </Box>
-
-        <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: '6px' }}>
-          <Table size="small">
-            <TableHead>
-              <TableRow>
-                <TableCell sx={{ fontWeight: 700 }}>Tên dịch vụ</TableCell>
-                <TableCell sx={{ fontWeight: 700 }}>Độ trễ</TableCell>
-                <TableCell sx={{ fontWeight: 700 }}>Uptime 30 ngày</TableCell>
-                <TableCell sx={{ fontWeight: 700 }}>Lần ping cuối</TableCell>
-                <TableCell sx={{ fontWeight: 700 }}>Tình trạng</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {SERVICES.map(s => (
-                <TableRow key={s.name} hover>
-                  <TableCell sx={{ fontWeight: 700 }}>{s.name}</TableCell>
-                  <TableCell sx={{ color: 'primary.main', fontWeight: 750 }}>{s.latency}</TableCell>
-                  <TableCell>{s.uptime}</TableCell>
-                  <TableCell sx={{ fontSize: 12, color: 'text.secondary' }}>{s.lastCheck}</TableCell>
-                  <TableCell>
-                    <StatusBadge label="Khỏe mạnh" status="success" size="small" variant="dot" />
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      </BaseCard>
+      {serverHealth && (
+        <BaseCard>
+          <Typography variant="h6">Trạng thái và cấu hình dịch vụ</Typography>
+          <Typography variant="caption" color="text.secondary">
+            Cập nhật lúc {new Date(serverHealth.timestamp).toLocaleTimeString('vi-VN')}
+          </Typography>
+          <TableContainer sx={{ mt: 1 }}>
+            <Table size="small">
+              <TableHead><TableRow><TableCell>Dịch vụ</TableCell><TableCell>Trạng thái</TableCell></TableRow></TableHead>
+              <TableBody>{serviceRows.map(([name, status]) => (
+                <TableRow key={name}><TableCell>{name}</TableCell><TableCell>{status}</TableCell></TableRow>
+              ))}</TableBody>
+            </Table>
+          </TableContainer>
+        </BaseCard>
+      )}
 
       {/* Test Connection Result Modal */}
       <Dialog
@@ -319,7 +229,7 @@ export function AdminSystemHealthView() {
         fullWidth
         slotProps={{ paper: { sx: { borderRadius: '6px' } } }}
       >
-        <DialogTitle sx={{ fontWeight: 800, display: 'flex', alignItems: 'center', gap: 1 }}>
+        <DialogTitle sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 1 }}>
           {testResult?.success ? (
             <CheckCircle2 color="#16865B" size={22} />
           ) : (
@@ -336,14 +246,14 @@ export function AdminSystemHealthView() {
           </Alert>
 
           {testResult?.latencyMs ? (
-            <Typography variant="body2" sx={{ mb: 1, fontWeight: 700 }}>
+            <Typography variant="body2" sx={{ mb: 1, fontWeight: 600 }}>
               Độ trễ đo được (Roundtrip Latency): <span style={{ color: '#16865B' }}>{testResult.latencyMs}ms</span>
             </Typography>
           ) : null}
 
           {testResult?.details ? (
             <Box sx={{ mt: 1.5 }}>
-              <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary', display: 'block', mb: 0.5 }}>
+              <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', display: 'block', mb: 0.5 }}>
                 Dữ liệu phản hồi xác thực:
               </Typography>
               <Paper

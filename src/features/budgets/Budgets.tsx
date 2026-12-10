@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { PrivateAmount } from '../../components/common/PrivateAmount';
 import { Plus, Pencil, Trash2, LayoutGrid, List, RotateCw } from 'lucide-react';
 import {
   Box,
@@ -147,7 +148,7 @@ export default function Budgets() {
                   startIcon={<RotateCw size={14} className={refreshing ? 'animate-spin' : ''} />}
                   onClick={handleRefresh}
                   disabled={refreshing}
-                  sx={{ fontWeight: 700, borderRadius: '4px', textTransform: 'none', height: 36 }}
+                  sx={{ fontWeight: 600, borderRadius: '4px', textTransform: 'none', height: 36 }}
                 >
                   {refreshing ? 'Đang cập nhật...' : 'Cập nhật'}
                 </Button>
@@ -166,11 +167,11 @@ export default function Budgets() {
                 startIcon={<Plus size={15} />}
                 onClick={() => start()}
                 sx={{
-                  bgcolor: '#15966B',
-                  '&:hover': { bgcolor: '#0D7A55' },
-                  fontWeight: 800,
+                  bgcolor: 'primary.main',
+                  '&:hover': { bgcolor: 'primary.dark' },
+                  fontWeight: 600,
                   borderRadius: '4px',
-                  boxShadow: '0 2px 6px rgba(21, 150, 107, 0.25)'
+                  boxShadow: 'none'
                 }}
               >
                 Tạo ngân sách
@@ -218,7 +219,7 @@ export default function Budgets() {
                   border: 'none',
                   px: 1.25,
                   py: 0.5,
-                  fontWeight: 750,
+                  fontWeight: 600,
                   fontSize: '0.78rem',
                   '&.Mui-selected': {
                     bgcolor: 'primary.main',
@@ -244,20 +245,20 @@ export default function Budgets() {
         <>
           {/* Stats Summary */}
           <div id="tour-budget-progress" className="grid-stats" style={{ marginBottom: 20 }}>
-            <div className="card stat">
+            <div className="card stat finance-tone-budget">
               <span className="stat-label">Tổng hạn mức</span>
               <div className="stat-value">
-                {money(
+                {<PrivateAmount>{money(
                   total?.limit ||
                     budgets.filter(b => b.categoryId).reduce((n, b) => n + b.limit, 0)
-                )}
+                )}</PrivateAmount>}
               </div>
               <div className="stat-meta">Tháng {month}</div>
             </div>
-            <div className="card stat">
+            <div className="card stat finance-tone-expense">
               <span className="stat-label">Đã chi</span>
               <div className="stat-value">
-                {money(
+                {<PrivateAmount>{money(
                   spent ||
                     data.transactions
                       .filter(
@@ -267,18 +268,18 @@ export default function Budgets() {
                           t.date.startsWith(month)
                       )
                       .reduce((n, t) => n + t.amount, 0)
-                )}
+                )}</PrivateAmount>}
               </div>
               <div className="stat-meta">Giao dịch hoàn tất</div>
             </div>
-            <div className="card stat">
+            <div className="card stat finance-tone-income">
               <span className="stat-label">Còn lại</span>
               <div className="stat-value">
-                {money(Math.max(0, (total?.limit || 0) - spent))}
+                {<PrivateAmount>{money(Math.max(0, (total?.limit || 0) - spent))}</PrivateAmount>}
               </div>
               <div className="stat-meta">Theo ngân sách tổng</div>
             </div>
-            <div className="card stat">
+            <div className="card stat finance-tone-expense">
               <span className="stat-label">Cảnh báo</span>
               <div className="stat-value">
                 {budgets.filter(b => budgetSpent(b, data.transactions) / b.limit >= 0.8).length}
@@ -323,7 +324,7 @@ export default function Budgets() {
                           />
                         </Box>
 
-                        <Typography variant="h6" sx={{ fontWeight: 800, mb: 0.25 }}>
+                        <Typography variant="h6" sx={{ fontWeight: 600, mb: 0.25 }}>
                           {b.name}
                         </Typography>
                         <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5 }}>
@@ -333,10 +334,10 @@ export default function Budgets() {
                           · Tháng {b.month}
                         </Typography>
 
-                        <Typography variant="h5" sx={{ fontWeight: 900, mb: 1 }}>
-                          {money(n)}{' '}
+                        <Typography variant="h5" sx={{ fontWeight: 600, mb: 1 }}>
+                          {<PrivateAmount>{money(n)}</PrivateAmount>}{' '}
                           <Typography component="span" variant="caption" sx={{ color: 'text.secondary', fontSize: 12 }}>
-                            / {money(b.limit)}
+                            / {<PrivateAmount>{money(b.limit)}</PrivateAmount>}
                           </Typography>
                         </Typography>
 
@@ -347,7 +348,7 @@ export default function Budgets() {
 
                         <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1, fontSize: 11, color: 'text.secondary' }}>
                           <span>{Math.round(pct)}% đã dùng</span>
-                          <span>Còn {money(Math.max(0, b.limit - n))}</span>
+                          <span>Còn {<PrivateAmount>{money(Math.max(0, b.limit - n))}</PrivateAmount>}</span>
                         </Box>
 
                         <Box sx={{ display: 'flex', gap: 1, mt: 2, alignItems: 'center' }}>
@@ -358,14 +359,14 @@ export default function Budgets() {
                             onClick={() => start(b)}
                             sx={{
                               borderRadius: '4px',
-                              fontWeight: 750,
+                              fontWeight: 600,
                               fontSize: '0.75rem',
                               borderColor: 'rgba(21, 150, 107, 0.4)',
-                              color: '#15966B',
+                              color: 'var(--accent-income)',
                               bgcolor: 'rgba(21, 150, 107, 0.08)',
                               '&:hover': {
                                 bgcolor: 'rgba(21, 150, 107, 0.18)',
-                                borderColor: '#15966B'
+                                borderColor: 'var(--accent-income)'
                               }
                             }}
                           >
@@ -391,7 +392,7 @@ export default function Budgets() {
                     );
                   })}
                 {budgets.length === 0 && (
-                  <Box sx={{ gridColumn: '1 / -1', p: 5, textAlign: 'center', color: 'text.secondary', bgcolor: 'action.hover', borderRadius: 2 }}>
+                  <Box sx={{ gridColumn: '1 / -1', p: { xs: 3, sm: 4 }, textAlign: 'center', color: 'text.secondary', bgcolor: 'background.paper', borderRadius: '8px', boxShadow: 'var(--card-rest-shadow)' }}>
                     <Typography variant="body2" sx={{ color: 'text.secondary', fontStyle: 'italic' }}>
                       Không có số liệu / dữ liệu (Chưa có ngân sách trong tháng này)
                     </Typography>
@@ -432,13 +433,13 @@ export default function Budgets() {
                 <Table>
                   <TableHead>
                     <TableRow>
-                      <TableCell sx={{ fontWeight: 700 }}>Ngân sách & Danh mục</TableCell>
-                      <TableCell align="right" sx={{ fontWeight: 700 }}>Hạn mức</TableCell>
-                      <TableCell align="right" sx={{ fontWeight: 700 }}>Đã chi</TableCell>
-                      <TableCell align="right" sx={{ fontWeight: 700 }}>Còn lại</TableCell>
-                      <TableCell sx={{ fontWeight: 700, minWidth: 160 }}>Tiến độ sử dụng</TableCell>
-                      <TableCell sx={{ fontWeight: 700 }}>Trạng thái</TableCell>
-                      <TableCell align="center" sx={{ fontWeight: 700 }}>Thao tác</TableCell>
+                      <TableCell sx={{ fontWeight: 600 }}>Ngân sách & Danh mục</TableCell>
+                      <TableCell align="right" sx={{ fontWeight: 600 }}>Hạn mức</TableCell>
+                      <TableCell align="right" sx={{ fontWeight: 600 }}>Đã chi</TableCell>
+                      <TableCell align="right" sx={{ fontWeight: 600 }}>Còn lại</TableCell>
+                      <TableCell sx={{ fontWeight: 600, minWidth: 160 }}>Tiến độ sử dụng</TableCell>
+                      <TableCell sx={{ fontWeight: 600 }}>Trạng thái</TableCell>
+                      <TableCell align="center" sx={{ fontWeight: 600 }}>Thao tác</TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
@@ -463,7 +464,7 @@ export default function Budgets() {
                               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                                 <BudgetCategoryBadge categoryKey={b.categoryId} size={32} />
                                 <Box>
-                                  <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
+                                  <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
                                     {b.name}
                                   </Typography>
                                   <Typography variant="caption" sx={{ color: 'text.secondary' }}>
@@ -473,22 +474,22 @@ export default function Budgets() {
                               </Box>
                             </TableCell>
 
-                            <TableCell align="right" sx={{ fontWeight: 800 }}>
-                              {money(b.limit)}
+                            <TableCell align="right" sx={{ fontWeight: 600 }}>
+                              {<PrivateAmount>{money(b.limit)}</PrivateAmount>}
                             </TableCell>
 
-                            <TableCell align="right" sx={{ fontWeight: 700, color: 'text.primary' }}>
-                              {money(n)}
+                            <TableCell align="right" sx={{ fontWeight: 600, color: 'text.primary' }}>
+                              {<PrivateAmount>{money(n)}</PrivateAmount>}
                             </TableCell>
 
-                            <TableCell align="right" sx={{ fontWeight: 700, color: Math.max(0, b.limit - n) === 0 ? '#EF4444' : '#10B981' }}>
-                              {money(Math.max(0, b.limit - n))}
+                            <TableCell align="right" sx={{ fontWeight: 600, color: Math.max(0, b.limit - n) === 0 ? '#EF4444' : 'var(--accent-income)' }}>
+                              {<PrivateAmount>{money(Math.max(0, b.limit - n))}</PrivateAmount>}
                             </TableCell>
 
                             <TableCell>
                               <Box sx={{ width: '100%' }}>
                                 <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5, fontSize: '0.725rem' }}>
-                                  <span style={{ fontWeight: 700 }}>{Math.round(pct)}%</span>
+                                  <span style={{ fontWeight: 600 }}>{Math.round(pct)}%</span>
                                 </Box>
                                 <Progress
                                   value={pct}
@@ -515,14 +516,14 @@ export default function Budgets() {
                                   onClick={() => start(b)}
                                   sx={{
                                     borderRadius: '4px',
-                                    fontWeight: 750,
+                                    fontWeight: 600,
                                     fontSize: '0.75rem',
                                     borderColor: 'rgba(21, 150, 107, 0.4)',
-                                    color: '#15966B',
+                                    color: 'var(--accent-income)',
                                     bgcolor: 'rgba(21, 150, 107, 0.08)',
                                     '&:hover': {
                                       bgcolor: 'rgba(21, 150, 107, 0.18)',
-                                      borderColor: '#15966B'
+                                      borderColor: 'var(--accent-income)'
                                     }
                                   }}
                                 >
@@ -586,7 +587,7 @@ export default function Budgets() {
           }
         }}
       >
-        <DialogTitle sx={{ fontWeight: 800 }}>
+        <DialogTitle sx={{ fontWeight: 600 }}>
           {edit ? 'Sửa ngân sách' : 'Tạo ngân sách mới'}
         </DialogTitle>
         <DialogContent dividers sx={{ display: 'grid', gap: 2, pt: '16px !important' }}>

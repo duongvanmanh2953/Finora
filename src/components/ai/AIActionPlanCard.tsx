@@ -25,17 +25,20 @@ import {
 import type { ActionPlan, ActionItem } from '../../server/ai/types';
 import { StatusBadge } from '../ui/StatusBadge';
 import { FinoraButton } from '../ui/FinoraButton';
+import { maskFinancialText } from '../../utils/privacy';
 
 interface AIActionPlanCardProps {
   plan: ActionPlan;
   onExecute: (planId: string, updatedPlan: ActionPlan) => void;
   onPlanChange?: (updatedPlan: ActionPlan) => void;
+  showAmounts?: boolean;
 }
 
 export function AIActionPlanCard({
   plan,
   onExecute,
-  onPlanChange
+  onPlanChange,
+  showAmounts = true
 }: AIActionPlanCardProps) {
   const [currentPlan, setCurrentPlan] = useState<ActionPlan>(plan);
   const [editingActionId, setEditingActionId] = useState<string | null>(null);
@@ -140,7 +143,7 @@ export function AIActionPlanCard({
             <Sparkles size={16} />
           </Box>
           <Box>
-            <Typography variant="subtitle2" sx={{ fontWeight: 800, fontSize: 13.5 }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 600, fontSize: 13.5 }}>
               {currentPlan.title}
             </Typography>
             <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11 }}>
@@ -206,7 +209,7 @@ export function AIActionPlanCard({
                     size="small"
                     variant="soft"
                   />
-                  <Typography variant="body2" sx={{ fontWeight: 700, fontSize: 13 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 600, fontSize: 13 }}>
                     {action.title}
                   </Typography>
                 </Box>
@@ -223,6 +226,7 @@ export function AIActionPlanCard({
                     <TextField
                       size="small"
                       label="Số tiền / Hạn mức (₫)"
+                      type={showAmounts ? 'text' : 'password'}
                       value={editValues.amount}
                       onChange={e => setEditValues({ ...editValues, amount: e.target.value })}
                       sx={{ '& .MuiOutlinedInput-root': { borderRadius: '4px' } }}
@@ -238,7 +242,7 @@ export function AIActionPlanCard({
                   </Box>
                 ) : (
                   <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', fontSize: 12 }}>
-                    {action.description}
+                    {showAmounts ? action.description : maskFinancialText(action.description)}
                   </Typography>
                 )}
               </Box>
@@ -280,7 +284,7 @@ export function AIActionPlanCard({
         fullWidth
         slotProps={{ paper: { sx: { borderRadius: '6px' } } }}
       >
-        <DialogTitle sx={{ fontWeight: 800, fontSize: 16, display: 'flex', alignItems: 'center', gap: 1 }}>
+        <DialogTitle sx={{ fontWeight: 600, fontSize: 16, display: 'flex', alignItems: 'center', gap: 1 }}>
           <ShieldCheck size={20} color="#16865B" />
           Xác nhận Thực thi Hành động Tài chính
         </DialogTitle>
@@ -289,7 +293,7 @@ export function AIActionPlanCard({
             Hệ thống sẽ ghi nhận <strong>{selectedCount} hành động</strong> vào Sổ cái tài chính cá nhân của bạn.
           </Alert>
 
-          <Typography variant="body2" sx={{ fontWeight: 700, mb: 1 }}>
+          <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>
             Danh sách hành động được phê duyệt:
           </Typography>
 

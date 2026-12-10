@@ -123,6 +123,7 @@ build_web_dist() {
   detect_package_manager
   $RUN_CMD build
   echo -e "${C_GREEN}✓ Web frontend đã được build thành công vào thư mục dist/${C_RESET}"
+  echo -e "${C_CYAN}Để mở bản vừa build trên PC: pnpm preview -- --port 4173${C_RESET}"
 }
 
 # 5. BIÊN DỊCH ANDROID APP (APK)
@@ -238,12 +239,12 @@ build_and_run_docker() {
     exit 1
   fi
 
-  echo -e "${C_BLUE}>>> Dừng container phiên bản cũ (nếu có)...${C_RESET}"
-  if command -v docker-compose >/dev/null 2>&1; then
-    docker-compose down 2>/dev/null || true
-  elif docker compose version >/dev/null 2>&1; then
-    docker compose down 2>/dev/null || true
-  else
+  # Do not run `docker compose down` here. A separately managed cloudflared
+  # container is attached to finora_default to reach the app by service name.
+  # `down` removes that network and leaves the tunnel container disconnected
+  # until it is manually reattached/restarted. `compose up` can replace the
+  # Finora services in place while preserving the shared network.
+  if ! command -v docker-compose >/dev/null 2>&1 && ! docker compose version >/dev/null 2>&1; then
     docker stop finora-app 2>/dev/null || true
     docker rm finora-app 2>/dev/null || true
   fi

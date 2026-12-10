@@ -16,6 +16,7 @@ interface State {
   loading: boolean;
   error: string | null;
   theme: 'light' | 'dark';
+  balanceVisible: boolean;
   toast: ToastInfo | null;
   lastSnapshot: FinanceData | null;
   pricingOpen: boolean;
@@ -27,6 +28,7 @@ interface State {
   update: (fn: (data: FinanceData) => FinanceData, toastMessage?: string) => Promise<void>;
   undo: () => Promise<void>;
   setTheme: (theme: 'light' | 'dark') => void;
+  setBalanceVisible: (visible: boolean) => void;
   notify: (toast: string | ToastInfo) => void;
   clearToast: () => void;
   clearError: () => void;
@@ -75,7 +77,8 @@ export const useFinance = create<State>((set, get) => {
     data: null,
     loading: true,
     error: null,
-    theme: (typeof localStorage !== 'undefined' && localStorage.getItem('finora:theme') as 'light' | 'dark') || 'dark',
+    theme: (typeof localStorage !== 'undefined' && localStorage.getItem('finora:theme') as 'light' | 'dark') || 'light',
+    balanceVisible: typeof localStorage !== 'undefined' && localStorage.getItem('finora:balance-visible') === 'true',
     toast: null,
     lastSnapshot: null,
     pricingOpen: false,
@@ -166,6 +169,13 @@ export const useFinance = create<State>((set, get) => {
   setTheme: theme => {
     localStorage.setItem('finora:theme', theme);
     set({ theme });
+  },
+
+  setBalanceVisible: visible => {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem('finora:balance-visible', String(visible));
+    }
+    set({ balanceVisible: visible });
   },
 
   notify: toast => {

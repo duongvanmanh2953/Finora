@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useAdminData } from './adminData';
+import { useState, useMemo } from 'react';
 import {
   Box,
   Typography,
@@ -10,6 +11,7 @@ import {
   TableHead,
   TableRow,
   Alert,
+  LinearProgress,
   TextField,
   InputAdornment,
   FormControl,
@@ -46,16 +48,11 @@ interface AuditLog {
   time: string;
 }
 
-const DEFAULT_AUDIT_LOGS: AuditLog[] = [
-  { id: 'aud-891', admin: 'superadmin@finora.vn', action: 'VIEW_SAAS_MRR_ANALYTICS', resource: '/api/admin/metrics', status: 'SUCCESS', ip: '113.161.42.18', time: '2026-11-13T10:00:00.000Z' },
-  { id: 'aud-892', admin: 'finance@finora.vn', action: 'EXPORT_MISA_INVOICES_VAT', resource: '/api/admin/invoices/export', status: 'SUCCESS', ip: '14.162.88.9', time: '2026-11-13T09:15:00.000Z' },
-  { id: 'aud-893', admin: 'support@finora.vn', action: 'SUSPEND_BOT_USER', resource: '/api/admin/users/usr-5', status: 'SUCCESS', ip: '118.69.12.55', time: '2026-11-13T08:30:00.000Z' },
-  { id: 'aud-894', admin: 'unknown_probe@proxy.net', action: 'UNAUTHORIZED_QUERY_USER_TRANSACTIONS', resource: '/api/users/usr-1/transactions', status: 'BLOCKED', ip: '45.133.1.20', time: '2026-11-13T05:00:00.000Z' },
-  { id: 'aud-895', admin: 'superadmin@finora.vn', action: 'TRIGGER_DATABASE_BACKUP', resource: '/api/admin/backup/create', status: 'SUCCESS', ip: '113.161.42.18', time: '2026-11-12T14:00:00.000Z' }
-];
+const emptyLogs: AuditLog[] = [];
 
 export function AdminAuditLogsView() {
-  const [logs, setLogs] = useState<AuditLog[]>(DEFAULT_AUDIT_LOGS);
+  const { data, error } = useAdminData<AuditLog[]>('/api/admin/audit-logs');
+  const logs = data ?? emptyLogs;
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'SUCCESS' | 'BLOCKED'>('all');
 
@@ -69,19 +66,6 @@ export function AdminAuditLogsView() {
 
   // Toast
   const [snackMessage, setSnackMessage] = useState<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    fetch('/api/admin/audit-logs')
-      .then(res => res.json())
-      .then(json => {
-        if (active && json.success && Array.isArray(json.data) && json.data.length > 0) {
-          setLogs(json.data);
-        }
-      })
-      .catch(() => {});
-    return () => { active = false; };
-  }, []);
 
   const filteredLogs = useMemo(() => {
     return logs.filter(l => {
@@ -119,6 +103,9 @@ export function AdminAuditLogsView() {
     } catch {}
   };
 
+  if (error) return <Alert severity="error">{error}</Alert>;
+  if (!data) return <LinearProgress aria-label="Đang tải nhật ký" />;
+
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Alert
@@ -133,7 +120,7 @@ export function AdminAuditLogsView() {
         {/* Header Toolbar */}
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, flexWrap: 'wrap', gap: 1.5 }}>
           <Box>
-            <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
               Nhật Ký Kiểm Toán An Ninh & Tuân Thủ Zero-Access ({filteredLogs.length}/{logs.length})
             </Typography>
             <Typography variant="caption" sx={{ color: 'text.secondary' }}>
@@ -206,14 +193,14 @@ export function AdminAuditLogsView() {
           <Table size="small" stickyHeader>
             <TableHead>
               <TableRow>
-                <TableCell sx={{ fontWeight: 700, bgcolor: 'background.paper' }}>Mã sự kiện</TableCell>
-                <TableCell sx={{ fontWeight: 700, bgcolor: 'background.paper' }}>Tài khoản Admin / User</TableCell>
-                <TableCell sx={{ fontWeight: 700, bgcolor: 'background.paper' }}>Hành động thực thi</TableCell>
-                <TableCell sx={{ fontWeight: 700, bgcolor: 'background.paper' }}>Tài nguyên truy vấn</TableCell>
-                <TableCell sx={{ fontWeight: 700, bgcolor: 'background.paper' }}>Địa chỉ IP</TableCell>
-                <TableCell sx={{ fontWeight: 700, bgcolor: 'background.paper' }}>Thời gian</TableCell>
-                <TableCell sx={{ fontWeight: 700, bgcolor: 'background.paper' }}>Kết quả bảo mật</TableCell>
-                <TableCell align="right" sx={{ fontWeight: 700, bgcolor: 'background.paper' }}>Hành động</TableCell>
+                <TableCell sx={{ fontWeight: 600, bgcolor: 'background.paper' }}>Mã sự kiện</TableCell>
+                <TableCell sx={{ fontWeight: 600, bgcolor: 'background.paper' }}>Tài khoản Admin / User</TableCell>
+                <TableCell sx={{ fontWeight: 600, bgcolor: 'background.paper' }}>Hành động thực thi</TableCell>
+                <TableCell sx={{ fontWeight: 600, bgcolor: 'background.paper' }}>Tài nguyên truy vấn</TableCell>
+                <TableCell sx={{ fontWeight: 600, bgcolor: 'background.paper' }}>Địa chỉ IP</TableCell>
+                <TableCell sx={{ fontWeight: 600, bgcolor: 'background.paper' }}>Thời gian</TableCell>
+                <TableCell sx={{ fontWeight: 600, bgcolor: 'background.paper' }}>Kết quả bảo mật</TableCell>
+                <TableCell align="right" sx={{ fontWeight: 600, bgcolor: 'background.paper' }}>Hành động</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -226,8 +213,8 @@ export function AdminAuditLogsView() {
               ) : (
                 paginatedLogs.map(log => (
                   <TableRow key={log.id} hover>
-                    <TableCell sx={{ fontWeight: 700, color: 'text.secondary', fontSize: 11.5 }}>{log.id}</TableCell>
-                    <TableCell sx={{ fontWeight: 650 }}>{log.admin}</TableCell>
+                    <TableCell sx={{ fontWeight: 600, color: 'text.secondary', fontSize: 11.5 }}>{log.id}</TableCell>
+                    <TableCell sx={{ fontWeight: 600 }}>{log.admin}</TableCell>
                     <TableCell sx={{ fontFamily: 'monospace', fontSize: 11.5 }}>{log.action}</TableCell>
                     <TableCell sx={{ fontFamily: 'monospace', fontSize: 11, color: 'text.secondary' }}>{log.resource}</TableCell>
                     <TableCell sx={{ fontSize: 12 }}>{log.ip}</TableCell>

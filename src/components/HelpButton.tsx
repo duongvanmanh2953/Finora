@@ -13,20 +13,25 @@ export function HelpButton({ pageKey, label = 'Hướng dẫn' }: HelpButtonProp
       <Button
         variant="outlined"
         size="small"
+        aria-label={label}
         startIcon={<BookOpen size={15} style={{ color: 'var(--brand-primary)' }} />}
         onClick={() => startGuidedTour(pageKey)}
         sx={{
           minHeight: 32,
+          minWidth: { xs: 44, sm: 64 },
           py: 0.5,
           px: { xs: 1, sm: 1.5 },
           borderRadius: '8px',
           borderColor: 'divider',
           color: 'text.secondary',
-          fontWeight: 650,
+          fontWeight: 600,
           fontSize: '0.78rem',
           textTransform: 'none',
           bgcolor: 'background.paper',
           transition: 'all 0.15s ease',
+          '@media (max-width: 599.98px)': {
+            '& .MuiButton-startIcon': { m: 0 }
+          },
           '&:hover': {
             borderColor: 'var(--brand-primary)',
             color: 'var(--brand-primary)',

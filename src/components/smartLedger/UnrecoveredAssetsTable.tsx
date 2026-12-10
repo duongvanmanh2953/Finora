@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PrivateAmount } from '../common/PrivateAmount';
 import {
   Box,
   Card,
@@ -71,7 +72,7 @@ interface UnrecoveredAssetsTableProps {
 export function UnrecoveredAssetsTable({ notes, onOpenAddModal, onEditNote }: UnrecoveredAssetsTableProps) {
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
-  const { data, update, notify } = useFinance();
+  const { data, update, notify, balanceVisible } = useFinance();
 
   const [activeTab, setActiveTab] = useState<'ALL' | 'SAFE' | 'RISKY' | 'RECOVERED'>('ALL');
   const [searchTerm, setSearchTerm] = useState('');
@@ -195,7 +196,7 @@ export function UnrecoveredAssetsTable({ notes, onOpenAddModal, onEditNote }: Un
         smartInvestmentNotes: updatedNotes,
         transactions: [incomeTx, ...d.transactions]
       };
-    }, `Đã thu hồi ${money(amount)} từ "${recoveringNote.title}" về ví tiền mặt thành công!`);
+    }, `Đã thu hồi ${balanceVisible ? money(amount) : '••••••'} từ "${recoveringNote.title}" về ví tiền mặt thành công!`);
 
     setRecoveringNote(null);
   };
@@ -283,7 +284,7 @@ export function UnrecoveredAssetsTable({ notes, onOpenAddModal, onEditNote }: Un
               sx={{
                 height: 34,
                 px: 1.5,
-                fontWeight: 650,
+                fontWeight: 600,
                 fontSize: '0.80rem',
                 textTransform: 'none',
                 whiteSpace: 'nowrap',
@@ -336,7 +337,7 @@ export function UnrecoveredAssetsTable({ notes, onOpenAddModal, onEditNote }: Un
                           <IconButton
                             size="small"
                             onClick={() => handleToggleIncludeInNetWorth(note)}
-                            sx={{ color: isIncluded ? (isDark ? '#34D399' : '#059669') : 'text.disabled', p: 0.5 }}
+                            sx={{ color: isIncluded ? (isDark ? '#34D399' : 'var(--accent-income)') : 'text.disabled', p: 0.5 }}
                           >
                             {isIncluded ? <VisibilityRounded sx={{ fontSize: 16 }} /> : <VisibilityOffRounded sx={{ fontSize: 16 }} />}
                           </IconButton>
@@ -350,28 +351,28 @@ export function UnrecoveredAssetsTable({ notes, onOpenAddModal, onEditNote }: Un
                       >
                         <Box sx={{ display: 'flex', flexDirection: 'column' }}>
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                            <Typography variant="body2" sx={{ fontWeight: 700, fontSize: '0.80rem', color: isIncluded ? 'text.primary' : 'text.secondary' }}>
+                            <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.80rem', color: isIncluded ? 'text.primary' : 'text.secondary' }}>
                               {note.title}
                             </Typography>
                             {!isIncluded && (
                               <Chip
                                 label="Đã ẩn"
                                 size="small"
-                                sx={{ height: 18, fontSize: '0.62rem', fontWeight: 700, bgcolor: isDark ? 'rgba(255,255,255,0.08)' : '#E2E8F0', color: 'text.secondary' }}
+                                sx={{ height: 18, fontSize: '0.62rem', fontWeight: 600, bgcolor: isDark ? 'rgba(255,255,255,0.08)' : '#E2E8F0', color: 'text.secondary' }}
                               />
                             )}
                             {note.status === 'AT_RISK_LOSS' && (
                               <Chip
                                 label="Nguy cơ mất vốn"
                                 size="small"
-                                sx={{ height: 18, fontSize: '0.62rem', fontWeight: 750, bgcolor: isDark ? 'rgba(239, 68, 68, 0.2)' : '#FEE2E2', color: isDark ? '#F87171' : '#B91C1C' }}
+                                sx={{ height: 18, fontSize: '0.62rem', fontWeight: 600, bgcolor: isDark ? 'rgba(239, 68, 68, 0.2)' : '#FEE2E2', color: isDark ? '#F87171' : '#B91C1C' }}
                               />
                             )}
                             {note.status === 'RECOVERED' && (
                               <Chip
                                 label="Đã thu hồi đủ"
                                 size="small"
-                                sx={{ height: 18, fontSize: '0.62rem', fontWeight: 750, bgcolor: isDark ? 'rgba(16, 185, 129, 0.2)' : '#DCFCE7', color: isDark ? '#34D399' : '#15803D' }}
+                                sx={{ height: 18, fontSize: '0.62rem', fontWeight: 600, bgcolor: isDark ? 'rgba(16, 185, 129, 0.2)' : '#DCFCE7', color: isDark ? '#34D399' : '#15803D' }}
                               />
                             )}
                           </Box>
@@ -393,7 +394,7 @@ export function UnrecoveredAssetsTable({ notes, onOpenAddModal, onEditNote }: Un
                           label={note.risk_level === 'SAFE' ? 'An toàn' : note.risk_level === 'LOW' ? 'Thấp' : note.risk_level === 'MEDIUM' ? 'Trung bình' : 'Cao'}
                           sx={{
                             borderRadius: '4px',
-                            fontWeight: 700,
+                            fontWeight: 600,
                             fontSize: '0.66rem',
                             height: 18,
                             bgcolor:
@@ -418,27 +419,27 @@ export function UnrecoveredAssetsTable({ notes, onOpenAddModal, onEditNote }: Un
 
                       {/* Initial Capital */}
                       <TableCell align="right" sx={{ fontWeight: 600, fontSize: '0.78rem', color: isIncluded ? 'text.primary' : 'text.disabled', fontFeatureSettings: '"tnum"', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
-                        {isIncluded ? money(totalContributed) : '****'}
+                        {<PrivateAmount>{isIncluded ? money(totalContributed) : '****'}</PrivateAmount>}
                       </TableCell>
 
                       {/* Recovered */}
                       <TableCell align="right" sx={{ color: isIncluded ? (isDark ? '#34D399' : '#15803D') : 'text.disabled', fontWeight: 600, fontSize: '0.78rem', fontFeatureSettings: '"tnum"', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
-                        {isIncluded ? (recovered > 0 ? money(recovered) : '—') : '****'}
+                        {<PrivateAmount>{isIncluded ? (recovered > 0 ? money(recovered) : '—') : '****'}</PrivateAmount>}
                       </TableCell>
 
                       {/* Unrecovered */}
-                      <TableCell align="right" sx={{ fontWeight: 700, color: isIncluded ? (isDark ? '#FBBF24' : '#D97706') : 'text.disabled', fontSize: '0.78rem', fontFeatureSettings: '"tnum"', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
-                        {isIncluded ? money(unrecovered) : '****'}
+                      <TableCell align="right" sx={{ fontWeight: 600, color: isIncluded ? (isDark ? '#FBBF24' : '#D97706') : 'text.disabled', fontSize: '0.78rem', fontFeatureSettings: '"tnum"', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+                        {<PrivateAmount>{isIncluded ? money(unrecovered) : '****'}</PrivateAmount>}
                       </TableCell>
 
                       {/* Current Value */}
                       <TableCell align="right" sx={{ fontWeight: 600, color: isIncluded ? 'text.primary' : 'text.disabled', fontSize: '0.78rem', fontFeatureSettings: '"tnum"', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
-                        {isIncluded ? money(currentValue) : '****'}
+                        {<PrivateAmount>{isIncluded ? money(currentValue) : '****'}</PrivateAmount>}
                       </TableCell>
 
                       {/* PnL */}
-                      <TableCell align="right" sx={{ fontWeight: 700, fontSize: '0.78rem', color: isIncluded ? (pnl >= 0 ? (isDark ? '#34D399' : '#15803D') : (isDark ? '#F87171' : '#DC2626')) : 'text.disabled', fontFeatureSettings: '"tnum"', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
-                        {isIncluded ? `${pnl >= 0 ? '+' : ''}${money(pnl)}` : '****'}
+                      <TableCell align="right" sx={{ fontWeight: 600, fontSize: '0.78rem', color: isIncluded ? (pnl >= 0 ? (isDark ? '#34D399' : '#15803D') : (isDark ? '#F87171' : '#DC2626')) : 'text.disabled', fontFeatureSettings: '"tnum"', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+                        {<PrivateAmount>{isIncluded ? `${pnl >= 0 ? '+' : ''}${money(pnl)}` : '****'}</PrivateAmount>}
                       </TableCell>
 
                       {/* Action Buttons */}
@@ -455,7 +456,7 @@ export function UnrecoveredAssetsTable({ notes, onOpenAddModal, onEditNote }: Un
                                 py: 0.25,
                                 px: 0.75,
                                 fontSize: '0.68rem',
-                                fontWeight: 700,
+                                fontWeight: 600,
                                 borderRadius: '4px',
                                 textTransform: 'none',
                                 whiteSpace: 'nowrap'
@@ -541,7 +542,7 @@ export function UnrecoveredAssetsTable({ notes, onOpenAddModal, onEditNote }: Un
 
       {/* 4. MODAL THU HỒI VỐN VỀ VÍ TIỀN MẶT */}
       <Dialog open={Boolean(recoveringNote)} onClose={() => setRecoveringNote(null)} maxWidth="xs" fullWidth>
-        <DialogTitle sx={{ fontWeight: 800, fontSize: '1rem', pb: 1 }}>
+        <DialogTitle sx={{ fontWeight: 600, fontSize: '1rem', pb: 1 }}>
           Thu Hồi Vốn Về Ví Tiền Mặt
         </DialogTitle>
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: '10px !important' }}>
@@ -558,7 +559,7 @@ export function UnrecoveredAssetsTable({ notes, onOpenAddModal, onEditNote }: Un
             slotProps={{
               input: {
                 endAdornment: <InputAdornment position="end">₫</InputAdornment>,
-                sx: { borderRadius: '4px', fontWeight: 750 }
+                sx: { borderRadius: '4px', fontWeight: 600 }
               }
             }}
           />
@@ -573,7 +574,7 @@ export function UnrecoveredAssetsTable({ notes, onOpenAddModal, onEditNote }: Un
             >
               {(data?.accounts || []).map(acc => (
                 <MenuItem key={acc.id} value={acc.id}>
-                  {acc.name} ({money(acc.openingBalance)})
+                  {acc.name} ({balanceVisible ? money(acc.openingBalance) : '••••••'})
                 </MenuItem>
               ))}
             </Select>
@@ -590,12 +591,12 @@ export function UnrecoveredAssetsTable({ notes, onOpenAddModal, onEditNote }: Un
           />
         </DialogContent>
         <DialogActions sx={{ p: 2 }}>
-          <Button onClick={() => setRecoveringNote(null)} sx={{ fontWeight: 650 }}>Hủy</Button>
+          <Button onClick={() => setRecoveringNote(null)} sx={{ fontWeight: 600 }}>Hủy</Button>
           <Button
             variant="contained"
             color="primary"
             onClick={handleExecuteRecovery}
-            sx={{ fontWeight: 800, borderRadius: '4px', bgcolor: '#176B52', '&:hover': { bgcolor: '#12563F' } }}
+            sx={{ fontWeight: 600, borderRadius: '4px', bgcolor: '#176B52', '&:hover': { bgcolor: '#12563F' } }}
           >
             Xác nhận Thu hồi về ví
           </Button>
@@ -620,17 +621,17 @@ export function UnrecoveredAssetsTable({ notes, onOpenAddModal, onEditNote }: Un
 
           return (
             <>
-              <DialogTitle sx={{ fontWeight: 800, fontSize: '1.05rem', pb: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <DialogTitle sx={{ fontWeight: 600, fontSize: '1.05rem', pb: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span>Chi Tiết & Đánh Giá Kỳ Hạn Tài Sản</span>
                 <Chip
                   size="small"
                   label={catMeta.label}
-                  sx={{ fontWeight: 700, fontSize: '0.72rem' }}
+                  sx={{ fontWeight: 600, fontSize: '0.72rem' }}
                 />
               </DialogTitle>
               <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: '10px !important' }}>
                 <Box sx={{ p: 1.75, borderRadius: '8px', bgcolor: isDark ? 'rgba(255,255,255,0.04)' : '#F8FAFC', border: '1px solid', borderColor: 'divider' }}>
-                  <Typography variant="h6" sx={{ fontWeight: 800, color: 'text.primary', mb: 0.5 }}>
+                  <Typography variant="h6" sx={{ fontWeight: 600, color: 'text.primary', mb: 0.5 }}>
                     {evaluatingNote.title}
                   </Typography>
                   {evaluatingNote.quickNote && (
@@ -643,37 +644,37 @@ export function UnrecoveredAssetsTable({ notes, onOpenAddModal, onEditNote }: Un
                 {/* Grid: Dates, Term, APY */}
                 <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 1.5 }}>
                   <Box sx={{ p: 1.5, borderRadius: '6px', border: '1px solid', borderColor: 'divider' }}>
-                    <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, display: 'block' }}>
+                    <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, display: 'block' }}>
                       Ngày bắt đầu / Gửi
                     </Typography>
-                    <Typography variant="subtitle2" sx={{ fontWeight: 750, color: 'text.primary' }}>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary' }}>
                       {evaluatingNote.startDate ? formatVnDate(evaluatingNote.startDate) : '—'}
                     </Typography>
                   </Box>
 
                   <Box sx={{ p: 1.5, borderRadius: '6px', border: '1px solid', borderColor: 'divider' }}>
-                    <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, display: 'block' }}>
+                    <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, display: 'block' }}>
                       Ngày đáo hạn / Kết thúc
                     </Typography>
-                    <Typography variant="subtitle2" sx={{ fontWeight: 750, color: evaluatingNote.maturityDate ? 'primary.main' : 'text.primary' }}>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 600, color: evaluatingNote.maturityDate ? 'primary.main' : 'text.primary' }}>
                       {evaluatingNote.maturityDate ? formatVnDate(evaluatingNote.maturityDate) : 'Không kỳ hạn / Mở'}
                     </Typography>
                   </Box>
 
                   <Box sx={{ p: 1.5, borderRadius: '6px', border: '1px solid', borderColor: 'divider' }}>
-                    <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, display: 'block' }}>
+                    <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, display: 'block' }}>
                       Thời hạn
                     </Typography>
-                    <Typography variant="subtitle2" sx={{ fontWeight: 750 }}>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
                       {evaluatingNote.termMonths ? `${evaluatingNote.termMonths} tháng` : 'Linh hoạt'}
                     </Typography>
                   </Box>
 
                   <Box sx={{ p: 1.5, borderRadius: '6px', border: '1px solid', borderColor: 'divider' }}>
-                    <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, display: 'block' }}>
+                    <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, display: 'block' }}>
                       Lãi suất / Lợi suất kỳ vọng
                     </Typography>
-                    <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#10B981' }}>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'var(--accent-income)' }}>
                       {rate}% / năm
                     </Typography>
                   </Box>
@@ -681,30 +682,30 @@ export function UnrecoveredAssetsTable({ notes, onOpenAddModal, onEditNote }: Un
 
                 {/* Payout & Returns Calculation */}
                 <Box sx={{ p: 2, borderRadius: '8px', bgcolor: isDark ? 'rgba(16, 185, 129, 0.08)' : '#F0FDF4', border: '1px solid', borderColor: isDark ? 'rgba(52, 211, 153, 0.3)' : 'rgba(16, 185, 129, 0.25)', display: 'flex', flexDirection: 'column', gap: 1 }}>
-                  <Typography variant="caption" sx={{ fontWeight: 750, color: 'text.secondary', textTransform: 'uppercase' }}>
+                  <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', textTransform: 'uppercase' }}>
                     Đánh Giá Dòng Tiền Khi Đáo Hạn
                   </Typography>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem' }}>
                     <span>Vốn gốc đầu tư:</span>
-                    <strong>{money(totalContributed)}</strong>
+                    <strong>{<PrivateAmount>{money(totalContributed)}</PrivateAmount>}</strong>
                   </Box>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem' }}>
                     <span>Đã thu hồi trước đó:</span>
-                    <span>{money(evaluatingNote.recoveredAmount || 0)}</span>
+                    <span>{<PrivateAmount>{money(evaluatingNote.recoveredAmount || 0)}</PrivateAmount>}</span>
                   </Box>
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: '#10B981' }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: 'var(--accent-income)' }}>
                     <span>Tiền lãi dự kiến khi đáo hạn ({rate}%/năm):</span>
-                    <strong>+{money(estimatedInterest)}</strong>
+                    <strong>+{<PrivateAmount>{money(estimatedInterest)}</PrivateAmount>}</strong>
                   </Box>
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.95rem', fontWeight: 850, pt: 1, borderTop: '1px dashed', borderColor: 'divider' }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.95rem', fontWeight: 600, pt: 1, borderTop: '1px dashed', borderColor: 'divider' }}>
                     <span>Tổng dự kiến nhận về khi tất toán:</span>
-                    <span style={{ color: '#059669' }}>{money(totalMaturityPayout)}</span>
+                    <span style={{ color: 'var(--accent-income)' }}>{<PrivateAmount>{money(totalMaturityPayout)}</PrivateAmount>}</span>
                   </Box>
                 </Box>
 
                 {/* Finora Investment Assessment */}
                 <Box sx={{ p: 1.5, borderRadius: '6px', bgcolor: isDark ? 'rgba(255,255,255,0.03)' : '#F1F5F9' }}>
-                  <Typography variant="caption" sx={{ fontWeight: 750, color: 'text.secondary', display: 'block', mb: 0.5 }}>
+                  <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', display: 'block', mb: 0.5 }}>
                     Khuyến nghị & Đánh giá an toàn:
                   </Typography>
                   <Typography variant="body2" sx={{ fontSize: '0.80rem', color: 'text.secondary', lineHeight: 1.5 }}>

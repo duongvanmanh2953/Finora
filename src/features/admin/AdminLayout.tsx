@@ -6,8 +6,8 @@ import {
   IconButton,
   Button,
   Drawer,
-  Avatar,
-  Chip,
+  Alert,
+  LinearProgress,
   Tooltip,
   useTheme
 } from '@mui/material';
@@ -23,7 +23,7 @@ import {
   Menu as MenuIcon,
   ArrowLeft
 } from 'lucide-react';
-import { StatusBadge } from '../../components/ui/StatusBadge';
+import { useAdminData } from './adminData';
 
 interface AdminNavGroup {
   title: string;
@@ -31,8 +31,6 @@ interface AdminNavGroup {
     label: string;
     path: string;
     icon: React.ReactNode;
-    badge?: string;
-    badgeStatus?: 'success' | 'warning' | 'danger' | 'info';
   }[];
 }
 
@@ -47,7 +45,7 @@ const ADMIN_NAVIGATION: AdminNavGroup[] = [
   {
     title: 'MANAGEMENT',
     items: [
-      { label: 'Users', path: '/admin/users', icon: <Users size={17} />, badge: '5 users' },
+      { label: 'Users', path: '/admin/users', icon: <Users size={17} /> },
       { label: 'Plans', path: '/admin/subscriptions', icon: <CreditCard size={17} /> }
     ]
   },
@@ -55,7 +53,7 @@ const ADMIN_NAVIGATION: AdminNavGroup[] = [
     title: 'SERVICES & MONITORING',
     items: [
       { label: 'Integrations', path: '/admin/finance', icon: <CreditCard size={17} /> },
-      { label: 'Health', path: '/admin/system', icon: <Activity size={17} />, badge: 'Healthy', badgeStatus: 'success' },
+      { label: 'Health', path: '/admin/system', icon: <Activity size={17} /> },
       { label: 'Audit Log', path: '/admin/audit-logs', icon: <ShieldCheck size={17} /> }
     ]
   },
@@ -75,6 +73,7 @@ export function AdminLayout() {
   const isDark = theme.palette.mode === 'dark';
 
   const [mobileOpen, setMobileOpen] = useState(false);
+  const session = useAdminData<{ name: string; email: string }>('/api/admin/session');
 
   // Ensure body and html overflow are unlocked when entering Admin console
   useEffect(() => {
@@ -100,7 +99,7 @@ export function AdminLayout() {
               width: 32,
               height: 32,
               borderRadius: '6px',
-              bgcolor: '#10B981',
+              bgcolor: 'primary.main',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -110,7 +109,7 @@ export function AdminLayout() {
             <ShieldCheck size={20} />
           </Box>
           <Box>
-            <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#FFFFFF', lineHeight: 1.1 }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 600, color: '#FFFFFF', lineHeight: 1.1 }}>
               TÍCH SẢN ADMIN
             </Typography>
             <Typography variant="caption" sx={{ color: '#94A3B8', fontSize: 11 }}>
@@ -120,7 +119,6 @@ export function AdminLayout() {
         </Box>
 
         <Box sx={{ mt: 1.5, display: 'flex', alignItems: 'center', gap: 1 }}>
-          <StatusBadge label="Zero-Access Security" status="success" size="small" variant="dot" />
         </Box>
       </Box>
 
@@ -132,7 +130,7 @@ export function AdminLayout() {
               variant="caption"
               sx={{
                 px: 1.5,
-                fontWeight: 750,
+                fontWeight: 600,
                 fontSize: 10.5,
                 color: '#64748B',
                 letterSpacing: '0.06em',
@@ -162,7 +160,7 @@ export function AdminLayout() {
                       textDecoration: 'none',
                       color: isActive ? '#FFFFFF' : '#94A3B8',
                       bgcolor: isActive ? 'rgba(16, 185, 129, 0.16)' : 'transparent',
-                      borderLeft: isActive ? '3px solid #10B981' : '3px solid transparent',
+                      borderLeft: isActive ? '3px solid var(--brand-primary)' : '3px solid transparent',
                       transition: 'all 0.15s ease',
                       '&:hover': {
                         bgcolor: isActive ? 'rgba(16, 185, 129, 0.22)' : 'rgba(255, 255, 255, 0.05)',
@@ -171,27 +169,13 @@ export function AdminLayout() {
                     }}
                   >
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-                      <Box sx={{ color: isActive ? '#10B981' : 'inherit' }}>
+                      <Box sx={{ color: isActive ? 'var(--brand-primary)' : 'inherit' }}>
                         {item.icon}
                       </Box>
                       <Typography variant="body2" sx={{ fontWeight: isActive ? 700 : 500, fontSize: 13 }}>
                         {item.label}
                       </Typography>
                     </Box>
-                    {item.badge && (
-                      <Chip
-                        label={item.badge}
-                        size="small"
-                        sx={{
-                          height: 18,
-                          fontSize: 10,
-                          fontWeight: 700,
-                          borderRadius: '4px',
-                          bgcolor: item.badgeStatus === 'success' ? 'rgba(16, 185, 129, 0.25)' : 'rgba(255, 255, 255, 0.1)',
-                          color: item.badgeStatus === 'success' ? '#34D399' : '#CBD5E1'
-                        }}
-                      />
-                    )}
                   </Box>
                 );
               })}
@@ -213,10 +197,10 @@ export function AdminLayout() {
             borderRadius: '4px',
             textTransform: 'none',
             fontSize: 12.5,
-            fontWeight: 700,
+            fontWeight: 600,
             py: 0.8,
             '&:hover': {
-              borderColor: '#10B981',
+              borderColor: 'primary.main',
               bgcolor: 'rgba(16, 185, 129, 0.1)'
             }
           }}
@@ -313,7 +297,7 @@ export function AdminLayout() {
             </IconButton>
 
             <Box>
-              <Typography variant="subtitle1" sx={{ fontWeight: 800, fontSize: { xs: 15, sm: 17 } }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 600, fontSize: { xs: 15, sm: 17 } }}>
                 {currentTitle}
               </Typography>
               <Typography variant="caption" sx={{ color: 'text.secondary', display: { xs: 'none', sm: 'block' } }}>
@@ -322,25 +306,22 @@ export function AdminLayout() {
             </Box>
           </Box>
 
-          {/* Right Topbar Actions */}
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-            <StatusBadge label="Hệ thống ổn định" status="success" size="small" variant="dot" />
-
-            <Tooltip title="Tài khoản Quản trị cấp cao">
-              <Chip
-                avatar={<Avatar sx={{ bgcolor: '#10B981', color: '#fff', width: 24, height: 24, fontSize: 11 }}>AD</Avatar>}
-                label="Admin Superuser"
-                size="small"
-                variant="outlined"
-                sx={{ borderRadius: '4px', fontWeight: 700 }}
-              />
+          {session.data && (
+            <Tooltip title={session.data.email}>
+              <Typography noWrap sx={{ maxWidth: { xs: 120, sm: 240 }, fontWeight: 600 }}>
+                {session.data.name || session.data.email}
+              </Typography>
             </Tooltip>
-          </Box>
+          )}
         </Box>
 
         {/* Content Area */}
         <Box component="main" sx={{ p: { xs: 2, sm: 3 }, flex: 1, pb: 8 }}>
-          <Outlet />
+          {session.error ? (
+            <Alert severity="error" action={<Button onClick={() => navigate('/login')}>Đăng nhập</Button>}>
+              {session.error}
+            </Alert>
+          ) : session.data ? <Outlet /> : <LinearProgress aria-label="Đang kiểm tra phiên quản trị" />}
         </Box>
       </Box>
     </Box>

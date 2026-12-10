@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { PrivateAmount } from '../../components/common/PrivateAmount';
 import {
   Plus,
   ArrowLeftRight,
@@ -67,6 +68,7 @@ export default function Accounts() {
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
   const data = useFinance(s => s.data)!;
+  const balanceVisible = useFinance(s => s.balanceVisible);
   const update = useFinance(s => s.update);
   const notify = useFinance(s => s.notify);
   const openPricing = useFinance(s => s.openPricing);
@@ -203,7 +205,7 @@ export default function Accounts() {
         ...d,
         transactions: [tx, ...d.transactions]
       }),
-      `Đã chuyển ${money(n)} giữa hai tài khoản`
+      `Đã chuyển ${balanceVisible ? money(n) : '••••••'} giữa hai tài khoản`
     );
     setTransfer(false);
     setAmount('');
@@ -226,7 +228,7 @@ export default function Accounts() {
               size="small"
               startIcon={<Coins size={14} />}
               onClick={() => setTaxCurrencyModalOpen(true)}
-              sx={{ borderRadius: '6px', whiteSpace: 'nowrap', textTransform: 'none', fontWeight: 650 }}
+              sx={{ borderRadius: '6px', whiteSpace: 'nowrap', textTransform: 'none', fontWeight: 600 }}
             >
               Đa tiền tệ & Thuế
             </Button>
@@ -236,7 +238,7 @@ export default function Accounts() {
               size="small"
               startIcon={<Users size={14} />}
               onClick={() => setFamilyModalOpen(true)}
-              sx={{ borderRadius: '6px', whiteSpace: 'nowrap', textTransform: 'none', fontWeight: 650 }}
+              sx={{ borderRadius: '6px', whiteSpace: 'nowrap', textTransform: 'none', fontWeight: 600 }}
             >
               Ví chung & Quyết toán
             </Button>
@@ -249,7 +251,7 @@ export default function Accounts() {
                 setTransfer(true);
                 setError('');
               }}
-              sx={{ borderRadius: '6px', whiteSpace: 'nowrap', textTransform: 'none', fontWeight: 650 }}
+              sx={{ borderRadius: '6px', whiteSpace: 'nowrap', textTransform: 'none', fontWeight: 600 }}
             >
               Chuyển tiền
             </Button>
@@ -259,7 +261,7 @@ export default function Accounts() {
               size="small"
               startIcon={<Plus size={14} />}
               onClick={() => start()}
-              sx={{ borderRadius: '6px', whiteSpace: 'nowrap', textTransform: 'none', fontWeight: 750 }}
+              sx={{ borderRadius: '6px', whiteSpace: 'nowrap', textTransform: 'none', fontWeight: 600 }}
             >
               Thêm tài khoản
             </Button>
@@ -269,18 +271,18 @@ export default function Accounts() {
 
       {/* Stats Summary */}
       <div className="grid-stats" style={{ marginBottom: 20 }}>
-        <div className="card stat">
+        <div className="card stat finance-tone-cash">
           <span className="stat-label">Tổng số dư</span>
           <div
             className="stat-value"
             style={{
-              color: isDark ? '#34D399' : '#047857',
-              fontWeight: 850,
+              color: 'var(--finance-assets)',
+              fontWeight: 600,
               fontFeatureSettings: '"tnum"',
               fontVariantNumeric: 'tabular-nums'
             }}
           >
-            {money(totalBal)}
+            {<PrivateAmount>{money(totalBal)}</PrivateAmount>}
           </div>
           <div className="stat-meta">{data.accounts.length} tài khoản đang quản lý</div>
         </div>
@@ -288,7 +290,7 @@ export default function Accounts() {
           const bal = balance(a, data.transactions);
           const isPos = bal >= 0;
           return (
-            <div className="card stat" key={a.id}>
+            <div className="card stat finance-tone-cash" key={a.id}>
               <div className="stat-top">
                 <span className="stat-label">{a.name}</span>
                 <span className="stat-icon" style={{ background: 'transparent', color: a.color }}>
@@ -299,14 +301,14 @@ export default function Accounts() {
                 className="stat-value"
                 style={{
                   color: isPos
-                    ? (isDark ? '#34D399' : '#047857')
-                    : (isDark ? '#F87171' : '#B91C1C'),
-                  fontWeight: 850,
+                    ? 'var(--finance-assets)'
+                    : 'var(--finance-expense)',
+                  fontWeight: 600,
                   fontFeatureSettings: '"tnum"',
                   fontVariantNumeric: 'tabular-nums'
                 }}
               >
-                {money(bal)}
+                {<PrivateAmount>{money(bal)}</PrivateAmount>}
               </div>
               <div className="stat-meta">{kinds[a.type]}</div>
             </div>
@@ -321,7 +323,7 @@ export default function Accounts() {
           size="small"
           onClick={() => setViewTab('cards')}
           startIcon={<Wallet size={16} />}
-          sx={{ fontWeight: 700, borderRadius: 2, textTransform: 'none' }}
+          sx={{ fontWeight: 600, borderRadius: 2, textTransform: 'none' }}
         >
           Danh sách Tài khoản ({data.accounts.length})
         </Button>
@@ -330,9 +332,9 @@ export default function Accounts() {
           size="small"
           onClick={() => setViewTab('rollover')}
           startIcon={<History size={16} />}
-          sx={{ fontWeight: 700, borderRadius: 2, textTransform: 'none' }}
+          sx={{ fontWeight: 600, borderRadius: 2, textTransform: 'none' }}
         >
-          Đối soát Chuyển tiếp Số dư (Monthly Rollover)
+          Chuyển số dư
         </Button>
       </Box>
 
@@ -349,7 +351,7 @@ export default function Accounts() {
               className="card tile"
               key={a.id}
               sx={{
-                borderRadius: '10px',
+                borderRadius: '8px',
                 p: 2.5,
                 border: '1px solid',
                 borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : '#E2E8F0',
@@ -358,7 +360,7 @@ export default function Accounts() {
                 flexDirection: 'column',
                 justifyContent: 'space-between',
                 '&:hover': {
-                  borderColor: isDark ? '#34D399' : '#059669',
+                  borderColor: isDark ? '#34D399' : 'var(--accent-income)',
                   boxShadow: isDark ? '0 4px 16px rgba(0, 0, 0, 0.35)' : '0 4px 12px rgba(0, 0, 0, 0.06)'
                 }
               }}
@@ -368,7 +370,7 @@ export default function Accounts() {
                   <Box
                     sx={{
                       p: '4px',
-                      borderRadius: '10px',
+                      borderRadius: '8px',
                       bgcolor: isDark ? 'rgba(255, 255, 255, 0.05)' : '#F8FAFC',
                       border: '1px solid',
                       borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : '#E2E8F0',
@@ -385,22 +387,22 @@ export default function Accounts() {
                       size="small"
                       color={a.active ? 'success' : 'default'}
                       variant="outlined"
-                      sx={{ height: 22, fontSize: 10.5, fontWeight: 700 }}
+                      sx={{ height: 22, fontSize: 10.5, fontWeight: 600 }}
                     />
                     {a.isShared && (
                       <Chip
-                        icon={<Users size={12} color="#059669" />}
+                        icon={<Users size={12} color="var(--accent-income)" />}
                         label="Quỹ chung"
                         size="small"
                         color="success"
                         variant="outlined"
-                        sx={{ height: 22, fontSize: 10, fontWeight: 700 }}
+                        sx={{ height: 22, fontSize: 10, fontWeight: 600 }}
                       />
                     )}
                   </Box>
                 </Box>
 
-                <Typography variant="h6" sx={{ fontWeight: 800, mb: 0.25, color: 'text.primary', lineHeight: 1.25 }}>
+                <Typography variant="h6" sx={{ fontWeight: 600, mb: 0.25, color: 'text.primary', lineHeight: 1.25 }}>
                   {a.name}
                 </Typography>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 1.75, flexWrap: 'wrap' }}>
@@ -410,7 +412,7 @@ export default function Accounts() {
                     sx={{
                       height: 20,
                       fontSize: '0.68rem',
-                      fontWeight: 700,
+                      fontWeight: 600,
                       bgcolor:
                         a.type === 'bank'
                           ? 'rgba(37, 99, 235, 0.1)'
@@ -427,14 +429,14 @@ export default function Accounts() {
                         a.type === 'bank'
                           ? (isDark ? '#60A5FA' : '#1D4ED8')
                           : a.type === 'cash'
-                          ? (isDark ? '#34D399' : '#059669')
+                          ? (isDark ? '#34D399' : 'var(--accent-income)')
                           : a.type === 'credit_card'
                           ? (isDark ? '#F87171' : '#B91C1C')
                           : a.type === 'savings'
                           ? (isDark ? '#FBBF24' : '#B45309')
                           : a.type === 'investment'
                           ? (isDark ? '#2DD4BF' : '#0F766E')
-                          : (isDark ? '#A5B4FC' : '#4F46E5')
+                          : (isDark ? '#A5B4FC' : 'var(--text-secondary)')
                     }}
                   />
                   <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.72rem' }}>
@@ -454,23 +456,23 @@ export default function Accounts() {
                     }}
                   >
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', mb: 0.5 }}>
-                      <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650 }}>
+                      <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                         Dư nợ hiện tại:
                       </Typography>
                       <Typography
                         variant="h6"
                         sx={{
-                          fontWeight: 900,
+                          fontWeight: 600,
                           color: isDark ? '#F87171' : '#B91C1C',
                           fontVariantNumeric: 'tabular-nums'
                         }}
                       >
-                        {money(Math.abs(Math.min(0, currentBal)))}
+                        {<PrivateAmount>{money(Math.abs(Math.min(0, currentBal)))}</PrivateAmount>}
                       </Typography>
                     </Box>
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: 'text.secondary', mb: 0.75 }}>
-                      <span>Khả dụng: <strong>{money(Math.max(0, (a.creditLimit || 0) + currentBal))}</strong></span>
-                      <span>Hạn mức: {money(a.creditLimit || 0)}</span>
+                      <span>Khả dụng: <strong>{<PrivateAmount>{money(Math.max(0, (a.creditLimit || 0) + currentBal))}</PrivateAmount>}</strong></span>
+                      <span>Hạn mức: {<PrivateAmount>{money(a.creditLimit || 0)}</PrivateAmount>}</span>
                     </Box>
                     {(() => {
                       const used = Math.abs(Math.min(0, currentBal));
@@ -480,7 +482,7 @@ export default function Accounts() {
                         <Box sx={{ mt: 0.5 }}>
                           <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, mb: 0.25 }}>
                             <span style={{ color: 'text.secondary' }}>Tỷ lệ sử dụng tín dụng:</span>
-                            <strong style={{ color: pct > 70 ? (isDark ? '#F87171' : '#DC2626') : pct > 40 ? '#f59e0b' : (isDark ? '#34D399' : '#059669') }}>{pct}%</strong>
+                            <strong style={{ color: pct > 70 ? (isDark ? '#F87171' : '#DC2626') : pct > 40 ? '#f59e0b' : (isDark ? '#34D399' : 'var(--accent-income)') }}>{pct}%</strong>
                           </Box>
                           <LinearProgress
                             variant="determinate"
@@ -500,7 +502,7 @@ export default function Accounts() {
                     })()}
                     <Box sx={{ display: 'flex', gap: 0.75, mt: 1.25, flexWrap: 'wrap' }}>
                       <Chip label={`Sao kê: Ngày ${a.statementDay || 20}`} size="small" sx={{ fontSize: 10.5, height: 20 }} />
-                      <Chip label={`Hạn nộp: Ngày ${a.dueDay || 5}`} size="small" color="error" variant="outlined" sx={{ fontSize: 10.5, height: 20, fontWeight: 700 }} />
+                      <Chip label={`Hạn nộp: Ngày ${a.dueDay || 5}`} size="small" color="error" variant="outlined" sx={{ fontSize: 10.5, height: 20, fontWeight: 600 }} />
                       {a.interestRate && (
                         <Chip label={`Lãi phạt: ${a.interestRate}%/năm`} size="small" sx={{ fontSize: 10.5, height: 20 }} />
                       )}
@@ -524,20 +526,20 @@ export default function Accounts() {
                       gap: 0.25
                     }}
                   >
-                    <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, fontSize: '0.74rem' }}>
+                    <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: '0.74rem' }}>
                       Số dư khả dụng:
                     </Typography>
                     <Typography
                       variant="h5"
                       sx={{
-                        fontWeight: 900,
-                        color: currentBal >= 0 ? (isDark ? '#34D399' : '#047857') : (isDark ? '#F87171' : '#B91C1C'),
+                        fontWeight: 600,
+                        color: currentBal >= 0 ? (isDark ? '#34D399' : 'var(--accent-income)') : (isDark ? '#F87171' : '#B91C1C'),
                         fontVariantNumeric: 'tabular-nums',
                         letterSpacing: '-0.02em',
                         fontSize: { xs: '1.25rem', sm: '1.45rem' }
                       }}
                     >
-                      {money(currentBal)}
+                      {<PrivateAmount>{money(currentBal)}</PrivateAmount>}
                     </Typography>
                   </Box>
                 )}
@@ -608,7 +610,7 @@ export default function Accounts() {
           }
         }}
       >
-        <DialogTitle sx={{ fontWeight: 800 }}>
+        <DialogTitle sx={{ fontWeight: 600 }}>
           {edit ? 'Sửa thông tin tài khoản' : 'Thêm tài khoản mới'}
         </DialogTitle>
         <DialogContent dividers sx={{ display: 'grid', gap: 2, pt: '16px !important' }}>
@@ -703,8 +705,8 @@ export default function Accounts() {
               }
               label={
                 <Box>
-                  <Typography variant="body2" sx={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                    <Users size={16} color="#059669" />
+                  <Typography variant="body2" sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                    <Users size={16} color="var(--accent-income)" />
                     <span>Ví dùng chung / Quỹ nhóm (Shared Wallet)</span>
                   </Typography>
                   <Typography variant="caption" sx={{ color: 'text.secondary' }}>
@@ -757,7 +759,7 @@ export default function Accounts() {
           }
         }}
       >
-        <DialogTitle sx={{ fontWeight: 800 }}>Chuyển tiền nội bộ</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 600 }}>Chuyển tiền nội bộ</DialogTitle>
         <DialogContent dividers sx={{ display: 'grid', gap: 2, pt: '16px !important' }}>
           {error && <Alert severity="error">{error}</Alert>}
           <MuiSelect
@@ -769,7 +771,7 @@ export default function Accounts() {
               .map(a => ({
                 value: a.id,
                 label: a.name,
-                subtitle: `Số dư: ${money(balance(a, data.transactions))}`
+                subtitle: balanceVisible ? `Số dư: ${money(balance(a, data.transactions))}` : 'Số dư: ••••••'
               }))}
           />
           <MuiSelect
@@ -781,7 +783,7 @@ export default function Accounts() {
               .map(a => ({
                 value: a.id,
                 label: a.name,
-                subtitle: `Số dư: ${money(balance(a, data.transactions))}`
+                subtitle: balanceVisible ? `Số dư: ${money(balance(a, data.transactions))}` : 'Số dư: ••••••'
               }))}
           />
           <MuiCurrencyInput
@@ -818,7 +820,7 @@ export default function Accounts() {
           }
         }}
       >
-        <DialogTitle sx={{ fontWeight: 800 }}>
+        <DialogTitle sx={{ fontWeight: 600 }}>
           Lịch sử giao dịch · {history?.name || ''}
         </DialogTitle>
         <DialogContent dividers>
@@ -841,7 +843,7 @@ export default function Accounts() {
                     }
                   >
                     {t.type === 'income' || t.toAccountId === history?.id ? '+' : '-'}
-                    {money(t.amount)}
+                    {<PrivateAmount>{money(t.amount)}</PrivateAmount>}
                   </strong>
                 </div>
               ))}

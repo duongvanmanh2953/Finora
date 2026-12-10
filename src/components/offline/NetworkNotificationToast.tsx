@@ -130,7 +130,7 @@ export function NetworkNotificationToast() {
           width: { xs: 'calc(100vw - 32px)', sm: 'auto' },
           minWidth: { sm: 380 },
           maxWidth: { xs: 'calc(100vw - 32px)', sm: 520 },
-          borderRadius: '16px',
+          borderRadius: '8px',
           bgcolor: (theme) => (theme.palette.mode === 'dark' ? 'rgba(17, 24, 39, 0.94)' : 'rgba(255, 255, 255, 0.97)'),
           backdropFilter: 'blur(20px)',
           WebkitBackdropFilter: 'blur(20px)',
@@ -160,7 +160,7 @@ export function NetworkNotificationToast() {
               width: 36,
               height: 36,
               minWidth: 36,
-              borderRadius: '12px',
+              borderRadius: '8px',
               bgcolor: themeConfig.bg,
               color: themeConfig.accent,
               boxShadow: `0 0 12px ${themeConfig.border}`
@@ -175,7 +175,7 @@ export function NetworkNotificationToast() {
               <Typography
                 variant="subtitle2"
                 sx={{
-                  fontWeight: 800,
+                  fontWeight: 600,
                   fontSize: 13.5,
                   letterSpacing: '-0.01em',
                   color: (theme) => (theme.palette.mode === 'dark' ? '#F9FAFB' : '#111827'),
@@ -192,7 +192,7 @@ export function NetworkNotificationToast() {
                   sx={{
                     height: 19,
                     fontSize: 10.5,
-                    fontWeight: 800,
+                    fontWeight: 600,
                     bgcolor: themeConfig.bg,
                     color: themeConfig.accent,
                     border: `1px solid ${themeConfig.border}`,

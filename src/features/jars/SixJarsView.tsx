@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { PrivateAmount } from '../../components/common/PrivateAmount';
 import {
   Box,
   Card,
@@ -46,7 +47,7 @@ export const JARS_DATA: JarDefinition[] = [
     code: 'NEC (55%)',
     defaultPct: 55,
     description: 'Ăn uống, thuê nhà, điện nước, xăng xe, nhu yếu phẩm hàng ngày',
-    color: '#059669',
+    color: 'var(--accent-income)',
     icon: ShoppingBag
   },
   {
@@ -199,10 +200,10 @@ export const SixJarsView: React.FC = () => {
               sx={{
                 height: 22,
                 fontSize: '0.68rem',
-                fontWeight: 800,
+                fontWeight: 600,
                 letterSpacing: '0.04em',
                 bgcolor: 'rgba(16, 185, 129, 0.12)',
-                color: '#10B981',
+                color: 'var(--accent-income)',
                 border: '1px solid rgba(16, 185, 129, 0.3)'
               }}
             />
@@ -212,7 +213,7 @@ export const SixJarsView: React.FC = () => {
               sx={{
                 height: 22,
                 fontSize: '0.68rem',
-                fontWeight: 800,
+                fontWeight: 600,
                 bgcolor: 'action.hover',
                 color: 'text.secondary',
                 border: '1px solid var(--border-subtle)'
@@ -222,7 +223,7 @@ export const SixJarsView: React.FC = () => {
           <Typography
             variant="h5"
             sx={{
-              fontWeight: 850,
+              fontWeight: 600,
               fontSize: { xs: '1.05rem', sm: '1.25rem' },
               lineHeight: 1.35,
               color: 'text.primary',
@@ -252,7 +253,7 @@ export const SixJarsView: React.FC = () => {
             startIcon={<Sliders size={15} />}
             onClick={() => setConfigOpen(true)}
             sx={{
-              fontWeight: 750,
+              fontWeight: 600,
               fontSize: '0.82rem',
               textTransform: 'none',
               borderRadius: '6px',
@@ -294,13 +295,13 @@ export const SixJarsView: React.FC = () => {
         >
           <Box>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-              <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary', letterSpacing: '0.04em' }}>
+              <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', letterSpacing: '0.04em' }}>
                 THU NHẬP ĐỂ PHÂN BỔ VÀO 6 HŨ
               </Typography>
               <Chip
                 label={`Tháng ${month}`}
                 size="small"
-                sx={{ height: 20, fontSize: '0.68rem', fontWeight: 700 }}
+                sx={{ height: 20, fontSize: '0.68rem', fontWeight: 600 }}
               />
             </Box>
             <MuiCurrencyInput
@@ -331,7 +332,7 @@ export const SixJarsView: React.FC = () => {
         >
           <Box>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.25 }}>
-              <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary', letterSpacing: '0.04em' }}>
+              <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', letterSpacing: '0.04em' }}>
                 TRIẾT LÝ ZERO-BASED (ZBB)
               </Typography>
               <Chip
@@ -339,14 +340,14 @@ export const SixJarsView: React.FC = () => {
                 size="small"
                 color={totalAllocated === 100 ? 'success' : 'error'}
                 variant="outlined"
-                sx={{ height: 20, fontSize: '0.68rem', fontWeight: 800 }}
+                sx={{ height: 20, fontSize: '0.68rem', fontWeight: 600 }}
               />
             </Box>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, mt: 0.5 }}>
-              <CheckCircle2 size={24} style={{ color: totalAllocated === 100 ? '#10B981' : '#EF4444', flexShrink: 0 }} />
+              <CheckCircle2 size={24} style={{ color: totalAllocated === 100 ? 'var(--accent-income)' : '#EF4444', flexShrink: 0 }} />
               <Box>
-                <Typography variant="h6" sx={{ fontWeight: 850, fontSize: '1.05rem', color: 'text.primary', lineHeight: 1.3 }}>
-                  {money(totalIncomeForJars)}
+                <Typography variant="h6" sx={{ fontWeight: 600, fontSize: '1.05rem', color: 'text.primary', lineHeight: 1.3 }}>
+                  {<PrivateAmount>{money(totalIncomeForJars)}</PrivateAmount>}
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.74rem' }}>
                   {totalAllocated === 100 ? '6/6 hũ phân bổ cân bằng tuyệt đối' : 'Cần điều chỉnh tỷ lệ về đúng 100%'}
@@ -375,7 +376,7 @@ export const SixJarsView: React.FC = () => {
         >
           <Box>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-              <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary', letterSpacing: '0.04em' }}>
+              <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', letterSpacing: '0.04em' }}>
                 THỰC CHI THÁNG {month}
               </Typography>
               <Chip
@@ -384,23 +385,23 @@ export const SixJarsView: React.FC = () => {
                 sx={{
                   height: 20,
                   fontSize: '0.68rem',
-                  fontWeight: 800,
+                  fontWeight: 600,
                   bgcolor: (monthExpense > totalIncomeForJars && totalIncomeForJars > 0) ? 'rgba(239, 68, 68, 0.12)' : 'rgba(16, 185, 129, 0.12)',
-                  color: (monthExpense > totalIncomeForJars && totalIncomeForJars > 0) ? '#EF4444' : '#10B981'
+                  color: (monthExpense > totalIncomeForJars && totalIncomeForJars > 0) ? '#EF4444' : 'var(--accent-income)'
                 }}
               />
             </Box>
-            <Typography variant="h5" sx={{ fontWeight: 850, color: 'text.primary', mb: 0.5, fontFeatureSettings: '"tnum"', fontVariantNumeric: 'tabular-nums' }}>
-              {money(monthExpense)}
+            <Typography variant="h5" sx={{ fontWeight: 600, color: 'text.primary', mb: 0.5, fontFeatureSettings: '"tnum"', fontVariantNumeric: 'tabular-nums' }}>
+              {<PrivateAmount>{money(monthExpense)}</PrivateAmount>}
             </Typography>
             <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.74rem' }}>
-              Còn lại khả dụng: <strong>{money(Math.max(0, totalIncomeForJars - monthExpense))}</strong>
+              Còn lại khả dụng: <strong>{<PrivateAmount>{money(Math.max(0, totalIncomeForJars - monthExpense))}</PrivateAmount>}</strong>
             </Typography>
           </Box>
           <Box sx={{ pt: 1, borderTop: '1px solid var(--border-subtle)' }}>
             <Progress
               value={totalIncomeForJars > 0 ? Math.min(100, Math.round((monthExpense / totalIncomeForJars) * 100)) : 0}
-              color={monthExpense > totalIncomeForJars ? '#EF4444' : '#10B981'}
+              color={monthExpense > totalIncomeForJars ? '#EF4444' : 'var(--accent-income)'}
             />
           </Box>
         </Card>
@@ -448,7 +449,7 @@ export const SixJarsView: React.FC = () => {
                     label={`${pct}% Thu nhập`}
                     size="small"
                     sx={{
-                      fontWeight: 850,
+                      fontWeight: 600,
                       fontSize: '0.72rem',
                       bgcolor: `${jar.color}15`,
                       color: jar.color,
@@ -458,7 +459,7 @@ export const SixJarsView: React.FC = () => {
                 </Box>
 
                 {/* Name & Description */}
-                <Typography variant="h6" sx={{ fontWeight: 800, fontSize: '1rem', mb: 0.5, color: 'text.primary' }}>
+                <Typography variant="h6" sx={{ fontWeight: 600, fontSize: '1rem', mb: 0.5, color: 'text.primary' }}>
                   {jar.name}
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 2, minHeight: 36, lineHeight: 1.5 }}>
@@ -470,7 +471,7 @@ export const SixJarsView: React.FC = () => {
                   <Typography
                     variant="h5"
                     sx={{
-                      fontWeight: 900,
+                      fontWeight: 600,
                       fontSize: '1.3rem',
                       fontFeatureSettings: '"tnum"',
                       fontVariantNumeric: 'tabular-nums',
@@ -478,7 +479,7 @@ export const SixJarsView: React.FC = () => {
                       mb: 0.25
                     }}
                   >
-                    {money(allocatedMoney)}
+                    {<PrivateAmount>{money(allocatedMoney)}</PrivateAmount>}
                   </Typography>
                   <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', fontSize: '0.74rem' }}>
                     Hạn mức phân bổ tháng {month}
@@ -492,20 +493,20 @@ export const SixJarsView: React.FC = () => {
                 />
 
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1, fontSize: 11.5, color: 'text.secondary' }}>
-                  <span>Đã chi: <strong>{money(spentMoney)}</strong> ({spentPct}%)</span>
-                  <span>Còn: <strong>{money(remainingMoney)}</strong></span>
+                  <span>Đã chi: <strong>{<PrivateAmount>{money(spentMoney)}</PrivateAmount>}</strong> ({spentPct}%)</span>
+                  <span>Còn: <strong>{<PrivateAmount>{money(remainingMoney)}</PrivateAmount>}</strong></span>
                 </Box>
               </Box>
 
               {/* Status Note Footer */}
               <Box sx={{ mt: 2, pt: 1.25, borderTop: '1px solid var(--border-subtle)' }}>
                 {spentPct > 100 ? (
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, color: '#dc2626', fontSize: 11.5, fontWeight: 750 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, color: '#dc2626', fontSize: 11.5, fontWeight: 600 }}>
                     <AlertTriangle size={14} />
-                    <span>Đã vượt hũ {money(spentMoney - allocatedMoney)}</span>
+                    <span>Đã vượt hũ {<PrivateAmount>{money(spentMoney - allocatedMoney)}</PrivateAmount>}</span>
                   </Box>
                 ) : (
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, color: '#10B981', fontSize: 11.5, fontWeight: 700 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, color: 'var(--accent-income)', fontSize: 11.5, fontWeight: 600 }}>
                     <CheckCircle2 size={14} />
                     <span>Hũ hoạt động an toàn ({100 - spentPct}% khả dụng)</span>
                   </Box>
@@ -518,7 +519,7 @@ export const SixJarsView: React.FC = () => {
 
       {/* Percentage Customization Dialog */}
       <Dialog open={configOpen} onClose={() => setConfigOpen(false)} maxWidth="xs" fullWidth>
-        <DialogTitle sx={{ fontWeight: 800 }}>
+        <DialogTitle sx={{ fontWeight: 600 }}>
           Tùy chỉnh tỷ lệ 6 chiếc hũ (%)
         </DialogTitle>
         <DialogContent dividers sx={{ display: 'grid', gap: 2.5, pt: '16px !important' }}>
@@ -529,10 +530,10 @@ export const SixJarsView: React.FC = () => {
           {JARS_DATA.map(jar => (
             <Box key={jar.key}>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
-                <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                <Typography variant="body2" sx={{ fontWeight: 600 }}>
                   {jar.name} ({jar.key.toUpperCase()})
                 </Typography>
-                <Typography variant="body2" sx={{ fontWeight: 800, color: jar.color }}>
+                <Typography variant="body2" sx={{ fontWeight: 600, color: jar.color }}>
                   {percentages[jar.key]}%
                 </Typography>
               </Box>
@@ -548,7 +549,7 @@ export const SixJarsView: React.FC = () => {
           ))}
 
           <Box sx={{ p: 1.5, borderRadius: '6px', bgcolor: totalAllocated === 100 ? 'rgba(16, 185, 129, 0.12)' : 'rgba(239, 68, 68, 0.12)', textAlign: 'center', border: '1px solid', borderColor: totalAllocated === 100 ? 'rgba(16, 185, 129, 0.3)' : 'rgba(239, 68, 68, 0.3)' }}>
-            <Typography variant="subtitle2" sx={{ fontWeight: 800, color: totalAllocated === 100 ? '#10B981' : '#dc2626' }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 600, color: totalAllocated === 100 ? 'var(--accent-income)' : '#dc2626' }}>
               Tổng tỷ lệ: {totalAllocated}% {totalAllocated === 100 ? '(Hợp lệ 100%)' : '(Cần điều chỉnh về đúng 100%)'}
             </Typography>
           </Box>

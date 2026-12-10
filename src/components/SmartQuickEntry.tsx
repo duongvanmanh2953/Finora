@@ -1,4 +1,5 @@
 import { useState, useMemo, useRef, useEffect, forwardRef } from 'react';
+import { PrivateAmount } from './common/PrivateAmount';
 import type { FormEvent } from 'react';
 import {
   Box,
@@ -193,11 +194,11 @@ export const COMMON_HABITS: HabitChip[] = [
   // Thu nhập & Lương
   { id: 'h-salary', label: 'Lương tháng', name: 'Lương thực nhận', amount: 25000000, type: 'income', categoryKey: 'salary', categoryName: 'Tiền lương', badgeColor: '#059669' },
   { id: 'h-bonus', label: 'Thưởng nóng', name: 'Thưởng dự án', amount: 5000000, type: 'income', categoryKey: 'bonus', categoryName: 'Thưởng', badgeColor: '#D97706' },
-  { id: 'h-freelance', label: 'Làm thêm', name: 'Thu nhập freelance', amount: 1500000, type: 'income', categoryKey: 'freelance', categoryName: 'Làm thêm', badgeColor: '#2563EB' },
-  { id: 'h-interest', label: 'Lãi tiết kiệm', name: 'Lãi ngân hàng', amount: 500000, type: 'income', categoryKey: 'invest', categoryName: 'Đầu tư', badgeColor: '#7C3AED' },
+  { id: 'h-freelance', label: 'Làm thêm', name: 'Thu nhập freelance', amount: 1500000, type: 'income', categoryKey: 'freelance', categoryName: 'Làm thêm', badgeColor: '#197443' },
+  { id: 'h-interest', label: 'Lãi tiết kiệm', name: 'Lãi ngân hàng', amount: 500000, type: 'income', categoryKey: 'invest', categoryName: 'Đầu tư', badgeColor: '#197443' },
 
   // Đầu tư
-  { id: 'h-fpt', label: 'Mua 50 FPT', name: 'MUA 50 FPT', amount: 6500000, type: 'invest', categoryKey: 'invest', categoryName: 'Đầu tư', badgeColor: '#2563EB' },
+  { id: 'h-fpt', label: 'Mua 50 FPT', name: 'MUA 50 FPT', amount: 6500000, type: 'invest', categoryKey: 'invest', categoryName: 'Đầu tư', badgeColor: '#A17B23' },
   { id: 'h-tcb', label: 'Mua 100 TCB', name: 'MUA 100 TCB', amount: 3200000, type: 'invest', categoryKey: 'invest', categoryName: 'Đầu tư', badgeColor: '#DC2626' },
   { id: 'h-gold', label: 'Vàng 0.5 chỉ', name: 'MUA 0.5 chỉ vàng', amount: 4500000, type: 'invest', categoryKey: 'invest', categoryName: 'Đầu tư', badgeColor: '#D97706' }
 ];
@@ -576,7 +577,7 @@ export function SmartQuickEntryTriggerBar({
         sx={{
           p: { xs: 1, sm: 1.25 },
           px: { xs: 1.25, sm: 1.75 },
-          borderRadius: '12px',
+          borderRadius: '8px',
           border: '1px solid var(--border-subtle)',
           bgcolor: 'background.paper',
           display: 'flex',
@@ -584,7 +585,7 @@ export function SmartQuickEntryTriggerBar({
           justifyContent: 'space-between',
           gap: 1.5,
           cursor: 'pointer',
-          transition: 'all 0.2s ease',
+          transition: 'background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease',
           boxShadow: 'none',
           '&:hover': {
             borderColor: 'var(--border-strong)',
@@ -649,12 +650,12 @@ export function SmartQuickEntryTriggerBar({
               onOpenModal('camera');
             }}
             sx={{
-              bgcolor: 'rgba(59, 130, 246, 0.1)',
-              color: '#3B82F6',
+              bgcolor: 'rgba(208, 168, 70, 0.16)',
+              color: '#8C6A1D',
               borderRadius: '6px',
               p: 0.75,
-              border: '1px solid rgba(59, 130, 246, 0.25)',
-              '&:hover': { bgcolor: 'rgba(59, 130, 246, 0.2)', borderColor: '#3B82F6' }
+              border: '1px solid rgba(181, 138, 42, 0.32)',
+              '&:hover': { bgcolor: 'rgba(208, 168, 70, 0.24)', borderColor: '#B58A2A' }
             }}
           >
             <Camera size={14} />
@@ -712,7 +713,7 @@ export function SmartQuickEntryTriggerBar({
         anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
       >
         <Box sx={{ px: 1.5, py: 0.75, display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-subtle)' }}>
-          <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary', fontSize: '0.72rem', textTransform: 'uppercase' }}>
+          <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', fontSize: '0.72rem', textTransform: 'uppercase' }}>
             ⚡ Gợi ý {timeInfo.timeLabel.toLowerCase()}
           </Typography>
         </Box>
@@ -747,14 +748,14 @@ export function SmartQuickEntryTriggerBar({
                 >
                   {getHabitIcon(habit.id, 14)}
                 </Box>
-                <Typography variant="body2" sx={{ fontWeight: 650, fontSize: '0.82rem' }}>
+                <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.82rem' }}>
                   {habit.label}
                 </Typography>
               </Box>
               <Chip
                 label={formatted}
                 size="small"
-                sx={{ height: 20, fontSize: '0.72rem', fontWeight: 750, borderRadius: '4px' }}
+                sx={{ height: 20, fontSize: '0.72rem', fontWeight: 600, borderRadius: '4px' }}
               />
             </MenuItem>
           );
@@ -769,7 +770,7 @@ export function SmartQuickEntryTriggerBar({
               onOpenModal('ai');
             }}
             startIcon={<AutoAwesomeRounded sx={{ fontSize: 14, color: '#10B981' }} />}
-            sx={{ fontSize: '0.76rem', fontWeight: 700, textTransform: 'none', color: '#10B981' }}
+            sx={{ fontSize: '0.76rem', fontWeight: 600, textTransform: 'none', color: '#10B981' }}
           >
             Mở Trợ lý AI NLP →
           </Button>
@@ -813,12 +814,13 @@ export function SmartQuickEntryModal({
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const isDark = theme.palette.mode === 'dark';
-  const { data, update, notify } = useFinance();
+  const { data, update, notify, balanceVisible } = useFinance();
   const [mainMode, setMainMode] = useState<MainEntryMode>(defaultMode);
 
   // Tab 1: Daily Quick State
   const [entryType, setEntryType] = useState<QuickEntryType>('expense');
   const [inputText, setInputText] = useState(initialText);
+  const [amountDraft, setAmountDraft] = useState('');
   const [overrideAmount, setOverrideAmount] = useState<number | null>(null);
   const [customCategory, setCustomCategory] = useState<{ key: string; name: string } | null>(null);
   const [customDate, setCustomDate] = useState<string | null>(null);
@@ -854,6 +856,7 @@ export function SmartQuickEntryModal({
 
   // Tab 3 & 4: Manual Form & Camera Scan Integration
   const [showQuickNumpad, setShowQuickNumpad] = useState(false);
+  const [showQuickPresets, setShowQuickPresets] = useState(false);
   const [manualForm, setManualForm] = useState({
     name: '',
     amount: 0,
@@ -867,12 +870,12 @@ export function SmartQuickEntryModal({
 
   // Quick 1-Touch Presets
   const quickPresets = useMemo(() => [
-    { id: 'p1', label: 'Cà phê sáng', name: 'Cà phê sáng', amount: 30000, type: 'expense' as QuickEntryType, categoryKey: 'food', emoji: '☕', color: '#D97706' },
-    { id: 'p2', label: 'Cơm trưa', name: 'Cơm trưa', amount: 45000, type: 'expense' as QuickEntryType, categoryKey: 'food', emoji: '🍱', color: '#EA580C' },
-    { id: 'p3', label: 'Đổ xăng', name: 'Đổ xăng xe máy', amount: 70000, type: 'expense' as QuickEntryType, categoryKey: 'transport', emoji: '⛽', color: '#2563EB' },
-    { id: 'p4', label: 'Siêu thị', name: 'Mua đồ siêu thị', amount: 150000, type: 'expense' as QuickEntryType, categoryKey: 'groceries', emoji: '🛒', color: '#16A34A' },
-    { id: 'p5', label: 'Trà sữa / Đồ uống', name: 'Trà sữa giải khát', amount: 35000, type: 'expense' as QuickEntryType, categoryKey: 'food', emoji: '🧋', color: '#9333EA' },
-    { id: 'p6', label: 'Tiền lương', name: 'Nhận lương tháng', amount: 25000000, type: 'income' as QuickEntryType, categoryKey: 'salary', emoji: '💰', color: '#059669' },
+    { id: 'p1', label: 'Cà phê sáng', name: 'Cà phê sáng', amount: 30000, type: 'expense' as QuickEntryType, categoryKey: 'food' },
+    { id: 'p2', label: 'Cơm trưa', name: 'Cơm trưa', amount: 45000, type: 'expense' as QuickEntryType, categoryKey: 'food' },
+    { id: 'p3', label: 'Đổ xăng', name: 'Đổ xăng xe máy', amount: 70000, type: 'expense' as QuickEntryType, categoryKey: 'transport' },
+    { id: 'p4', label: 'Siêu thị', name: 'Mua đồ siêu thị', amount: 150000, type: 'expense' as QuickEntryType, categoryKey: 'groceries' },
+    { id: 'p5', label: 'Trà sữa / Đồ uống', name: 'Trà sữa giải khát', amount: 35000, type: 'expense' as QuickEntryType, categoryKey: 'food' },
+    { id: 'p6', label: 'Tiền lương', name: 'Nhận lương tháng', amount: 25000000, type: 'income' as QuickEntryType, categoryKey: 'salary' },
   ], []);
 
   const handleSelectQuickPreset = (preset: typeof quickPresets[0]) => {
@@ -882,8 +885,8 @@ export function SmartQuickEntryModal({
       setCustomCategory({ key: cat.id, name: cat.name });
     }
     setOverrideAmount(preset.amount);
-    const amountStr = preset.amount >= 1000000 ? `${preset.amount / 1000000}tr` : `${preset.amount / 1000}k`;
-    setInputText(`${preset.name} ${amountStr}`);
+    setAmountDraft(String(preset.amount));
+    setInputText(preset.name);
   };
 
   const handleManualSave = async () => {
@@ -924,7 +927,7 @@ export function SmartQuickEntryModal({
     await update(d => ({
       ...d,
       transactions: [newTx, ...d.transactions]
-    }), `Đã thêm giao dịch "${newTx.name}" (${money(newTx.amount)})`);
+    }), `Đã thêm giao dịch "${newTx.name}" (${balanceVisible ? money(newTx.amount) : '••••••'})`);
 
     onClose();
   };
@@ -953,7 +956,7 @@ export function SmartQuickEntryModal({
     await update(d => ({
       ...d,
       transactions: [newTx, ...d.transactions]
-    }), `Đã thêm giao dịch từ ${res.sourceType === 'vietqr' ? 'VietQR' : 'Hóa đơn'} (${money(newTx.amount)})`);
+    }), `Đã thêm giao dịch từ ${res.sourceType === 'vietqr' ? 'VietQR' : 'Hóa đơn'} (${balanceVisible ? money(newTx.amount) : '••••••'})`);
 
     onClose();
   };
@@ -992,6 +995,7 @@ export function SmartQuickEntryModal({
     if (open) {
       setMainMode(defaultMode);
       setInputText(initialText);
+      setAmountDraft('');
       setEntryType(initialType ?? 'expense');
       setCustomDate(initialDate ?? null);
       setOverrideAmount(null);
@@ -1196,34 +1200,34 @@ export function SmartQuickEntryModal({
     switch (entryType) {
       case 'expense':
         return {
-          accent: '#E11D48',
-          bgSubtle: 'rgba(225, 29, 72, 0.08)',
-          borderSubtle: 'rgba(225, 29, 72, 0.25)',
-          text: '#BE123C'
+          accent: isDark ? '#FF9CA3' : '#A51F32',
+          bgSubtle: isDark ? 'rgba(255, 156, 163, 0.16)' : 'rgba(165, 31, 50, 0.10)',
+          borderSubtle: isDark ? 'rgba(255, 156, 163, 0.48)' : 'rgba(165, 31, 50, 0.35)',
+          text: isDark ? '#FFC0C5' : '#7F1D2A'
         };
       case 'income':
         return {
-          accent: '#059669',
-          bgSubtle: 'rgba(5, 150, 105, 0.08)',
-          borderSubtle: 'rgba(5, 150, 105, 0.25)',
-          text: '#047857'
+          accent: isDark ? '#8FE5A8' : '#126B3A',
+          bgSubtle: isDark ? 'rgba(143, 229, 168, 0.15)' : 'rgba(18, 107, 58, 0.10)',
+          borderSubtle: isDark ? 'rgba(143, 229, 168, 0.45)' : 'rgba(18, 107, 58, 0.35)',
+          text: isDark ? '#B8F0C8' : '#14532D'
         };
       case 'saving':
         return {
-          accent: '#7C3AED',
-          bgSubtle: 'rgba(124, 58, 237, 0.08)',
-          borderSubtle: 'rgba(124, 58, 237, 0.25)',
-          text: '#6D28D9'
+          accent: isDark ? '#D0B2FF' : '#62418D',
+          bgSubtle: isDark ? 'rgba(208, 178, 255, 0.16)' : 'rgba(98, 65, 141, 0.10)',
+          borderSubtle: isDark ? 'rgba(208, 178, 255, 0.45)' : 'rgba(98, 65, 141, 0.34)',
+          text: isDark ? '#E3CCFF' : '#503273'
         };
       case 'invest':
         return {
-          accent: '#2563EB',
-          bgSubtle: 'rgba(37, 99, 235, 0.08)',
-          borderSubtle: 'rgba(37, 99, 235, 0.25)',
-          text: '#1D4ED8'
+          accent: isDark ? '#F0D36D' : '#795B12',
+          bgSubtle: isDark ? 'rgba(240, 211, 109, 0.15)' : 'rgba(121, 91, 18, 0.11)',
+          borderSubtle: isDark ? 'rgba(240, 211, 109, 0.45)' : 'rgba(121, 91, 18, 0.35)',
+          text: isDark ? '#F9E8A4' : '#5E4710'
         };
     }
-  }, [entryType]);
+  }, [entryType, isDark]);
 
   const activeColor = activeTheme.accent;
 
@@ -1314,7 +1318,7 @@ export function SmartQuickEntryModal({
         setCustomDate(result.date);
       }
       notify({
-        message: `Đã trích xuất biên lai: ${result.merchantName} (${money(result.amount)})`,
+        message: `Đã trích xuất biên lai: ${result.merchantName} (${balanceVisible ? money(result.amount) : '••••••'})`,
         severity: 'success'
       });
     } catch (err: any) {
@@ -1403,22 +1407,17 @@ export function SmartQuickEntryModal({
   const handleApplyHabit = (habit: HabitChip) => {
     setEntryType(habit.type as QuickEntryType);
     setOverrideAmount(habit.amount);
+    setAmountDraft(String(habit.amount));
     setCustomCategory({ key: habit.categoryKey, name: habit.categoryName });
-    const formattedAmount = habit.amount >= 1000000 ? `${habit.amount / 1000000}tr` : `${habit.amount / 1000}k`;
-    setInputText(`${habit.name} ${formattedAmount}`);
+    setInputText(habit.name);
     setShowSuggestions(false);
     inputRef.current?.focus();
   };
 
   // Handle Quick Amount click
-  const handleApplyQuickAmount = (val: number, label: string) => {
+  const handleApplyQuickAmount = (val: number, _label: string) => {
     setOverrideAmount(val);
-    const baseText = inputText.replace(/(\d+(?:[.,]\d+)?)\s*(k|tr|triệu|nghìn|đ|vnd)?/gi, '').trim();
-    if (baseText) {
-      setInputText(`${baseText} ${label}`);
-    } else {
-      setInputText(label);
-    }
+    setAmountDraft(String(val));
     inputRef.current?.focus();
   };
 
@@ -1511,7 +1510,7 @@ export function SmartQuickEntryModal({
       }));
 
       notify({
-        message: `Đã nạp ${money(parsed.amount)} vào mục tiêu "${targetGoal.name}"!`,
+        message: `Đã nạp ${balanceVisible ? money(parsed.amount) : '••••••'} vào mục tiêu "${targetGoal.name}"!`,
         actionLabel: 'Hoàn tác',
         onAction: async () => {
           if (prevSnapshot) {
@@ -1566,7 +1565,7 @@ export function SmartQuickEntryModal({
       });
 
       notify({
-        message: `Đã ghi nhận lệnh đầu tư ${ticker} (${money(parsed.amount)})!`,
+        message: `Đã ghi nhận lệnh đầu tư ${ticker} (${balanceVisible ? money(parsed.amount) : '••••••'})!`,
         actionLabel: 'Hoàn tác',
         onAction: async () => {
           if (prevSnapshot) {
@@ -1660,7 +1659,7 @@ export function SmartQuickEntryModal({
       });
 
       notify({
-        message: `Đã ghi nhận ${salaryTxName} (+${money(parsed.amount)})!`,
+        message: `Đã ghi nhận ${salaryTxName} (+${balanceVisible ? money(parsed.amount) : '••••••'})!`,
         actionLabel: 'Hoàn tác',
         onAction: async () => {
           if (prevSnapshot) {
@@ -1703,7 +1702,7 @@ export function SmartQuickEntryModal({
     }));
 
     notify({
-      message: `Đã lưu: ${newTx.name} (${entryType === 'income' ? '+' : '-'}${money(newTx.amount)})`,
+      message: `Đã lưu: ${newTx.name} (${entryType === 'income' ? '+' : '-'}${balanceVisible ? money(newTx.amount) : '••••••'})`,
       actionLabel: 'Hoàn tác',
       onAction: async () => {
         if (prevSnapshot) {
@@ -1826,7 +1825,7 @@ export function SmartQuickEntryModal({
       }
       const recResult = createReconciliationTransaction(targetAcc, actualBalance, data!.transactions, data!.categories);
       if (!recResult) {
-        notify(`Số dư "${targetAcc.name}" đã khớp chính xác với ${money(actualBalance)}`);
+        notify(`Số dư "${targetAcc.name}" đã khớp chính xác với ${balanceVisible ? money(actualBalance) : '••••••'}`);
         setAiText('');
         onClose();
         return;
@@ -1844,7 +1843,7 @@ export function SmartQuickEntryModal({
       }));
 
       notify({
-        message: `Đã cân bằng số dư "${targetAcc.name}" về ${money(actualBalance)}`,
+        message: `Đã cân bằng số dư "${targetAcc.name}" về ${balanceVisible ? money(actualBalance) : '••••••'}`,
         actionLabel: 'Hoàn tác',
         onAction: async () => {
           if (prevSnapshot) {
@@ -1933,7 +1932,7 @@ export function SmartQuickEntryModal({
       });
 
       notify({
-        message: `Đã ghi nhận qua AI: ${tx.name} (${money(tx.amount)})`,
+        message: `Đã ghi nhận qua AI: ${tx.name} (${balanceVisible ? money(tx.amount) : '••••••'})`,
         actionLabel: 'Hoàn tác',
         onAction: async () => {
           if (prevSnapshot) {
@@ -1990,7 +1989,7 @@ export function SmartQuickEntryModal({
       });
 
       notify({
-        message: `Đã ghi nhận lệnh mua ${inv.quantity} ${inv.symbol} (${money(inv.totalCostBasis)})!`,
+        message: `Đã ghi nhận lệnh mua ${inv.quantity} ${inv.symbol} (${balanceVisible ? money(inv.totalCostBasis) : '••••••'})!`,
         actionLabel: 'Hoàn tác',
         onAction: async () => {
           if (prevSnapshot) {
@@ -2118,8 +2117,8 @@ export function SmartQuickEntryModal({
 
     notify({
       message: confirmData.salaryAmount > 0
-        ? `Đã nhận lương ${money(confirmData.salaryAmount)} & nạp ${money(confirmData.savingAmount)} vào sổ tiết kiệm!`
-        : `Đã nạp ${money(confirmData.savingAmount)} vào sổ tiết kiệm!`,
+        ? `Đã nhận lương ${balanceVisible ? money(confirmData.salaryAmount) : '••••••'} & nạp ${balanceVisible ? money(confirmData.savingAmount) : '••••••'} vào sổ tiết kiệm!`
+        : `Đã nạp ${balanceVisible ? money(confirmData.savingAmount) : '••••••'} vào sổ tiết kiệm!`,
       actionLabel: 'Hoàn tác',
       onAction: async () => {
         if (prevSnapshot) {
@@ -2177,24 +2176,24 @@ export function SmartQuickEntryModal({
             }
           },
           paper: {
-            className: isMobile ? 'mobile-bottom-sheet' : undefined,
+            className: `smart-quick-entry-dialog${isMobile ? ' mobile-bottom-sheet' : ''}`,
             sx: {
               ...(isMobile
                 ? {
                     m: '0 !important',
                     width: '100% !important',
                     maxWidth: '100% !important',
-                    borderRadius: '24px 24px 0 0 !important',
+                    borderRadius: '26px 26px 0 0 !important',
                     height: 'auto',
-                    minHeight: '65vh',
-                    maxHeight: '92vh',
+                    minHeight: '72dvh',
+                    maxHeight: 'calc(100% - max(12px, env(safe-area-inset-top, 0px)))',
                     pb: 'calc(env(safe-area-inset-bottom, 12px) + 6px)'
                   }
                 : {
                     m: 2,
                     width: '100%',
-                    maxWidth: 580,
-                    borderRadius: '12px',
+                    maxWidth: 760,
+                    borderRadius: '24px',
                     maxHeight: '88vh'
                   }),
               display: 'flex',
@@ -2213,201 +2212,95 @@ export function SmartQuickEntryModal({
         {isMobile && (
           <Box
             sx={{
-              width: 44,
-              height: 5,
-              borderRadius: '3px',
-              bgcolor: 'text.disabled',
-              mx: 'auto',
-              mt: 1.25,
-              mb: 0.5,
-              opacity: 0.45
+              display: 'flex',
+              justifyContent: 'center',
+              alignItems: 'center',
+              pt: 1.25,
+              pb: 0.5,
+              cursor: 'grab',
+              touchAction: 'none'
             }}
-          />
+          >
+            <Box
+              sx={{
+                width: 42,
+                height: 4.5,
+                borderRadius: 8,
+                bgcolor: 'text.disabled',
+                opacity: 0.5,
+                transition: 'opacity 180ms ease, width 180ms ease',
+                '&:hover': {
+                  opacity: 0.8,
+                  width: 48
+                }
+              }}
+            />
+          </Box>
         )}
 
-        {/* SLEEK UNIFIED MODAL HEADER */}
+        {/* Transaction entry: title first, mode switch directly below it. */}
         <DialogTitle
           sx={{
-            py: { xs: 1.25, sm: 1.5 },
-            px: { xs: 2, sm: 2.5 },
+            py: { xs: 1.5, sm: 2 },
+            px: { xs: 2, sm: 3 },
             borderBottom: '1px solid var(--border-subtle)',
             bgcolor: 'background.paper',
             display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 1.5
+            flexDirection: 'column',
+            alignItems: 'stretch',
+            gap: 1.25
           }}
         >
-          {/* Mode Switcher (4 Unified Modes: Daily, Camera VietQR, AI Assistant, Manual Full) */}
-          <Box
-            sx={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              p: 0.5,
-              borderRadius: '10px',
-              bgcolor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
-              border: '1px solid var(--border-subtle)',
-              gap: 0.5
-            }}
-          >
-            <Tooltip title="Ghi nhanh 1-chạm" arrow>
-              <IconButton
-                size="small"
-                onClick={() => setMainMode('daily')}
-                sx={{
-                  width: 32,
-                  height: 32,
-                  borderRadius: '7px',
-                  color: mainMode === 'daily' ? (isDark ? '#FFFFFF' : '#0F172A') : 'text.secondary',
-                  bgcolor: mainMode === 'daily' ? (isDark ? '#1E293B' : 'rgba(0, 0, 0, 0.08)') : 'transparent',
-                  boxShadow: mainMode === 'daily' ? '0 1px 4px rgba(0,0,0,0.1)' : 'none',
-                  border: mainMode === 'daily' ? '1px solid var(--border-subtle)' : '1px solid transparent',
-                  transition: 'all 0.15s ease',
-                  '&:hover': {
-                    bgcolor: mainMode === 'daily' ? (isDark ? '#1E293B' : 'rgba(0, 0, 0, 0.08)') : 'action.hover'
-                  }
-                }}
-              >
-                <Zap size={16} />
-              </IconButton>
-            </Tooltip>
-
-            <Tooltip title="Quét Camera VietQR & Hóa đơn (MỚI)" arrow>
-              <IconButton
-                size="small"
-                onClick={() => setMainMode('camera')}
-                sx={{
-                  width: 32,
-                  height: 32,
-                  borderRadius: '7px',
-                  color: mainMode === 'camera' ? '#3B82F6' : 'text.secondary',
-                  bgcolor: mainMode === 'camera' ? (isDark ? '#1E293B' : 'rgba(59, 130, 246, 0.12)') : 'transparent',
-                  boxShadow: mainMode === 'camera' ? '0 1px 4px rgba(59, 130, 246, 0.2)' : 'none',
-                  border: mainMode === 'camera' ? '1px solid rgba(59, 130, 246, 0.4)' : '1px solid transparent',
-                  position: 'relative',
-                  transition: 'all 0.15s ease',
-                  '&:hover': {
-                    bgcolor: mainMode === 'camera' ? (isDark ? '#1E293B' : 'rgba(59, 130, 246, 0.12)') : 'action.hover'
-                  }
-                }}
-              >
-                <Camera size={16} />
-                <Box
-                  sx={{
-                    position: 'absolute',
-                    top: 5,
-                    right: 5,
-                    width: 6,
-                    height: 6,
-                    borderRadius: '50%',
-                    bgcolor: '#3B82F6'
-                  }}
-                />
-              </IconButton>
-            </Tooltip>
-
-            <Tooltip title="Trợ lý tài chính AI" arrow>
-              <IconButton
-                size="small"
-                onClick={() => setMainMode('ai')}
-                sx={{
-                  width: 32,
-                  height: 32,
-                  borderRadius: '7px',
-                  color: mainMode === 'ai' ? (isDark ? '#FFFFFF' : '#0F172A') : 'text.secondary',
-                  bgcolor: mainMode === 'ai' ? (isDark ? '#1E293B' : 'rgba(0, 0, 0, 0.08)') : 'transparent',
-                  boxShadow: mainMode === 'ai' ? '0 1px 4px rgba(0,0,0,0.1)' : 'none',
-                  border: mainMode === 'ai' ? '1px solid var(--border-subtle)' : '1px solid transparent',
-                  transition: 'all 0.15s ease',
-                  '&:hover': {
-                    bgcolor: mainMode === 'ai' ? (isDark ? '#1E293B' : 'rgba(0, 0, 0, 0.08)') : 'action.hover'
-                  }
-                }}
-              >
-                <Sparkles size={16} />
-              </IconButton>
-            </Tooltip>
-
-            <Tooltip title="Nhập chi tiết đầy đủ" arrow>
-              <IconButton
-                size="small"
-                onClick={() => {
-                  if (mainMode === 'manual') return;
-                  const type = entryType === 'income' ? 'income' : 'expense';
-                  const categoryId = categories.find(c => c.id === parsed.categoryKey && c.type === type && !c.hidden)?.id
-                    ?? categories.find(c => c.type === type && !c.hidden)?.id ?? '';
-                  setManualForm({
-                    name: inputText.trim() ? parsed.note : '',
-                    amount: parsed.amount,
-                    type,
-                    categoryId,
-                    accountId: activeAccount?.id ?? '',
-                    toAccountId: '',
-                    date: parsed.date || todayKey(),
-                    note: ''
-                  });
-                  setMainMode('manual');
-                }}
-                sx={{
-                  width: 32,
-                  height: 32,
-                  borderRadius: '7px',
-                  color: mainMode === 'manual' ? (isDark ? '#FFFFFF' : '#0F172A') : 'text.secondary',
-                  bgcolor: mainMode === 'manual' ? (isDark ? '#1E293B' : 'rgba(0, 0, 0, 0.08)') : 'transparent',
-                  boxShadow: mainMode === 'manual' ? '0 1px 4px rgba(0,0,0,0.1)' : 'none',
-                  border: mainMode === 'manual' ? '1px solid var(--border-subtle)' : '1px solid transparent',
-                  transition: 'all 0.15s ease',
-                  '&:hover': {
-                    bgcolor: mainMode === 'manual' ? (isDark ? '#1E293B' : 'rgba(0, 0, 0, 0.08)') : 'action.hover'
-                  }
-                }}
-              >
-                <Plus size={16} />
-              </IconButton>
-            </Tooltip>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minHeight: 38 }}>
+            <Box sx={{ minWidth: 0, flex: 1 }}>
+              <Typography component="h2" sx={{ fontSize: { xs: '1rem', sm: '1.08rem' }, fontWeight: 600, color: 'text.primary', lineHeight: 1.2 }}>
+                {mainMode === 'camera' ? 'Quét giao dịch' : mainMode === 'ai' ? 'Trợ lý tài chính' : mainMode === 'manual' ? 'Giao dịch chi tiết' : 'Thêm giao dịch'}
+              </Typography>
+              <Typography sx={{ mt: 0.3, fontSize: 11.5, color: 'text.secondary', lineHeight: 1.2 }}>
+                Ghi lại dòng tiền của bạn
+              </Typography>
+            </Box>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, ml: 'auto' }}>
+              {mainMode === 'ai' && (
+                <>
+                  {!isProUser(data!) && <Chip label={`${nlpQuota.remaining}/5`} size="small" color={nlpQuota.remaining > 0 ? 'default' : 'error'} sx={{ fontSize: 11, fontWeight: 600, height: 24 }} />}
+                  <Button size="small" variant="outlined" startIcon={<AccountBalanceRounded sx={{ fontSize: 13 }} />} onClick={() => setBankSmsModalOpen(true)} sx={{ fontSize: 11.5, fontWeight: 600, height: 30, borderRadius: '6px', borderColor: 'rgba(21, 150, 107, 0.4)', color: '#15966B' }}>Dán SMS</Button>
+                </>
+              )}
+              <IconButton onClick={onClose} aria-label="Đóng ghi giao dịch" size="small" sx={{ color: 'text.secondary', borderRadius: '6px', '&:hover': { color: 'text.primary', bgcolor: 'action.hover' } }}><X size={18} /></IconButton>
+            </Box>
           </Box>
-
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            {mainMode === 'ai' && (
-              <>
-                {!isProUser(data!) && (
-                  <Chip
-                    label={`${nlpQuota.remaining}/5`}
-                    size="small"
-                    color={nlpQuota.remaining > 0 ? 'default' : 'error'}
-                    sx={{ fontSize: 11, fontWeight: 750, height: 24 }}
-                  />
-                )}
-                <Button
-                  size="small"
-                  variant="outlined"
-                  startIcon={<AccountBalanceRounded sx={{ fontSize: 13 }} />}
-                  onClick={() => setBankSmsModalOpen(true)}
-                  sx={{
-                    fontSize: 11.5,
-                    fontWeight: 700,
-                    height: 28,
-                    borderRadius: '6px',
-                    borderColor: 'rgba(21, 150, 107, 0.4)',
-                    color: '#15966B'
-                  }}
-                >
-                  Dán SMS
-                </Button>
-              </>
+          <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { xs: 'stretch', sm: 'center' }, gap: 0.75 }}>
+            {mainMode === 'daily' && (
+              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11.5, flexShrink: 0, pr: { sm: 0.5 } }}>
+                Hoặc dùng
+              </Typography>
             )}
-
-            <IconButton
-              onClick={onClose}
-              size="small"
-              sx={{
-                color: 'text.secondary',
-                borderRadius: '6px',
-                '&:hover': { color: 'text.primary', bgcolor: 'action.hover' }
-              }}
-            >
-              <X size={18} />
-            </IconButton>
+            <Box sx={{ display: 'grid', gridTemplateColumns: mainMode === 'daily' ? 'repeat(3, minmax(0, 1fr))' : { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(4, minmax(0, 1fr))' }, alignItems: 'center', gap: 0.75, flex: 1, minWidth: 0 }}>
+            {(mainMode === 'daily'
+              ? ([
+                  { id: 'camera', label: 'Quét', icon: <Camera size={14} /> },
+                  { id: 'ai', label: 'AI', icon: <Sparkles size={14} /> },
+                  { id: 'manual', label: 'Chi tiết', icon: <Plus size={14} /> }
+                ] as const)
+              : ([
+                  { id: 'daily', label: 'Nhập nhanh', icon: <Zap size={14} /> },
+                  { id: 'camera', label: 'Quét', icon: <Camera size={14} /> },
+                  { id: 'ai', label: 'AI', icon: <Sparkles size={14} /> },
+                  { id: 'manual', label: 'Chi tiết', icon: <Plus size={14} /> }
+                ] as const)
+            ).map(item => {
+              const selected = mainMode === item.id;
+              return <Button key={item.id} className="quick-entry-mode" size="small" aria-pressed={selected} onClick={() => {
+                if (item.id === 'manual' && mainMode !== 'manual') {
+                  const type = entryType === 'income' ? 'income' : 'expense';
+                  const categoryId = categories.find(c => c.id === parsed.categoryKey && c.type === type && !c.hidden)?.id ?? categories.find(c => c.type === type && !c.hidden)?.id ?? '';
+                  setManualForm({ name: inputText.trim() ? parsed.note : '', amount: parsed.amount, type, categoryId, accountId: activeAccount?.id ?? '', toAccountId: '', date: parsed.date || todayKey(), note: '' });
+                }
+                setMainMode(item.id);
+              }} startIcon={item.icon} sx={{ minWidth: 0, height: 36, px: { xs: 0.35, sm: 1 }, borderRadius: '8px', textTransform: 'none', whiteSpace: 'nowrap', fontSize: { xs: 10.5, sm: 12 }, fontWeight: selected ? 700 : 550, color: 'text.primary', bgcolor: selected ? (isDark ? '#343D39' : '#E4E9E1') : 'background.paper', border: '1px solid', borderColor: selected ? (isDark ? '#596760' : '#B8C4B7') : 'var(--border-subtle)', boxShadow: 'none', '& .MuiButton-startIcon': { mr: { xs: 0.35, sm: 0.7 }, ml: 0 }, '&:hover': { bgcolor: selected ? (isDark ? '#343D39' : '#E4E9E1') : 'action.hover', color: 'text.primary' } }}>{item.label}</Button>;
+            })}
+            </Box>
           </Box>
         </DialogTitle>
 
@@ -2433,28 +2326,30 @@ export function SmartQuickEntryModal({
               <Box
                 sx={{
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(4, 1fr)',
-                  p: 0.6,
-                  borderRadius: '12px',
-                  bgcolor: isDark ? 'rgba(30, 41, 59, 0.6)' : 'rgba(241, 245, 249, 0.85)',
+                order: 0,
+                  gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(4, minmax(0, 1fr))' },
+                  p: 0.75,
+                  borderRadius: '18px',
+                  bgcolor: isDark ? '#1B1F20' : '#F1EEE7',
                   border: '1px solid var(--border-subtle)',
-                  gap: 0.6
+                  gap: 0.75
                 }}
               >
                 {[
-                  { type: 'expense' as const, label: 'Chi tiêu', color: '#DC2626', bg: isDark ? 'rgba(220, 38, 38, 0.2)' : 'rgba(220, 38, 38, 0.1)', icon: <TrendingDownRounded sx={{ fontSize: 16 }} /> },
-                  { type: 'income' as const, label: 'Thu nhập', color: '#16A34A', bg: isDark ? 'rgba(22, 163, 74, 0.2)' : 'rgba(22, 163, 74, 0.1)', icon: <TrendingUpRounded sx={{ fontSize: 16 }} /> },
-                  { type: 'saving' as const, label: 'Tiết kiệm', color: '#7C3AED', bg: isDark ? 'rgba(124, 58, 237, 0.2)' : 'rgba(124, 58, 237, 0.1)', icon: <SavingsRounded sx={{ fontSize: 16 }} /> },
-                  { type: 'invest' as const, label: 'Đầu tư', color: '#2563EB', bg: isDark ? 'rgba(37, 99, 235, 0.2)' : 'rgba(37, 99, 235, 0.1)', icon: <ShowChartRounded sx={{ fontSize: 16 }} /> }
+                  { type: 'expense' as const, label: 'Chi tiêu', detail: 'Khoản tiền đi ra', color: isDark ? '#FF9CA3' : '#A51F32', activeBg: isDark ? '#71313A' : '#A51F32', bg: isDark ? 'rgba(220, 58, 66, 0.19)' : '#F7DEDE', icon: <TrendingDownRounded sx={{ fontSize: 19 }} /> },
+                  { type: 'income' as const, label: 'Thu nhập', detail: 'Khoản tiền đi vào', color: isDark ? '#8FE5A8' : '#126B3A', activeBg: isDark ? '#28583B' : '#126B3A', bg: isDark ? 'rgba(33, 150, 83, 0.2)' : '#DDEFE1', icon: <TrendingUpRounded sx={{ fontSize: 19 }} /> },
+                  { type: 'saving' as const, label: 'Tiết kiệm', detail: 'Góp vào mục tiêu', color: isDark ? '#D0B2FF' : '#62418D', activeBg: isDark ? '#51406A' : '#62418D', bg: isDark ? 'rgba(133, 91, 187, 0.2)' : '#ECE3F5', icon: <SavingsRounded sx={{ fontSize: 19 }} /> },
+                  { type: 'invest' as const, label: 'Đầu tư', detail: 'Ghi nhận tài sản', color: isDark ? '#F0D36D' : '#795B12', activeBg: isDark ? '#675120' : '#795B12', bg: isDark ? 'rgba(186, 145, 37, 0.2)' : '#F3E9C8', icon: <ShowChartRounded sx={{ fontSize: 19 }} /> }
                 ].map(tab => {
                   const isSelected = entryType === tab.type;
                   return (
                     <Button
                       key={tab.type}
+                      className="quick-entry-type"
                       size="small"
+                      aria-pressed={isSelected}
                       onClick={() => {
                         setEntryType(tab.type);
-                        setOverrideAmount(null);
                         if (tab.type === 'income') {
                           const salCat = categories.find(c => c.type === 'income');
                           setCustomCategory(salCat ? { key: salCat.id, name: salCat.name } : null);
@@ -2465,41 +2360,41 @@ export function SmartQuickEntryModal({
                           setCustomCategory(null);
                         }
                       }}
-                      startIcon={tab.icon}
+                      startIcon={<Box sx={{ width: 36, height: 36, borderRadius: '10px', display: 'grid', placeItems: 'center', bgcolor: tab.bg, color: tab.color, '& .MuiSvgIcon-root': { fontSize: 20 } }}>{tab.icon}</Box>}
                       sx={{
                         flex: 1,
-                        fontSize: { xs: '0.78rem', sm: '0.82rem' },
-                        fontWeight: isSelected ? 800 : 650,
-                        py: { xs: 0.75, sm: 0.8 },
-                        px: { xs: 0.5, sm: 1 },
+                        fontSize: { xs: '0.78rem', sm: '0.84rem' },
+                        fontWeight: isSelected ? 750 : 650,
+                        py: { xs: 1, sm: 1.1 },
+                        px: { xs: 0.8, sm: 1.25 },
                         minWidth: 0,
-                        minHeight: 40,
-                        whiteSpace: 'nowrap',
+                        minHeight: { xs: 64, sm: 62 },
+                        justifyContent: 'flex-start',
+                        gap: { xs: 0.6, sm: 1 },
+                        whiteSpace: 'normal',
                         textTransform: 'none',
-                        color: isSelected ? tab.color : 'text.secondary',
-                        bgcolor: isSelected ? tab.bg : 'transparent',
-                        borderRadius: '8px',
-                        border: isSelected ? `1px solid ${tab.color}40` : '1px solid transparent',
-                        boxShadow: isSelected
-                          ? isDark
-                            ? '0 2px 6px rgba(0, 0, 0, 0.3)'
-                            : '0 2px 6px rgba(0, 0, 0, 0.06)'
-                          : 'none',
-                        transition: 'all 0.15s ease',
+                        color: 'text.primary',
+                        bgcolor: isSelected ? (isDark ? '#343D39' : '#E4E9E1') : (isDark ? '#252A2C' : '#FFFFFF'),
+                        borderRadius: '10px',
+                        border: isSelected ? `1px solid ${isDark ? '#596760' : '#B8C4B7'}` : '1px solid var(--border-subtle)',
+                        boxShadow: 'none',
+                        transition: 'color 140ms ease, background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease',
                         '& .MuiButton-startIcon': {
-                          mr: { xs: 0.35, sm: 0.5 },
+                          mr: 0,
+                          mb: 0,
                           ml: 0,
-                          '& .MuiSvgIcon-root': {
-                            fontSize: { xs: 15, sm: 17 }
-                          }
+                          flexShrink: 0
                         },
                         '&:hover': {
-                          bgcolor: isSelected ? tab.bg : 'action.hover',
-                          color: isSelected ? tab.color : 'text.primary'
+                          bgcolor: isSelected ? (isDark ? '#343D39' : '#E4E9E1') : tab.bg,
+                          color: 'text.primary'
                         }
                       }}
                     >
-                      {tab.label}
+                      <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', minWidth: 0, lineHeight: 1.2 }}>
+                        <Box component="span">{tab.label}</Box>
+                        <Box component="span" sx={{ mt: 0.35, fontSize: { xs: 10.5, sm: 11.5 }, fontWeight: 600, color: 'text.secondary', whiteSpace: 'normal' }}>{tab.detail}</Box>
+                      </Box>
                     </Button>
                   );
                 })}
@@ -2509,20 +2404,21 @@ export function SmartQuickEntryModal({
               <Box
                 sx={{
                   display: 'flex',
+                  order: 4,
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   p: 1.25,
                   px: 1.5,
-                  borderRadius: '8px',
-                  bgcolor: isDark ? 'rgba(30, 41, 59, 0.35)' : 'rgba(248, 250, 252, 0.7)',
-                  border: '1px solid var(--border-subtle)',
+                  borderRadius: '16px',
+                  bgcolor: isDark ? '#2A3430' : '#E9EEDC',
+                  border: '1.5px solid var(--border-strong)',
                   flexWrap: 'wrap',
                   gap: 1
                 }}
               >
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <Calendar size={15} style={{ color: activeColor }} />
-                  <Typography variant="caption" sx={{ fontWeight: 750, color: 'text.primary', fontSize: '0.8rem' }}>
+                  <Calendar size={15} style={{ color: 'var(--brand-primary)' }} />
+                  <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.primary', fontSize: '0.8rem' }}>
                     Ngày ghi nhận:
                   </Typography>
                   <Chip
@@ -2533,12 +2429,15 @@ export function SmartQuickEntryModal({
                     sx={{
                       height: 24,
                       fontSize: '0.72rem',
-                      fontWeight: 750,
+                      fontWeight: 600,
                       borderRadius: '6px',
-                      bgcolor: isToday ? activeTheme.bgSubtle : 'action.hover',
-                      color: isToday ? activeColor : 'text.secondary',
-                      border: isToday ? `1px solid ${activeColor}` : '1px solid var(--border-subtle)'
+                      bgcolor: isToday ? (isDark ? '#343D39' : '#E4E9E1') : 'background.paper',
+                      color: 'text.primary',
+                      border: '1px solid',
+                      borderColor: isToday ? (isDark ? '#596760' : '#B8C4B7') : 'var(--border-strong)'
                     }}
+                    className="finora-selection-control"
+                    aria-pressed={isToday}
                   />
                   <Chip
                     label="Hôm qua"
@@ -2548,12 +2447,15 @@ export function SmartQuickEntryModal({
                     sx={{
                       height: 24,
                       fontSize: '0.72rem',
-                      fontWeight: 750,
+                      fontWeight: 600,
                       borderRadius: '6px',
-                      bgcolor: isYesterday ? activeTheme.bgSubtle : 'action.hover',
-                      color: isYesterday ? activeColor : 'text.secondary',
-                      border: isYesterday ? `1px solid ${activeColor}` : '1px solid var(--border-subtle)'
+                      bgcolor: isYesterday ? (isDark ? '#343D39' : '#E4E9E1') : 'background.paper',
+                      color: 'text.primary',
+                      border: '1px solid',
+                      borderColor: isYesterday ? (isDark ? '#596760' : '#B8C4B7') : 'var(--border-strong)'
                     }}
+                    className="finora-selection-control"
+                    aria-pressed={isYesterday}
                   />
                 </Box>
                 <Box sx={{ width: { xs: '100%', sm: 160 } }}>
@@ -2567,83 +2469,78 @@ export function SmartQuickEntryModal({
                 </Box>
               </Box>
 
-              {/* 3. HERO SMART INPUT & LIVE VALUE BADGE */}
+              {/* Primary entry: amount and description first. */}
               <Paper
                 ref={inputWrapperRef}
                 variant="outlined"
                 sx={{
+                  order: 1,
                   position: 'relative',
-                  p: { xs: 1.25, sm: 1.75 },
-                  borderRadius: '10px',
+                  p: { xs: 1.75, sm: 2.5 },
+                  borderRadius: '20px',
                   border: '1.5px solid',
-                  borderColor: showSuggestions ? 'var(--border-strong)' : 'var(--border-subtle)',
-                  bgcolor: isDark ? '#1E293B' : '#F8FAFC',
+                  borderColor: showSuggestions ? activeColor : activeTheme.borderSubtle,
+                  bgcolor: isDark ? `${activeColor}2B` : `${activeColor}26`,
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: { xs: 1, sm: 1.25 },
-                  boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)',
+                  gap: { xs: 1.25, sm: 1.75 },
+                  boxShadow: isDark ? 'inset 0 1px rgba(255,255,255,.035)' : '0 8px 24px rgba(62,47,24,.06)',
                   transition: 'border-color 0.15s ease, background-color 0.15s ease'
                 }}
               >
-                {/* Main text input row */}
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                  <InputBase
-                    inputRef={inputRef}
-                    fullWidth
-                    autoFocus
-                    value={inputText}
-                    onChange={e => {
-                      const val = e.target.value;
-                      setInputText(val);
-                      setOverrideAmount(null);
-                      setShowSuggestions(val.trim().length > 0);
-                    }}
-                    onKeyDown={e => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        setShowSuggestions(false);
-                        handleOpenConfirmModal();
-                      } else if (e.key === 'Escape') {
-                        setShowSuggestions(false);
-                      }
-                    }}
-                    placeholder={
-                      entryType === 'saving'
-                        ? 'Nhập: 2tr quỹ khẩn cấp, tiết kiệm 5tr...'
-                        : entryType === 'income'
-                        ? isSalaryMode
-                          ? 'Nhập: Lương tháng 25tr...'
-                          : 'Nhập: Thưởng 5tr, làm thêm 1.5tr...'
-                        : entryType === 'invest'
-                        ? 'Nhập: Mua 100 TCB giá 32, mua 1 chỉ vàng...'
-                        : 'Nhập: Cà phê 30k, ăn trưa 45k, đổ xăng 50k...'
-                    }
-                    sx={{
-                      fontSize: { xs: 16, sm: 18.5 },
-                      fontWeight: 650,
-                      color: 'text.primary',
-                      '& input::placeholder': {
-                        color: 'text.secondary',
-                        opacity: 0.65,
-                        fontWeight: 500,
-                        fontSize: { xs: 14.5, sm: 16 }
-                      }
-                    }}
-                  />
-
-                  {inputText && (
-                    <IconButton
-                      size="small"
-                      onClick={() => {
-                        setInputText('');
-                        setOverrideAmount(null);
-                        inputRef.current?.focus();
+                {/* Amount-first transaction composer */}
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Typography sx={{ color: activeColor, fontSize: 12, letterSpacing: '.02em', fontWeight: 600 }}>BẠN ĐÃ CHI / NHẬN BAO NHIÊU?</Typography>
+                    {parsed.categoryName && <Chip size="small" label={parsed.categoryName} sx={{ height: 22, bgcolor: activeTheme.bgSubtle, color: activeTheme.text, border: `1px solid ${activeTheme.borderSubtle}`, fontSize: 11 }} />}
+                  </Box>
+                  <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1, pb: 1.25, borderBottom: `1px solid ${activeTheme.borderSubtle}` }}>
+                    <InputBase
+                      inputRef={inputRef}
+                      value={amountDraft}
+                      onChange={e => {
+                        const value = e.target.value.replace(/[^\d.,kKmMtrỷTỶngànnghìnđ₫ ]/g, '');
+                        setAmountDraft(value);
+                        const amount = parseNaturalLanguageInput(value, entryType).amount;
+                        setOverrideAmount(value.trim() ? amount : 0);
                       }}
-                      sx={{ p: 0.5, borderRadius: '6px', color: 'text.secondary', '&:hover': { color: 'text.primary' } }}
-                    >
-                      <X size={16} />
-                    </IconButton>
-                  )}
+                      onKeyDown={e => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          inputRef.current?.blur();
+                        }
+                      }}
+                      autoFocus
+                      inputProps={{ inputMode: 'decimal', 'aria-label': 'Số tiền giao dịch' }}
+                      placeholder="0"
+                      sx={{ flex: 1, minWidth: 0, fontSize: { xs: 36, sm: 44 }, fontWeight: 600, lineHeight: 1.05, color: activeColor, fontVariantNumeric: 'tabular-nums', '& input': { py: 0.25 }, '& input::placeholder': { color: 'text.secondary', opacity: 0.46, fontWeight: 450 } }}
+                    />
+                    <Typography sx={{ color: activeColor, fontSize: 18, fontWeight: 600, flexShrink: 0 }}>₫</Typography>
+                  </Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, pt: 0.35 }}>
+                    <Typography sx={{ color: 'text.secondary', fontSize: 12, fontWeight: 600, flexShrink: 0 }}>Giao dịch</Typography>
+                    <InputBase
+                      fullWidth
+                      value={inputText}
+                      onChange={e => {
+                        const val = e.target.value;
+                        setInputText(val);
+                        setShowSuggestions(val.trim().length > 0);
+                      }}
+                      onKeyDown={e => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          setShowSuggestions(false);
+                          handleOpenConfirmModal();
+                        } else if (e.key === 'Escape') {
+                          setShowSuggestions(false);
+                        }
+                      }}
+                      placeholder={entryType === 'saving' ? 'Ví dụ: Gửi quỹ dự phòng' : entryType === 'income' ? (isSalaryMode ? 'Ví dụ: Lương tháng' : 'Ví dụ: Thưởng dự án') : entryType === 'invest' ? 'Ví dụ: Mua cổ phiếu FPT' : 'Ví dụ: Ăn trưa cùng đồng nghiệp'}
+                      sx={{ fontSize: { xs: 14, sm: 15 }, fontWeight: 450, color: 'text.primary', '& input::placeholder': { color: 'text.secondary', opacity: 0.78 } }}
+                    />
+                    {inputText && <IconButton size="small" aria-label="Xóa nội dung" onClick={() => { setInputText(''); setShowSuggestions(false); }} sx={{ p: 0.4, color: 'text.secondary' }}><X size={15} /></IconButton>}
+                  </Box>
                 </Box>
 
                 {/* Sub row inside hero input: Live Recognition Badges + Dropdown Trigger + Voice + Camera */}
@@ -2660,35 +2557,11 @@ export function SmartQuickEntryModal({
                 >
                   {/* Live Recognition Pill */}
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    {parsed.amount > 0 ? (
-                      <Box
-                        sx={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 0.75,
-                          px: 1.25,
-                          py: 0.45,
-                          borderRadius: '7px',
-                          bgcolor: activeTheme.bgSubtle,
-                          border: `1px solid ${activeTheme.borderSubtle}`,
-                          color: activeTheme.text
-                        }}
-                      >
-                        <Typography sx={{ fontSize: '0.88rem', fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>
-                          {money(parsed.amount)}
-                        </Typography>
-                        {parsed.categoryName && (
-                          <>
-                            <Typography sx={{ opacity: 0.4, fontSize: '0.75rem' }}>•</Typography>
-                            <Typography sx={{ fontSize: '0.76rem', fontWeight: 700 }}>
-                              {parsed.categoryName}
-                            </Typography>
-                          </>
-                        )}
-                      </Box>
+                    {parsed.categoryName && inputText.trim() ? (
+                      <Chip size="small" label={`Danh mục gợi ý · ${parsed.categoryName}`} sx={{ height: 23, bgcolor: activeTheme.bgSubtle, color: activeTheme.text, border: `1px solid ${activeTheme.borderSubtle}`, fontSize: 10.5 }} />
                     ) : (
-                      <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.76rem', fontWeight: 550 }}>
-                        Gõ số tiền hoặc nội dung tự nhiên...
+                      <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.74rem', fontWeight: 450 }}>
+                        Nội dung có thể nhập tự nhiên hoặc chọn gợi ý
                       </Typography>
                     )}
                   </Box>
@@ -2703,7 +2576,7 @@ export function SmartQuickEntryModal({
                       endIcon={<ChevronDown size={13} style={{ transform: showSuggestions ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />}
                       sx={{
                         fontSize: '0.78rem',
-                        fontWeight: 700,
+                        fontWeight: 600,
                         py: 0.45,
                         px: 1.25,
                         borderRadius: '7px',
@@ -2808,6 +2681,7 @@ export function SmartQuickEntryModal({
                         initialValue={parsed.amount > 0 ? parsed.amount : ''}
                         onApply={(finalVal) => {
                           setOverrideAmount(finalVal);
+                          setAmountDraft(String(finalVal));
                           setCalcAnchor(null);
                         }}
                         onClose={() => setCalcAnchor(null)}
@@ -2828,9 +2702,9 @@ export function SmartQuickEntryModal({
                       elevation={8}
                       sx={{
                         mt: 0.75,
-                        borderRadius: '12px',
+                        borderRadius: '8px',
                         border: '1px solid var(--border-subtle)',
-                        bgcolor: isDark ? '#1E293B' : '#FFFFFF',
+                        bgcolor: 'var(--bg-surface)',
                         boxShadow: isDark ? '0 12px 32px rgba(0, 0, 0, 0.45)' : '0 12px 32px rgba(15, 23, 42, 0.12)',
                         maxHeight: 320,
                         overflowY: 'auto',
@@ -2841,8 +2715,8 @@ export function SmartQuickEntryModal({
                       }}
                     >
                       {/* Section A: Quick Amount Presets (Inside Suggestions Dropdown) */}
-                      <Box sx={{ p: 1, borderRadius: '8px', bgcolor: isDark ? 'rgba(30, 41, 59, 0.5)' : 'rgba(241, 245, 249, 0.7)' }}>
-                        <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.04em', mb: 1, display: 'block' }}>
+                      <Box sx={{ p: 1, borderRadius: '8px', bgcolor: 'var(--bg-surface-secondary)' }}>
+                        <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.04em', mb: 1, display: 'block' }}>
                           Phím tắt số tiền
                         </Typography>
                         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 0.75 }}>
@@ -2862,7 +2736,7 @@ export function SmartQuickEntryModal({
                                 minWidth: 'auto',
                                 py: 0.5,
                                 fontSize: '0.7rem',
-                                fontWeight: 700,
+                                fontWeight: 600,
                                 color: 'text.primary',
                                 borderColor: 'var(--border-subtle)',
                                 bgcolor: 'background.paper',
@@ -2881,7 +2755,7 @@ export function SmartQuickEntryModal({
                       {/* Section B: Smart Suggestions (Filtered by input or time of day) */}
                       <Box>
                         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.75 }}>
-                          <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                          <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                             ⚡ Gợi ý {timeInfo.timeLabel.toLowerCase()} & thói quen
                           </Typography>
                           <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.7rem' }}>
@@ -2904,7 +2778,7 @@ export function SmartQuickEntryModal({
                                   px: 1,
                                   borderRadius: '8px',
                                   cursor: 'pointer',
-                                  transition: 'all 0.12s ease',
+                                  transition: 'color 100ms ease, background-color 100ms ease, border-color 100ms ease, box-shadow 100ms ease',
                                   '&:hover': {
                                     bgcolor: activeTheme.bgSubtle,
                                     '& .habit-title': { color: activeTheme.text }
@@ -2928,7 +2802,7 @@ export function SmartQuickEntryModal({
                                     {getHabitIcon(item.id, 15)}
                                   </Box>
                                   <Box sx={{ minWidth: 0 }}>
-                                    <Typography className="habit-title" variant="body2" noWrap sx={{ fontWeight: 700, fontSize: '0.82rem', color: 'text.primary' }}>
+                                    <Typography className="habit-title" variant="body2" noWrap sx={{ fontWeight: 600, fontSize: '0.82rem', color: 'text.primary' }}>
                                       {item.name}
                                     </Typography>
                                     <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.7rem' }}>
@@ -2942,7 +2816,7 @@ export function SmartQuickEntryModal({
                                   size="small"
                                   sx={{
                                     height: 22,
-                                    fontWeight: 800,
+                                    fontWeight: 600,
                                     fontSize: '0.72rem',
                                     bgcolor: 'action.hover',
                                     border: '1px solid var(--border-subtle)',
@@ -2961,75 +2835,75 @@ export function SmartQuickEntryModal({
               </Paper>
 
               {/* QUICK 1-TOUCH PRESETS & FAST NUMPAD */}
-              <Box sx={{ mt: 0.5 }}>
+              <Box sx={{ mt: 0.5, order: 2 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-                  <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary', fontSize: '0.74rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                    ⚡ 1-Chạm thường dùng:
-                  </Typography>
+                  <Button
+                    size="small"
+                    variant="text"
+                    aria-expanded={showQuickPresets}
+                    aria-controls="quick-entry-presets"
+                    onClick={() => setShowQuickPresets(prev => !prev)}
+                    startIcon={<Zap size={13} />}
+                    endIcon={<ChevronDown size={14} style={{ transform: showQuickPresets ? 'rotate(180deg)' : undefined, transition: 'transform 140ms ease' }} />}
+                    sx={{ minWidth: 0, px: 0.25, fontSize: '0.78rem', fontWeight: 600, textTransform: 'none', color: 'text.secondary' }}
+                  >
+                    Mẫu nhanh ({quickPresets.length})
+                  </Button>
                   <Button
                     size="small"
                     variant="text"
                     onClick={() => setShowQuickNumpad(prev => !prev)}
                     startIcon={<KeyboardRounded sx={{ fontSize: 14 }} />}
-                    sx={{ fontSize: '0.76rem', fontWeight: 700, py: 0.25, textTransform: 'none', color: showQuickNumpad ? 'var(--brand-primary)' : 'text.secondary' }}
+                    sx={{ fontSize: '0.76rem', fontWeight: 600, py: 0.25, textTransform: 'none', color: showQuickNumpad ? 'var(--brand-primary)' : 'text.secondary' }}
                   >
                     Phím số
                   </Button>
                 </Box>
 
-                <Box
-                  sx={{
-                    display: 'grid',
-                    gridTemplateColumns: { xs: 'repeat(2, 1fr)', sm: 'repeat(3, 1fr)' },
-                    gap: 1
-                  }}
-                >
-                  {quickPresets.map(preset => (
-                    <Paper
-                      key={preset.id}
-                      variant="outlined"
-                      onClick={() => handleSelectQuickPreset(preset)}
-                      sx={{
-                        p: 1.25,
-                        borderRadius: '8px',
-                        cursor: 'pointer',
-                        border: '1px solid var(--border-subtle)',
-                        bgcolor: 'background.paper',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        transition: 'all 0.15s ease',
-                        '&:hover': {
-                          borderColor: preset.color,
-                          bgcolor: 'action.hover',
-                          transform: 'translateY(-1px)'
-                        }
-                      }}
-                    >
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
-                        <Typography sx={{ fontSize: 18 }}>{preset.emoji}</Typography>
-                        <Box sx={{ minWidth: 0 }}>
-                          <Typography variant="body2" sx={{ fontWeight: 750, fontSize: '0.78rem' }} noWrap>
-                            {preset.label}
-                          </Typography>
-                          <Typography variant="caption" sx={{ color: preset.color, fontWeight: 800, fontSize: '0.72rem' }}>
-                            {money(preset.amount)}
-                          </Typography>
+                <Collapse id="quick-entry-presets" in={showQuickPresets}>
+                  <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(3, minmax(0, 1fr))' }, gap: 1 }}>
+                    {quickPresets.map(preset => (
+                      <Button
+                        key={preset.id}
+                        variant="outlined"
+                        onClick={() => handleSelectQuickPreset(preset)}
+                        sx={{
+                          minWidth: 0,
+                          minHeight: 44,
+                          px: 1,
+                          py: 0.6,
+                          borderRadius: '8px',
+                          borderColor: 'var(--border-subtle)',
+                          bgcolor: 'background.paper',
+                          color: 'text.primary',
+                          textTransform: 'none',
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          gap: 0.5,
+                          '&:hover': { borderColor: 'var(--border-strong)', bgcolor: 'action.hover' }
+                        }}
+                      >
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, minWidth: 0 }}>
+                          <Box aria-hidden="true" sx={{ width: 6, height: 6, flexShrink: 0, borderRadius: '50%', bgcolor: preset.type === 'income' ? 'var(--finance-green)' : 'var(--finance-expense)' }} />
+                          <Typography variant="caption" noWrap sx={{ fontSize: 11.5, fontWeight: 500 }}>{preset.label}</Typography>
                         </Box>
-                      </Box>
-                    </Paper>
-                  ))}
-                </Box>
+                        <Typography variant="caption" noWrap sx={{ fontSize: 10.5, fontWeight: 600, color: 'text.secondary' }}>
+                          <PrivateAmount>{money(preset.amount)}</PrivateAmount>
+                        </Typography>
+                      </Button>
+                    ))}
+                  </Box>
+                </Collapse>
               </Box>
 
               {/* QUICK NUMPAD */}
-              <Collapse in={showQuickNumpad}>
+              <Collapse in={showQuickNumpad} sx={{ order: 3 }}>
                 <Paper
                   variant="outlined"
                   sx={{
                     p: 1.5,
-                    borderRadius: '10px',
-                    bgcolor: isDark ? 'rgba(30, 41, 59, 0.4)' : 'rgba(241, 245, 249, 0.6)',
+                    borderRadius: '8px',
+                    bgcolor: 'var(--bg-surface-secondary)',
                     border: '1px solid var(--border-subtle)'
                   }}
                 >
@@ -3066,7 +2940,7 @@ export function SmartQuickEntryModal({
                         sx={{
                           py: 1,
                           fontSize: '0.9rem',
-                          fontWeight: 800,
+                          fontWeight: 600,
                           borderRadius: '6px',
                           bgcolor: 'background.paper',
                           borderColor: 'var(--border-subtle)',
@@ -3085,6 +2959,7 @@ export function SmartQuickEntryModal({
               <Box
                 sx={{
                   display: 'grid',
+                  order: 5,
                   gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
                   gap: 1.25,
                   pt: 0.25
@@ -3118,7 +2993,7 @@ export function SmartQuickEntryModal({
                           return {
                             value: g.id,
                             label: `${g.name} (${pct}%)`,
-                            subtitle: `${money(saved)} / ${money(g.target)}`
+                            subtitle: balanceVisible ? `${money(saved)} / ${money(g.target)}` : '•••••• / ••••••'
                           };
                         })}
                       />
@@ -3144,7 +3019,7 @@ export function SmartQuickEntryModal({
                   options={accounts.map(a => ({
                     value: a.id,
                     label: a.name,
-                    subtitle: money(a.openingBalance || 0),
+                    subtitle: balanceVisible ? money(a.openingBalance || 0) : '••••••',
                     icon: <BankLogoBadge accountName={a.name} accountType={a.type} size="small" />
                   }))}
                 />
@@ -3154,6 +3029,7 @@ export function SmartQuickEntryModal({
               {entryType === 'income' && (
                 <Box
                   sx={{
+                    order: 6,
                     p: 1.25,
                     borderRadius: '8px',
                     border: '1px solid var(--border-subtle)',
@@ -3180,7 +3056,7 @@ export function SmartQuickEntryModal({
                         />
                       }
                       label={
-                        <Typography variant="caption" sx={{ fontWeight: 750, color: isSalaryMode ? '#10B981' : 'text.secondary' }}>
+                        <Typography variant="caption" sx={{ fontWeight: 600, color: isSalaryMode ? '#10B981' : 'text.secondary' }}>
                           Chế độ nhận lương ({formatVnMonth(salaryMonth)})
                         </Typography>
                       }
@@ -3193,12 +3069,12 @@ export function SmartQuickEntryModal({
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
                         <FormControlLabel
                           control={<Switch checked={syncPayroll} onChange={e => setSyncPayroll(e.target.checked)} size="small" color="primary" />}
-                          label={<Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>Đồng bộ Bảng lương</Typography>}
+                          label={<Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary' }}>Đồng bộ Bảng lương</Typography>}
                           sx={{ m: 0 }}
                         />
                         <FormControlLabel
                           control={<Switch checked={enableSalarySaving} onChange={e => setEnableSalarySaving(e.target.checked)} size="small" color="secondary" />}
-                          label={<Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>Trích tiết kiệm</Typography>}
+                          label={<Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary' }}>Trích tiết kiệm</Typography>}
                           sx={{ m: 0 }}
                         />
                       </Box>
@@ -3219,6 +3095,7 @@ export function SmartQuickEntryModal({
               {voiceStatus === 'listening' && (
                 <Box
                   sx={{
+                    order: 7,
                     p: 1,
                     px: 1.25,
                     borderRadius: '6px',
@@ -3230,14 +3107,14 @@ export function SmartQuickEntryModal({
                   }}
                 >
                   <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: '#EF4444' }} />
-                  <Typography variant="caption" sx={{ fontWeight: 700, color: '#DC2626', fontSize: '0.74rem' }}>
+                  <Typography variant="caption" sx={{ fontWeight: 600, color: '#DC2626', fontSize: '0.74rem' }}>
                     Đang nghe giọng nói... Nói: "Ăn trưa 45k" hoặc "Đổ xăng 70k ví MoMo"
                   </Typography>
                 </Box>
               )}
 
               {voiceError && (
-                <Alert severity="error" sx={{ py: 0.25, px: 1, fontSize: '0.72rem', borderRadius: '6px' }} onClose={() => setVoiceError(null)}>
+                <Alert severity="error" sx={{ order: 7, py: 0.25, px: 1, fontSize: '0.72rem', borderRadius: '6px' }} onClose={() => setVoiceError(null)}>
                   {voiceError}
                 </Alert>
               )}
@@ -3246,6 +3123,7 @@ export function SmartQuickEntryModal({
               {receiptUrl && (
                 <Box
                   sx={{
+                    order: 7,
                     p: 0.75,
                     px: 1.25,
                     borderRadius: '6px',
@@ -3258,7 +3136,7 @@ export function SmartQuickEntryModal({
                 >
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <Paperclip size={13} color="#10B981" />
-                    <Typography variant="caption" sx={{ fontWeight: 700, color: '#059669', fontSize: '0.74rem' }}>
+                    <Typography variant="caption" sx={{ fontWeight: 600, color: '#059669', fontSize: '0.74rem' }}>
                       Đã đính kèm ảnh biên lai
                     </Typography>
                   </Box>
@@ -3274,14 +3152,14 @@ export function SmartQuickEntryModal({
 
               {/* Duplicate Transaction Soft Warning */}
               {duplicateCheck.isDuplicate && (
-                <Alert severity="warning" sx={{ py: 0.4, px: 1.25, fontSize: '0.74rem', borderRadius: '6px' }}>
+                <Alert severity="warning" sx={{ order: 7, py: 0.4, px: 1.25, fontSize: '0.74rem', borderRadius: '6px' }}>
                   {duplicateCheck.message}
                 </Alert>
               )}
 
               {/* Spending Anomaly Friendly Notice */}
               {spendingAnomaly.isAnomaly && (
-                <Alert severity="info" sx={{ py: 0.4, px: 1.25, fontSize: '0.74rem', borderRadius: '6px' }}>
+                <Alert severity="info" sx={{ order: 7, py: 0.4, px: 1.25, fontSize: '0.74rem', borderRadius: '6px' }}>
                   {spendingAnomaly.explanation}
                 </Alert>
               )}
@@ -3302,21 +3180,21 @@ export function SmartQuickEntryModal({
               ========================================================================= */}
           {mainMode === 'manual' && (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 0.5 }}>
+              <Box sx={{ p: 1.5, borderRadius: '8px', border: '1px solid var(--border-subtle)', bgcolor: manualForm.type === 'income' ? 'var(--finance-green-surface)' : manualForm.type === 'expense' ? 'var(--finance-expense-surface)' : 'var(--finance-cash-surface)' }}>
+                <MuiCurrencyInput
+                  label="Số tiền giao dịch (₫)"
+                  value={manualForm.amount}
+                  onChange={val => setManualForm({ ...manualForm, amount: Number(val) || 0 })}
+                />
+              </Box>
+
               <MuiTextField
                 label="Tên giao dịch / Nội dung"
                 placeholder="VD: Cơm trưa văn phòng, Cà phê gặp khách, Đổ xăng xe..."
                 value={manualForm.name}
                 onChange={e => setManualForm({ ...manualForm, name: e.target.value })}
                 fullWidth
-                autoFocus
               />
-
-              <MuiCurrencyInput
-                label="Số tiền giao dịch (₫)"
-                value={manualForm.amount}
-                onChange={val => setManualForm({ ...manualForm, amount: Number(val) || 0 })}
-              />
-
               <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5 }}>
                 <MuiSelect
                   label="Loại giao dịch"
@@ -3392,11 +3270,11 @@ export function SmartQuickEntryModal({
                 variant="outlined"
                 sx={{
                   p: 2,
-                  borderRadius: '10px',
+                  borderRadius: '8px',
                   border: '1.5px solid',
                   borderColor: aiCommandResult ? '#10B981' : 'var(--border-subtle)',
                   bgcolor: isDark ? 'rgba(16, 185, 129, 0.04)' : 'rgba(16, 185, 129, 0.02)',
-                  transition: 'all 0.2s ease',
+                  transition: 'border-color 140ms ease, box-shadow 140ms ease',
                   '&:focus-within': {
                     borderColor: '#10B981',
                     boxShadow: '0 0 0 3px rgba(16, 185, 129, 0.2)'
@@ -3463,7 +3341,7 @@ export function SmartQuickEntryModal({
                       variant="outlined"
                       sx={{
                         p: 2,
-                        borderRadius: '10px',
+                        borderRadius: '8px',
                         border: '1.5px solid #10B981',
                         bgcolor: isDark ? 'rgba(16, 185, 129, 0.08)' : 'rgba(16, 185, 129, 0.04)',
                         display: 'flex',
@@ -3474,37 +3352,37 @@ export function SmartQuickEntryModal({
                       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                           <Eye size={18} color="#10B981" />
-                          <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary', fontSize: '0.9rem' }}>
+                          <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary', fontSize: '0.9rem' }}>
                             {queryStats.title}
                           </Typography>
                         </Box>
-                        <Chip label="Báo cáo tức thì" size="small" color="success" sx={{ height: 20, fontSize: 10, fontWeight: 750 }} />
+                        <Chip label="Báo cáo tức thì" size="small" color="success" sx={{ height: 20, fontSize: 10, fontWeight: 600 }} />
                       </Box>
 
                       {queryStats.target === 'all' && (
                         <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 1 }}>
                           <Box sx={{ p: 1, borderRadius: '6px', bgcolor: 'background.paper', border: '1px solid var(--border-subtle)' }}>
                             <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.7rem' }}>Tổng số dư</Typography>
-                            <Typography variant="body2" sx={{ fontWeight: 800, color: '#10B981' }}>{money(queryStats.totalBalance || 0)}</Typography>
+                            <Typography variant="body2" sx={{ fontWeight: 600, color: '#10B981' }}>{<PrivateAmount>{money(queryStats.totalBalance || 0)}</PrivateAmount>}</Typography>
                           </Box>
                           <Box sx={{ p: 1, borderRadius: '6px', bgcolor: 'background.paper', border: '1px solid var(--border-subtle)' }}>
                             <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.7rem' }}>Chi tháng này</Typography>
-                            <Typography variant="body2" sx={{ fontWeight: 800, color: '#DC2626' }}>{money(queryStats.mExpense || 0)}</Typography>
+                            <Typography variant="body2" sx={{ fontWeight: 600, color: '#DC2626' }}>{<PrivateAmount>{money(queryStats.mExpense || 0)}</PrivateAmount>}</Typography>
                           </Box>
                           <Box sx={{ p: 1, borderRadius: '6px', bgcolor: 'background.paper', border: '1px solid var(--border-subtle)' }}>
                             <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.7rem' }}>Thu tháng này</Typography>
-                            <Typography variant="body2" sx={{ fontWeight: 800, color: '#16A34A' }}>{money(queryStats.mIncome || 0)}</Typography>
+                            <Typography variant="body2" sx={{ fontWeight: 600, color: '#16A34A' }}>{<PrivateAmount>{money(queryStats.mIncome || 0)}</PrivateAmount>}</Typography>
                           </Box>
                         </Box>
                       )}
 
                       {(queryStats.target === 'expense' || queryStats.target === 'income' || queryStats.target === 'savings' || queryStats.target === 'investment') && (
                         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, borderRadius: '8px', bgcolor: 'background.paper', border: '1px solid var(--border-subtle)' }}>
-                          <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.secondary' }}>
+                          <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.secondary' }}>
                             {queryStats.target === 'savings' ? 'Tổng tiền đã tích lũy:' : queryStats.target === 'investment' ? 'Tổng danh mục đầu tư:' : 'Tổng số tiền:'}
                           </Typography>
-                          <Typography sx={{ fontSize: '1.4rem', fontWeight: 900, color: queryStats.target === 'expense' ? '#DC2626' : '#10B981' }}>
-                            {money(queryStats.total || 0)}
+                          <Typography sx={{ fontSize: '1.4rem', fontWeight: 600, color: queryStats.target === 'expense' ? '#DC2626' : '#10B981' }}>
+                            {<PrivateAmount>{money(queryStats.total || 0)}</PrivateAmount>}
                           </Typography>
                         </Box>
                       )}
@@ -3517,9 +3395,9 @@ export function SmartQuickEntryModal({
                       variant="outlined"
                       sx={{
                         p: 2,
-                        borderRadius: '10px',
+                        borderRadius: '8px',
                         border: '1.5px solid #10B981',
-                        bgcolor: isDark ? '#1E293B' : '#F8FAFC',
+                        bgcolor: 'var(--bg-surface)',
                         display: 'flex',
                         flexDirection: 'column',
                         gap: 1.5,
@@ -3530,7 +3408,7 @@ export function SmartQuickEntryModal({
                       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                           <SparklesRounded sx={{ fontSize: 16, color: '#10B981' }} />
-                          <Typography variant="subtitle2" sx={{ fontWeight: 800, fontSize: '0.85rem', color: 'text.primary' }}>
+                          <Typography variant="subtitle2" sx={{ fontWeight: 600, fontSize: '0.85rem', color: 'text.primary' }}>
                             AI đã nhận diện lệnh giao dịch
                           </Typography>
                         </Box>
@@ -3538,14 +3416,14 @@ export function SmartQuickEntryModal({
                           label={aiCommandResult.badgeLabel}
                           size="small"
                           color={aiCommandResult.badgeColor}
-                          sx={{ height: 22, fontSize: 11, fontWeight: 800 }}
+                          sx={{ height: 22, fontSize: 11, fontWeight: 600 }}
                         />
                       </Box>
 
                       {/* Prominent Amount Box / Multi-transaction List */}
                       {aiCommandResult.intent === 'multi_transaction' && aiCommandResult.multiTransactions ? (
                         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                          <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700 }}>
+                          <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                             Chi tiết các giao dịch được phân tách ({aiCommandResult.multiTransactions.length} mục):
                           </Typography>
                           {aiCommandResult.multiTransactions.map((m, idx) => (
@@ -3562,13 +3440,13 @@ export function SmartQuickEntryModal({
                               }}
                             >
                               <Box>
-                                <Typography variant="body2" sx={{ fontWeight: 700 }}>{m.name}</Typography>
+                                <Typography variant="body2" sx={{ fontWeight: 600 }}>{m.name}</Typography>
                                 <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                                   {m.categoryName || (m.type === 'income' ? 'Thu nhập' : 'Chi tiêu')} • {formatVnDate(m.date)}
                                 </Typography>
                               </Box>
-                              <Typography variant="subtitle2" sx={{ fontWeight: 900, color: m.type === 'income' ? '#16A34A' : '#DC2626' }}>
-                                {m.type === 'income' ? '+ ' : '− '}{money(m.amount)}
+                              <Typography variant="subtitle2" sx={{ fontWeight: 600, color: m.type === 'income' ? '#16A34A' : '#DC2626' }}>
+                                {m.type === 'income' ? '+ ' : '− '}{<PrivateAmount>{money(m.amount)}</PrivateAmount>}
                               </Typography>
                             </Box>
                           ))}
@@ -3597,13 +3475,13 @@ export function SmartQuickEntryModal({
                               textAlign: 'center'
                             }}
                           >
-                            <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase' }}>
+                            <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase' }}>
                               Số tiền ghi nhận
                             </Typography>
                             <Typography
                               sx={{
                                 fontSize: { xs: '1.6rem', sm: '1.9rem' },
-                                fontWeight: 900,
+                                fontWeight: 600,
                                 color,
                                 fontVariantNumeric: 'tabular-nums',
                                 letterSpacing: '-0.02em',
@@ -3611,7 +3489,7 @@ export function SmartQuickEntryModal({
                                 mt: 0.25
                               }}
                             >
-                              {isIncome ? '+ ' : '− '}{money(amount)}
+                              {isIncome ? '+ ' : '− '}{<PrivateAmount>{money(amount)}</PrivateAmount>}
                             </Typography>
                             <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.74rem', mt: 0.25 }}>
                               {aiCommandResult.explanation}
@@ -3640,7 +3518,7 @@ export function SmartQuickEntryModal({
                           options={accounts.map(a => ({
                             value: a.id,
                             label: a.name,
-                            subtitle: money(a.openingBalance || 0),
+                            subtitle: balanceVisible ? money(a.openingBalance || 0) : '••••••',
                             icon: <BankLogoBadge accountName={a.name} accountType={a.type} size="small" />
                           }))}
                         />
@@ -3656,7 +3534,7 @@ export function SmartQuickEntryModal({
                           borderRadius: '8px',
                           bgcolor: '#10B981',
                           color: '#FFFFFF',
-                          fontWeight: 750,
+                          fontWeight: 600,
                           fontSize: '0.88rem',
                           textTransform: 'none',
                           boxShadow: '0 4px 12px rgba(16, 185, 129, 0.25)',
@@ -3676,7 +3554,7 @@ export function SmartQuickEntryModal({
               {/* Categorized AI Smart Prompts & Scenarios */}
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
-                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800, fontSize: '0.76rem', display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: '0.76rem', display: 'flex', alignItems: 'center', gap: 0.5 }}>
                     <SparklesRounded sx={{ fontSize: 13, color: '#10B981' }} />
                     Kịch bản mẫu (Chạm để điền):
                   </Typography>
@@ -3695,7 +3573,7 @@ export function SmartQuickEntryModal({
                         sx={{
                           height: 24,
                           fontSize: 10.5,
-                          fontWeight: 700,
+                          fontWeight: 600,
                           cursor: 'pointer',
                           borderColor: 'var(--border-subtle)',
                           '& .MuiChip-icon': { ml: '5px', mr: '-3px' }
@@ -3730,7 +3608,7 @@ export function SmartQuickEntryModal({
                         gap: 0.25,
                         borderColor: 'var(--border-subtle)',
                         bgcolor: 'background.paper',
-                        transition: 'all 0.15s ease',
+                        transition: 'color 120ms ease, background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease',
                         '&:hover': {
                           borderColor: '#10B981',
                           bgcolor: 'rgba(16, 185, 129, 0.05)',
@@ -3739,10 +3617,10 @@ export function SmartQuickEntryModal({
                       }}
                     >
                       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 0.5 }}>
-                        <Typography variant="body2" sx={{ fontWeight: 750, fontSize: '0.8rem', color: 'text.primary' }}>
+                        <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.8rem', color: 'text.primary' }}>
                           "{item.cmd}"
                         </Typography>
-                        <Chip label={item.label} size="small" sx={{ height: 18, fontSize: 9.5, fontWeight: 700 }} />
+                        <Chip label={item.label} size="small" sx={{ height: 18, fontSize: 9.5, fontWeight: 600 }} />
                       </Box>
                       <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.7rem' }}>
                         {item.desc}
@@ -3781,7 +3659,7 @@ export function SmartQuickEntryModal({
                   borderRadius: '4px',
                   bgcolor: 'action.hover',
                   border: '1px solid var(--border-subtle)',
-                  fontWeight: 700,
+                  fontWeight: 600,
                   fontSize: '0.7rem'
                 }}
               >
@@ -3799,7 +3677,7 @@ export function SmartQuickEntryModal({
                   borderRadius: '4px',
                   bgcolor: 'action.hover',
                   border: '1px solid var(--border-subtle)',
-                  fontWeight: 700,
+                  fontWeight: 600,
                   fontSize: '0.7rem'
                 }}
               >
@@ -3814,7 +3692,7 @@ export function SmartQuickEntryModal({
               onClick={onClose}
               color="inherit"
               sx={{
-                fontWeight: 700,
+                fontWeight: 600,
                 borderRadius: '8px',
                 height: 44,
                 display: { xs: 'none', sm: 'inline-flex' }
@@ -3856,7 +3734,7 @@ export function SmartQuickEntryModal({
                       bgcolor: activeColor,
                       filter: 'brightness(0.92)'
                     },
-                    fontWeight: 750,
+                    fontWeight: 600,
                     borderRadius: '8px',
                     px: { xs: 2.5, sm: 3 },
                     fontSize: '0.86rem',
@@ -3881,7 +3759,7 @@ export function SmartQuickEntryModal({
                   height: 44,
                   bgcolor: 'var(--brand-primary, #1E5A48)',
                   '&:hover': { bgcolor: 'var(--brand-primary-hover, #164638)' },
-                  fontWeight: 800,
+                  fontWeight: 600,
                   borderRadius: '8px',
                   px: 3,
                   fontSize: '0.86rem',
@@ -3904,7 +3782,7 @@ export function SmartQuickEntryModal({
                   height: 44,
                   bgcolor: 'var(--brand-primary, #1E5A48)',
                   '&:hover': { bgcolor: 'var(--brand-primary-hover, #164638)' },
-                  fontWeight: 750,
+                  fontWeight: 600,
                   borderRadius: '8px',
                   px: 2.75,
                   fontSize: '0.86rem',
@@ -3939,7 +3817,7 @@ export function SmartQuickEntryModal({
           },
           paper: {
             sx: {
-              borderRadius: '10px',
+              borderRadius: '8px',
               border: '1.5px solid var(--border-subtle)',
               bgcolor: 'background.paper',
               p: 0,
@@ -3956,7 +3834,7 @@ export function SmartQuickEntryModal({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            bgcolor: isDark ? '#161D2A' : '#F8FAFC'
+            bgcolor: 'var(--bg-surface-secondary)'
           }}
         >
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -3974,7 +3852,7 @@ export function SmartQuickEntryModal({
             >
               <ShieldCheck size={16} />
             </Box>
-            <Typography variant="subtitle1" sx={{ fontWeight: 750, fontSize: '0.92rem', color: 'text.primary' }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 600, fontSize: '0.92rem', color: 'text.primary' }}>
               Xác nhận ghi chép
             </Typography>
           </Box>
@@ -3994,7 +3872,7 @@ export function SmartQuickEntryModal({
               py: 2,
               px: 2,
               borderRadius: '8px',
-              bgcolor: isDark ? '#1E293B' : '#F8FAFC',
+              bgcolor: 'var(--bg-surface)',
               border: '1.5px solid var(--border-subtle)',
               display: 'flex',
               flexDirection: 'column',
@@ -4018,7 +3896,7 @@ export function SmartQuickEntryModal({
               sx={{
                 height: 22,
                 fontSize: '0.72rem',
-                fontWeight: 750,
+                fontWeight: 600,
                 bgcolor: activeTheme.bgSubtle,
                 color: activeColor,
                 borderRadius: '4px',
@@ -4028,7 +3906,7 @@ export function SmartQuickEntryModal({
             <Typography
               sx={{
                 fontSize: { xs: '1.75rem', sm: '2rem' },
-                fontWeight: 900,
+                fontWeight: 600,
                 color: activeColor,
                 fontVariantNumeric: 'tabular-nums',
                 letterSpacing: '-0.03em',
@@ -4036,7 +3914,7 @@ export function SmartQuickEntryModal({
               }}
             >
               {entryType === 'expense' ? '− ' : entryType === 'income' ? '+ ' : ''}
-              {money(parsed.amount)}
+              {<PrivateAmount>{money(parsed.amount)}</PrivateAmount>}
             </Typography>
           </Box>
 
@@ -4048,7 +3926,7 @@ export function SmartQuickEntryModal({
               gap: 1.25,
               p: 1.5,
               borderRadius: '8px',
-              bgcolor: isDark ? '#1E293B' : '#F8FAFC',
+              bgcolor: 'var(--bg-surface)',
               border: '1px solid var(--border-subtle)'
             }}
           >
@@ -4056,7 +3934,7 @@ export function SmartQuickEntryModal({
               <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.7rem', fontWeight: 600 }}>
                 {entryType === 'saving' ? 'Mục tiêu' : 'Danh mục'}
               </Typography>
-              <Typography variant="body2" sx={{ fontWeight: 750, fontSize: '0.82rem', color: 'text.primary', mt: 0.25 }} noWrap>
+              <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.82rem', color: 'text.primary', mt: 0.25 }} noWrap>
                 {entryType === 'saving'
                   ? (goals.find(g => g.id === selectedGoalId)?.name || 'Sổ tiết kiệm')
                   : (parsed.categoryName || 'Chưa phân loại')}
@@ -4067,7 +3945,7 @@ export function SmartQuickEntryModal({
               <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.7rem', fontWeight: 600 }}>
                 Tài khoản
               </Typography>
-              <Typography variant="body2" sx={{ fontWeight: 750, fontSize: '0.82rem', color: 'text.primary', mt: 0.25 }} noWrap>
+              <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.82rem', color: 'text.primary', mt: 0.25 }} noWrap>
                 {activeAccount?.name || 'Mặc định'}
               </Typography>
             </Box>
@@ -4076,7 +3954,7 @@ export function SmartQuickEntryModal({
               <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.7rem', fontWeight: 600 }}>
                 Ngày ghi nhận
               </Typography>
-              <Typography variant="body2" sx={{ fontWeight: 750, fontSize: '0.82rem', color: 'text.primary', mt: 0.25 }} noWrap>
+              <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.82rem', color: 'text.primary', mt: 0.25 }} noWrap>
                 {parsed.date === todayKey() ? 'Hôm nay' : formatVnDate(parsed.date || todayKey())}
               </Typography>
             </Box>
@@ -4085,7 +3963,7 @@ export function SmartQuickEntryModal({
               <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.7rem', fontWeight: 600 }}>
                 Diễn giải / Ghi chú
               </Typography>
-              <Typography variant="body2" sx={{ fontWeight: 750, fontSize: '0.82rem', color: 'text.primary', mt: 0.25 }} noWrap>
+              <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.82rem', color: 'text.primary', mt: 0.25 }} noWrap>
                 {parsed.note || inputText || 'Không có'}
               </Typography>
             </Box>
@@ -4110,7 +3988,7 @@ export function SmartQuickEntryModal({
             p: 2,
             pt: 1.5,
             borderTop: '1px solid var(--border-subtle)',
-            bgcolor: isDark ? '#161D2A' : '#F8FAFC',
+            bgcolor: 'var(--bg-surface-secondary)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -4122,7 +4000,7 @@ export function SmartQuickEntryModal({
             variant="outlined"
             startIcon={<ArrowLeft size={14} />}
             sx={{
-              fontWeight: 700,
+              fontWeight: 600,
               borderRadius: '8px',
               fontSize: '0.82rem',
               height: 44,
@@ -4141,7 +4019,7 @@ export function SmartQuickEntryModal({
             variant="contained"
             startIcon={<Check size={14} />}
             sx={{
-              fontWeight: 750,
+              fontWeight: 600,
               borderRadius: '8px',
               fontSize: '0.84rem',
               height: 44,
@@ -4168,9 +4046,9 @@ export function SmartQuickEntryModal({
         onClose={() => setCreateGoalDialogOpen(false)}
         maxWidth="xs"
         fullWidth
-        slotProps={{ paper: { sx: { borderRadius: '10px' } } }}
+        slotProps={{ paper: { sx: { borderRadius: '8px' } } }}
       >
-        <DialogTitle sx={{ fontWeight: 800, fontSize: '1rem', display: 'flex', alignItems: 'center', gap: 1 }}>
+        <DialogTitle sx={{ fontWeight: 600, fontSize: '1rem', display: 'flex', alignItems: 'center', gap: 1 }}>
           <PiggyBank size={20} color="#8B5CF6" />
           Tạo sổ mới
         </DialogTitle>
@@ -4190,13 +4068,13 @@ export function SmartQuickEntryModal({
           />
         </DialogContent>
         <DialogActions sx={{ p: 2, pt: 0 }}>
-          <Button onClick={() => setCreateGoalDialogOpen(false)} color="inherit" sx={{ fontWeight: 700 }}>
+          <Button onClick={() => setCreateGoalDialogOpen(false)} color="inherit" sx={{ fontWeight: 600 }}>
             Hủy
           </Button>
           <Button
             onClick={handleCreateGoal}
             variant="contained"
-            sx={{ bgcolor: '#8B5CF6', '&:hover': { bgcolor: '#7C3AED' }, fontWeight: 700 }}
+            sx={{ bgcolor: '#D2AE4D', color: '#30250D', '&:hover': { bgcolor: '#E0BF61' }, fontWeight: 600 }}
           >
             Tạo mục tiêu
           </Button>
@@ -4209,26 +4087,26 @@ export function SmartQuickEntryModal({
         onClose={() => setChatConfirmOpen(false)}
         maxWidth="sm"
         fullWidth
-        slotProps={{ paper: { sx: { borderRadius: '10px' } } }}
+        slotProps={{ paper: { sx: { borderRadius: '8px' } } }}
       >
-        <DialogTitle sx={{ fontWeight: 800, fontSize: '1.05rem', display: 'flex', alignItems: 'center', gap: 1 }}>
+        <DialogTitle sx={{ fontWeight: 600, fontSize: '1.05rem', display: 'flex', alignItems: 'center', gap: 1 }}>
           <Bot size={20} color="#8B5CF6" />
           Xác nhận kế hoạch Phân bổ tài chính AI
         </DialogTitle>
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: '12px !important' }}>
           <Box sx={{ p: 1.5, borderRadius: '8px', bgcolor: 'action.hover', border: '1px solid var(--border-subtle)' }}>
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700 }}>
+            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
               Câu lệnh gốc của bạn:
             </Typography>
-            <Typography variant="body2" sx={{ fontWeight: 650, color: 'text.primary', mt: 0.25 }}>
+            <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary', mt: 0.25 }}>
               "{confirmData.originalText}"
             </Typography>
           </Box>
 
           {confirmData.salaryAmount > 0 && (
             <Paper variant="outlined" sx={{ p: 1.75, borderRadius: '8px' }}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#10B981', mb: 1.25 }}>
-                1. Nhận lương: +{money(confirmData.salaryAmount)}
+              <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#10B981', mb: 1.25 }}>
+                1. Nhận lương: +{<PrivateAmount>{money(confirmData.salaryAmount)}</PrivateAmount>}
               </Typography>
               <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
                 <MuiCurrencyInput
@@ -4250,8 +4128,8 @@ export function SmartQuickEntryModal({
 
           {confirmData.savingAmount > 0 && (
             <Paper variant="outlined" sx={{ p: 1.75, borderRadius: '8px' }}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#8B5CF6', mb: 1.25 }}>
-                2. Gửi tiết kiệm: +{money(confirmData.savingAmount)}
+              <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#8B5CF6', mb: 1.25 }}>
+                2. Gửi tiết kiệm: +{<PrivateAmount>{money(confirmData.savingAmount)}</PrivateAmount>}
               </Typography>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                 <MuiCurrencyInput
@@ -4264,7 +4142,7 @@ export function SmartQuickEntryModal({
                     label="Vào sổ tiết kiệm"
                     value={confirmData.selectedGoalId || goals[0]?.id || ''}
                     onChange={val => setConfirmData(prev => ({ ...prev, selectedGoalId: val }))}
-                    options={goals.map(g => ({ value: g.id, label: `${g.name} (${money(g.target)})` }))}
+                    options={goals.map(g => ({ value: g.id, label: balanceVisible ? `${g.name} (${money(g.target)})` : `${g.name} (••••••)` }))}
                   />
                 )}
               </Box>
@@ -4272,14 +4150,14 @@ export function SmartQuickEntryModal({
           )}
         </DialogContent>
         <DialogActions sx={{ p: 2, pt: 0 }}>
-          <Button onClick={() => setChatConfirmOpen(false)} color="inherit" sx={{ fontWeight: 700 }}>
+          <Button onClick={() => setChatConfirmOpen(false)} color="inherit" sx={{ fontWeight: 600 }}>
             Hủy
           </Button>
           <Button
             onClick={handleConfirmAiCompound}
             variant="contained"
             color="primary"
-            sx={{ fontWeight: 750, px: 2.5 }}
+            sx={{ fontWeight: 600, px: 2.5 }}
           >
             Xác nhận
           </Button>

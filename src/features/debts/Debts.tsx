@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { PrivateAmount } from '../../components/common/PrivateAmount';
 import { Plus, Pencil, Trash2, History, Bell, Send, Copy, AlertTriangle, CheckCircle2, LayoutGrid, List, RotateCw } from 'lucide-react';
 import {
   Box,
@@ -39,9 +40,11 @@ import {
   MuiDatePicker
 } from '../../components/mui/MuiInputs';
 import type { Debt, DebtPayment, Transaction } from '../../types';
+import { DebtPayoffPlanner } from './DebtPayoffPlanner';
 
 export default function Debts() {
   const data = useFinance(s => s.data)!;
+  const balanceVisible = useFinance(s => s.balanceVisible);
   const update = useFinance(s => s.update);
   const notify = useFinance(s => s.notify);
   const syncNow = useFinance(s => s.syncNow);
@@ -65,6 +68,7 @@ export default function Debts() {
   const [edit, setEdit] = useState<Debt | null>(null);
   const [deleting, setDeleting] = useState<Debt | null>(null);
   const [pay, setPay] = useState<Debt | null>(null);
+  const [confirmPayment, setConfirmPayment] = useState(false);
   const [history, setHistory] = useState<Debt | null>(null);
   const [reminderDebt, setReminderDebt] = useState<Debt | null>(null);
   const [copiedReminder, setCopiedReminder] = useState(false);
@@ -81,7 +85,8 @@ export default function Debts() {
     principal: '',
     startDate: todayKey(),
     dueDate: '',
-    interestRate: '0'
+    interestRate: '0',
+    minimumPayment: '0'
   };
   const [form, setForm] = useState(blank);
 
@@ -95,7 +100,8 @@ export default function Debts() {
             principal: String(d.principal),
             startDate: d.startDate,
             dueDate: d.dueDate,
-            interestRate: String(d.interestRate || 0)
+            interestRate: String(d.interestRate || 0),
+            minimumPayment: String(d.minimumPayment || 0)
           }
         : blank
     );
@@ -106,16 +112,17 @@ export default function Debts() {
   const save = (e: React.FormEvent) => {
     e.preventDefault();
     const principal = Number(form.principal),
-      interestRate = Number(form.interestRate);
-    if (!form.name.trim() || !Number.isInteger(principal) || principal <= 0 || form.dueDate < form.startDate || interestRate < 0) {
+      interestRate = Number(form.interestRate),
+      minimumPayment = Number(form.minimumPayment);
+    if (!form.name.trim() || !Number.isInteger(principal) || principal <= 0 || form.dueDate < form.startDate || interestRate < 0 || !Number.isInteger(minimumPayment) || minimumPayment < 0) {
       setError('Kiểm tra tên, số tiền và ngày hạn trả');
       return;
     }
     update(x => ({
       ...x,
       debts: edit
-        ? x.debts.map(d => (d.id === edit.id ? { ...d, ...form, principal, interestRate } : d))
-        : [...x.debts, { id: uid(), ...form, principal, interestRate, payments: [] }]
+        ? x.debts.map(d => (d.id === edit.id ? { ...d, ...form, principal, interestRate, minimumPayment } : d))
+        : [...x.debts, { id: uid(), ...form, principal, interestRate, minimumPayment, payments: [] }]
     }));
     setOpen(false);
   };
@@ -134,6 +141,24 @@ export default function Debts() {
       return;
     }
 
+    setError('');
+    setConfirmPayment(true);
+  };
+
+  const confirmRecord = () => {
+    if (!pay) return;
+    const n = Number(amount);
+    const a = data.accounts.find(x => x.id === account);
+    if (!Number.isInteger(n) || n <= 0 || n > debtRemaining(pay) || !a) {
+      setError('Số tiền hoặc tài khoản đã thay đổi. Vui lòng kiểm tra lại.');
+      setConfirmPayment(false);
+      return;
+    }
+    if (pay.kind === 'owed' && balance(a, data.transactions) < n) {
+      setError('Số dư tài khoản không đủ');
+      setConfirmPayment(false);
+      return;
+    }
     const date = todayKey();
     const transaction: Transaction = {
       id: uid(),
@@ -158,6 +183,7 @@ export default function Debts() {
       transactions: [transaction, ...x.transactions]
     }));
 
+    setConfirmPayment(false);
     setPay(null);
     setAmount('');
     setError('');
@@ -204,7 +230,7 @@ export default function Debts() {
                 startIcon={<RotateCw size={14} className={refreshing ? 'animate-spin' : ''} />}
                 onClick={handleRefresh}
                 disabled={refreshing}
-                sx={{ fontWeight: 700, borderRadius: '4px', textTransform: 'none', height: 36 }}
+                sx={{ fontWeight: 600, borderRadius: '4px', textTransform: 'none', height: 36 }}
               >
                 {refreshing ? 'Đang cập nhật...' : 'Cập nhật'}
               </Button>
@@ -216,9 +242,9 @@ export default function Debts() {
               startIcon={<Plus size={15} />}
               onClick={() => start()}
               sx={{
-                bgcolor: '#15966B',
+                bgcolor: 'var(--accent-income-fill)',
                 '&:hover': { bgcolor: '#0D7A55' },
-                fontWeight: 800,
+                fontWeight: 600,
                 borderRadius: '4px',
                 boxShadow: '0 2px 6px rgba(21, 150, 107, 0.25)'
               }}
@@ -243,7 +269,7 @@ export default function Debts() {
         >
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1 }}>
             <Bell size={18} color="#d97706" />
-            <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#d97706' }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#d97706' }}>
               Lịch nhắc nợ đến hạn ({dueDebts.length} khoản cần lưu ý)
             </Typography>
           </Box>
@@ -255,11 +281,11 @@ export default function Debts() {
                 <Chip
                   key={d.id}
                   icon={isOverdue ? <AlertTriangle size={12} color="#dc2626" /> : <Bell size={12} color="#d97706" />}
-                  label={`${d.kind === 'owed' ? 'Cần trả' : 'Cần thu'} ${d.name}: ${money(rem)} (${isOverdue ? 'Quá hạn' : `Hạn ${dateLabel(d.dueDate)}`})`}
+                  label={balanceVisible ? `${d.kind === 'owed' ? 'Cần trả' : 'Cần thu'} ${d.name}: ${money(rem)} (${isOverdue ? 'Quá hạn' : `Hạn ${dateLabel(d.dueDate)}`})` : `${d.kind === 'owed' ? 'Cần trả' : 'Cần thu'} ${d.name}: ••••••`}
                   size="small"
                   onClick={() => (d.kind === 'lent' ? setReminderDebt(d) : setPay(d))}
                   sx={{
-                    fontWeight: 700,
+                    fontWeight: 600,
                     cursor: 'pointer',
                     bgcolor: isOverdue ? '#fef0ef' : '#fff3e1',
                     color: isOverdue ? '#dc2626' : '#d97706'
@@ -271,16 +297,18 @@ export default function Debts() {
         </Card>
       )}
 
-      <div id="tour-debts-summary" className="grid-stats" style={{ marginBottom: 20 }}>
-        <div className="card stat">
+      <DebtPayoffPlanner debts={data.debts} />
+
+      <div id="tour-debts-summary" className="grid-stats finora-summary-grid" style={{ marginBottom: 20 }}>
+        <div className="card stat finance-tone-expense">
           <span className="stat-label">Cần trả (Tôi nợ)</span>
-          <div className="stat-value negative">{money(owed)}</div>
+          <div className="stat-value negative">{<PrivateAmount>{money(owed)}</PrivateAmount>}</div>
         </div>
-        <div className="card stat">
+        <div className="card stat finance-tone-income">
           <span className="stat-label">Cần thu (Người khác nợ tôi)</span>
-          <div className="stat-value positive">{money(lent)}</div>
+          <div className="stat-value positive">{<PrivateAmount>{money(lent)}</PrivateAmount>}</div>
         </div>
-        <div className="card stat">
+        <div className="card stat finance-tone-orange">
           <span className="stat-label">Sắp hoặc đã đến hạn</span>
           <div className="stat-value">
             {
@@ -296,7 +324,7 @@ export default function Debts() {
 
       {/* View Mode Toggle Header */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, flexWrap: 'wrap', gap: 1 }}>
-        <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
+        <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
           Danh sách sổ nợ ({data.debts.length})
         </Typography>
 
@@ -318,7 +346,7 @@ export default function Debts() {
                 border: 'none',
                 px: 1.25,
                 py: 0.5,
-                fontWeight: 750,
+                fontWeight: 600,
                 fontSize: '0.78rem',
                 '&.Mui-selected': {
                   bgcolor: 'primary.main',
@@ -343,10 +371,16 @@ export default function Debts() {
         /* ========================================== */
         <Box>
           {data.debts.length === 0 ? (
-            <Card variant="outlined" sx={{ p: 5, textAlign: 'center', borderRadius: 2, bgcolor: 'action.hover' }}>
-              <Typography variant="body2" sx={{ color: 'text.secondary', fontStyle: 'italic' }}>
-                Không có số liệu / dữ liệu (Chưa có khoản nợ nào trong sổ)
+            <Card variant="outlined" sx={{ p: { xs: 2.5, sm: 3 }, textAlign: 'left', border: 0, borderRadius: '8px', bgcolor: 'background.paper', boxShadow: 'var(--card-rest-shadow)' }}>
+              <Typography variant="subtitle2" sx={{ color: 'text.primary', fontWeight: 600, mb: 0.5 }}>
+                Sổ nợ đang trống
               </Typography>
+              <Typography variant="body2" sx={{ color: 'text.secondary', mb: 1.5 }}>
+                Thêm khoản bạn đang nợ hoặc khoản cần thu để theo dõi số dư và ngày đến hạn.
+              </Typography>
+              <Button size="small" variant="contained" startIcon={<Plus size={14} />} onClick={() => start()}>
+                Thêm khoản nợ
+              </Button>
             </Card>
           ) : (
             <div className="tiles">
@@ -388,19 +422,19 @@ export default function Debts() {
                       />
                     </Box>
 
-                    <Typography variant="h6" sx={{ fontWeight: 800, mb: 0.25 }}>
+                    <Typography variant="h6" sx={{ fontWeight: 600, mb: 0.25 }}>
                       {d.name}
                     </Typography>
                     <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5 }}>
                       Bắt đầu {dateLabel(d.startDate)} · Hạn {dateLabel(d.dueDate)}
                     </Typography>
 
-                    <Typography variant="h5" sx={{ fontWeight: 900, mb: 1 }}>
-                      {money(remaining)}
+                    <Typography variant="h5" sx={{ fontWeight: 600, mb: 1 }}>
+                      {<PrivateAmount>{money(remaining)}</PrivateAmount>}
                     </Typography>
 
                     <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5 }}>
-                      Còn lại từ {money(d.principal)}
+                      Còn lại từ {<PrivateAmount>{money(d.principal)}</PrivateAmount>}
                       {d.interestRate ? ` · Lãi suất tham khảo ${d.interestRate}%` : ''}
                     </Typography>
 
@@ -422,13 +456,13 @@ export default function Debts() {
                         }}
                         sx={{
                           borderRadius: '4px',
-                          fontWeight: 750,
+                          fontWeight: 600,
                           fontSize: '0.78rem',
-                          bgcolor: d.kind === 'owed' ? '#F59E0B' : '#10B981',
+                          bgcolor: d.kind === 'owed' ? '#F59E0B' : 'var(--accent-income-fill)',
                           color: '#FFFFFF',
                           boxShadow: d.kind === 'owed' ? '0 2px 6px rgba(245, 158, 11, 0.25)' : '0 2px 6px rgba(16, 185, 129, 0.25)',
                           '&:hover': {
-                            bgcolor: d.kind === 'owed' ? '#D97706' : '#059669'
+                            bgcolor: d.kind === 'owed' ? '#D97706' : 'var(--accent-income-fill)'
                           }
                         }}
                       >
@@ -504,14 +538,14 @@ export default function Debts() {
             <Table>
               <TableHead>
                 <TableRow>
-                  <TableCell sx={{ fontWeight: 700 }}>Khoản nợ & Đối tác</TableCell>
-                  <TableCell sx={{ fontWeight: 700 }}>Phân loại</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 700 }}>Số tiền gốc</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 700 }}>Còn lại</TableCell>
-                  <TableCell sx={{ fontWeight: 700, minWidth: 150 }}>Tiến độ thanh toán</TableCell>
-                  <TableCell sx={{ fontWeight: 700 }}>Hạn chót</TableCell>
-                  <TableCell sx={{ fontWeight: 700 }}>Trạng thái</TableCell>
-                  <TableCell align="center" sx={{ fontWeight: 700 }}>Thao tác</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Khoản nợ & Đối tác</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Phân loại</TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 600 }}>Số tiền gốc</TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 600 }}>Còn lại</TableCell>
+                  <TableCell sx={{ fontWeight: 600, minWidth: 150 }}>Tiến độ thanh toán</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Hạn chót</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Trạng thái</TableCell>
+                  <TableCell align="center" sx={{ fontWeight: 600 }}>Thao tác</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -519,7 +553,7 @@ export default function Debts() {
                   <TableRow>
                     <TableCell colSpan={8} align="center" sx={{ py: 5, color: 'text.secondary' }}>
                       <Typography variant="body2" sx={{ color: 'text.secondary', fontStyle: 'italic' }}>
-                        Không có số liệu / dữ liệu (Chưa có khoản nợ nào trong sổ)
+                        Chưa có khoản nợ trong sổ. Dùng nút “Thêm khoản nợ” ở đầu trang để bắt đầu.
                       </Typography>
                     </TableCell>
                   </TableRow>
@@ -536,7 +570,7 @@ export default function Debts() {
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                             <DebtLogoBadge debtName={d.name} lenderName={d.name} size="small" />
                             <Box>
-                              <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
+                              <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
                                 {d.name}
                               </Typography>
                               <Typography variant="caption" sx={{ color: 'text.secondary' }}>
@@ -553,26 +587,26 @@ export default function Debts() {
                             sx={{
                               height: 22,
                               fontSize: 11,
-                              fontWeight: 750,
+                              fontWeight: 600,
                               borderRadius: '4px',
                               bgcolor: d.kind === 'owed' ? 'rgba(245, 158, 11, 0.12)' : 'rgba(16, 185, 129, 0.12)',
-                              color: d.kind === 'owed' ? '#F59E0B' : '#10B981'
+                              color: d.kind === 'owed' ? '#F59E0B' : 'var(--accent-income)'
                             }}
                           />
                         </TableCell>
 
-                        <TableCell align="right" sx={{ fontWeight: 700 }}>
-                          {money(d.principal)}
+                        <TableCell align="right" sx={{ fontWeight: 600 }}>
+                          {<PrivateAmount>{money(d.principal)}</PrivateAmount>}
                         </TableCell>
 
-                        <TableCell align="right" sx={{ fontWeight: 800, color: d.kind === 'owed' ? '#F59E0B' : '#10B981' }}>
-                          {money(remaining)}
+                        <TableCell align="right" sx={{ fontWeight: 600, color: d.kind === 'owed' ? '#F59E0B' : 'var(--accent-income)' }}>
+                          {<PrivateAmount>{money(remaining)}</PrivateAmount>}
                         </TableCell>
 
                         <TableCell>
                           <Box sx={{ width: '100%' }}>
                             <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5, fontSize: '0.725rem' }}>
-                              <span style={{ fontWeight: 700 }}>{Math.round(pct)}%</span>
+                              <span style={{ fontWeight: 600 }}>{Math.round(pct)}%</span>
                             </Box>
                             <Progress
                               value={pct}
@@ -615,12 +649,12 @@ export default function Debts() {
                               }}
                               sx={{
                                 borderRadius: '4px',
-                                fontWeight: 750,
+                                fontWeight: 600,
                                 fontSize: '0.75rem',
-                                bgcolor: d.kind === 'owed' ? '#F59E0B' : '#10B981',
+                                bgcolor: d.kind === 'owed' ? '#F59E0B' : 'var(--accent-income-fill)',
                                 color: '#FFFFFF',
                                 '&:hover': {
-                                  bgcolor: d.kind === 'owed' ? '#D97706' : '#059669'
+                                  bgcolor: d.kind === 'owed' ? '#D97706' : 'var(--accent-income-fill)'
                                 }
                               }}
                             >
@@ -699,7 +733,7 @@ export default function Debts() {
           }
         }}
       >
-        <DialogTitle sx={{ fontWeight: 800 }}>
+        <DialogTitle sx={{ fontWeight: 600 }}>
           {edit ? 'Sửa khoản nợ' : 'Thêm khoản nợ mới'}
         </DialogTitle>
         <DialogContent dividers sx={{ display: 'grid', gap: 2, pt: '16px !important' }}>
@@ -743,8 +777,15 @@ export default function Debts() {
             value={form.interestRate}
             onChange={e => setForm({ ...form, interestRate: e.target.value })}
           />
+          {form.kind === 'owed' && (
+            <MuiCurrencyInput
+              label="Khoản trả tối thiểu mỗi tháng (₫)"
+              value={form.minimumPayment}
+              onChange={val => setForm({ ...form, minimumPayment: val })}
+            />
+          )}
           <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-            Ứng dụng chỉ lưu thông tin lãi suất để bạn theo dõi, chưa tự động tính lãi kép phát sinh.
+            Kế hoạch trả nợ ước tính lãi kép theo tháng từ lãi suất đã nhập. Số dư sổ nợ chỉ thay đổi khi bạn ghi nhận thanh toán thực tế.
           </Typography>
         </DialogContent>
         <DialogActions sx={{ p: 2 }}>
@@ -758,7 +799,7 @@ export default function Debts() {
       {/* Payment / Recovery Modal */}
       <Dialog
         open={!!pay}
-        onClose={() => setPay(null)}
+        onClose={() => { setConfirmPayment(false); setPay(null); }}
         maxWidth="xs"
         fullWidth
         slotProps={{
@@ -772,7 +813,7 @@ export default function Debts() {
           }
         }}
       >
-        <DialogTitle sx={{ fontWeight: 800 }}>
+        <DialogTitle sx={{ fontWeight: 600 }}>
           {pay?.kind === 'owed' ? 'Ghi trả nợ' : 'Ghi thu hồi nợ'} · {pay?.name || ''}
         </DialogTitle>
         <DialogContent dividers sx={{ display: 'grid', gap: 2, pt: '16px !important' }}>
@@ -784,7 +825,7 @@ export default function Debts() {
             options={data.accounts.map(a => ({
               value: a.id,
               label: a.name,
-              subtitle: `Số dư: ${money(balance(a, data.transactions))}`
+              subtitle: balanceVisible ? `Số dư: ${money(balance(a, data.transactions))}` : 'Số dư: ••••••'
             }))}
           />
           <MuiCurrencyInput
@@ -798,9 +839,39 @@ export default function Debts() {
           </Typography>
         </DialogContent>
         <DialogActions sx={{ p: 2 }}>
-          <Button onClick={() => setPay(null)}>Hủy</Button>
+          <Button onClick={() => { setConfirmPayment(false); setPay(null); }}>Hủy</Button>
           <Button variant="contained" color="primary" onClick={record}>
             Ghi nhận
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog
+        open={confirmPayment && !!pay}
+        onClose={() => setConfirmPayment(false)}
+        maxWidth="xs"
+        fullWidth
+      >
+        <DialogTitle sx={{ fontWeight: 600 }}>Kiểm tra số tiền trước khi xác nhận</DialogTitle>
+        <DialogContent dividers sx={{ display: 'grid', gap: 1.25, pt: '16px !important' }}>
+          <Typography variant="body2" color="text.secondary">{pay?.name}</Typography>
+          <Typography sx={{ fontSize: 28, lineHeight: 1.2, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
+            {<PrivateAmount>{money(Number(amount) || 0)}</PrivateAmount>}
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            {pay?.kind === 'owed' ? 'Trả từ' : 'Thu vào'} {data.accounts.find(a => a.id === account)?.name || 'tài khoản'}
+          </Typography>
+          {pay && <Alert severity="info" sx={{ mt: 0.5 }}>
+            Còn nợ {<PrivateAmount>{money(debtRemaining(pay))}</PrivateAmount>} · Sau giao dịch còn {<PrivateAmount>{money(Math.max(0, debtRemaining(pay) - (Number(amount) || 0)))}</PrivateAmount>}
+          </Alert>}
+          <Typography variant="caption" color="text.secondary">
+            Chưa ghi nhận giao dịch. Hãy xác nhận số tiền và tài khoản ở trên.
+          </Typography>
+        </DialogContent>
+        <DialogActions sx={{ p: 2, gap: 1 }}>
+          <Button onClick={() => setConfirmPayment(false)}>Quay lại sửa</Button>
+          <Button variant="contained" onClick={confirmRecord}>
+            {pay && Number(amount) === debtRemaining(pay) ? 'Xác nhận tất toán' : 'Xác nhận thanh toán'}
           </Button>
         </DialogActions>
       </Dialog>
@@ -822,7 +893,7 @@ export default function Debts() {
           }
         }}
       >
-        <DialogTitle sx={{ fontWeight: 800 }}>
+        <DialogTitle sx={{ fontWeight: 600 }}>
           Lịch sử thanh toán · {history?.name || ''}
         </DialogTitle>
         <DialogContent dividers>
@@ -831,7 +902,7 @@ export default function Debts() {
               <div className="mini-row" key={p.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span>{dateLabel(p.date)}</span>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <strong style={{ color: '#059669' }}>{money(p.amount)}</strong>
+                  <strong style={{ color: 'var(--accent-income)' }}>{<PrivateAmount>{money(p.amount)}</PrivateAmount>}</strong>
                   <IconButton
                     size="small"
                     color="error"
@@ -878,15 +949,15 @@ export default function Debts() {
         maxWidth="xs"
         fullWidth
       >
-        <DialogTitle sx={{ fontWeight: 800, display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Send size={18} color="#059669" />
+        <DialogTitle sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Send size={18} color="var(--accent-income)" />
           <span>Tin nhắn nhắc nợ lịch sự · {reminderDebt?.name || ''}</span>
         </DialogTitle>
         <DialogContent dividers sx={{ display: 'grid', gap: 2 }}>
           {reminderDebt && (() => {
             const rem = debtRemaining(reminderDebt);
             const defaultAcc = data.accounts.find(a => a.id === data.user.defaultAccountId) || data.accounts[0];
-            const msg = `Chào ${reminderDebt.name}, Finora gửi lời nhắn giúp bạn khoản tiền ${money(rem)} mượn ngày ${dateLabel(reminderDebt.startDate)} đã đến hạn thanh toán (${dateLabel(reminderDebt.dueDate)}). Khi nào tiện nhờ bạn chuyển khoản giúp mình qua tài khoản [${defaultAcc?.name || 'Ngân hàng'}] nhé. Cảm ơn bạn nhiều!`;
+            const msg = `Chào ${reminderDebt.name}, Finora gửi lời nhắn giúp bạn khoản tiền ${balanceVisible ? money(rem) : '••••••'} mượn ngày ${dateLabel(reminderDebt.startDate)} đã đến hạn thanh toán (${dateLabel(reminderDebt.dueDate)}). Khi nào tiện nhờ bạn chuyển khoản giúp mình qua tài khoản [${defaultAcc?.name || 'Ngân hàng'}] nhé. Cảm ơn bạn nhiều!`;
 
             return (
               <>

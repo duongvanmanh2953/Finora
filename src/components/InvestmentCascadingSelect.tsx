@@ -212,10 +212,10 @@ export function InvestmentCascadingSelect({
       {/* ================================================================ */}
       <Box>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-          <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+          <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
             Bước 1: Chọn Phân Loại Đầu Tư
           </Typography>
-          <Typography variant="caption" sx={{ color: activeClassMeta.color, fontWeight: 700 }}>
+          <Typography variant="caption" sx={{ color: activeClassMeta.color, fontWeight: 600 }}>
             {activeClassMeta.label}
           </Typography>
         </Box>
@@ -270,7 +270,7 @@ export function InvestmentCascadingSelect({
                   </Box>
                   {isSelected && <CheckCircleRounded sx={{ fontSize: 16, color: cls.color }} />}
                 </Box>
-                <Typography variant="body2" sx={{ fontWeight: 800, fontSize: '0.8rem', color: isSelected ? cls.color : 'text.primary', lineHeight: 1.2 }}>
+                <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.8rem', color: isSelected ? cls.color : 'text.primary', lineHeight: 1.2 }}>
                   {cls.label}
                 </Typography>
                 <Typography variant="caption" noWrap sx={{ color: 'text.secondary', fontSize: '0.675rem', width: '100%', mt: 0.25 }}>
@@ -287,13 +287,13 @@ export function InvestmentCascadingSelect({
       {/* ================================================================ */}
       <Box>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-          <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+          <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
             Bước 2: Tìm & Chọn Mã ({availableTickers.length} mã {activeClassMeta.label})
           </Typography>
           {currentClass === 'international' ? (
-            <Chip size="small" label="Finnhub US Stocks" sx={{ height: 18, fontSize: '0.65rem', fontWeight: 700, bgcolor: 'rgba(79, 70, 229, 0.12)', color: '#4F46E5' }} />
+            <Chip size="small" label="Finnhub US Stocks" sx={{ height: 18, fontSize: '0.65rem', fontWeight: 600, bgcolor: 'rgba(79, 70, 229, 0.12)', color: '#4F46E5' }} />
           ) : (
-            <Chip size="small" label="Thị trường Việt Nam" sx={{ height: 18, fontSize: '0.65rem', fontWeight: 700, bgcolor: 'rgba(37, 99, 235, 0.12)', color: '#2563EB' }} />
+            <Chip size="small" label="Thị trường Việt Nam" sx={{ height: 18, fontSize: '0.65rem', fontWeight: 600, bgcolor: 'rgba(37, 99, 235, 0.12)', color: '#2563EB' }} />
           )}
         </Box>
 
@@ -375,10 +375,10 @@ export function InvestmentCascadingSelect({
                 <AssetLogoBadge symbol={item.symbol} name={item.name} size="small" />
                 <Box sx={{ minWidth: 0, flex: 1 }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <Typography variant="subtitle2" sx={{ fontWeight: 800, fontSize: '0.85rem', color: isItemActive ? activeClassMeta.color : 'text.primary' }}>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 600, fontSize: '0.85rem', color: isItemActive ? activeClassMeta.color : 'text.primary' }}>
                       {item.symbol}
                     </Typography>
-                    <Typography variant="caption" sx={{ fontWeight: 800, fontSize: '0.75rem', color: 'text.secondary' }}>
+                    <Typography variant="caption" sx={{ fontWeight: 600, fontSize: '0.75rem', color: 'text.secondary' }}>
                       {currentClass === 'international' ? `$${item.referencePrice}` : `${new Intl.NumberFormat('vi-VN').format(item.referencePrice)} ₫`}
                     </Typography>
                   </Box>
@@ -415,7 +415,7 @@ export function InvestmentCascadingSelect({
                   bgcolor: 'primary.main',
                   color: '#FFFFFF',
                   fontSize: '0.75rem',
-                  fontWeight: 700
+                  fontWeight: 600
                 }}
               >
                 Chọn mã tự nhập "{searchQuery.toUpperCase()}"
@@ -446,13 +446,13 @@ export function InvestmentCascadingSelect({
             <AssetLogoBadge symbol={activeAsset.symbol} name={activeAsset.name} size="medium" />
             <Box>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <Typography variant="subtitle1" sx={{ fontWeight: 900, color: activeClassMeta.color, lineHeight: 1.2 }}>
+                <Typography variant="subtitle1" sx={{ fontWeight: 600, color: activeClassMeta.color, lineHeight: 1.2 }}>
                   {activeAsset.symbol}
                 </Typography>
                 <Chip
                   size="small"
                   label={activeAsset.exchangeOrIssuer}
-                  sx={{ height: 20, fontSize: '0.7rem', fontWeight: 700, borderRadius: '4px' }}
+                  sx={{ height: 20, fontSize: '0.7rem', fontWeight: 600, borderRadius: '4px' }}
                 />
               </Box>
               <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary', fontSize: '0.825rem' }}>
@@ -465,7 +465,7 @@ export function InvestmentCascadingSelect({
             <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', fontWeight: 600 }}>
               Giá tham chiếu
             </Typography>
-            <Typography variant="subtitle1" sx={{ fontWeight: 900, color: 'text.primary' }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 600, color: 'text.primary' }}>
               {currentClass === 'international' ? `$${activeAsset.referencePrice}` : `${new Intl.NumberFormat('vi-VN').format(activeAsset.referencePrice)} ₫`}
             </Typography>
           </Box>

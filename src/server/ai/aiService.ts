@@ -1,7 +1,6 @@
 import type { FinanceData } from '../../types';
 import type {
   AIChatMessage,
-  AIConversation,
   ActionPlan,
   AIUsageMetrics
 } from './types';
@@ -13,28 +12,9 @@ import { money } from '../../lib/finance';
 import { isProUser } from '../../lib/subscription';
 
 export class AIService {
-  private conversations = new Map<string, AIConversation>();
   private actionPlans = new Map<string, ActionPlan>();
 
-  // Telemetry metrics
-  private totalRequests = 0;
-  private totalTokens = 0;
   private dailyUserRequests = new Map<string, { count: number; date: string }>();
-
-  public getTelemetry(): {
-    totalRequests: number;
-    totalTokens: number;
-    estimatedCostVND: number;
-    activeConversations: number;
-  } {
-    // Estimated cost ~0.05 VND per token
-    return {
-      totalRequests: this.totalRequests,
-      totalTokens: this.totalTokens,
-      estimatedCostVND: Math.round(this.totalTokens * 0.05),
-      activeConversations: this.conversations.size
-    };
-  }
 
   public getUsage(data: FinanceData): AIUsageMetrics {
     const isPro = isProUser(data);
@@ -43,9 +23,6 @@ export class AIService {
     const count = record && record.date === today ? record.count : 0;
 
     return {
-      totalRequests: this.totalRequests,
-      totalTokens: this.totalTokens,
-      estimatedCostVND: Math.round(this.totalTokens * 0.05),
       freeQuotaUsedToday: count,
       freeQuotaMaxDaily: 5,
       isPro
@@ -68,9 +45,9 @@ export class AIService {
   public async handleMessage(
     userText: string,
     data: FinanceData,
-    conversationId: string = 'default'
+    conversationId: string = 'default',
+    generateReply?: () => Promise<string>
   ): Promise<AIChatMessage> {
-    this.totalRequests++;
     const isPro = isProUser(data);
     const today = new Date().toISOString().slice(0, 10);
     const userQuota = this.dailyUserRequests.get(data.user.id);
@@ -94,7 +71,7 @@ export class AIService {
     }
 
     this.incrementUserQuota(data.user.id);
-    this.totalTokens += Math.round(userText.length * 1.5) + 200;
+
 
     const intent = AIIntentRouter.classify(userText);
 
@@ -108,10 +85,26 @@ export class AIService {
           id: `ai-msg-${Date.now()}`,
           sender: 'assistant',
           type: 'action_plan',
-          text: `Tôi đã lập kế hoạch gồm **${plan.actions.length} hành động tài chính**. Toàn bộ hành động hợp lệ đã được chọn sẵn theo mặc định. Bạn có thể kiểm tra, điều chỉnh hoặc bấm thực thi.`,
+          text: `Đã soạn **${plan.actions.length} thay đổi**. Bạn có thể chỉnh sửa và chọn các mục cần ghi trước khi xác nhận.`,
           actionPlan: plan,
           timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
         };
+      }
+    }
+
+    let providerError = '';
+    if (generateReply) {
+      try {
+        return {
+          id: `ai-msg-${Date.now()}`,
+          sender: 'assistant',
+          type: 'text',
+          text: await generateReply(),
+          source: 'gemini',
+          timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+        };
+      } catch (error) {
+        providerError = error instanceof Error ? error.message : 'Không thể kết nối Gemini.';
       }
     }
 
@@ -119,7 +112,7 @@ export class AIService {
     if (intent === 'FINANCIAL_OVERVIEW') {
       const overview = AIFinancialContextService.getFinancialOverview(data);
       const text =
-        `**TỔNG QUAN TÀI CHÍNH HIỆN TẠI**:\n\n` +
+        `### Tổng quan tài chính\n\n` +
         `• **Tài sản ròng (Net Worth)**: ${money(overview.netWorth)}\n` +
         `• **Số dư thực có thể tiêu**: ${money(overview.trueSpendableBalance)}\n` +
         `• **Hạn mức an toàn hôm nay**: ${money(overview.dailySafeToSpend)} / ngày\n` +
@@ -131,6 +124,7 @@ export class AIService {
         id: `ai-msg-${Date.now()}`,
         sender: 'assistant',
         type: 'financial_insight',
+        source: 'local',
         text,
         data: overview,
         timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
@@ -140,7 +134,7 @@ export class AIService {
     // 3. Query Intents: Expense Analysis
     if (intent === 'EXPENSE_ANALYSIS') {
       const expense = AIFinancialContextService.getExpenseSummary(data);
-      let text = `**PHÂN TÍCH CHI TIÊU THÁNG ${expense.month}**:\n\n` +
+      let text = `### Chi tiêu tháng ${expense.month}\n\n` +
         `• **Tổng chi tiêu hoàn tất**: ${money(expense.totalSpent)} (${expense.transactionCount} giao dịch)\n`;
 
       if (expense.topExpense) {
@@ -154,6 +148,7 @@ export class AIService {
         id: `ai-msg-${Date.now()}`,
         sender: 'assistant',
         type: 'financial_insight',
+        source: 'local',
         text,
         data: expense,
         timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
@@ -163,7 +158,7 @@ export class AIService {
     // 4. Query Intents: Budget Analysis
     if (intent === 'BUDGET_ANALYSIS') {
       const budget = AIFinancialContextService.getBudgetSummary(data);
-      let text = `**TÌNH HÌNH NGÂN SÁCH THÁNG ${budget.month}**:\n\n` +
+      let text = `### Ngân sách tháng ${budget.month}\n\n` +
         `• **Tổng hạn mức**: ${money(budget.totalBudgetLimit)}\n` +
         `• **Đã sử dụng**: ${money(budget.totalBudgetSpent)} (${Math.round((budget.totalBudgetSpent / (budget.totalBudgetLimit || 1)) * 100)}%)\n`;
 
@@ -179,6 +174,7 @@ export class AIService {
         id: `ai-msg-${Date.now()}`,
         sender: 'assistant',
         type: 'financial_insight',
+        source: 'local',
         text,
         data: budget,
         timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
@@ -188,7 +184,7 @@ export class AIService {
     // 5. Query Intents: Investment Portfolio
     if (intent === 'INVESTMENT_ANALYSIS') {
       const inv = AIFinancialContextService.getInvestmentSummary(data);
-      let text = `**DANH MỤC ĐẦU TƯ HIỆN TẠI**:\n\n` +
+      let text = `### Danh mục đầu tư hiện tại\n\n` +
         `• **Tổng giá trị thị trường**: ${money(inv.totalValue)}\n` +
         `• **Tổng giá vốn (Cost Basis)**: ${money(inv.totalCostBasis)}\n` +
         `• **Lãi/Lỗ chưa thực hiện**: ${inv.totalPnL >= 0 ? '+' : ''}${money(inv.totalPnL)} (${inv.pnlPercent}%)\n\n` +
@@ -201,18 +197,19 @@ export class AIService {
         id: `ai-msg-${Date.now()}`,
         sender: 'assistant',
         type: 'financial_insight',
+        source: 'local',
         text,
         data: inv,
         timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
       };
     }
 
-    // 6. Default General Chat
+    // Report unavailable answers without repeating the welcome message
     return {
       id: `ai-msg-${Date.now()}`,
       sender: 'assistant',
-      type: 'text',
-      text: 'Xin chào! Tôi là Trợ lý Tài chính Finora AI. Tôi có thể giúp bạn phân tích chi tiêu, kiểm tra ngân sách, rà soát danh mục đầu tư, hoặc tạo nhanh các giao dịch & ngân sách chi tiêu bằng câu lệnh tự nhiên.',
+      type: 'error',
+      text: providerError || 'Bạn có thể hỏi về tổng quan tài chính, chi tiêu tháng này, ngân sách hoặc danh mục đầu tư.',
       timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
     };
   }

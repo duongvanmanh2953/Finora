@@ -1,0 +1,75 @@
+[
+  {
+    "name": "transaction",
+    "trigger": "Thêm giao dịch",
+    "save": true,
+    "state": {
+      "open": true,
+      "invalid": 0,
+      "errors": [],
+      "text": "hím số\n\n☕\n\nCà phê sáng\n\n••••••\n\n🍱\n\nCơm trưa\n\n••••••\n\n⛽\n\nĐổ xăng\n\n••••••\n\n🛒\n\nSiêu thị\n\n••••••\n\n🧋\n\nTrà sữa / Đồ uống\n\n••••••\n\n💰\n\nTiền lương\n\n••••••\nDanh mục giao dịch\nKhác\nDanh mục giao dịch\nTài khoản thanh toán\nVí tiền mặt\nTài khoản thanh toán\nXem trước\nLưu",
+      "bodyWidth": 390,
+      "viewport": 390
+    }
+  },
+  {
+    "name": "account",
+    "trigger": "Thêm tài khoản",
+    "save": true,
+    "state": {
+      "open": true,
+      "invalid": 0,
+      "errors": [
+        "Nhập tên và số dư đầu kỳ hợp lệ"
+      ],
+      "text": "ầu kỳ hợp lệ\nTên tài khoản *\nTên tài khoản *\nLoại tài khoản\nNgân hàng\nLoại tài khoản\nSố dư đầu kỳ (₫)\n₫\nSố dư đầu kỳ (₫)\n\nMàu sắc nhận diện:\n\nVí dùng chung / Quỹ nhóm (Shared Wallet)\n\nDành cho quỹ gia đình, nhóm bạn đi du lịch, chi tiêu chung\nHủy\nLưu tài khoản",
+      "bodyWidth": 390,
+      "viewport": 390
+    }
+  },
+  {
+    "name": "budget",
+    "trigger": "Tạo ngân sách",
+    "save": true,
+    "state": {
+      "open": true,
+      "invalid": 0,
+      "errors": [
+        "Nhập tên và hạn mức hợp lệ"
+      ],
+      "text": "Tạo ngân sách mới\nNhập tên và hạn mức hợp lệ\nTên ngân sách *\nTên ngân sách *\nDanh mục áp dụng\n​\nDanh mục áp dụng\nTháng áp dụng\n12/\n2026\nTháng áp dụng\nHạn mức ngân sách (₫) *\n₫\nHạn mức ngân sách (₫) *\nHủy\nLưu ngân sách",
+      "bodyWidth": 390,
+      "viewport": 390
+    }
+  },
+  {
+    "name": "goal",
+    "trigger": "Tạo mục tiêu",
+    "save": true,
+    "state": {
+      "open": true,
+      "invalid": 0,
+      "errors": [
+        "Kiểm tra tên, số tiền mục tiêu và ngày hoàn thành"
+      ],
+      "text": "u *\nTên mục tiêu *\nSố tiền mục tiêu (₫) *\n₫\nSố tiền mục tiêu (₫) *\nTài khoản tích lũy\nVí tiền mặt\nTài khoản tích lũy\nBiểu tượng\nMục tiêu chung\nBiểu tượng\nNgày bắt đầu\n08/\n12/\n2026\nNgày bắt đầu\nDự kiến hoàn thành\nDD/\nMM/\nYYYY\nDự kiến hoàn thành\nHủy\nLưu mục tiêu",
+      "bodyWidth": 390,
+      "viewport": 390
+    }
+  },
+  {
+    "name": "debt",
+    "trigger": "Thêm khoản nợ",
+    "save": true,
+    "state": {
+      "open": true,
+      "invalid": 0,
+      "errors": [
+        "Kiểm tra tên, số tiền và ngày hạn trả"
+      ],
+      "text": "Số tiền gốc (₫) *\nNgày bắt đầu\n08/\n12/\n2026\nNgày bắt đầu\nHạn thanh toán\nDD/\nMM/\nYYYY\nHạn thanh toán\nLãi suất tham khảo (%/năm)\nLãi suất tham khảo (%/năm)\nỨng dụng chỉ lưu thông tin lãi suất để bạn theo dõi, chưa tự động tính lãi kép phát sinh.\nHủy\nLưu khoản nợ",
+      "bodyWidth": 390,
+      "viewport": 390
+    }
+  }
+]

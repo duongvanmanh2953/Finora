@@ -9,7 +9,6 @@ import 'lenis/dist/lenis.css';
 import {
   SpotlightCard,
   ShinyText,
-  DecryptedText,
   AuroraBackground,
   MagnetButton
 } from '../../components/reactbits';
@@ -41,14 +40,12 @@ import {
   HelpCircle,
   Share,
   ExternalLink,
-  Coins,
   Layers,
   WifiOff,
   SlidersHorizontal,
   FileSpreadsheet,
   CheckCircle,
   Calendar,
-  Landmark,
   CheckCheck
 } from 'lucide-react';
 import {
@@ -101,15 +98,17 @@ export function AppleSvgIcon({ size = 20, color = 'currentColor', className }: {
   );
 }
 
+
+
 // 7 Financial Overview Cards showcase with modern dark theme glassmorphism
 const DEMO_CARDS = [
   {
     title: 'Tổng Tài Sản Thực Tế',
     value: '542.800.000 ₫',
-    sub: '+14.8% (Tím trần danh mục)',
-    color: '#A78BFA', // Tím trần
-    bg: 'rgba(167, 139, 250, 0.08)',
-    border: 'rgba(167, 139, 250, 0.28)',
+    sub: '+14.8% so với kỳ trước',
+    color: '#D9BD70',
+    bg: 'rgba(217, 189, 112, 0.08)',
+    border: 'rgba(217, 189, 112, 0.28)',
     badge: '4 Tài khoản & Ví'
   },
   {
@@ -243,7 +242,7 @@ const LAZY_USER_SOLUTIONS = [
     solution: 'WebMCP AI & Quét tin nhắn VietQR tự động ghi sổ trong 1 giây',
     tag: 'TỰ ĐỘNG 100%',
     icon: Smartphone,
-    color: '#7C3AED'
+    color: '#D9BD70'
   },
   {
     problem: 'Không biết tiền lương tháng này bốc hơi đi đâu',
@@ -257,7 +256,7 @@ const LAZY_USER_SOLUTIONS = [
     solution: 'Smart Ledger đồng bộ giá HOSE & SJC, tự bóc tách vốn gốc và lãi thực tế',
     tag: 'ĐỊNH GIÁ REALTIME',
     icon: TrendingUp,
-    color: '#7C3AED'
+    color: '#D9BD70'
   },
   {
     problem: 'Sợ quên ngày trả nợ thẻ tín dụng bị phạt lãi cao',
@@ -301,8 +300,8 @@ const PRESET_NLP_COMMANDS = [
     category: 'Cổ phiếu HOSE',
     amount: '28.000.000 ₫',
     account: 'TK Chứng khoán SSI',
-    impact: 'Thêm vào Smart Ledger · Vốn gốc 28tr · Đồng bộ PnL tự động · Tím trần',
-    tagColor: '#7C3AED'
+    impact: 'Thêm vào Smart Ledger · Vốn gốc 28tr · Đồng bộ PnL tự động · Tăng trưởng',
+    tagColor: '#D9BD70'
   },
   {
     label: '💳 Quẹt thẻ VCB 12tr trả góp 6T',
@@ -377,7 +376,7 @@ const DEMO_RECOMMENDATION_PROFILES = [
         impact: '+5.600.000 ₫/tháng',
         scoreGain: 10,
         tag: 'TÍCH SẢN TỰ ĐỘNG',
-        tagColor: '#A78BFA'
+        tagColor: '#D9BD70'
       }
     ]
   },
@@ -386,7 +385,7 @@ const DEMO_RECOMMENDATION_PROFILES = [
     name: '2. Nhà đầu tư Tích sản',
     subtitle: 'Mục tiêu: Tối ưu danh mục Cổ phiếu VN30 & Vàng SJC',
     badge: 'TĂNG TRƯỞNG DANH MỤC',
-    color: '#7C3AED',
+    color: '#D9BD70',
     income: '55.000.000 ₫/tháng',
     baseScore: 84,
     savingsRate: '45%',
@@ -398,11 +397,11 @@ const DEMO_RECOMMENDATION_PROFILES = [
       {
         id: 'rec-stock',
         title: 'Tích sản định kỳ Cổ phiếu VN30 (FPT, SSI, HPG)',
-        action: 'DCA đều đặn hàng tháng vào các mã đầu ngành có ROE > 20% đón sóng Tím trần',
-        impact: 'Kỳ vọng +20.5%/năm 🟣',
+        action: 'Theo dõi giá vốn và biến động danh mục theo thời gian',
+        impact: 'Kịch bản minh họa · Không cam kết lợi nhuận',
         scoreGain: 7,
-        tag: 'TÍM TRẦN HOSE',
-        tagColor: '#7C3AED'
+        tag: 'TĂNG TRƯỞNG HOSE',
+        tagColor: '#D9BD70'
       },
       {
         id: 'rec-gold',
@@ -482,8 +481,8 @@ const DEMO_INVESTMENT_ASSETS = [
     pnlPct: 24.4,
     pnlAmount: 41250000,
     totalVal: 210000000,
-    color: '#7C3AED',
-    tag: 'Tím Trần HOSE 🟣'
+    color: '#D9BD70',
+    tag: 'Tăng trưởng HOSE '
   },
   {
     code: 'HPG',
@@ -497,7 +496,7 @@ const DEMO_INVESTMENT_ASSETS = [
     pnlAmount: 13200000,
     totalVal: 89400000,
     color: '#8B5CF6',
-    tag: 'Tăng trưởng 🟣'
+    tag: 'Tăng trưởng '
   },
   {
     code: 'SJC',
@@ -547,14 +546,14 @@ const DEMO_INVESTMENT_ASSETS = [
 const DEMO_APP_SCREENS = [
   {
     id: 'dashboard',
-    title: '1. Dashboard CFO & 7 Thẻ Dòng Tiền',
+    title: '1. Tổng quan Finora & dòng tiền',
     tag: 'TỔNG QUAN TÀI CHÍNH',
-    color: '#7C3AED',
-    desc: 'Bức tranh tài sản toàn diện: Tài sản ròng bóc tách Tím trần, tốc độ chi tiêu ngày, đồng hồ sức khỏe Speedometer và dự báo ngày thâm hụt.'
+    color: '#D9BD70',
+    desc: 'Bức tranh tài sản toàn diện: Tài sản ròng bóc tách Tăng trưởng, tốc độ chi tiêu ngày, đồng hồ sức khỏe Speedometer và dự báo ngày thâm hụt.'
   },
   {
     id: 'investment',
-    title: '2. Danh Mục Đầu Tư Đa Lớp (Tím Trần)',
+    title: '2. Danh Mục Đầu Tư Đa Lớp (Tăng trưởng)',
     tag: 'HOSE & SJC REALTIME',
     color: '#DFBA73',
     desc: 'Bóc tách rạch ròi Vốn gốc vs Lãi/Lỗ thực tế, tỷ suất ROI/IRR, tự động cập nhật giá cổ phiếu HOSE, vàng miếng SJC và lãi suất tiết kiệm kép.'
@@ -653,8 +652,8 @@ const FEATURE_PILLARS = [
     id: 2,
     title: 'Smart Ledger & Đa Tài Sản',
     subtitle: 'Đồng bộ giá HOSE, SJC & Bóc tách vốn gốc PnL',
-    badge: 'TÍCH SẢN TÍM TRẦN',
-    color: '#7C3AED',
+    badge: 'TÍCH SẢN TĂNG TRƯỞNG',
+    color: '#D9BD70',
     icon: TrendingUp,
     description: 'Theo dõi danh mục tài sản sinh lời đa lớp: Cổ phiếu Việt Nam (HOSE/HNX), Vàng miếng SJC, Nhẫn 9999, Crypto và Bất động sản với định giá tự động.',
     highlights: [
@@ -667,8 +666,8 @@ const FEATURE_PILLARS = [
         desc: 'Tích hợp nguồn giá chứng khoán (SSI, Yahoo Finance), giá vàng miếng SJC, vàng nhẫn 9999 và tiền mã hóa.'
       },
       {
-        title: 'Sắc thái "Tím Trần" độc quyền',
-        desc: 'Vị thế tài sản tăng trưởng vượt kỳ vọng được biểu đạt bằng mã màu Tím trần chuẩn thị trường chứng khoán Việt Nam.'
+        title: 'Theo dõi lãi/lỗ theo từng tài sản',
+        desc: 'Finora tách vốn gốc khỏi giá trị hiện tại để bạn theo dõi rõ biến động danh mục.'
       },
       {
         title: 'Asset Projection Engine (Dự phóng tương lai)',
@@ -679,7 +678,7 @@ const FEATURE_PILLARS = [
       tag: 'PORTFOLIO LEDGER PREVIEW',
       command: 'Danh Mục Tích Sản Đa Lớp',
       items: [
-        { label: 'Cổ phiếu FPT (1.500 CP)', val: '210.000.000 ₫', note: '+24.5% (Lãi +41.2tr) 🟣' },
+        { label: 'Cổ phiếu FPT (1.500 CP)', val: '210.000.000 ₫', note: '+24.5% (Lãi +41.2tr) ' },
         { label: 'Vàng miếng SJC (3 Lượng)', val: '255.000.000 ₫', note: '+12.8% (Lãi +29.0tr)' },
         { label: 'Tổng Tài Sản Ròng (Net Worth)', val: '542.800.000 ₫', note: 'Đã cấn trừ nghĩa vụ nợ' }
       ]
@@ -781,7 +780,7 @@ const COMPARISON_ROWS = [
   },
   {
     feature: 'Quản trị danh mục Đầu tư (Vàng, CP, Crypto)',
-    finora: 'Đồng bộ giá HOSE, SJC realtime, bóc tách vốn gốc & PnL Tím trần',
+    finora: 'Đồng bộ giá HOSE, SJC realtime, bóc tách vốn gốc & PnL Tăng trưởng',
     excel: 'Tự cập nhật giá tay thủ công',
     traditional: 'Không hỗ trợ hoặc chỉ ghi số tiền mua thô'
   },
@@ -993,7 +992,7 @@ export default function LandingPage() {
     <Box
       ref={rootRef}
       sx={{
-        bgcolor: '#030706',
+        bgcolor: '#17191A',
         color: '#F8FAFC',
         minHeight: '100vh',
         overflowX: 'hidden',
@@ -1013,10 +1012,10 @@ export default function LandingPage() {
           pointerEvents: 'none',
           zIndex: 0,
           background: `
-            radial-gradient(ellipse 90% 55% at 50% -8%, rgba(139, 92, 246, 0.28) 0%, rgba(3, 7, 6, 0) 70%),
-            radial-gradient(circle 850px at 90% 25%, rgba(16, 185, 129, 0.12) 0%, rgba(3, 7, 6, 0) 65%),
-            radial-gradient(circle 900px at 10% 65%, rgba(124, 58, 237, 0.16) 0%, rgba(3, 7, 6, 0) 70%),
-            radial-gradient(circle 600px at 50% 90%, rgba(223, 186, 115, 0.08) 0%, rgba(3, 7, 6, 0) 60%)
+            radial-gradient(ellipse 90% 55% at 50% -8%, rgba(201, 169, 94, 0.16) 0%, rgba(3, 7, 6, 0) 70%),
+            radial-gradient(circle 850px at 90% 25%, rgba(201, 169, 94, 0.07) 0%, rgba(3, 7, 6, 0) 65%),
+            radial-gradient(circle 900px at 10% 65%, rgba(201, 169, 94, 0.09) 0%, rgba(3, 7, 6, 0) 70%),
+            radial-gradient(circle 600px at 50% 90%, rgba(223, 186, 115, 0.06) 0%, rgba(3, 7, 6, 0) 60%)
           `
         }}
       />
@@ -1029,10 +1028,10 @@ export default function LandingPage() {
           bottom: 0,
           pointerEvents: 'none',
           zIndex: 0,
-          backgroundImage: 'radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px)',
-          backgroundSize: '24px 24px',
-          maskImage: 'radial-gradient(ellipse 85% 75% at 50% 30%, black 35%, transparent 88%)',
-          WebkitMaskImage: 'radial-gradient(ellipse 85% 75% at 50% 30%, black 35%, transparent 88%)'
+          backgroundImage: 'radial-gradient(rgba(232, 215, 171, 0.10) 1px, transparent 1px)',
+          backgroundSize: '28px 28px',
+          maskImage: 'radial-gradient(ellipse 82% 70% at 50% 28%, black 28%, transparent 82%)',
+          WebkitMaskImage: 'radial-gradient(ellipse 82% 70% at 50% 28%, black 28%, transparent 82%)'
         }}
       />
 
@@ -1061,26 +1060,26 @@ export default function LandingPage() {
                 width: { xs: 32, sm: 36 },
                 height: { xs: 32, sm: 36 },
                 borderRadius: '8px',
-                boxShadow: '0 4px 14px rgba(16, 185, 129, 0.35)',
-                border: '1px solid rgba(52, 211, 153, 0.4)',
+                boxShadow: '0 4px 14px rgba(197, 160, 89, 0.22)',
+                border: '1px solid rgba(223, 186, 115, 0.34)',
                 objectFit: 'contain'
               }}
             />
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Typography variant="h6" sx={{ fontWeight: 900, letterSpacing: -0.5, color: '#FFFFFF', lineHeight: 1, fontSize: { xs: 17, sm: 19 } }}>
+              <Typography variant="h6" sx={{ fontWeight: 600, letterSpacing: -0.5, color: '#FFFFFF', lineHeight: 1, fontSize: { xs: 17, sm: 19 } }}>
                 Finora
               </Typography>
               <Chip
-                label="AI Personal CFO"
+                label="Tích Sản"
                 size="small"
                 sx={{
                   display: { xs: 'none', sm: 'inline-flex' },
                   height: 20,
                   fontSize: 10,
-                  fontWeight: 800,
-                  bgcolor: 'rgba(16, 185, 129, 0.12)',
-                  color: '#34D399',
-                  border: '1px solid rgba(52, 211, 153, 0.25)',
+                  fontWeight: 600,
+                  bgcolor: 'rgba(197, 160, 89, 0.12)',
+                  color: GOLD_COLOR_TOKENS.goldLight,
+                  border: `1px solid ${GOLD_COLOR_TOKENS.goldBorder}`,
                   letterSpacing: '0.02em'
                 }}
               />
@@ -1088,25 +1087,25 @@ export default function LandingPage() {
           </Link>
 
           {/* Desktop Nav Links - Clean & Uncluttered */}
-          <Box sx={{ display: { xs: 'none', md: 'flex' }, alignItems: 'center', gap: { md: 2.2, lg: 3.2 }, fontSize: 13.5, fontWeight: 650 }}>
+          <Box sx={{ display: { xs: 'none', md: 'flex' }, alignItems: 'center', gap: { md: 2.2, lg: 3.2 }, fontSize: 13.5, fontWeight: 600 }}>
             <a
               href="#interactive-lab"
               style={{ color: '#E2E8F0', textDecoration: 'none', transition: 'color 0.2s' }}
-              onMouseEnter={e => (e.currentTarget.style.color = '#34D399')}
+              onMouseEnter={e => (e.currentTarget.style.color = GOLD_COLOR_TOKENS.goldLight)}
               onMouseLeave={e => (e.currentTarget.style.color = '#E2E8F0')}
             >
               Trợ lý AI
             </a>
             <a
               href="#investment-advisory"
-              style={{ color: '#34D399', textDecoration: 'none', transition: 'color 0.2s', fontWeight: 750 }}
+              style={{ color: GOLD_COLOR_TOKENS.goldLight, textDecoration: 'none', transition: 'color 0.2s', fontWeight: 600 }}
             >
               Đầu tư & Khuyến nghị
             </a>
             <a
               href="#feature-pillars"
               style={{ color: '#E2E8F0', textDecoration: 'none', transition: 'color 0.2s' }}
-              onMouseEnter={e => (e.currentTarget.style.color = '#34D399')}
+              onMouseEnter={e => (e.currentTarget.style.color = GOLD_COLOR_TOKENS.goldLight)}
               onMouseLeave={e => (e.currentTarget.style.color = '#E2E8F0')}
             >
               Trụ cột tính năng
@@ -1114,7 +1113,7 @@ export default function LandingPage() {
             <a
               href="#pricing"
               style={{ color: '#E2E8F0', textDecoration: 'none', transition: 'color 0.2s' }}
-              onMouseEnter={e => (e.currentTarget.style.color = '#34D399')}
+              onMouseEnter={e => (e.currentTarget.style.color = GOLD_COLOR_TOKENS.goldLight)}
               onMouseLeave={e => (e.currentTarget.style.color = '#E2E8F0')}
             >
               Bảng giá VIP
@@ -1128,19 +1127,19 @@ export default function LandingPage() {
               href="#app-download"
               variant="outlined"
               size="small"
-              startIcon={<Smartphone size={14} color="#34D399" />}
+              startIcon={<Smartphone size={14} color={GOLD_COLOR_TOKENS.goldLight} />}
               sx={{
-                borderColor: 'rgba(52, 211, 153, 0.35)',
-                color: '#34D399',
+                borderColor: GOLD_COLOR_TOKENS.goldBorder,
+                color: GOLD_COLOR_TOKENS.goldLight,
                 fontSize: 12,
-                fontWeight: 700,
+                fontWeight: 600,
                 borderRadius: '8px',
                 px: 1.4,
                 height: 34,
-                bgcolor: 'rgba(16, 185, 129, 0.06)',
+                bgcolor: 'rgba(197, 160, 89, 0.06)',
                 display: { xs: 'none', lg: 'inline-flex' },
                 textTransform: 'none',
-                '&:hover': { borderColor: '#34D399', bgcolor: 'rgba(52, 211, 153, 0.14)' }
+                '&:hover': { borderColor: GOLD_COLOR_TOKENS.goldLight, bgcolor: 'rgba(197, 160, 89, 0.14)' }
               }}
             >
               Tải App ({apkSizeMb})
@@ -1152,16 +1151,16 @@ export default function LandingPage() {
                 onClick={() => navigateToApp('/', navigate)}
                 startIcon={<LayoutDashboard size={14} />}
                 sx={{
-                  bgcolor: '#10B981',
-                  color: '#FFFFFF',
+                  bgcolor: GOLD_COLOR_TOKENS.goldMetallic,
+                  color: '#19150D',
                   fontSize: 13,
-                  fontWeight: 800,
+                  fontWeight: 600,
                   px: 2,
                   height: 36,
                   borderRadius: '8px',
                   whiteSpace: 'nowrap',
                   textTransform: 'none',
-                  '&:hover': { bgcolor: '#059669' }
+                  '&:hover': { bgcolor: GOLD_COLOR_TOKENS.goldLight }
                 }}
               >
                 Vào App
@@ -1174,7 +1173,7 @@ export default function LandingPage() {
                   sx={{
                     color: 'rgba(255, 255, 255, 0.85)',
                     fontSize: 13,
-                    fontWeight: 700,
+                    fontWeight: 600,
                     px: 1.5,
                     height: 34,
                     borderRadius: '8px',
@@ -1193,7 +1192,7 @@ export default function LandingPage() {
                     bgcolor: GOLD_COLOR_TOKENS.goldMetallic,
                     color: '#09261E',
                     fontSize: 12.5,
-                    fontWeight: 850,
+                    fontWeight: 600,
                     px: { xs: 1.5, sm: 2 },
                     height: 36,
                     borderRadius: '8px',
@@ -1237,7 +1236,7 @@ export default function LandingPage() {
             sx: {
               width: '85%',
               maxWidth: 320,
-              bgcolor: '#091310',
+              bgcolor: '#212426',
               borderLeft: '1px solid rgba(255, 255, 255, 0.1)',
               p: 2.5,
               display: 'flex',
@@ -1251,8 +1250,8 @@ export default function LandingPage() {
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pb: 2, mb: 2, borderBottom: '1px solid rgba(255, 255, 255, 0.08)' }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.2 }}>
               <img src="/logo.png?v=20261105" alt="Finora" style={{ width: 30, height: 30, borderRadius: 6 }} />
-              <Typography variant="subtitle1" sx={{ fontWeight: 850, color: '#FFFFFF', fontSize: 16 }}>
-                Finora · AI CFO
+              <Typography variant="subtitle1" sx={{ fontWeight: 600, color: '#FFFFFF', fontSize: 16 }}>
+                Finora · Tích Sản
               </Typography>
             </Box>
             <IconButton onClick={() => setMobileDrawerOpen(false)} sx={{ color: '#94A3B8', p: 0.5 }}>
@@ -1272,10 +1271,10 @@ export default function LandingPage() {
               sx={{
                 bgcolor: GOLD_COLOR_TOKENS.goldMetallic,
                 color: '#09261E',
-                fontWeight: 850,
+                fontWeight: 600,
                 py: 1,
                 fontSize: 13,
-                borderRadius: '10px',
+                borderRadius: '8px',
                 '&:hover': { bgcolor: GOLD_COLOR_TOKENS.goldLight }
               }}
             >
@@ -1294,10 +1293,10 @@ export default function LandingPage() {
                 sx={{
                   bgcolor: '#10B981',
                   color: '#FFFFFF',
-                  fontWeight: 800,
+                  fontWeight: 600,
                   py: 1.1,
                   fontSize: 14,
-                  borderRadius: '10px',
+                  borderRadius: '8px',
                   '&:hover': { bgcolor: '#059669' }
                 }}
               >
@@ -1314,10 +1313,10 @@ export default function LandingPage() {
                 sx={{
                   borderColor: 'rgba(255, 255, 255, 0.2)',
                   color: '#FFFFFF',
-                  fontWeight: 700,
+                  fontWeight: 600,
                   py: 0.9,
                   fontSize: 13,
-                  borderRadius: '10px',
+                  borderRadius: '8px',
                   '&:hover': { borderColor: '#10B981', bgcolor: 'rgba(16, 185, 129, 0.08)' }
                 }}
               >
@@ -1349,7 +1348,7 @@ export default function LandingPage() {
                     gap: 12,
                     textDecoration: 'none',
                     color: item.highlight ? '#34D399' : '#E2E8F0',
-                    fontWeight: item.highlight ? 800 : 650,
+                    fontWeight: item.highlight ? 600 : 650,
                     fontSize: 14,
                     padding: '8px 12px',
                     borderRadius: 8,
@@ -1376,9 +1375,9 @@ export default function LandingPage() {
               borderColor: 'rgba(52, 211, 153, 0.35)',
               bgcolor: 'rgba(16, 185, 129, 0.08)',
               color: '#FFFFFF',
-              fontWeight: 750,
+              fontWeight: 600,
               py: 1.1,
-              borderRadius: '10px',
+              borderRadius: '8px',
               textTransform: 'none',
               justifyContent: 'center',
               '&:hover': {
@@ -1402,9 +1401,9 @@ export default function LandingPage() {
               borderColor: 'rgba(255, 255, 255, 0.2)',
               bgcolor: 'rgba(255, 255, 255, 0.05)',
               color: '#FFFFFF',
-              fontWeight: 750,
+              fontWeight: 600,
               py: 1.1,
-              borderRadius: '10px',
+              borderRadius: '8px',
               textTransform: 'none',
               justifyContent: 'center',
               '&:hover': {
@@ -1444,7 +1443,7 @@ export default function LandingPage() {
               gap: 1.2,
               px: 2,
               py: 0.75,
-              borderRadius: 50,
+              borderRadius: 8,
               bgcolor: 'rgba(197, 160, 89, 0.12)',
               border: `1px solid ${GOLD_COLOR_TOKENS.goldBorder}`,
               backdropFilter: 'blur(10px)',
@@ -1453,11 +1452,11 @@ export default function LandingPage() {
           >
             <Crown size={16} color={GOLD_COLOR_TOKENS.goldMetallic} />
             <ShinyText
-              text="HỆ ĐIỀU HÀNH TÀI CHÍNH CÁ NHÂN (AI PERSONAL CFO) ĐẦU TIÊN TẠI VIỆT NAM"
+              text="FINORA · TÍCH SẢN CÁ NHÂN"
               color={GOLD_COLOR_TOKENS.goldLight}
               shineColor="#FFFFFF"
               speed={3.5}
-              sx={{ fontWeight: 800, fontSize: { xs: 11, sm: 12.5 }, letterSpacing: 0.4 }}
+              sx={{ fontWeight: 600, fontSize: { xs: 11, sm: 12.5 }, letterSpacing: 0.4 }}
             />
           </Box>
 
@@ -1466,7 +1465,7 @@ export default function LandingPage() {
             variant="h1"
             sx={{
               fontSize: { xs: '2.1rem', sm: '3.4rem', md: '4.4rem' },
-              fontWeight: 950,
+              fontWeight: 600,
               letterSpacing: { xs: '-0.02em', md: '-0.035em' },
               lineHeight: { xs: 1.18, md: 1.12 },
               maxWidth: 1000,
@@ -1477,8 +1476,8 @@ export default function LandingPage() {
             Làm chủ dòng tiền cá nhân. <br />
             <ShinyText
               text="Kiến tạo tài sản vững bền."
-              color="#34D399"
-              shineColor="#E0E7FF"
+              color="#D9BD70"
+              shineColor="#FFF2CB"
               speed={3.8}
               sx={{
                 fontSize: 'inherit',
@@ -1502,51 +1501,10 @@ export default function LandingPage() {
               px: { xs: 1, sm: 0 }
             }}
           >
-            Tối đa hóa chiều sâu thống kê nhưng <strong>tối thiểu hóa thao tác nhập liệu (Zero-Touch)</strong>: Cố vấn tài chính AI gợi ý cắt giảm chi phí, bóc tách vốn đầu tư Tím trần (HOSE/SJC), Radar cảnh báo ngày cháy túi và Trợ lý WebMCP AI 2 chiều chuẩn xác.
+            Theo dõi thu chi, khoản nợ, mục tiêu tiết kiệm và danh mục đầu tư trong một sổ tài chính cá nhân. Ghi giao dịch nhanh, xem dòng tiền theo kỳ và kiểm tra tiến độ tài sản.
           </Typography>
 
-          {/* Realtime Financial Ticker Bar with SpotlightCard & DecryptedText */}
-          <Box className="hero-anim" sx={{ maxWidth: 920, width: '100%', mx: 'auto', mb: 3.5 }}>
-            <SpotlightCard
-              spotlightColor="rgba(124, 58, 237, 0.22)"
-              borderColor="rgba(255, 255, 255, 0.1)"
-              sx={{
-                p: 1.25,
-                borderRadius: '16px',
-                bgcolor: 'rgba(15, 23, 20, 0.75)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-around',
-                gap: 1.5,
-                flexWrap: 'wrap'
-              }}
-            >
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8 }}>
-                <TrendingUp size={15} color="#7C3AED" />
-                <Typography variant="caption" sx={{ color: '#E2E8F0', fontWeight: 700 }}>
-                  VN-Index: <DecryptedText text="1,286.4" sx={{ color: '#A78BFA', fontWeight: 800 }} /> <span style={{ color: '#7C3AED' }}>(+1.8% 🟣)</span>
-                </Typography>
-              </Box>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8 }}>
-                <Coins size={15} color="#DFBA73" />
-                <Typography variant="caption" sx={{ color: '#E2E8F0', fontWeight: 700 }}>
-                  Vàng SJC: <DecryptedText text="85.5 Tr/Lượng" sx={{ color: '#FCD34D', fontWeight: 800 }} />
-                </Typography>
-              </Box>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8 }}>
-                <Landmark size={15} color="#10B981" />
-                <Typography variant="caption" sx={{ color: '#E2E8F0', fontWeight: 700 }}>
-                  Lãi suất: <span style={{ color: '#34D399', fontWeight: 800 }}>5.8% - 6.5%/năm</span>
-                </Typography>
-              </Box>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8 }}>
-                <ShieldCheck size={15} color="#38BDF8" />
-                <Typography variant="caption" sx={{ color: '#E2E8F0', fontWeight: 700 }}>
-                  Bảo mật: <span style={{ color: '#38BDF8', fontWeight: 800 }}>100% Local-First Offline</span>
-                </Typography>
-              </Box>
-            </SpotlightCard>
-          </Box>
+
 
           {/* CTA Buttons with MagnetButton */}
           <Box
@@ -1571,13 +1529,13 @@ export default function LandingPage() {
               sx={{
                 backgroundColor: GOLD_COLOR_TOKENS.goldMetallic,
                 color: '#09261E',
-                fontWeight: 850,
-                fontSize: { xs: 14.5, sm: 15 },
-                px: { xs: 3, sm: 3.5 },
-                py: { xs: 1.4, sm: 1.45 },
+                fontWeight: 600,
+                fontSize: { xs: 14, sm: 14.5 },
+                px: { xs: 2.5, sm: 3 },
+                py: { xs: 1.1, sm: 1.15 },
                 width: { xs: '100%', md: 'auto' },
                 borderRadius: 2.5,
-                boxShadow: '0 10px 30px rgba(197, 160, 89, 0.4)',
+                boxShadow: '0 6px 18px rgba(197, 160, 89, 0.24)',
                 textTransform: 'none',
                 '&:hover': { backgroundColor: GOLD_COLOR_TOKENS.goldLight }
               }}
@@ -1597,19 +1555,19 @@ export default function LandingPage() {
                 size="large"
                 component="a"
                 href="#interactive-lab"
-                startIcon={<Zap size={16} color="#34D399" />}
+                startIcon={<Zap size={16} color="#D9BD70" />}
                 sx={{
                   flex: { xs: 1, md: 'initial' },
-                  borderColor: 'rgba(52, 211, 153, 0.35)',
-                  color: '#34D399',
-                  fontWeight: 750,
-                  fontSize: { xs: 13.5, sm: 14.5 },
-                  px: { xs: 2, sm: 2.8 },
-                  py: { xs: 1.35, sm: 1.45 },
+                  borderColor: 'rgba(217, 189, 112, 0.4)',
+                  color: '#E6D19A',
+                  fontWeight: 600,
+                  fontSize: { xs: 13, sm: 13.5 },
+                  px: { xs: 1.6, sm: 2.25 },
+                  py: { xs: 1.05, sm: 1.1 },
                   borderRadius: 2.5,
-                  bgcolor: 'rgba(16, 185, 129, 0.08)',
+                  bgcolor: 'rgba(217, 189, 112, 0.08)',
                   textTransform: 'none',
-                  '&:hover': { borderColor: '#34D399', bgcolor: 'rgba(16, 185, 129, 0.16)' }
+                  '&:hover': { borderColor: '#E8D39A', bgcolor: 'rgba(217, 189, 112, 0.16)' }
                 }}
               >
                 Thử nghiệm Trực tiếp
@@ -1620,19 +1578,19 @@ export default function LandingPage() {
                 href="#app-showcase"
                 variant="outlined"
                 size="large"
-                startIcon={<LayoutDashboard size={16} color="#A78BFA" />}
+                startIcon={<LayoutDashboard size={16} color="#C8BDA2" />}
                 sx={{
                   flex: { xs: 1, md: 'initial' },
-                  borderColor: 'rgba(139, 92, 246, 0.35)',
-                  color: '#C4B5FD',
-                  fontWeight: 750,
-                  fontSize: { xs: 13.5, sm: 14.5 },
-                  px: { xs: 2, sm: 2.8 },
-                  py: { xs: 1.35, sm: 1.45 },
+                  borderColor: 'rgba(255,255,255,0.2)',
+                  color: '#E7E1D2',
+                  fontWeight: 600,
+                  fontSize: { xs: 13, sm: 13.5 },
+                  px: { xs: 1.6, sm: 2.25 },
+                  py: { xs: 1.05, sm: 1.1 },
                   borderRadius: 2.5,
-                  bgcolor: 'rgba(124, 58, 237, 0.08)',
+                  bgcolor: 'rgba(255,255,255,0.035)',
                   textTransform: 'none',
-                  '&:hover': { borderColor: '#A78BFA', bgcolor: 'rgba(124, 58, 237, 0.16)' }
+                  '&:hover': { borderColor: '#D9BD70', bgcolor: 'rgba(217, 189, 112, 0.12)' }
                 }}
               >
                 Xem Giao diện App
@@ -1651,7 +1609,7 @@ export default function LandingPage() {
               <span>Không lưu dữ liệu ngân hàng</span>
             </Box>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <WifiOff size={16} color="#38BDF8" />
+              <WifiOff size={16} color="#D9BD70" />
               <span>Chạy ngoại tuyến 100%</span>
             </Box>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -1672,21 +1630,21 @@ export default function LandingPage() {
               gap: 1.2,
               px: 2.2,
               py: 0.8,
-              borderRadius: 50,
+              borderRadius: 8,
               bgcolor: 'rgba(16, 185, 129, 0.08)',
               border: '1px solid rgba(52, 211, 153, 0.25)',
-              color: '#34D399',
+              color: '#D9BD70',
               textDecoration: 'none',
               fontSize: { xs: 12, sm: 13 },
-              fontWeight: 750,
+              fontWeight: 600,
               transition: 'all 0.25s ease',
               '&:hover': {
-                bgcolor: 'rgba(16, 185, 129, 0.18)',
-                borderColor: '#34D399'
+                bgcolor: 'rgba(217, 189, 112, 0.16)',
+                borderColor: '#E8D39A'
               }
             }}
           >
-            <span>⚡ Chạm để thử Cố vấn AI, Đầu tư Tím trần & Giao diện ứng dụng bên dưới</span>
+            <span>⚡ Thử các công cụ dòng tiền và tích sản của Finora</span>
             <ChevronDown size={15} />
           </Box>
         </Container>
@@ -1715,23 +1673,23 @@ export default function LandingPage() {
                 bgcolor: 'rgba(16, 185, 129, 0.15)',
                 color: '#34D399',
                 border: '1px solid rgba(52, 211, 153, 0.35)',
-                fontWeight: 850,
+                fontWeight: 600,
                 fontSize: 11,
                 mb: 1.5
               }}
             />
-            <Typography variant="h3" sx={{ fontWeight: 900, letterSpacing: -1, mb: 1.5, fontSize: { xs: '1.75rem', sm: '2.4rem', md: '2.8rem' } }}>
+            <Typography variant="h3" sx={{ fontWeight: 600, letterSpacing: -1, mb: 1.5, fontSize: { xs: '1.75rem', sm: '2.4rem', md: '2.8rem' } }}>
               Chạm Để Thử — Xem Thuật Toán Vận Hành Ngay
             </Typography>
             <Typography variant="body1" sx={{ color: '#94A3B8', maxWidth: 720, mx: 'auto', fontSize: { xs: 14, sm: 16 } }}>
-              Không cần đăng ký trước. Hãy chọn thử 1 trong 5 công cụ bên dưới để trải nghiệm thuật toán Cố vấn AI, Đầu tư Tím trần và Sổ quỹ tự động của Finora.
+              Không cần đăng ký trước. Hãy chọn thử 1 trong 5 công cụ bên dưới để trải nghiệm thuật toán Cố vấn AI, Đầu tư Tăng trưởng và Sổ quỹ tự động của Finora.
             </Typography>
 
             {/* 5 Tab Switchers */}
             <Box sx={{ display: 'flex', justifyContent: 'center', gap: 1.2, mt: 3.5, flexWrap: 'wrap' }}>
               {[
                 { id: 'recommendations', label: '1. Cố Vấn Khuyến Nghị AI 🤖', icon: Bot, color: '#10B981' },
-                { id: 'investment', label: '2. Đầu Tư Tích Sản Tím Trần 🟣', icon: TrendingUp, color: '#7C3AED' },
+                { id: 'investment', label: '2. Đầu tư & tích sản', icon: TrendingUp, color: '#D9BD70' },
                 { id: 'calendar', label: '3. Lịch Dòng Tiền & Sổ Quỹ 🗓️', icon: Calendar, color: '#06B6D4' },
                 { id: 'burnRate', label: '4. Radar Ngày Cháy Túi 🛡️', icon: SlidersHorizontal, color: '#F59E0B' },
                 { id: 'parser', label: '5. AI Command Bar ⚡', icon: Zap, color: '#38BDF8' }
@@ -1745,11 +1703,11 @@ export default function LandingPage() {
                     onClick={() => setActiveLabTab(tab.id as any)}
                     startIcon={<Icon size={16} color={isSelected ? '#09261E' : tab.color} />}
                     sx={{
-                      borderRadius: '50px',
-                      px: { xs: 1.8, sm: 2.5 },
-                      py: 0.9,
-                      fontWeight: 800,
-                      fontSize: { xs: 12, sm: 13.5 },
+                      borderRadius: '8px',
+                      px: { xs: 1.4, sm: 2 },
+                      py: { xs: 0.6, sm: 0.75 },
+                      fontWeight: 600,
+                      fontSize: { xs: 11.5, sm: 12.5 },
                       textTransform: 'none',
                       bgcolor: isSelected ? tab.color : 'rgba(255,255,255,0.03)',
                       color: isSelected ? '#09261E' : '#E2E8F0',
@@ -1776,14 +1734,14 @@ export default function LandingPage() {
                 mx: 'auto',
                 mb: 2.5,
                 p: 1.5,
-                borderRadius: '12px',
+                borderRadius: '8px',
                 bgcolor: 'rgba(16, 185, 129, 0.18)',
                 border: '1px solid rgba(52, 211, 153, 0.4)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 color: '#34D399',
-                fontWeight: 750,
+                fontWeight: 600,
                 fontSize: 13.5
               }}
             >
@@ -1803,9 +1761,9 @@ export default function LandingPage() {
               spotlightColor="rgba(16, 185, 129, 0.18)"
               borderColor="rgba(52, 211, 153, 0.35)"
               sx={{
-                p: { xs: 2.5, sm: 4 },
-                borderRadius: '24px',
-                bgcolor: 'rgba(12, 22, 17, 0.95)',
+                p: { xs: 1.75, sm: 2.75 },
+                borderRadius: '8px',
+                bgcolor: 'rgba(33, 36, 38, 0.95)',
                 boxShadow: '0 20px 50px rgba(0,0,0,0.6)',
                 maxWidth: 980,
                 mx: 'auto'
@@ -1813,17 +1771,17 @@ export default function LandingPage() {
             >
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1.5, mb: 3 }}>
                 <Box>
-                  <Typography variant="caption" sx={{ color: '#34D399', fontWeight: 850, letterSpacing: 0.5, textTransform: 'uppercase' }}>
+                  <Typography variant="caption" sx={{ color: '#34D399', fontWeight: 600, letterSpacing: 0.5, textTransform: 'uppercase' }}>
                     CỐ VẤN TÀI CHÍNH THÔNG MINH (AI FINANCIAL ADVISOR)
                   </Typography>
-                  <Typography variant="h5" sx={{ fontWeight: 900, color: '#FFFFFF', mt: 0.3 }}>
+                  <Typography variant="h5" sx={{ fontWeight: 600, color: '#FFFFFF', mt: 0.3 }}>
                     Chọn Hồ Sơ Giả Lập Để Xem Chẩn Đoán & Khuyến Nghị Thực Chiến
                   </Typography>
                 </Box>
                 <Chip
                   label="REALTIME DIAGNOSIS"
                   size="small"
-                  sx={{ bgcolor: 'rgba(16, 185, 129, 0.15)', color: '#34D399', fontWeight: 800, fontSize: 11 }}
+                  sx={{ bgcolor: 'rgba(16, 185, 129, 0.15)', color: '#34D399', fontWeight: 600, fontSize: 11 }}
                 />
               </Box>
 
@@ -1841,7 +1799,7 @@ export default function LandingPage() {
                       }}
                       sx={{
                         p: 2,
-                        borderRadius: '16px',
+                        borderRadius: '8px',
                         cursor: 'pointer',
                         bgcolor: isCur ? `${prof.color}15` : 'rgba(255,255,255,0.02)',
                         border: `1.5px solid ${isCur ? prof.color : 'rgba(255,255,255,0.08)'}`,
@@ -1853,13 +1811,13 @@ export default function LandingPage() {
                         <Chip
                           label={prof.badge}
                           size="small"
-                          sx={{ height: 20, fontSize: 10, fontWeight: 800, bgcolor: `${prof.color}25`, color: prof.color }}
+                          sx={{ height: 20, fontSize: 10, fontWeight: 600, bgcolor: `${prof.color}25`, color: prof.color }}
                         />
-                        <Typography variant="caption" sx={{ color: '#94A3B8', fontWeight: 700 }}>
+                        <Typography variant="caption" sx={{ color: '#94A3B8', fontWeight: 600 }}>
                           {prof.income}
                         </Typography>
                       </Box>
-                      <Typography variant="subtitle2" sx={{ fontWeight: 850, color: '#FFFFFF', fontSize: 14 }}>
+                      <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#FFFFFF', fontSize: 14 }}>
                         {prof.name}
                       </Typography>
                       <Typography variant="caption" sx={{ color: '#94A3B8', display: 'block', mt: 0.3 }}>
@@ -1872,28 +1830,28 @@ export default function LandingPage() {
 
               {/* Diagnosis scorecard & Speedometer */}
               <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1.15fr 0.85fr' }, gap: 3, mb: 3.5 }}>
-                <Box sx={{ p: 2.5, borderRadius: '18px', bgcolor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
-                  <Typography variant="caption" sx={{ color: '#A78BFA', fontWeight: 850, textTransform: 'uppercase' }}>
+                <Box sx={{ p: 2.5, borderRadius: '8px', bgcolor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                  <Typography variant="caption" sx={{ color: '#D9BD70', fontWeight: 600, textTransform: 'uppercase' }}>
                     CHẨN ĐOÁN DÒNG TIỀN TỰ ĐỘNG
                   </Typography>
-                  <Typography variant="body1" sx={{ color: '#FFFFFF', fontWeight: 700, mt: 0.8, mb: 2, lineHeight: 1.5 }}>
+                  <Typography variant="body1" sx={{ color: '#FFFFFF', fontWeight: 600, mt: 0.8, mb: 2, lineHeight: 1.5 }}>
                     {currentRecProfile.diagnosis}
                   </Typography>
 
                   <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1.5 }}>
                     <Box sx={{ p: 1.5, borderRadius: 2, bgcolor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
-                      <Typography variant="caption" sx={{ color: '#94A3B8', fontWeight: 700 }}>Tỷ Lệ Tiết Kiệm</Typography>
-                      <Typography variant="subtitle1" sx={{ color: '#34D399', fontWeight: 900 }}>{currentRecProfile.savingsRate}</Typography>
+                      <Typography variant="caption" sx={{ color: '#94A3B8', fontWeight: 600 }}>Tỷ Lệ Tiết Kiệm</Typography>
+                      <Typography variant="subtitle1" sx={{ color: '#34D399', fontWeight: 600 }}>{currentRecProfile.savingsRate}</Typography>
                       <Typography variant="caption" sx={{ color: '#64748B', fontSize: 10 }}>{currentRecProfile.savingsStatus}</Typography>
                     </Box>
                     <Box sx={{ p: 1.5, borderRadius: 2, bgcolor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
-                      <Typography variant="caption" sx={{ color: '#94A3B8', fontWeight: 700 }}>Dòng Tiền Dôi Dư</Typography>
-                      <Typography variant="subtitle1" sx={{ color: '#38BDF8', fontWeight: 900 }}>{currentRecProfile.freeCashflow}</Typography>
+                      <Typography variant="caption" sx={{ color: '#94A3B8', fontWeight: 600 }}>Dòng Tiền Dôi Dư</Typography>
+                      <Typography variant="subtitle1" sx={{ color: '#38BDF8', fontWeight: 600 }}>{currentRecProfile.freeCashflow}</Typography>
                       <Typography variant="caption" sx={{ color: '#64748B', fontSize: 10 }}>Khả dụng tháng</Typography>
                     </Box>
                     <Box sx={{ p: 1.5, borderRadius: 2, bgcolor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
-                      <Typography variant="caption" sx={{ color: '#94A3B8', fontWeight: 700 }}>Tỷ Lệ Nợ/Thu</Typography>
-                      <Typography variant="subtitle1" sx={{ color: currentRecProfile.debtRatio.includes('Báo động') ? '#EF4444' : '#F59E0B', fontWeight: 900 }}>
+                      <Typography variant="caption" sx={{ color: '#94A3B8', fontWeight: 600 }}>Tỷ Lệ Nợ/Thu</Typography>
+                      <Typography variant="subtitle1" sx={{ color: currentRecProfile.debtRatio.includes('Báo động') ? '#EF4444' : '#F59E0B', fontWeight: 600 }}>
                         {currentRecProfile.debtRatio.split(' ')[0]}
                       </Typography>
                       <Typography variant="caption" sx={{ color: '#64748B', fontSize: 10 }}>Chỉ số đòn bẩy</Typography>
@@ -1901,20 +1859,20 @@ export default function LandingPage() {
                   </Box>
                 </Box>
 
-                <Box sx={{ p: 2, borderRadius: '18px', bgcolor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-                  <Typography variant="caption" sx={{ color: '#CBD5E1', fontWeight: 800, mb: 1 }}>
+                <Box sx={{ p: 2, borderRadius: '8px', bgcolor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+                  <Typography variant="caption" sx={{ color: '#CBD5E1', fontWeight: 600, mb: 1 }}>
                     ĐIỂM SỨC KHỎE TÀI CHÍNH TỰ ĐỘNG
                   </Typography>
                   <SemiCircleGauge score={dynamicHealthScore} size={isMobile ? 210 : 250} title="Health Score" />
-                  <Typography variant="caption" sx={{ color: dynamicHealthScore >= 80 ? '#34D399' : '#F59E0B', fontWeight: 750, mt: 0.5 }}>
+                  <Typography variant="caption" sx={{ color: dynamicHealthScore >= 80 ? '#34D399' : '#F59E0B', fontWeight: 600, mt: 0.5 }}>
                     {appliedRecs.length > 0 ? `Đã cải thiện +${appliedScoreBoost} điểm sau khi áp dụng khuyến nghị!` : 'Bấm "Áp dụng khuyến nghị" bên dưới để tối ưu điểm số'}
                   </Typography>
                 </Box>
               </Box>
 
               {/* Actionable Recommendations List */}
-              <Typography variant="subtitle2" sx={{ color: '#34D399', fontWeight: 850, mb: 1.5, textTransform: 'uppercase', letterSpacing: 0.5 }}>
-                KHUYẾN NGHỊ HÀNH ĐỘNG CỤ THỂ TỪ AI CFO (BẤM ĐỂ ÁP DỤNG NGAY):
+              <Typography variant="subtitle2" sx={{ color: '#34D399', fontWeight: 600, mb: 1.5, textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                GỢI Ý HÀNH ĐỘNG TỪ TRỢ LÝ TÀI CHÍNH AI:
               </Typography>
 
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.8 }}>
@@ -1925,7 +1883,7 @@ export default function LandingPage() {
                       key={rec.id}
                       sx={{
                         p: 2,
-                        borderRadius: '16px',
+                        borderRadius: '8px',
                         bgcolor: isApplied ? 'rgba(16, 185, 129, 0.12)' : 'rgba(255,255,255,0.02)',
                         border: `1.5px solid ${isApplied ? '#10B981' : 'rgba(255,255,255,0.08)'}`,
                         display: 'flex',
@@ -1941,9 +1899,9 @@ export default function LandingPage() {
                           <Chip
                             label={rec.tag}
                             size="small"
-                            sx={{ height: 20, fontSize: 10, fontWeight: 850, bgcolor: `${rec.tagColor}25`, color: rec.tagColor }}
+                            sx={{ height: 20, fontSize: 10, fontWeight: 600, bgcolor: `${rec.tagColor}25`, color: rec.tagColor }}
                           />
-                          <Typography variant="subtitle1" sx={{ fontWeight: 850, color: '#FFFFFF', fontSize: 15 }}>
+                          <Typography variant="subtitle1" sx={{ fontWeight: 600, color: '#FFFFFF', fontSize: 15 }}>
                             {rec.title}
                           </Typography>
                         </Box>
@@ -1955,7 +1913,7 @@ export default function LandingPage() {
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, width: { xs: '100%', sm: 'auto' }, justifyContent: 'space-between' }}>
                         <Box sx={{ textAlign: { xs: 'left', sm: 'right' } }}>
                           <Typography variant="caption" sx={{ color: '#94A3B8', display: 'block', fontSize: 11 }}>Tác động dòng tiền:</Typography>
-                          <Typography variant="subtitle2" sx={{ fontWeight: 900, color: isApplied ? '#34D399' : '#FFFFFF' }}>
+                          <Typography variant="subtitle2" sx={{ fontWeight: 600, color: isApplied ? '#34D399' : '#FFFFFF' }}>
                             {rec.impact}
                           </Typography>
                         </Box>
@@ -1974,8 +1932,8 @@ export default function LandingPage() {
                           }}
                           startIcon={isApplied ? <CheckCheck size={14} /> : <Zap size={14} />}
                           sx={{
-                            borderRadius: '10px',
-                            fontWeight: 800,
+                            borderRadius: '8px',
+                            fontWeight: 600,
                             fontSize: 12.5,
                             textTransform: 'none',
                             px: 2,
@@ -2000,15 +1958,15 @@ export default function LandingPage() {
             </SpotlightCard>
           )}
 
-          {/* TAB 2: MULTI-ASSET PORTFOLIO & TÍM TRẦN INVESTMENT TRACKER */}
+          {/* TAB 2: MULTI-ASSET PORTFOLIO & TĂNG TRƯỞNG INVESTMENT TRACKER */}
           {activeLabTab === 'investment' && (
             <SpotlightCard
-              spotlightColor="rgba(124, 58, 237, 0.22)"
-              borderColor="rgba(124, 58, 237, 0.35)"
+              spotlightColor="rgba(217, 189, 112, 0.16)"
+              borderColor="rgba(217, 189, 112, 0.35)"
               sx={{
-                p: { xs: 2.5, sm: 4 },
-                borderRadius: '24px',
-                bgcolor: 'rgba(12, 22, 17, 0.95)',
+                p: { xs: 1.75, sm: 2.75 },
+                borderRadius: '8px',
+                bgcolor: 'rgba(33, 36, 38, 0.95)',
                 boxShadow: '0 20px 50px rgba(0,0,0,0.6)',
                 maxWidth: 980,
                 mx: 'auto'
@@ -2016,39 +1974,39 @@ export default function LandingPage() {
             >
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1.5, mb: 3 }}>
                 <Box>
-                  <Typography variant="caption" sx={{ color: '#A78BFA', fontWeight: 850, letterSpacing: 0.5, textTransform: 'uppercase' }}>
-                    SMART LEDGER ĐA LỚP & TÍCH SẢN TÍM TRẦN 🟣
+                  <Typography variant="caption" sx={{ color: '#D9BD70', fontWeight: 600, letterSpacing: 0.5, textTransform: 'uppercase' }}>
+                    DANH MỤC ĐẦU TƯ & TÍCH SẢN
                   </Typography>
-                  <Typography variant="h5" sx={{ fontWeight: 900, color: '#FFFFFF', mt: 0.3 }}>
+                  <Typography variant="h5" sx={{ fontWeight: 600, color: '#FFFFFF', mt: 0.3 }}>
                     Đồng Bộ Bảng Giá HOSE, SJC & Bóc Tách Vốn Gốc Lãi Thực Tế
                   </Typography>
                 </Box>
                 <Chip
-                  label="TÍM TRẦN REALTIME"
+                  label="TĂNG TRƯỞNG REALTIME"
                   size="small"
-                  sx={{ bgcolor: 'rgba(124, 58, 237, 0.2)', color: '#C4B5FD', fontWeight: 800, fontSize: 11 }}
+                  sx={{ bgcolor: 'rgba(217, 189, 112, 0.14)', color: '#F4D58D', fontWeight: 600, fontSize: 11 }}
                 />
               </Box>
 
               {/* Portfolio summary bar */}
               <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' }, gap: 2, mb: 3 }}>
-                <Box sx={{ p: 2, borderRadius: '14px', bgcolor: 'rgba(124, 58, 237, 0.1)', border: '1.5px solid rgba(139, 92, 246, 0.35)' }}>
-                  <Typography variant="caption" sx={{ color: '#C4B5FD', fontWeight: 800 }}>TỔNG GIÁ TRỊ DANH MỤC (NAV)</Typography>
-                  <Typography variant="h5" sx={{ fontWeight: 950, color: '#FFFFFF', mt: 0.5 }}>
+                <Box sx={{ p: 2, borderRadius: '8px', bgcolor: 'rgba(217, 189, 112, 0.08)', border: '1.5px solid rgba(217, 189, 112, 0.35)' }}>
+                  <Typography variant="caption" sx={{ color: '#F4D58D', fontWeight: 600 }}>TỔNG GIÁ TRỊ DANH MỤC (NAV)</Typography>
+                  <Typography variant="h5" sx={{ fontWeight: 600, color: '#FFFFFF', mt: 0.5 }}>
                     {totalPortfolioValue.toLocaleString('vi-VN')} ₫
                   </Typography>
-                  <Typography variant="caption" sx={{ color: '#A78BFA' }}>5 Vị thế đa tài sản đang sinh lời</Typography>
+                  <Typography variant="caption" sx={{ color: '#D9BD70' }}>5 Vị thế đa tài sản đang sinh lời</Typography>
                 </Box>
-                <Box sx={{ p: 2, borderRadius: '14px', bgcolor: 'rgba(16, 185, 129, 0.08)', border: '1.5px solid rgba(16, 185, 129, 0.3)' }}>
-                  <Typography variant="caption" sx={{ color: '#6EE7B7', fontWeight: 800 }}>LỢI NHUẬN THỰC TẾ (PNL)</Typography>
-                  <Typography variant="h5" sx={{ fontWeight: 950, color: '#34D399', mt: 0.5 }}>
+                <Box sx={{ p: 2, borderRadius: '8px', bgcolor: 'rgba(16, 185, 129, 0.08)', border: '1.5px solid rgba(16, 185, 129, 0.3)' }}>
+                  <Typography variant="caption" sx={{ color: '#6EE7B7', fontWeight: 600 }}>LỢI NHUẬN THỰC TẾ (PNL)</Typography>
+                  <Typography variant="h5" sx={{ fontWeight: 600, color: '#34D399', mt: 0.5 }}>
                     +{totalPortfolioPnL.toLocaleString('vi-VN')} ₫
                   </Typography>
                   <Typography variant="caption" sx={{ color: '#34D399' }}>Tỷ suất sinh lời bình quân: +15.6%</Typography>
                 </Box>
-                <Box sx={{ p: 2, borderRadius: '14px', bgcolor: 'rgba(223, 186, 115, 0.08)', border: '1.5px solid rgba(223, 186, 115, 0.3)' }}>
-                  <Typography variant="caption" sx={{ color: '#FCD34D', fontWeight: 800 }}>PHÒNG VỆ VÀNG SJC</Typography>
-                  <Typography variant="h5" sx={{ fontWeight: 950, color: '#FCD34D', mt: 0.5 }}>
+                <Box sx={{ p: 2, borderRadius: '8px', bgcolor: 'rgba(223, 186, 115, 0.08)', border: '1.5px solid rgba(223, 186, 115, 0.3)' }}>
+                  <Typography variant="caption" sx={{ color: '#FCD34D', fontWeight: 600 }}>PHÒNG VỆ VÀNG SJC</Typography>
+                  <Typography variant="h5" sx={{ fontWeight: 600, color: '#FCD34D', mt: 0.5 }}>
                     256.500.000 ₫
                   </Typography>
                   <Typography variant="caption" sx={{ color: '#DFBA73' }}>3 Lượng vàng 9999 bảo toàn sức mua</Typography>
@@ -2059,7 +2017,7 @@ export default function LandingPage() {
               <Box sx={{ display: 'flex', gap: 1, mb: 2.5, flexWrap: 'wrap' }}>
                 {[
                   { id: 'ALL', label: 'Tất cả danh mục (5)' },
-                  { id: 'STOCK', label: 'Cổ phiếu HOSE (Tím trần 🟣)' },
+                  { id: 'STOCK', label: 'Cổ phiếu HOSE' },
                   { id: 'GOLD', label: 'Vàng SJC & Nhẫn 9999 🟡' },
                   { id: 'FUND', label: 'Quỹ mở DCDS 🟢' },
                   { id: 'SAVINGS', label: 'Tiết kiệm ngân hàng' }
@@ -2070,66 +2028,66 @@ export default function LandingPage() {
                     onClick={() => setAssetFilter(f.id as any)}
                     sx={{
                       cursor: 'pointer',
-                      fontWeight: 750,
+                      fontWeight: 600,
                       fontSize: 12,
-                      bgcolor: assetFilter === f.id ? 'rgba(124, 58, 237, 0.25)' : 'rgba(255,255,255,0.04)',
+                      bgcolor: assetFilter === f.id ? 'rgba(217, 189, 112, 0.16)' : 'rgba(255,255,255,0.04)',
                       color: assetFilter === f.id ? '#FFFFFF' : '#94A3B8',
-                      border: `1px solid ${assetFilter === f.id ? '#7C3AED' : 'rgba(255,255,255,0.08)'}`,
-                      '&:hover': { bgcolor: 'rgba(124, 58, 237, 0.2)', borderColor: '#7C3AED' }
+                      border: `1px solid ${assetFilter === f.id ? '#D9BD70' : 'rgba(255,255,255,0.08)'}`,
+                      '&:hover': { bgcolor: 'rgba(217, 189, 112, 0.14)', borderColor: '#D9BD70' }
                     }}
                   />
                 ))}
               </Box>
 
               {/* Assets Holdings Table */}
-              <TableContainer sx={{ borderRadius: '14px', bgcolor: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.08)', mb: 3.5 }}>
+              <TableContainer sx={{ borderRadius: '8px', bgcolor: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.08)', mb: 3.5 }}>
                 <Table size="small">
                   <TableHead sx={{ bgcolor: 'rgba(255,255,255,0.04)' }}>
                     <TableRow>
-                      <TableCell sx={{ color: '#CBD5E1', fontWeight: 800, fontSize: 12 }}>TÀI SẢN</TableCell>
-                      <TableCell sx={{ color: '#CBD5E1', fontWeight: 800, fontSize: 12 }}>KHỐI LƯỢNG</TableCell>
-                      <TableCell sx={{ color: '#CBD5E1', fontWeight: 800, fontSize: 12 }}>GIÁ VỐN</TableCell>
-                      <TableCell sx={{ color: '#CBD5E1', fontWeight: 800, fontSize: 12 }}>THỊ GIÁ HIỆN TẠI</TableCell>
-                      <TableCell sx={{ color: '#CBD5E1', fontWeight: 800, fontSize: 12 }}>ROI (%)</TableCell>
-                      <TableCell sx={{ color: '#CBD5E1', fontWeight: 800, fontSize: 12, textAlign: 'right' }}>GIÁ TRỊ (NAV)</TableCell>
+                      <TableCell sx={{ color: '#CBD5E1', fontWeight: 600, fontSize: 12 }}>TÀI SẢN</TableCell>
+                      <TableCell sx={{ color: '#CBD5E1', fontWeight: 600, fontSize: 12 }}>KHỐI LƯỢNG</TableCell>
+                      <TableCell sx={{ color: '#CBD5E1', fontWeight: 600, fontSize: 12 }}>GIÁ VỐN</TableCell>
+                      <TableCell sx={{ color: '#CBD5E1', fontWeight: 600, fontSize: 12 }}>THỊ GIÁ HIỆN TẠI</TableCell>
+                      <TableCell sx={{ color: '#CBD5E1', fontWeight: 600, fontSize: 12 }}>ROI (%)</TableCell>
+                      <TableCell sx={{ color: '#CBD5E1', fontWeight: 600, fontSize: 12, textAlign: 'right' }}>GIÁ TRỊ (NAV)</TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
                     {filteredAssets.map(a => (
                       <TableRow key={a.code} sx={{ '&:hover': { bgcolor: 'rgba(255,255,255,0.03)' } }}>
-                        <TableCell sx={{ color: '#FFFFFF', fontWeight: 850 }}>
+                        <TableCell sx={{ color: '#FFFFFF', fontWeight: 600 }}>
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                            <Box sx={{ px: 1, py: 0.3, borderRadius: 1, bgcolor: `${a.color}20`, color: a.color, fontWeight: 900, fontSize: 11 }}>
+                            <Box sx={{ px: 1, py: 0.3, borderRadius: 1, bgcolor: `${a.color}20`, color: a.color, fontWeight: 600, fontSize: 11 }}>
                               {a.code}
                             </Box>
                             <Box>
-                              <Typography variant="body2" sx={{ fontWeight: 800, color: '#FFFFFF', fontSize: 13 }}>{a.name}</Typography>
+                              <Typography variant="body2" sx={{ fontWeight: 600, color: '#FFFFFF', fontSize: 13 }}>{a.name}</Typography>
                               <Typography variant="caption" sx={{ color: '#64748B' }}>{a.category}</Typography>
                             </Box>
                           </Box>
                         </TableCell>
-                        <TableCell sx={{ color: '#CBD5E1', fontWeight: 700, fontSize: 13 }}>{a.qty}</TableCell>
+                        <TableCell sx={{ color: '#CBD5E1', fontWeight: 600, fontSize: 13 }}>{a.qty}</TableCell>
                         <TableCell sx={{ color: '#94A3B8', fontSize: 13 }}>{a.buyPrice.toLocaleString('vi-VN')} ₫</TableCell>
-                        <TableCell sx={{ color: '#FFFFFF', fontWeight: 750, fontSize: 13 }}>{a.currentPrice.toLocaleString('vi-VN')} ₫</TableCell>
+                        <TableCell sx={{ color: '#FFFFFF', fontWeight: 600, fontSize: 13 }}>{a.currentPrice.toLocaleString('vi-VN')} ₫</TableCell>
                         <TableCell>
                           <Chip
                             label={`+${a.pnlPct}%`}
                             size="small"
                             sx={{
                               height: 22,
-                              fontWeight: 900,
+                              fontWeight: 600,
                               fontSize: 11,
-                              bgcolor: a.tag.includes('Tím') ? 'rgba(124, 58, 237, 0.25)' : 'rgba(16, 185, 129, 0.2)',
-                              color: a.tag.includes('Tím') ? '#C4B5FD' : '#34D399',
-                              border: `1px solid ${a.tag.includes('Tím') ? 'rgba(139, 92, 246, 0.4)' : 'rgba(16, 185, 129, 0.4)'}`
+                              bgcolor: a.tag.includes('Tăng trưởng') ? 'rgba(217, 189, 112, 0.16)' : 'rgba(16, 185, 129, 0.2)',
+                              color: a.tag.includes('Tăng trưởng') ? '#F4D58D' : '#34D399',
+                              border: `1px solid ${a.tag.includes('Tăng trưởng') ? 'rgba(217, 189, 112, 0.4)' : 'rgba(16, 185, 129, 0.4)'}`
                             }}
                           />
                         </TableCell>
                         <TableCell sx={{ textAlign: 'right' }}>
-                          <Typography variant="subtitle2" sx={{ fontWeight: 900, color: '#FFFFFF' }}>
+                          <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#FFFFFF' }}>
                             {a.totalVal.toLocaleString('vi-VN')} ₫
                           </Typography>
-                          <Typography variant="caption" sx={{ color: '#10B981', fontWeight: 700 }}>
+                          <Typography variant="caption" sx={{ color: '#10B981', fontWeight: 600 }}>
                             +{a.pnlAmount.toLocaleString('vi-VN')} ₫
                           </Typography>
                         </TableCell>
@@ -2140,13 +2098,13 @@ export default function LandingPage() {
               </TableContainer>
 
               {/* Compound Wealth Calculator Slider */}
-              <Box sx={{ p: 2.5, borderRadius: '16px', bgcolor: 'rgba(124, 58, 237, 0.08)', border: '1px solid rgba(139, 92, 246, 0.3)' }}>
+              <Box sx={{ p: 2.5, borderRadius: '8px', bgcolor: 'rgba(217, 189, 112, 0.08)', border: '1px solid rgba(217, 189, 112, 0.3)' }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1, flexWrap: 'wrap', gap: 1 }}>
-                  <Typography variant="caption" sx={{ color: '#C4B5FD', fontWeight: 850, textTransform: 'uppercase' }}>
+                  <Typography variant="caption" sx={{ color: '#F4D58D', fontWeight: 600, textTransform: 'uppercase' }}>
                     DỰ PHÓNG LÃI KÉP TÍCH SẢN ĐỊNH KỲ (DCA COMPOUND SIMULATOR)
                   </Typography>
-                  <Typography variant="subtitle1" sx={{ color: '#FFFFFF', fontWeight: 900 }}>
-                    Đóng góp: <span style={{ color: '#A78BFA' }}>{dcaAmount.toLocaleString('vi-VN')} ₫/tháng</span>
+                  <Typography variant="subtitle1" sx={{ color: '#FFFFFF', fontWeight: 600 }}>
+                    Đóng góp: <span style={{ color: '#D9BD70' }}>{dcaAmount.toLocaleString('vi-VN')} ₫/tháng</span>
                   </Typography>
                 </Box>
 
@@ -2159,20 +2117,20 @@ export default function LandingPage() {
                   sx={{ color: '#8B5CF6', mb: 2 }}
                 />
 
-                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 2 }}>
+                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' }, gap: { xs: 1.25, sm: 2 } }}>
                   <Box sx={{ p: 1.5, borderRadius: 2, bgcolor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
-                    <Typography variant="caption" sx={{ color: '#94A3B8', fontWeight: 700 }}>Sau 1 Năm (+9%)</Typography>
-                    <Typography variant="h6" sx={{ color: '#FFFFFF', fontWeight: 900, mt: 0.3 }}>{dcaYear1.toLocaleString('vi-VN')} ₫</Typography>
-                    <Typography variant="caption" sx={{ color: '#A78BFA' }}>Vốn: {(dcaAmount * 12).toLocaleString('vi-VN')} ₫</Typography>
+                    <Typography variant="caption" sx={{ color: '#94A3B8', fontWeight: 600 }}>Sau 1 Năm (+9%)</Typography>
+                    <Typography variant="h6" sx={{ color: '#FFFFFF', fontWeight: 600, mt: 0.3 }}>{dcaYear1.toLocaleString('vi-VN')} ₫</Typography>
+                    <Typography variant="caption" sx={{ color: '#D9BD70' }}>Vốn: {(dcaAmount * 12).toLocaleString('vi-VN')} ₫</Typography>
                   </Box>
                   <Box sx={{ p: 1.5, borderRadius: 2, bgcolor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
-                    <Typography variant="caption" sx={{ color: '#94A3B8', fontWeight: 700 }}>Sau 3 Năm (+28% Lãi kép)</Typography>
-                    <Typography variant="h6" sx={{ color: '#C4B5FD', fontWeight: 900, mt: 0.3 }}>{dcaYear3.toLocaleString('vi-VN')} ₫</Typography>
-                    <Typography variant="caption" sx={{ color: '#A78BFA' }}>Vốn: {(dcaAmount * 36).toLocaleString('vi-VN')} ₫</Typography>
+                    <Typography variant="caption" sx={{ color: '#94A3B8', fontWeight: 600 }}>Sau 3 Năm (+28% Lãi kép)</Typography>
+                    <Typography variant="h6" sx={{ color: '#F4D58D', fontWeight: 600, mt: 0.3 }}>{dcaYear3.toLocaleString('vi-VN')} ₫</Typography>
+                    <Typography variant="caption" sx={{ color: '#D9BD70' }}>Vốn: {(dcaAmount * 36).toLocaleString('vi-VN')} ₫</Typography>
                   </Box>
                   <Box sx={{ p: 1.5, borderRadius: 2, bgcolor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
-                    <Typography variant="caption" sx={{ color: '#94A3B8', fontWeight: 700 }}>Sau 5 Năm (+56% Lãi kép)</Typography>
-                    <Typography variant="h6" sx={{ color: '#34D399', fontWeight: 900, mt: 0.3 }}>{dcaYear5.toLocaleString('vi-VN')} ₫</Typography>
+                    <Typography variant="caption" sx={{ color: '#94A3B8', fontWeight: 600 }}>Sau 5 Năm (+56% Lãi kép)</Typography>
+                    <Typography variant="h6" sx={{ color: '#34D399', fontWeight: 600, mt: 0.3 }}>{dcaYear5.toLocaleString('vi-VN')} ₫</Typography>
                     <Typography variant="caption" sx={{ color: '#34D399' }}>Vốn: {(dcaAmount * 60).toLocaleString('vi-VN')} ₫</Typography>
                   </Box>
                 </Box>
@@ -2186,9 +2144,9 @@ export default function LandingPage() {
               spotlightColor="rgba(6, 182, 212, 0.2)"
               borderColor="rgba(6, 182, 212, 0.35)"
               sx={{
-                p: { xs: 2.5, sm: 4 },
-                borderRadius: '24px',
-                bgcolor: 'rgba(12, 22, 17, 0.95)',
+                p: { xs: 1.75, sm: 2.75 },
+                borderRadius: '8px',
+                bgcolor: 'rgba(33, 36, 38, 0.95)',
                 boxShadow: '0 20px 50px rgba(0,0,0,0.6)',
                 maxWidth: 980,
                 mx: 'auto'
@@ -2196,17 +2154,17 @@ export default function LandingPage() {
             >
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1.5, mb: 3 }}>
                 <Box>
-                  <Typography variant="caption" sx={{ color: '#06B6D4', fontWeight: 850, letterSpacing: 0.5, textTransform: 'uppercase' }}>
+                  <Typography variant="caption" sx={{ color: '#06B6D4', fontWeight: 600, letterSpacing: 0.5, textTransform: 'uppercase' }}>
                     LỊCH DÒNG TIỀN DỰ BÁO & SỔ QUỸ ĐA TÀI KHOẢN
                   </Typography>
-                  <Typography variant="h5" sx={{ fontWeight: 900, color: '#FFFFFF', mt: 0.3 }}>
+                  <Typography variant="h5" sx={{ fontWeight: 600, color: '#FFFFFF', mt: 0.3 }}>
                     Dự Báo Số Dư Sau Các Giao Dịch Tương Lai — Không Bao Giờ Bị Âm Tiền
                   </Typography>
                 </Box>
                 <Chip
                   label="DỰ BÁO 30 NGÀY"
                   size="small"
-                  sx={{ bgcolor: 'rgba(6, 182, 212, 0.2)', color: '#67E8F9', fontWeight: 800, fontSize: 11 }}
+                  sx={{ bgcolor: 'rgba(6, 182, 212, 0.2)', color: '#67E8F9', fontWeight: 600, fontSize: 11 }}
                 />
               </Box>
 
@@ -2218,21 +2176,21 @@ export default function LandingPage() {
                   { name: 'Ví MoMo', type: 'Ví điện tử QR', bal: '3.850.000 ₫', color: '#EC4899' },
                   { name: 'Tiền Mặt Trong Ví', type: 'Thanh khoản nhanh', bal: '2.500.000 ₫', color: '#F59E0B' }
                 ].map((acc, i) => (
-                  <Box key={i} sx={{ p: 1.5, borderRadius: '12px', bgcolor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
-                    <Typography variant="caption" sx={{ color: '#94A3B8', fontWeight: 700, fontSize: 11 }}>{acc.type}</Typography>
-                    <Typography variant="subtitle2" sx={{ color: '#FFFFFF', fontWeight: 850 }}>{acc.name}</Typography>
-                    <Typography variant="body2" sx={{ color: acc.color, fontWeight: 900, mt: 0.4 }}>{acc.bal}</Typography>
+                  <Box key={i} sx={{ p: 1.5, borderRadius: '8px', bgcolor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                    <Typography variant="caption" sx={{ color: '#94A3B8', fontWeight: 600, fontSize: 11 }}>{acc.type}</Typography>
+                    <Typography variant="subtitle2" sx={{ color: '#FFFFFF', fontWeight: 600 }}>{acc.name}</Typography>
+                    <Typography variant="body2" sx={{ color: acc.color, fontWeight: 600, mt: 0.4 }}>{acc.bal}</Typography>
                   </Box>
                 ))}
               </Box>
 
               {/* Interactive Calendar Timeline */}
-              <Box sx={{ p: 2.5, borderRadius: '16px', bgcolor: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.08)', mb: 3 }}>
+              <Box sx={{ p: 2.5, borderRadius: '8px', bgcolor: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.08)', mb: 3 }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-                  <Typography variant="subtitle2" sx={{ color: '#E2E8F0', fontWeight: 850 }}>
+                  <Typography variant="subtitle2" sx={{ color: '#E2E8F0', fontWeight: 600 }}>
                     Kịch Bản Dòng Tiền Tháng 11/2026:
                   </Typography>
-                  <Typography variant="caption" sx={{ color: '#34D399', fontWeight: 800 }}>
+                  <Typography variant="caption" sx={{ color: '#34D399', fontWeight: 600 }}>
                     Hạn mức chi tiêu an toàn hôm nay: 480.000 ₫/ngày
                   </Typography>
                 </Box>
@@ -2248,21 +2206,21 @@ export default function LandingPage() {
                       key={idx}
                       sx={{
                         p: 1.8,
-                        borderRadius: '12px',
+                        borderRadius: '8px',
                         bgcolor: evt.type === 'income' ? 'rgba(16, 185, 129, 0.1)' : evt.type === 'debt' ? 'rgba(245, 158, 11, 0.1)' : 'rgba(239, 68, 68, 0.1)',
                         border: `1px solid ${evt.type === 'income' ? 'rgba(16, 185, 129, 0.3)' : evt.type === 'debt' ? 'rgba(245, 158, 11, 0.3)' : 'rgba(239, 68, 68, 0.3)'}`
                       }}
                     >
                       <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
-                        <Typography variant="caption" sx={{ color: '#94A3B8', fontWeight: 800 }}>{evt.day}</Typography>
+                        <Typography variant="caption" sx={{ color: '#94A3B8', fontWeight: 600 }}>{evt.day}</Typography>
                         <Chip
                           label={evt.type === 'income' ? 'THU NHẬP' : evt.type === 'debt' ? 'THẺ TÍN DỤNG' : 'HÓA ĐƠN'}
                           size="small"
-                          sx={{ height: 18, fontSize: 9.5, fontWeight: 850, bgcolor: 'rgba(255,255,255,0.1)', color: '#FFFFFF' }}
+                          sx={{ height: 18, fontSize: 9.5, fontWeight: 600, bgcolor: 'rgba(255,255,255,0.1)', color: '#FFFFFF' }}
                         />
                       </Box>
-                      <Typography variant="subtitle2" sx={{ color: '#FFFFFF', fontWeight: 850, fontSize: 13 }}>{evt.title}</Typography>
-                      <Typography variant="h6" sx={{ color: evt.type === 'income' ? '#34D399' : '#F87171', fontWeight: 900, mt: 0.3 }}>
+                      <Typography variant="subtitle2" sx={{ color: '#FFFFFF', fontWeight: 600, fontSize: 13 }}>{evt.title}</Typography>
+                      <Typography variant="h6" sx={{ color: evt.type === 'income' ? '#34D399' : '#F87171', fontWeight: 600, mt: 0.3 }}>
                         {evt.amount}
                       </Typography>
                       <Typography variant="caption" sx={{ color: '#94A3B8', fontSize: 11 }}>{evt.note}</Typography>
@@ -2271,16 +2229,16 @@ export default function LandingPage() {
                 </Box>
               </Box>
 
-              <Box sx={{ p: 2, borderRadius: '12px', bgcolor: 'rgba(6, 182, 212, 0.1)', border: '1px solid rgba(6, 182, 212, 0.3)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}>
+              <Box sx={{ p: 2, borderRadius: '8px', bgcolor: 'rgba(6, 182, 212, 0.1)', border: '1px solid rgba(6, 182, 212, 0.3)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}>
                 <Box>
-                  <Typography variant="caption" sx={{ color: '#67E8F9', fontWeight: 800 }}>DỰ PHÓNG SỐ DƯ CUỐI THÁNG:</Typography>
-                  <Typography variant="h6" sx={{ color: '#FFFFFF', fontWeight: 900 }}>
+                  <Typography variant="caption" sx={{ color: '#67E8F9', fontWeight: 600 }}>DỰ PHÓNG SỐ DƯ CUỐI THÁNG:</Typography>
+                  <Typography variant="h6" sx={{ color: '#FFFFFF', fontWeight: 600 }}>
                     23.250.000 ₫ (Dòng tiền thặng dư an toàn tuyệt đối)
                   </Typography>
                 </Box>
                 <Chip
                   label="100% OFFLINE ZERO-TOUCH"
-                  sx={{ bgcolor: 'rgba(6, 182, 212, 0.25)', color: '#67E8F9', fontWeight: 850 }}
+                  sx={{ bgcolor: 'rgba(6, 182, 212, 0.25)', color: '#67E8F9', fontWeight: 600 }}
                 />
               </Box>
             </SpotlightCard>
@@ -2292,25 +2250,25 @@ export default function LandingPage() {
               spotlightColor="rgba(245, 158, 11, 0.2)"
               borderColor="rgba(245, 158, 11, 0.3)"
               sx={{
-                p: { xs: 2.5, sm: 4 },
-                borderRadius: '24px',
-                bgcolor: 'rgba(12, 22, 17, 0.95)',
+                p: { xs: 1.75, sm: 2.75 },
+                borderRadius: '8px',
+                bgcolor: 'rgba(33, 36, 38, 0.95)',
                 boxShadow: '0 20px 50px rgba(0,0,0,0.6)',
                 maxWidth: 960,
                 mx: 'auto'
               }}
             >
-              <Typography variant="subtitle2" sx={{ color: '#F59E0B', fontWeight: 800, mb: 1, textTransform: 'uppercase', letterSpacing: 0.5 }}>
+              <Typography variant="subtitle2" sx={{ color: '#F59E0B', fontWeight: 600, mb: 1, textTransform: 'uppercase', letterSpacing: 0.5 }}>
                 KÉO TRƯỢT ĐỂ XEM SỐ DƯ THỰC ĐƯỢC TIÊU & DỰ BÁO NGÀY CHÁY TÚI:
               </Typography>
 
-              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1.1fr 0.9fr' }, gap: 4, alignItems: 'center' }}>
+              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1.1fr 0.9fr' }, gap: { xs: 2.5, md: 3 }, alignItems: 'center' }}>
                 {/* Sliders column */}
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.75 }}>
                   <Box>
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
-                      <Typography variant="caption" sx={{ color: '#CBD5E1', fontWeight: 750 }}>Thu nhập thanh khoản (Bank + Ví)</Typography>
-                      <Typography variant="caption" sx={{ color: '#34D399', fontWeight: 850 }}>{monthlyIncome.toLocaleString('vi-VN')} ₫</Typography>
+                      <Typography variant="caption" sx={{ color: '#CBD5E1', fontWeight: 600 }}>Thu nhập thanh khoản (Bank + Ví)</Typography>
+                      <Typography variant="caption" sx={{ color: '#34D399', fontWeight: 600 }}>{monthlyIncome.toLocaleString('vi-VN')} ₫</Typography>
                     </Box>
                     <Slider
                       value={monthlyIncome}
@@ -2324,8 +2282,8 @@ export default function LandingPage() {
 
                   <Box>
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
-                      <Typography variant="caption" sx={{ color: '#CBD5E1', fontWeight: 750 }}>Hóa đơn cố định chưa thanh toán (Tiền nhà, điện, nước)</Typography>
-                      <Typography variant="caption" sx={{ color: '#EF4444', fontWeight: 850 }}>-{fixedBills.toLocaleString('vi-VN')} ₫</Typography>
+                      <Typography variant="caption" sx={{ color: '#CBD5E1', fontWeight: 600 }}>Hóa đơn cố định chưa thanh toán (Tiền nhà, điện, nước)</Typography>
+                      <Typography variant="caption" sx={{ color: '#EF4444', fontWeight: 600 }}>-{fixedBills.toLocaleString('vi-VN')} ₫</Typography>
                     </Box>
                     <Slider
                       value={fixedBills}
@@ -2339,8 +2297,8 @@ export default function LandingPage() {
 
                   <Box>
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
-                      <Typography variant="caption" sx={{ color: '#CBD5E1', fontWeight: 750 }}>Dư nợ thẻ tín dụng đến hạn thanh toán</Typography>
-                      <Typography variant="caption" sx={{ color: '#F59E0B', fontWeight: 850 }}>-{creditDue.toLocaleString('vi-VN')} ₫</Typography>
+                      <Typography variant="caption" sx={{ color: '#CBD5E1', fontWeight: 600 }}>Dư nợ thẻ tín dụng đến hạn thanh toán</Typography>
+                      <Typography variant="caption" sx={{ color: '#F59E0B', fontWeight: 600 }}>-{creditDue.toLocaleString('vi-VN')} ₫</Typography>
                     </Box>
                     <Slider
                       value={creditDue}
@@ -2354,8 +2312,8 @@ export default function LandingPage() {
 
                   <Box>
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
-                      <Typography variant="caption" sx={{ color: '#CBD5E1', fontWeight: 750 }}>Tốc độ chi tiêu trung bình ngày (Burn Rate)</Typography>
-                      <Typography variant="caption" sx={{ color: '#38BDF8', fontWeight: 850 }}>{dailyBurn.toLocaleString('vi-VN')} ₫/ngày</Typography>
+                      <Typography variant="caption" sx={{ color: '#CBD5E1', fontWeight: 600 }}>Tốc độ chi tiêu trung bình ngày (Burn Rate)</Typography>
+                      <Typography variant="caption" sx={{ color: '#38BDF8', fontWeight: 600 }}>{dailyBurn.toLocaleString('vi-VN')} ₫/ngày</Typography>
                     </Box>
                     <Slider
                       value={dailyBurn}
@@ -2373,7 +2331,7 @@ export default function LandingPage() {
                   elevation={0}
                   sx={{
                     p: 3,
-                    borderRadius: '20px',
+                    borderRadius: '8px',
                     bgcolor: 'rgba(245, 158, 11, 0.08)',
                     border: '1.5px solid rgba(245, 158, 11, 0.35)',
                     display: 'flex',
@@ -2382,10 +2340,10 @@ export default function LandingPage() {
                   }}
                 >
                   <Box>
-                    <Typography variant="caption" sx={{ color: '#F59E0B', fontWeight: 800, letterSpacing: 0.5, textTransform: 'uppercase' }}>
+                    <Typography variant="caption" sx={{ color: '#F59E0B', fontWeight: 600, letterSpacing: 0.5, textTransform: 'uppercase' }}>
                       SỐ DƯ THỰC ĐƯỢC TIÊU (TRUE BALANCE):
                     </Typography>
-                    <Typography variant="h4" sx={{ fontWeight: 950, color: '#FFFFFF', letterSpacing: -0.5, mt: 0.5 }}>
+                    <Typography variant="h4" sx={{ fontWeight: 600, color: '#FFFFFF', letterSpacing: -0.5, mt: 0.5 }}>
                       {trueSpendable.toLocaleString('vi-VN')} ₫
                     </Typography>
                     <Typography variant="caption" sx={{ color: '#94A3B8' }}>
@@ -2395,16 +2353,16 @@ export default function LandingPage() {
 
                   <Box sx={{ pt: 2, borderTop: '1px solid rgba(255,255,255,0.08)', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.5 }}>
                     <Box>
-                      <Typography variant="caption" sx={{ color: '#34D399', fontWeight: 750 }}>An toàn mỗi ngày:</Typography>
-                      <Typography variant="subtitle1" sx={{ fontWeight: 900, color: '#FFFFFF' }}>
+                      <Typography variant="caption" sx={{ color: '#34D399', fontWeight: 600 }}>An toàn mỗi ngày:</Typography>
+                      <Typography variant="subtitle1" sx={{ fontWeight: 600, color: '#FFFFFF' }}>
                         {dailySafeSpend.toLocaleString('vi-VN')} ₫
                       </Typography>
                     </Box>
                     <Box>
-                      <Typography variant="caption" sx={{ color: burnDays < 15 ? '#EF4444' : '#38BDF8', fontWeight: 750 }}>
+                      <Typography variant="caption" sx={{ color: burnDays < 15 ? '#EF4444' : '#38BDF8', fontWeight: 600 }}>
                         Duy trì được:
                       </Typography>
-                      <Typography variant="subtitle1" sx={{ fontWeight: 900, color: burnDays < 15 ? '#EF4444' : '#38BDF8' }}>
+                      <Typography variant="subtitle1" sx={{ fontWeight: 600, color: burnDays < 15 ? '#EF4444' : '#38BDF8' }}>
                         {burnDays} Ngày {burnDays < 15 && '⚠️'}
                       </Typography>
                     </Box>
@@ -2420,15 +2378,15 @@ export default function LandingPage() {
               spotlightColor="rgba(56, 189, 248, 0.2)"
               borderColor="rgba(52, 211, 153, 0.3)"
               sx={{
-                p: { xs: 2.5, sm: 4 },
-                borderRadius: '24px',
-                bgcolor: 'rgba(12, 22, 17, 0.95)',
+                p: { xs: 1.75, sm: 2.75 },
+                borderRadius: '8px',
+                bgcolor: 'rgba(33, 36, 38, 0.95)',
                 boxShadow: '0 20px 50px rgba(0,0,0,0.6)',
                 maxWidth: 960,
                 mx: 'auto'
               }}
             >
-              <Typography variant="subtitle2" sx={{ color: '#34D399', fontWeight: 800, mb: 1, textTransform: 'uppercase', letterSpacing: 0.5 }}>
+              <Typography variant="subtitle2" sx={{ color: '#34D399', fontWeight: 600, mb: 1, textTransform: 'uppercase', letterSpacing: 0.5 }}>
                 BẤM VÀO CÂU LỆNH MẪU ĐỂ XEM AI TỰ BÓC TÁCH TỨC THÌ:
               </Typography>
 
@@ -2444,11 +2402,11 @@ export default function LandingPage() {
                     }}
                     sx={{
                       cursor: 'pointer',
-                      fontWeight: 750,
+                      fontWeight: 600,
                       fontSize: { xs: 11.5, sm: 13 },
                       py: 2,
                       px: 0.5,
-                      borderRadius: '12px',
+                      borderRadius: '8px',
                       bgcolor: activePresetIndex === i ? `${c.tagColor}25` : 'rgba(255,255,255,0.05)',
                       color: activePresetIndex === i ? '#FFFFFF' : '#CBD5E1',
                       border: `1.5px solid ${activePresetIndex === i ? c.tagColor : 'rgba(255,255,255,0.1)'}`,
@@ -2466,21 +2424,21 @@ export default function LandingPage() {
                   alignItems: 'center',
                   gap: 1.5,
                   p: 1.8,
-                  borderRadius: '16px',
-                  bgcolor: '#040B08',
+                  borderRadius: '8px',
+                  bgcolor: '#17191A',
                   border: '1.5px solid rgba(52, 211, 153, 0.5)',
                   boxShadow: '0 0 20px rgba(52, 211, 153, 0.15)',
                   mb: 3
                 }}
               >
                 <Bot size={22} color="#34D399" style={{ flexShrink: 0 }} />
-                <Typography sx={{ flex: 1, color: '#FFFFFF', fontWeight: 700, fontSize: { xs: 14, sm: 16 } }}>
+                <Typography sx={{ flex: 1, color: '#FFFFFF', fontWeight: 600, fontSize: { xs: 14, sm: 16 } }}>
                   {customCommand || activePreset.text}
                 </Typography>
                 <Chip
                   label="Ctrl + K"
                   size="small"
-                  sx={{ bgcolor: 'rgba(255,255,255,0.1)', color: '#94A3B8', fontWeight: 700, fontSize: 11 }}
+                  sx={{ bgcolor: 'rgba(255,255,255,0.1)', color: '#94A3B8', fontWeight: 600, fontSize: 11 }}
                 />
               </Box>
 
@@ -2489,7 +2447,7 @@ export default function LandingPage() {
                 elevation={0}
                 sx={{
                   p: 3,
-                  borderRadius: '16px',
+                  borderRadius: '8px',
                   bgcolor: 'rgba(255,255,255,0.02)',
                   border: '1px solid rgba(255,255,255,0.08)'
                 }}
@@ -2497,34 +2455,34 @@ export default function LandingPage() {
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, flexWrap: 'wrap', gap: 1 }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <CheckCircle2 size={18} color={activePreset.tagColor} />
-                    <Typography variant="subtitle1" sx={{ fontWeight: 850, color: '#FFFFFF', fontSize: 16 }}>
+                    <Typography variant="subtitle1" sx={{ fontWeight: 600, color: '#FFFFFF', fontSize: 16 }}>
                       Ý định nhận diện: <span style={{ color: activePreset.tagColor }}>{activePreset.intent}</span>
                     </Typography>
                   </Box>
                   <Chip
                     label="XỬ LÝ 0.05S (LOCAL ENGINE)"
                     size="small"
-                    sx={{ bgcolor: `${activePreset.tagColor}20`, color: activePreset.tagColor, fontWeight: 800, fontSize: 11 }}
+                    sx={{ bgcolor: `${activePreset.tagColor}20`, color: activePreset.tagColor, fontWeight: 600, fontSize: 11 }}
                   />
                 </Box>
 
                 <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' }, gap: 2, mb: 2.5 }}>
                   <Box sx={{ p: 1.5, borderRadius: 2, bgcolor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
-                    <Typography variant="caption" sx={{ color: '#94A3B8', fontWeight: 650 }}>Số tiền bóc tách</Typography>
-                    <Typography variant="h6" sx={{ color: '#FFFFFF', fontWeight: 900, mt: 0.3 }}>{activePreset.amount}</Typography>
+                    <Typography variant="caption" sx={{ color: '#94A3B8', fontWeight: 600 }}>Số tiền bóc tách</Typography>
+                    <Typography variant="h6" sx={{ color: '#FFFFFF', fontWeight: 600, mt: 0.3 }}>{activePreset.amount}</Typography>
                   </Box>
                   <Box sx={{ p: 1.5, borderRadius: 2, bgcolor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
-                    <Typography variant="caption" sx={{ color: '#94A3B8', fontWeight: 650 }}>Danh mục phân bổ</Typography>
-                    <Typography variant="h6" sx={{ color: '#FFFFFF', fontWeight: 850, mt: 0.3 }}>{activePreset.category}</Typography>
+                    <Typography variant="caption" sx={{ color: '#94A3B8', fontWeight: 600 }}>Danh mục phân bổ</Typography>
+                    <Typography variant="h6" sx={{ color: '#FFFFFF', fontWeight: 600, mt: 0.3 }}>{activePreset.category}</Typography>
                   </Box>
                   <Box sx={{ p: 1.5, borderRadius: 2, bgcolor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
-                    <Typography variant="caption" sx={{ color: '#94A3B8', fontWeight: 650 }}>Tài khoản nguồn</Typography>
-                    <Typography variant="h6" sx={{ color: '#FFFFFF', fontWeight: 850, mt: 0.3 }}>{activePreset.account}</Typography>
+                    <Typography variant="caption" sx={{ color: '#94A3B8', fontWeight: 600 }}>Tài khoản nguồn</Typography>
+                    <Typography variant="h6" sx={{ color: '#FFFFFF', fontWeight: 600, mt: 0.3 }}>{activePreset.account}</Typography>
                   </Box>
                 </Box>
 
                 <Box sx={{ p: 1.8, borderRadius: 2, bgcolor: `${activePreset.tagColor}15`, border: `1px solid ${activePreset.tagColor}35` }}>
-                  <Typography variant="caption" sx={{ color: activePreset.tagColor, fontWeight: 850, display: 'block', mb: 0.5 }}>
+                  <Typography variant="caption" sx={{ color: activePreset.tagColor, fontWeight: 600, display: 'block', mb: 0.5 }}>
                     HÀNH ĐỘNG HỆ THỐNG TỰ ĐỘNG THỰC THI:
                   </Typography>
                   <Typography variant="body2" sx={{ color: '#FFFFFF', fontWeight: 600 }}>
@@ -2553,18 +2511,18 @@ export default function LandingPage() {
         <Container maxWidth="lg">
           <Box sx={{ textAlign: 'center', mb: 5 }}>
             <Chip
-              icon={<LayoutDashboard size={14} color="#A78BFA" />}
+              icon={<LayoutDashboard size={14} color="#D9BD70" />}
               label="GIAO DIỆN ỨNG DỤNG THỰC TẾ (APP EXPERIENCE)"
               sx={{
-                bgcolor: 'rgba(124, 58, 237, 0.15)',
-                color: '#C4B5FD',
-                border: '1px solid rgba(139, 92, 246, 0.35)',
-                fontWeight: 850,
+                bgcolor: 'rgba(217, 189, 112, 0.15)',
+                color: '#F4D58D',
+                border: '1px solid rgba(217, 189, 112, 0.35)',
+                fontWeight: 600,
                 fontSize: 11,
                 mb: 1.5
               }}
             />
-            <Typography variant="h3" sx={{ fontWeight: 900, letterSpacing: -1, mb: 1.5, fontSize: { xs: '1.75rem', sm: '2.4rem', md: '2.8rem' } }}>
+            <Typography variant="h3" sx={{ fontWeight: 600, letterSpacing: -1, mb: 1.5, fontSize: { xs: '1.75rem', sm: '2.4rem', md: '2.8rem' } }}>
               Chiêm Ngưỡng Từng Khung Màn Hình Của Finora
             </Typography>
             <Typography variant="body1" sx={{ color: '#94A3B8', maxWidth: 720, mx: 'auto', fontSize: { xs: 14, sm: 16 } }}>
@@ -2581,10 +2539,10 @@ export default function LandingPage() {
                     variant={isSelected ? 'contained' : 'outlined'}
                     onClick={() => setActiveAppScreen(sc.id as any)}
                     sx={{
-                      borderRadius: '12px',
+                      borderRadius: '8px',
                       px: { xs: 1.8, sm: 2.5 },
                       py: 0.9,
-                      fontWeight: 800,
+                      fontWeight: 600,
                       fontSize: { xs: 12, sm: 13 },
                       textTransform: 'none',
                       bgcolor: isSelected ? sc.color : 'rgba(255,255,255,0.03)',
@@ -2606,12 +2564,12 @@ export default function LandingPage() {
 
           {/* Realistic Browser Window Mockup Frame */}
           <SpotlightCard
-            spotlightColor="rgba(139, 92, 246, 0.22)"
+            spotlightColor="rgba(217, 189, 112, 0.22)"
             borderColor="rgba(255, 255, 255, 0.12)"
             sx={{
-              borderRadius: '24px',
+              borderRadius: '8px',
               overflow: 'hidden',
-              bgcolor: '#0A120E',
+              bgcolor: '#212426',
               boxShadow: '0 30px 80px rgba(0, 0, 0, 0.75)'
             }}
           >
@@ -2637,12 +2595,12 @@ export default function LandingPage() {
                 sx={{
                   px: 2,
                   py: 0.4,
-                  borderRadius: 50,
+                  borderRadius: 8,
                   bgcolor: 'rgba(0,0,0,0.4)',
                   border: '1px solid rgba(255,255,255,0.06)',
                   color: '#94A3B8',
                   fontSize: 12,
-                  fontWeight: 650,
+                  fontWeight: 600,
                   display: 'flex',
                   alignItems: 'center',
                   gap: 0.8
@@ -2655,59 +2613,59 @@ export default function LandingPage() {
               <Chip
                 label="LIVE SYSTEM MOCKUP"
                 size="small"
-                sx={{ bgcolor: 'rgba(52, 211, 153, 0.12)', color: '#34D399', fontWeight: 800, fontSize: 10 }}
+                sx={{ bgcolor: 'rgba(52, 211, 153, 0.12)', color: '#34D399', fontWeight: 600, fontSize: 10 }}
               />
             </Box>
 
             {/* SCREEN 1: CFO DASHBOARD */}
             {activeAppScreen === 'dashboard' && (
-              <Box sx={{ p: { xs: 2.5, sm: 4 }, bgcolor: '#060D0A' }}>
+              <Box sx={{ p: { xs: 2.5, sm: 4 }, bgcolor: '#212426' }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3, flexWrap: 'wrap', gap: 1.5 }}>
                   <Box>
-                    <Typography variant="h5" sx={{ fontWeight: 900, color: '#FFFFFF' }}>
-                      Tổng Quan Tài Chính Cá Nhân (AI Personal CFO)
+                    <Typography variant="h5" sx={{ fontWeight: 600, color: '#FFFFFF' }}>
+                      Tổng quan tài chính cá nhân
                     </Typography>
                     <Typography variant="caption" sx={{ color: '#94A3B8' }}>
                       Chào buổi sáng, Dương Nguyễn · Đã đồng bộ 4 tài khoản & ví ngân hàng
                     </Typography>
                   </Box>
                   <Box sx={{ display: 'flex', gap: 1 }}>
-                    <Chip label="Đồng bộ tự động" size="small" sx={{ bgcolor: 'rgba(16, 185, 129, 0.15)', color: '#34D399', fontWeight: 800 }} />
-                    <Chip label="Chế độ ngoại tuyến: Sẵn sàng" size="small" sx={{ bgcolor: 'rgba(56, 189, 248, 0.15)', color: '#38BDF8', fontWeight: 800 }} />
+                    <Chip label="Đồng bộ tự động" size="small" sx={{ bgcolor: 'rgba(16, 185, 129, 0.15)', color: '#34D399', fontWeight: 600 }} />
+                    <Chip label="Chế độ ngoại tuyến: Sẵn sàng" size="small" sx={{ bgcolor: 'rgba(56, 189, 248, 0.15)', color: '#38BDF8', fontWeight: 600 }} />
                   </Box>
                 </Box>
 
                 {/* 4 Quick Stat Cards */}
-                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(4, 1fr)' }, gap: 2, mb: 3.5 }}>
-                  <Paper elevation={0} sx={{ p: 2, borderRadius: '14px', bgcolor: 'rgba(124, 58, 237, 0.1)', border: '1px solid rgba(139, 92, 246, 0.35)' }}>
-                    <Typography variant="caption" sx={{ color: '#C4B5FD', fontWeight: 800 }}>TỔNG TÀI SẢN (NAV) 🟣</Typography>
-                    <Typography variant="h5" sx={{ fontWeight: 950, color: '#FFFFFF', mt: 0.5 }}>542.800.000 ₫</Typography>
-                    <Typography variant="caption" sx={{ color: '#A78BFA' }}>+14.8% Tím trần danh mục</Typography>
+                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, 1fr)', sm: 'repeat(4, 1fr)' }, gap: { xs: 1, sm: 2 }, mb: 2.5 }}>
+                  <Paper elevation={0} sx={{ p: { xs: 1.25, sm: 1.75 }, borderRadius: '8px', bgcolor: 'rgba(217, 189, 112, 0.1)', border: '1px solid rgba(217, 189, 112, 0.35)' }}>
+                    <Typography variant="caption" sx={{ color: '#F4D58D', fontWeight: 600, fontSize: '0.72rem' }}>TỔNG TÀI SẢN (NAV) </Typography>
+                    <Typography variant="h6" sx={{ fontWeight: 600, color: '#FFFFFF', mt: 0.3, fontSize: { xs: '1rem', sm: '1.25rem' } }}>542.800.000 ₫</Typography>
+                    <Typography variant="caption" sx={{ color: '#D9BD70', fontSize: '0.7rem' }}>+14.8% Tăng trưởng danh mục</Typography>
                   </Paper>
-                  <Paper elevation={0} sx={{ p: 2, borderRadius: '14px', bgcolor: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.35)' }}>
-                    <Typography variant="caption" sx={{ color: '#6EE7B7', fontWeight: 800 }}>THU NHẬP THÁNG 🟢</Typography>
-                    <Typography variant="h5" sx={{ fontWeight: 950, color: '#FFFFFF', mt: 0.5 }}>45.000.000 ₫</Typography>
-                    <Typography variant="caption" sx={{ color: '#34D399' }}>Đạt 100% chỉ tiêu</Typography>
+                  <Paper elevation={0} sx={{ p: { xs: 1.25, sm: 1.75 }, borderRadius: '8px', bgcolor: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.35)' }}>
+                    <Typography variant="caption" sx={{ color: '#6EE7B7', fontWeight: 600, fontSize: '0.72rem' }}>THU NHẬP THÁNG 🟢</Typography>
+                    <Typography variant="h6" sx={{ fontWeight: 600, color: '#FFFFFF', mt: 0.3, fontSize: { xs: '1rem', sm: '1.25rem' } }}>45.000.000 ₫</Typography>
+                    <Typography variant="caption" sx={{ color: '#34D399', fontSize: '0.7rem' }}>Đạt 100% chỉ tiêu</Typography>
                   </Paper>
-                  <Paper elevation={0} sx={{ p: 2, borderRadius: '14px', bgcolor: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.35)' }}>
-                    <Typography variant="caption" sx={{ color: '#FCA5A5', fontWeight: 800 }}>CHI TIÊU ĐÃ CHI 🔴</Typography>
-                    <Typography variant="h5" sx={{ fontWeight: 950, color: '#FFFFFF', mt: 0.5 }}>18.250.000 ₫</Typography>
-                    <Typography variant="caption" sx={{ color: '#F87171' }}>Chiếm 40.5% tổng thu</Typography>
+                  <Paper elevation={0} sx={{ p: { xs: 1.25, sm: 1.75 }, borderRadius: '8px', bgcolor: 'rgba(248, 113, 113, 0.1)', border: '1px solid rgba(248, 113, 113, 0.35)' }}>
+                    <Typography variant="caption" sx={{ color: '#FCA5A5', fontWeight: 600, fontSize: '0.72rem' }}>CHI TIÊU ĐÃ CHI 🔴</Typography>
+                    <Typography variant="h6" sx={{ fontWeight: 600, color: '#FFFFFF', mt: 0.3, fontSize: { xs: '1rem', sm: '1.25rem' } }}>18.250.000 ₫</Typography>
+                    <Typography variant="caption" sx={{ color: '#F87171', fontSize: '0.7rem' }}>Chiếm 40.5% tổng thu</Typography>
                   </Paper>
-                  <Paper elevation={0} sx={{ p: 2, borderRadius: '14px', bgcolor: 'rgba(6, 182, 212, 0.1)', border: '1px solid rgba(6, 182, 212, 0.35)' }}>
-                    <Typography variant="caption" sx={{ color: '#67E8F9', fontWeight: 800 }}>DÒNG TIỀN THUẦN (NET)</Typography>
-                    <Typography variant="h5" sx={{ fontWeight: 950, color: '#FFFFFF', mt: 0.5 }}>+26.750.000 ₫</Typography>
-                    <Typography variant="caption" sx={{ color: '#38BDF8' }}>Thặng dư an toàn tuyệt đối</Typography>
+                  <Paper elevation={0} sx={{ p: { xs: 1.25, sm: 1.75 }, borderRadius: '8px', bgcolor: 'rgba(6, 182, 212, 0.1)', border: '1px solid rgba(6, 182, 212, 0.35)' }}>
+                    <Typography variant="caption" sx={{ color: '#67E8F9', fontWeight: 600, fontSize: '0.72rem' }}>DÒNG TIỀN THUẦN</Typography>
+                    <Typography variant="h6" sx={{ fontWeight: 600, color: '#FFFFFF', mt: 0.3, fontSize: { xs: '1rem', sm: '1.25rem' } }}>+26.750.000 ₫</Typography>
+                    <Typography variant="caption" sx={{ color: '#38BDF8', fontSize: '0.7rem' }}>Thặng dư an toàn tuyệt đối</Typography>
                   </Paper>
                 </Box>
 
                 {/* Dashboard bottom split */}
-                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1.2fr 0.8fr' }, gap: 2.5 }}>
-                  <Paper elevation={0} sx={{ p: 2.5, borderRadius: '16px', bgcolor: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.08)' }}>
-                    <Typography variant="subtitle2" sx={{ color: '#E2E8F0', fontWeight: 800, mb: 1.5 }}>
+                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1.2fr 0.8fr' }, gap: 2 }}>
+                  <Paper elevation={0} sx={{ p: { xs: 1.75, sm: 2.25 }, borderRadius: '8px', bgcolor: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                    <Typography variant="subtitle2" sx={{ color: '#E2E8F0', fontWeight: 600, mb: 1.5 }}>
                       Biến Động Dòng Tiền 6 Tháng Gần Nhất (Cashflow Growth)
                     </Typography>
-                    <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 2, height: 130, pt: 2, borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+                    <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 2, height: 120, pt: 1.5, borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
                       {[
                         { m: 'Th6', inc: 70, exp: 40 },
                         { m: 'Th7', inc: 75, exp: 42 },
@@ -2718,8 +2676,8 @@ export default function LandingPage() {
                       ].map((bar, i) => (
                         <Box key={i} sx={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.5, height: '100%', justifyContent: 'flex-end' }}>
                           <Box sx={{ display: 'flex', gap: 0.5, alignItems: 'flex-end', height: '100%' }}>
-                            <Box sx={{ width: { xs: 8, sm: 14 }, height: `${bar.inc}%`, bgcolor: '#10B981', borderRadius: '4px 4px 0 0' }} />
-                            <Box sx={{ width: { xs: 8, sm: 14 }, height: `${bar.exp}%`, bgcolor: '#EF4444', borderRadius: '4px 4px 0 0' }} />
+                            <Box sx={{ width: { xs: 8, sm: 14 }, height: `${bar.inc}%`, bgcolor: '#10B981', borderRadius: '6px 6px 0 0' }} />
+                            <Box sx={{ width: { xs: 8, sm: 14 }, height: `${bar.exp}%`, bgcolor: '#EF4444', borderRadius: '6px 6px 0 0' }} />
                           </Box>
                           <Typography variant="caption" sx={{ color: '#94A3B8', fontSize: 10 }}>{bar.m}</Typography>
                         </Box>
@@ -2727,14 +2685,14 @@ export default function LandingPage() {
                     </Box>
                   </Paper>
 
-                  <Paper elevation={0} sx={{ p: 2.5, borderRadius: '16px', bgcolor: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.08)', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-                    <Typography variant="subtitle2" sx={{ color: '#06B6D4', fontWeight: 850, mb: 1 }}>
+                  <Paper elevation={0} sx={{ p: { xs: 1.75, sm: 2.25 }, borderRadius: '8px', bgcolor: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.08)', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+                    <Typography variant="subtitle2" sx={{ color: '#06B6D4', fontWeight: 600, mb: 1 }}>
                       Đồng Hồ Speedometer Sức Khỏe
                     </Typography>
                     <Typography variant="body2" sx={{ color: '#94A3B8', fontSize: 12.5, mb: 1.5 }}>
                       Đo lường 6 chỉ số: Tỷ lệ tiết kiệm, Runway an toàn, Áp lực nợ, Phân bổ 6 hũ và Tốc độ chi tiêu.
                     </Typography>
-                    <Chip label="Điểm số: 88/100 (Tài chính Rất Tốt)" sx={{ bgcolor: 'rgba(16, 185, 129, 0.2)', color: '#34D399', fontWeight: 850 }} />
+                    <Chip label="Điểm số: 88/100 (Tài chính Rất Tốt)" size="small" sx={{ bgcolor: 'rgba(16, 185, 129, 0.2)', color: '#34D399', fontWeight: 600, alignSelf: 'flex-start' }} />
                   </Paper>
                 </Box>
               </Box>
@@ -2742,49 +2700,49 @@ export default function LandingPage() {
 
             {/* SCREEN 2: INVESTMENT PORTFOLIO */}
             {activeAppScreen === 'investment' && (
-              <Box sx={{ p: { xs: 2.5, sm: 4 }, bgcolor: '#060D0A' }}>
+              <Box sx={{ p: { xs: 2.5, sm: 4 }, bgcolor: '#212426' }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3, flexWrap: 'wrap', gap: 1.5 }}>
                   <Box>
-                    <Typography variant="h5" sx={{ fontWeight: 900, color: '#FFFFFF' }}>
+                    <Typography variant="h5" sx={{ fontWeight: 600, color: '#FFFFFF' }}>
                       Bảng Điều Khiển Danh Mục Đầu Tư Đa Tài Sản (Unified Portfolio)
                     </Typography>
-                    <Typography variant="caption" sx={{ color: '#A78BFA' }}>
+                    <Typography variant="caption" sx={{ color: '#D9BD70' }}>
                       Đồng bộ bảng điện HOSE, HNX, bảng giá Vàng SJC và tiền gửi ngân hàng
                     </Typography>
                   </Box>
-                  <Chip label="Sắc thái Tím Trần 🟣" sx={{ bgcolor: 'rgba(124, 58, 237, 0.25)', color: '#C4B5FD', fontWeight: 850 }} />
+                  <Chip label="Sắc thái Tăng trưởng " sx={{ bgcolor: 'rgba(217, 189, 112, 0.16)', color: '#F4D58D', fontWeight: 600 }} />
                 </Box>
 
                 <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' }, gap: 2, mb: 3 }}>
-                  <Box sx={{ p: 2, borderRadius: '14px', bgcolor: 'rgba(124, 58, 237, 0.1)', border: '1px solid rgba(139, 92, 246, 0.35)' }}>
-                    <Typography variant="caption" sx={{ color: '#C4B5FD', fontWeight: 800 }}>CỔ PHIẾU FPT (HOSE)</Typography>
-                    <Typography variant="h6" sx={{ color: '#FFFFFF', fontWeight: 900 }}>210.000.000 ₫</Typography>
-                    <Typography variant="caption" sx={{ color: '#A78BFA', fontWeight: 800 }}>+24.4% (+41.25tr lãi thực tế) 🟣</Typography>
+                  <Box sx={{ p: 2, borderRadius: '8px', bgcolor: 'rgba(217, 189, 112, 0.08)', border: '1px solid rgba(217, 189, 112, 0.35)' }}>
+                    <Typography variant="caption" sx={{ color: '#F4D58D', fontWeight: 600 }}>CỔ PHIẾU FPT (HOSE)</Typography>
+                    <Typography variant="h6" sx={{ color: '#FFFFFF', fontWeight: 600 }}>210.000.000 ₫</Typography>
+                    <Typography variant="caption" sx={{ color: '#D9BD70', fontWeight: 600 }}>+24.4% (+41.25tr lãi thực tế) </Typography>
                   </Box>
-                  <Box sx={{ p: 2, borderRadius: '14px', bgcolor: 'rgba(223, 186, 115, 0.1)', border: '1px solid rgba(223, 186, 115, 0.35)' }}>
-                    <Typography variant="caption" sx={{ color: '#FCD34D', fontWeight: 800 }}>VÀNG MIẾNG SJC 9999</Typography>
-                    <Typography variant="h6" sx={{ color: '#FFFFFF', fontWeight: 900 }}>256.500.000 ₫</Typography>
-                    <Typography variant="caption" sx={{ color: '#FCD34D', fontWeight: 800 }}>+12.5% (+28.5tr lãi tích lũy) 🟡</Typography>
+                  <Box sx={{ p: 2, borderRadius: '8px', bgcolor: 'rgba(223, 186, 115, 0.1)', border: '1px solid rgba(223, 186, 115, 0.35)' }}>
+                    <Typography variant="caption" sx={{ color: '#FCD34D', fontWeight: 600 }}>VÀNG MIẾNG SJC 9999</Typography>
+                    <Typography variant="h6" sx={{ color: '#FFFFFF', fontWeight: 600 }}>256.500.000 ₫</Typography>
+                    <Typography variant="caption" sx={{ color: '#FCD34D', fontWeight: 600 }}>+12.5% (+28.5tr lãi tích lũy) 🟡</Typography>
                   </Box>
-                  <Box sx={{ p: 2, borderRadius: '14px', bgcolor: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.35)' }}>
-                    <Typography variant="caption" sx={{ color: '#6EE7B7', fontWeight: 800 }}>QUỸ MỞ DRAGON CAPITAL</Typography>
-                    <Typography variant="h6" sx={{ color: '#FFFFFF', fontWeight: 900 }}>82.000.000 ₫</Typography>
-                    <Typography variant="caption" sx={{ color: '#34D399', fontWeight: 800 }}>+16.3% (+11.5tr lãi mở rộng) 🟢</Typography>
+                  <Box sx={{ p: 2, borderRadius: '8px', bgcolor: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.35)' }}>
+                    <Typography variant="caption" sx={{ color: '#6EE7B7', fontWeight: 600 }}>QUỸ MỞ DRAGON CAPITAL</Typography>
+                    <Typography variant="h6" sx={{ color: '#FFFFFF', fontWeight: 600 }}>82.000.000 ₫</Typography>
+                    <Typography variant="caption" sx={{ color: '#34D399', fontWeight: 600 }}>+16.3% (+11.5tr lãi mở rộng) 🟢</Typography>
                   </Box>
                 </Box>
 
-                <Paper elevation={0} sx={{ p: 2.5, borderRadius: '16px', bgcolor: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.08)' }}>
-                  <Typography variant="subtitle2" sx={{ color: '#E2E8F0', fontWeight: 800, mb: 1 }}>
+                <Paper elevation={0} sx={{ p: 2.5, borderRadius: '8px', bgcolor: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                  <Typography variant="subtitle2" sx={{ color: '#E2E8F0', fontWeight: 600, mb: 1 }}>
                     Bóc Tách Tỷ Trọng Danh Mục Đầu Tư (Asset Allocation):
                   </Typography>
                   <Box sx={{ display: 'flex', height: 14, borderRadius: 2, overflow: 'hidden', mb: 1.5 }}>
-                    <Box sx={{ width: '45%', bgcolor: '#7C3AED' }} title="Cổ phiếu HOSE (45%)" />
+                    <Box sx={{ width: '45%', bgcolor: '#D9BD70' }} title="Cổ phiếu HOSE (45%)" />
                     <Box sx={{ width: '30%', bgcolor: '#DFBA73' }} title="Vàng SJC (30%)" />
                     <Box sx={{ width: '15%', bgcolor: '#10B981' }} title="Quỹ Mở (15%)" />
                     <Box sx={{ width: '10%', bgcolor: '#38BDF8' }} title="Tiền gửi (10%)" />
                   </Box>
                   <Box sx={{ display: 'flex', gap: 2.5, flexWrap: 'wrap', fontSize: 12, color: '#CBD5E1' }}>
-                    <span style={{ color: '#A78BFA' }}>● Cổ phiếu HOSE: 45%</span>
+                    <span style={{ color: '#D9BD70' }}>● Cổ phiếu HOSE: 45%</span>
                     <span style={{ color: '#FCD34D' }}>● Vàng SJC: 30%</span>
                     <span style={{ color: '#34D399' }}>● Quỹ Mở: 15%</span>
                     <span style={{ color: '#38BDF8' }}>● Tiền gửi KBNN: 10%</span>
@@ -2795,60 +2753,60 @@ export default function LandingPage() {
 
             {/* SCREEN 3: AI ADVISOR & RECOMMENDATIONS */}
             {activeAppScreen === 'advisor' && (
-              <Box sx={{ p: { xs: 2.5, sm: 4 }, bgcolor: '#060D0A' }}>
+              <Box sx={{ p: { xs: 2.5, sm: 4 }, bgcolor: '#212426' }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3, flexWrap: 'wrap', gap: 1.5 }}>
                   <Box>
-                    <Typography variant="h5" sx={{ fontWeight: 900, color: '#FFFFFF' }}>
+                    <Typography variant="h5" sx={{ fontWeight: 600, color: '#FFFFFF' }}>
                       Trung Tâm Cố Vấn Khuyến Nghị AI & Tự Động 6 Hũ
                     </Typography>
                     <Typography variant="caption" sx={{ color: '#34D399' }}>
                       Phân tích thông minh 2 chiều qua giao thức Model Context Protocol (WebMCP)
                     </Typography>
                   </Box>
-                  <Chip label="Tự Động Cắt Giảm Chi Phí" sx={{ bgcolor: 'rgba(16, 185, 129, 0.2)', color: '#34D399', fontWeight: 850 }} />
+                  <Chip label="Tự Động Cắt Giảm Chi Phí" sx={{ bgcolor: 'rgba(16, 185, 129, 0.2)', color: '#34D399', fontWeight: 600 }} />
                 </Box>
 
                 <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2.5 }}>
-                  <Paper elevation={0} sx={{ p: 2.5, borderRadius: '16px', bgcolor: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.08)' }}>
-                    <Typography variant="subtitle2" sx={{ color: '#10B981', fontWeight: 850, mb: 1 }}>
+                  <Paper elevation={0} sx={{ p: 2.5, borderRadius: '8px', bgcolor: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                    <Typography variant="subtitle2" sx={{ color: '#10B981', fontWeight: 600, mb: 1 }}>
                       3 Khuyến Nghị Tiết Kiệm Tức Thì:
                     </Typography>
                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                       <Box sx={{ p: 1.2, borderRadius: 2, bgcolor: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.25)' }}>
-                        <Typography variant="body2" sx={{ fontWeight: 800, color: '#FFFFFF' }}>1. Hủy 3 gói hội viên không dùng</Typography>
+                        <Typography variant="body2" sx={{ fontWeight: 600, color: '#FFFFFF' }}>1. Hủy 3 gói hội viên không dùng</Typography>
                         <Typography variant="caption" sx={{ color: '#34D399' }}>Tiết kiệm ngay: +450.000 ₫/tháng</Typography>
                       </Box>
                       <Box sx={{ p: 1.2, borderRadius: 2, bgcolor: 'rgba(56, 189, 248, 0.08)', border: '1px solid rgba(56, 189, 248, 0.25)' }}>
-                        <Typography variant="body2" sx={{ fontWeight: 800, color: '#FFFFFF' }}>2. Chuyển dư nợ thẻ sang trả góp 0%</Typography>
+                        <Typography variant="body2" sx={{ fontWeight: 600, color: '#FFFFFF' }}>2. Chuyển dư nợ thẻ sang trả góp 0%</Typography>
                         <Typography variant="caption" sx={{ color: '#38BDF8' }}>Cắt giảm 100% nguy cơ phạt lãi 28%/năm</Typography>
                       </Box>
-                      <Box sx={{ p: 1.2, borderRadius: 2, bgcolor: 'rgba(124, 58, 237, 0.08)', border: '1px solid rgba(139, 92, 246, 0.25)' }}>
-                        <Typography variant="body2" sx={{ fontWeight: 800, color: '#FFFFFF' }}>3. DCA định kỳ Cổ phiếu FPT/SSI</Typography>
-                        <Typography variant="caption" sx={{ color: '#A78BFA' }}>Kỳ vọng tăng trưởng +20.5%/năm</Typography>
+                      <Box sx={{ p: 1.2, borderRadius: 2, bgcolor: 'rgba(217, 189, 112, 0.08)', border: '1px solid rgba(217, 189, 112, 0.25)' }}>
+                        <Typography variant="body2" sx={{ fontWeight: 600, color: '#FFFFFF' }}>3. DCA định kỳ Cổ phiếu FPT/SSI</Typography>
+                        <Typography variant="caption" sx={{ color: '#D9BD70' }}>Kỳ vọng tăng trưởng +20.5%/năm</Typography>
                       </Box>
                     </Box>
                   </Paper>
 
-                  <Paper elevation={0} sx={{ p: 2.5, borderRadius: '16px', bgcolor: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.08)' }}>
-                    <Typography variant="subtitle2" sx={{ color: '#DFBA73', fontWeight: 850, mb: 1 }}>
+                  <Paper elevation={0} sx={{ p: 2.5, borderRadius: '8px', bgcolor: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                    <Typography variant="subtitle2" sx={{ color: '#DFBA73', fontWeight: 600, mb: 1 }}>
                       Phân Bổ Tự Động Quy Tắc 6 Hũ:
                     </Typography>
                     <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 1 }}>
                       <Box sx={{ p: 1, borderRadius: 1.5, bgcolor: 'rgba(255,255,255,0.03)' }}>
                         <Typography variant="caption" sx={{ color: '#94A3B8' }}>Thiết yếu (55%)</Typography>
-                        <Typography variant="subtitle2" sx={{ color: '#FFFFFF', fontWeight: 850 }}>19.250.000 ₫</Typography>
+                        <Typography variant="subtitle2" sx={{ color: '#FFFFFF', fontWeight: 600 }}>19.250.000 ₫</Typography>
                       </Box>
                       <Box sx={{ p: 1, borderRadius: 1.5, bgcolor: 'rgba(255,255,255,0.03)' }}>
                         <Typography variant="caption" sx={{ color: '#94A3B8' }}>Tự do tài chính (10%)</Typography>
-                        <Typography variant="subtitle2" sx={{ color: '#34D399', fontWeight: 850 }}>3.500.000 ₫</Typography>
+                        <Typography variant="subtitle2" sx={{ color: '#34D399', fontWeight: 600 }}>3.500.000 ₫</Typography>
                       </Box>
                       <Box sx={{ p: 1, borderRadius: 1.5, bgcolor: 'rgba(255,255,255,0.03)' }}>
                         <Typography variant="caption" sx={{ color: '#94A3B8' }}>Tiết kiệm dài hạn (10%)</Typography>
-                        <Typography variant="subtitle2" sx={{ color: '#38BDF8', fontWeight: 850 }}>3.500.000 ₫</Typography>
+                        <Typography variant="subtitle2" sx={{ color: '#38BDF8', fontWeight: 600 }}>3.500.000 ₫</Typography>
                       </Box>
                       <Box sx={{ p: 1, borderRadius: 1.5, bgcolor: 'rgba(255,255,255,0.03)' }}>
                         <Typography variant="caption" sx={{ color: '#94A3B8' }}>Hưởng thụ (10%)</Typography>
-                        <Typography variant="subtitle2" sx={{ color: '#FCD34D', fontWeight: 850 }}>3.500.000 ₫</Typography>
+                        <Typography variant="subtitle2" sx={{ color: '#FCD34D', fontWeight: 600 }}>3.500.000 ₫</Typography>
                       </Box>
                     </Box>
                   </Paper>
@@ -2858,35 +2816,35 @@ export default function LandingPage() {
 
             {/* SCREEN 4: ZERO-TOUCH LEDGER & CALENDAR */}
             {activeAppScreen === 'ledger' && (
-              <Box sx={{ p: { xs: 2.5, sm: 4 }, bgcolor: '#060D0A' }}>
+              <Box sx={{ p: { xs: 2.5, sm: 4 }, bgcolor: '#212426' }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3, flexWrap: 'wrap', gap: 1.5 }}>
                   <Box>
-                    <Typography variant="h5" sx={{ fontWeight: 900, color: '#FFFFFF' }}>
+                    <Typography variant="h5" sx={{ fontWeight: 600, color: '#FFFFFF' }}>
                       Sổ Cái Zero-Touch, Lịch Dòng Tiền & Quét VietQR OCR
                     </Typography>
                     <Typography variant="caption" sx={{ color: '#06B6D4' }}>
                       Tự động hóa ghi chép từ camera quét mã QR ngân hàng và tin nhắn biến động số dư
                     </Typography>
                   </Box>
-                  <Chip label="100% Offline IndexedDB" sx={{ bgcolor: 'rgba(6, 182, 212, 0.2)', color: '#67E8F9', fontWeight: 850 }} />
+                  <Chip label="100% Offline IndexedDB" sx={{ bgcolor: 'rgba(6, 182, 212, 0.2)', color: '#67E8F9', fontWeight: 600 }} />
                 </Box>
 
                 <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' }, gap: 2 }}>
-                  <Box sx={{ p: 2, borderRadius: '14px', bgcolor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
-                    <Typography variant="caption" sx={{ color: '#34D399', fontWeight: 850 }}>1. NHẬP LIỆU BẰNG GIỌNG NÓI & NLP</Typography>
-                    <Typography variant="body2" sx={{ color: '#FFFFFF', fontWeight: 700, mt: 0.5 }}>
+                  <Box sx={{ p: 2, borderRadius: '8px', bgcolor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                    <Typography variant="caption" sx={{ color: '#34D399', fontWeight: 600 }}>1. NHẬP LIỆU BẰNG GIỌNG NÓI & NLP</Typography>
+                    <Typography variant="body2" sx={{ color: '#FFFFFF', fontWeight: 600, mt: 0.5 }}>
                       "Ăn lẩu 960k chia 3 người ví Momo" → Tự động tách sổ nợ 640k & chi tiêu 320k.
                     </Typography>
                   </Box>
-                  <Box sx={{ p: 2, borderRadius: '14px', bgcolor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
-                    <Typography variant="caption" sx={{ color: '#38BDF8', fontWeight: 850 }}>2. CAMERA QUÉT BIÊN LAI VIETQR</Typography>
-                    <Typography variant="body2" sx={{ color: '#FFFFFF', fontWeight: 700, mt: 0.5 }}>
+                  <Box sx={{ p: 2, borderRadius: '8px', bgcolor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                    <Typography variant="caption" sx={{ color: '#38BDF8', fontWeight: 600 }}>2. CAMERA QUÉT BIÊN LAI VIETQR</Typography>
+                    <Typography variant="body2" sx={{ color: '#FFFFFF', fontWeight: 600, mt: 0.5 }}>
                       Quét mã QR chuyển khoản, hệ thống tự trích xuất người nhận, số tiền và danh mục.
                     </Typography>
                   </Box>
-                  <Box sx={{ p: 2, borderRadius: '14px', bgcolor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
-                    <Typography variant="caption" sx={{ color: '#FCD34D', fontWeight: 850 }}>3. CÂN BẰNG SỐ DƯ 3 GIÂY</Typography>
-                    <Typography variant="body2" sx={{ color: '#FFFFFF', fontWeight: 700, mt: 0.5 }}>
+                  <Box sx={{ p: 2, borderRadius: '8px', bgcolor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                    <Typography variant="caption" sx={{ color: '#FCD34D', fontWeight: 600 }}>3. CÂN BẰNG SỐ DƯ 3 GIÂY</Typography>
+                    <Typography variant="body2" sx={{ color: '#FFFFFF', fontWeight: 600, mt: 0.5 }}>
                       Nhập số tiền thực tế trong ví, hệ thống tự động bù trừ vào "Chi tiêu quên ghi".
                     </Typography>
                   </Box>
@@ -2918,13 +2876,13 @@ export default function LandingPage() {
               sx={{
                 bgcolor: 'rgba(16, 185, 129, 0.12)',
                 color: '#34D399',
-                fontWeight: 800,
+                fontWeight: 600,
                 fontSize: 11,
                 border: '1px solid rgba(52, 211, 153, 0.25)',
                 mb: 1.5
               }}
             />
-            <Typography variant="h3" sx={{ fontWeight: 900, letterSpacing: -1, mb: 1.5, fontSize: { xs: '1.85rem', sm: '2.5rem', md: '2.85rem' } }}>
+            <Typography variant="h3" sx={{ fontWeight: 600, letterSpacing: -1, mb: 1.5, fontSize: { xs: '1.85rem', sm: '2.5rem', md: '2.85rem' } }}>
               Trợ Lý Đánh Giá Đầu Tư & Khuyến Nghị Dòng Tiền
             </Typography>
             <Typography variant="body1" sx={{ color: '#94A3B8', maxWidth: 720, mx: 'auto', fontSize: { xs: 14, sm: 16 } }}>
@@ -2945,7 +2903,7 @@ export default function LandingPage() {
                 onClick={() => setSelectedLandingAdvisory(item)}
                 sx={{
                   p: { xs: 2.5, sm: 3 },
-                  borderRadius: '16px',
+                  borderRadius: '8px',
                   bgcolor: 'rgba(255, 255, 255, 0.03)',
                   border: '1px solid rgba(255, 255, 255, 0.08)',
                   borderLeft: `5px solid ${item.badgeColor}`,
@@ -2972,7 +2930,7 @@ export default function LandingPage() {
                         sx={{
                           height: 22,
                           fontSize: 10,
-                          fontWeight: 800,
+                          fontWeight: 600,
                           letterSpacing: '0.04em',
                           bgcolor: `${item.badgeColor}18`,
                           color: item.badgeColor
@@ -2984,7 +2942,7 @@ export default function LandingPage() {
                         sx={{
                           height: 22,
                           fontSize: 10.5,
-                          fontWeight: 700,
+                          fontWeight: 600,
                           bgcolor: 'rgba(255, 255, 255, 0.06)',
                           color: '#E2E8F0'
                         }}
@@ -2996,7 +2954,7 @@ export default function LandingPage() {
                       sx={{
                         height: 24,
                         fontSize: 11,
-                        fontWeight: 850,
+                        fontWeight: 600,
                         bgcolor: `${item.impactColor}1A`,
                         color: item.impactColor,
                         border: `1px solid ${item.impactColor}4D`
@@ -3004,7 +2962,7 @@ export default function LandingPage() {
                     />
                   </Box>
 
-                  <Typography variant="h6" sx={{ fontWeight: 850, color: '#FFFFFF', fontSize: { xs: 15.5, sm: 17.5 }, lineHeight: 1.35, mb: 1 }}>
+                  <Typography variant="h6" sx={{ fontWeight: 600, color: '#FFFFFF', fontSize: { xs: 15.5, sm: 17.5 }, lineHeight: 1.35, mb: 1 }}>
                     {item.title}
                   </Typography>
 
@@ -3014,7 +2972,7 @@ export default function LandingPage() {
                 </Box>
 
                 <Box sx={{ pt: 1.5, borderTop: '1px solid rgba(255, 255, 255, 0.08)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 650 }}>
+                  <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 600 }}>
                     Nhấn để xem mô phỏng trước / sau
                   </Typography>
                   <Button
@@ -3023,7 +2981,7 @@ export default function LandingPage() {
                     endIcon={<ArrowRight size={14} />}
                     sx={{
                       p: 0,
-                      fontWeight: 800,
+                      fontWeight: 600,
                       fontSize: 12.5,
                       color: item.badgeColor,
                       textTransform: 'none',
@@ -3052,10 +3010,10 @@ export default function LandingPage() {
       >
         <Container maxWidth="lg">
           <Box sx={{ textAlign: 'center', mb: 6 }}>
-            <Typography variant="overline" sx={{ color: '#A78BFA', fontWeight: 800, letterSpacing: 1.5 }}>
+            <Typography variant="overline" sx={{ color: '#D9BD70', fontWeight: 600, letterSpacing: 1.5 }}>
               KIẾN TRÚC TÍNH NĂNG TOÀN DIỆN
             </Typography>
-            <Typography variant="h3" sx={{ fontWeight: 900, letterSpacing: -1, mt: 0.5, mb: 1.5, fontSize: { xs: '1.85rem', sm: '2.5rem', md: '3rem' } }}>
+            <Typography variant="h3" sx={{ fontWeight: 600, letterSpacing: -1, mt: 0.5, mb: 1.5, fontSize: { xs: '1.85rem', sm: '2.5rem', md: '3rem' } }}>
               5 Trụ Cột Nâng Tầm Tài Chính Của Bạn
             </Typography>
             <Typography variant="body1" sx={{ color: '#94A3B8', maxWidth: 720, mx: 'auto' }}>
@@ -3074,11 +3032,11 @@ export default function LandingPage() {
                     onClick={() => setActivePillarTab(idx)}
                     startIcon={<Icon size={16} color={isSelected ? '#09261E' : p.color} />}
                     sx={{
-                      borderRadius: '12px',
+                      borderRadius: '8px',
                       px: { xs: 1.5, sm: 2.5 },
                       py: 1,
                       fontSize: { xs: 12, sm: 13.5 },
-                      fontWeight: 800,
+                      fontWeight: 600,
                       textTransform: 'none',
                       bgcolor: isSelected ? p.color : 'rgba(255,255,255,0.03)',
                       color: isSelected ? '#09261E' : '#E2E8F0',
@@ -3101,7 +3059,7 @@ export default function LandingPage() {
             elevation={0}
             sx={{
               p: { xs: 3, sm: 5 },
-              borderRadius: '28px',
+              borderRadius: '8px',
               bgcolor: 'rgba(15, 23, 20, 0.9)',
               border: `1.5px solid ${activePillar.color}40`,
               boxShadow: `0 24px 60px ${activePillar.color}15`,
@@ -3112,20 +3070,20 @@ export default function LandingPage() {
               {/* Left Column: Details & Bullet Points */}
               <Box>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1.5 }}>
-                  <Box sx={{ width: 36, height: 36, borderRadius: '10px', bgcolor: `${activePillar.color}20`, border: `1px solid ${activePillar.color}40`, display: 'grid', placeItems: 'center', color: activePillar.color }}>
+                  <Box sx={{ width: 36, height: 36, borderRadius: '8px', bgcolor: `${activePillar.color}20`, border: `1px solid ${activePillar.color}40`, display: 'grid', placeItems: 'center', color: activePillar.color }}>
                     <activePillar.icon size={20} />
                   </Box>
                   <Chip
                     label={activePillar.badge}
                     size="small"
-                    sx={{ bgcolor: `${activePillar.color}18`, color: activePillar.color, fontWeight: 850, fontSize: 11 }}
+                    sx={{ bgcolor: `${activePillar.color}18`, color: activePillar.color, fontWeight: 600, fontSize: 11 }}
                   />
                 </Box>
 
-                <Typography variant="h4" sx={{ fontWeight: 900, color: '#FFFFFF', mb: 1, letterSpacing: -0.5, fontSize: { xs: '1.5rem', sm: '2rem' } }}>
+                <Typography variant="h4" sx={{ fontWeight: 600, color: '#FFFFFF', mb: 1, letterSpacing: -0.5, fontSize: { xs: '1.5rem', sm: '2rem' } }}>
                   {activePillar.title}
                 </Typography>
-                <Typography variant="subtitle1" sx={{ color: activePillar.color, fontWeight: 700, mb: 2 }}>
+                <Typography variant="subtitle1" sx={{ color: activePillar.color, fontWeight: 600, mb: 2 }}>
                   {activePillar.subtitle}
                 </Typography>
                 <Typography variant="body1" sx={{ color: '#CBD5E1', lineHeight: 1.7, mb: 3.5 }}>
@@ -3138,7 +3096,7 @@ export default function LandingPage() {
                     <Box key={i} sx={{ p: 2, borderRadius: 2.5, bgcolor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
                         <CheckCircle size={15} color={activePillar.color} />
-                        <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#FFFFFF', fontSize: 13.5 }}>
+                        <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#FFFFFF', fontSize: 13.5 }}>
                           {h.title}
                         </Typography>
                       </Box>
@@ -3155,20 +3113,20 @@ export default function LandingPage() {
                 elevation={0}
                 sx={{
                   p: 3,
-                  borderRadius: '20px',
-                  bgcolor: '#060E0B',
+                  borderRadius: '8px',
+                  bgcolor: '#17191A',
                   border: `1.5px solid ${activePillar.color}50`,
                   boxShadow: '0 16px 40px rgba(0,0,0,0.5)'
                 }}
               >
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', pb: 2, mb: 2, borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
-                  <Typography variant="caption" sx={{ color: activePillar.color, fontWeight: 850 }}>
+                  <Typography variant="caption" sx={{ color: activePillar.color, fontWeight: 600 }}>
                     {activePillar.mockup.tag}
                   </Typography>
-                  <Chip label="LIVE ENGINE" size="small" sx={{ bgcolor: 'rgba(255,255,255,0.08)', color: '#CBD5E1', fontSize: 10, fontWeight: 700 }} />
+                  <Chip label="LIVE ENGINE" size="small" sx={{ bgcolor: 'rgba(255,255,255,0.08)', color: '#CBD5E1', fontSize: 10, fontWeight: 600 }} />
                 </Box>
 
-                <Typography variant="body2" sx={{ fontWeight: 750, color: '#FFFFFF', mb: 2.5, p: 1.5, borderRadius: 2, bgcolor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                <Typography variant="body2" sx={{ fontWeight: 600, color: '#FFFFFF', mb: 2.5, p: 1.5, borderRadius: 2, bgcolor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
                   {activePillar.mockup.command}
                 </Typography>
 
@@ -3177,9 +3135,9 @@ export default function LandingPage() {
                     <Box key={idx} sx={{ p: 1.5, borderRadius: 2, bgcolor: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <Box>
                         <Typography variant="caption" sx={{ color: '#94A3B8', display: 'block' }}>{it.label}</Typography>
-                        <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#FFFFFF' }}>{it.val}</Typography>
+                        <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#FFFFFF' }}>{it.val}</Typography>
                       </Box>
-                      <Chip label={it.note} size="small" sx={{ bgcolor: `${activePillar.color}15`, color: activePillar.color, fontWeight: 750, fontSize: 11 }} />
+                      <Chip label={it.note} size="small" sx={{ bgcolor: `${activePillar.color}15`, color: activePillar.color, fontWeight: 600, fontSize: 11 }} />
                     </Box>
                   ))}
                 </Box>
@@ -3192,7 +3150,7 @@ export default function LandingPage() {
                     mt: 3,
                     bgcolor: activePillar.color,
                     color: '#09261E',
-                    fontWeight: 850,
+                    fontWeight: 600,
                     textTransform: 'none',
                     borderRadius: 2,
                     py: 1.1,
@@ -3226,9 +3184,9 @@ export default function LandingPage() {
             <Chip
               icon={<FileSpreadsheet size={14} color="#34D399" />}
               label="BẢNG ĐỐI CHIẾU TÍNH NĂNG"
-              sx={{ bgcolor: 'rgba(16, 185, 129, 0.12)', color: '#34D399', fontWeight: 800, fontSize: 11, mb: 1.5 }}
+              sx={{ bgcolor: 'rgba(16, 185, 129, 0.12)', color: '#34D399', fontWeight: 600, fontSize: 11, mb: 1.5 }}
             />
-            <Typography variant="h3" sx={{ fontWeight: 900, letterSpacing: -1, mb: 1.5, fontSize: { xs: '1.75rem', sm: '2.4rem', md: '2.8rem' } }}>
+            <Typography variant="h3" sx={{ fontWeight: 600, letterSpacing: -1, mb: 1.5, fontSize: { xs: '1.75rem', sm: '2.4rem', md: '2.8rem' } }}>
               Tại Sao Finora Vượt Trội Hơn?
             </Typography>
             <Typography variant="body1" sx={{ color: '#94A3B8', maxWidth: 680, mx: 'auto' }}>
@@ -3240,7 +3198,7 @@ export default function LandingPage() {
             component={Paper}
             elevation={0}
             sx={{
-              borderRadius: '20px',
+              borderRadius: '8px',
               bgcolor: 'rgba(15, 23, 20, 0.85)',
               border: '1px solid rgba(255, 255, 255, 0.1)',
               overflowX: 'auto'
@@ -3249,16 +3207,16 @@ export default function LandingPage() {
             <Table sx={{ minWidth: 700 }}>
               <TableHead>
                 <TableRow sx={{ bgcolor: 'rgba(255, 255, 255, 0.04)' }}>
-                  <TableCell sx={{ color: '#FFFFFF', fontWeight: 850, fontSize: 14, py: 2, width: '25%' }}>
+                  <TableCell sx={{ color: '#FFFFFF', fontWeight: 600, fontSize: 14, py: 2, width: '25%' }}>
                     TIÊU CHÍ SO SÁNH
                   </TableCell>
-                  <TableCell sx={{ color: '#34D399', fontWeight: 900, fontSize: 15, py: 2, width: '35%', bgcolor: 'rgba(16, 185, 129, 0.12)' }}>
-                    FINORA PERSONAL CFO 👑
+                  <TableCell sx={{ color: '#34D399', fontWeight: 600, fontSize: 15, py: 2, width: '35%', bgcolor: 'rgba(16, 185, 129, 0.12)' }}>
+                    FINORA · TÍCH SẢN CÁ NHÂN
                   </TableCell>
-                  <TableCell sx={{ color: '#94A3B8', fontWeight: 750, fontSize: 13, py: 2, width: '20%' }}>
+                  <TableCell sx={{ color: '#94A3B8', fontWeight: 600, fontSize: 13, py: 2, width: '20%' }}>
                     SỔ TAY / EXCEL
                   </TableCell>
-                  <TableCell sx={{ color: '#94A3B8', fontWeight: 750, fontSize: 13, py: 2, width: '20%' }}>
+                  <TableCell sx={{ color: '#94A3B8', fontWeight: 600, fontSize: 13, py: 2, width: '20%' }}>
                     APP CHI TIÊU THƯỜNG
                   </TableCell>
                 </TableRow>
@@ -3272,10 +3230,10 @@ export default function LandingPage() {
                       borderBottom: '1px solid rgba(255,255,255,0.06)'
                     }}
                   >
-                    <TableCell sx={{ color: '#F8FAFC', fontWeight: 750, fontSize: 13.5 }}>
+                    <TableCell sx={{ color: '#F8FAFC', fontWeight: 600, fontSize: 13.5 }}>
                       {row.feature}
                     </TableCell>
-                    <TableCell sx={{ color: '#FFFFFF', fontWeight: 700, fontSize: 13.5, bgcolor: 'rgba(16, 185, 129, 0.05)' }}>
+                    <TableCell sx={{ color: '#FFFFFF', fontWeight: 600, fontSize: 13.5, bgcolor: 'rgba(16, 185, 129, 0.05)' }}>
                       <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
                         <CheckCircle2 size={16} color="#34D399" style={{ flexShrink: 0, marginTop: 2 }} />
                         <span>{row.finora}</span>
@@ -3311,19 +3269,19 @@ export default function LandingPage() {
         <Container maxWidth="lg">
           <Box sx={{ textAlign: 'center', mb: 5 }}>
             <Chip
-              icon={<Zap size={14} color="#A78BFA" />}
-              label="DÀNH CHO BẠN BẬN RỘN & LƯỜI ĐỌC DÀI"
+              icon={<Zap size={14} color="#D9BD70" />}
+              label="QUẢN LÝ TÀI CHÍNH CÁ NHÂN"
               sx={{
-                bgcolor: 'rgba(124, 58, 237, 0.15)',
-                color: '#C4B5FD',
-                border: '1px solid rgba(124, 58, 237, 0.35)',
-                fontWeight: 800,
+                bgcolor: 'rgba(217, 189, 112, 0.15)',
+                color: '#F4D58D',
+                border: '1px solid rgba(217, 189, 112, 0.35)',
+                fontWeight: 600,
                 fontSize: 11,
                 mb: 1.5
               }}
             />
-            <Typography variant="h3" sx={{ fontWeight: 850, letterSpacing: -1, mb: 1.5, fontSize: { xs: '1.75rem', sm: '2.4rem' } }}>
-              Bạn Cần Gì? — Tích Sản Đã Lo Hết Tự Động
+            <Typography variant="h3" sx={{ fontWeight: 600, letterSpacing: -1, mb: 1.5, fontSize: { xs: '1.75rem', sm: '2.4rem' } }}>
+              Theo dõi các mục tiêu tài chính trong một nơi
             </Typography>
             <Typography variant="body1" sx={{ color: '#94A3B8', maxWidth: 680, mx: 'auto' }}>
               Không cần học kế toán phức tạp. Chọn đúng nhu cầu và xem cách Finora giải quyết triệt để chỉ trong 1 chạm.
@@ -3343,15 +3301,17 @@ export default function LandingPage() {
                   onClick={() => setActiveFilterTab(tab.id)}
                   sx={{
                     fontSize: { xs: 11, sm: 12.5 },
-                    fontWeight: 750,
-                    borderRadius: 50,
+                    fontWeight: 600,
+                    borderRadius: 8,
                     px: { xs: 1.5, sm: 2 },
                     py: 0.6,
-                    bgcolor: activeFilterTab === tab.id ? '#10B981' : 'rgba(255,255,255,0.04)',
-                    color: activeFilterTab === tab.id ? '#FFFFFF' : '#CBD5E1',
-                    borderColor: activeFilterTab === tab.id ? '#10B981' : 'rgba(255,255,255,0.12)',
+                    bgcolor: activeFilterTab === tab.id ? GOLD_COLOR_TOKENS.goldMetallic : 'rgba(255,255,255,0.04)',
+                    color: activeFilterTab === tab.id ? '#19150D' : '#CBD5E1',
+                    borderColor: activeFilterTab === tab.id ? GOLD_COLOR_TOKENS.goldMetallic : 'rgba(255,255,255,0.12)',
+                    boxShadow: activeFilterTab === tab.id ? '0 2px 0 rgba(128, 95, 28, 0.8), 0 6px 14px rgba(197, 160, 89, 0.18)' : 'none',
                     '&:hover': {
-                      bgcolor: activeFilterTab === tab.id ? '#059669' : 'rgba(255,255,255,0.08)'
+                      bgcolor: activeFilterTab === tab.id ? GOLD_COLOR_TOKENS.goldLight : 'rgba(255,255,255,0.08)',
+                      boxShadow: activeFilterTab === tab.id ? '0 2px 0 rgba(128, 95, 28, 0.8), 0 8px 18px rgba(197, 160, 89, 0.24)' : 'none'
                     }
                   }}
                 >
@@ -3403,7 +3363,7 @@ export default function LandingPage() {
                         sx={{
                           height: 22,
                           fontSize: 10,
-                          fontWeight: 850,
+                          fontWeight: 600,
                           bgcolor: `${item.color}1A`,
                           color: item.color,
                           border: `1px solid ${item.color}40`
@@ -3412,17 +3372,17 @@ export default function LandingPage() {
                     </Box>
 
                     <Box sx={{ mb: 2 }}>
-                      <Typography variant="caption" sx={{ color: '#EF4444', fontWeight: 800, fontSize: 11, display: 'block', mb: 0.5 }}>
+                      <Typography variant="caption" sx={{ color: '#EF4444', fontWeight: 600, fontSize: 11, display: 'block', mb: 0.5 }}>
                         VẤN ĐỀ CỦA BẠN:
                       </Typography>
-                      <Typography variant="subtitle2" sx={{ fontWeight: 750, color: '#F1F5F9', fontSize: 14, lineHeight: 1.5 }}>
+                      <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#F1F5F9', fontSize: 14, lineHeight: 1.5 }}>
                         "{item.problem}"
                       </Typography>
                     </Box>
                   </Box>
 
                   <Box sx={{ pt: 2, borderTop: '1px solid rgba(255,255,255,0.08)' }}>
-                    <Typography variant="caption" sx={{ color: '#34D399', fontWeight: 800, fontSize: 11, display: 'block', mb: 0.5 }}>
+                    <Typography variant="caption" sx={{ color: '#34D399', fontWeight: 600, fontSize: 11, display: 'block', mb: 0.5 }}>
                       FINORA GIẢI QUYẾT:
                     </Typography>
                     <Typography variant="body2" sx={{ color: '#CBD5E1', fontSize: 13, lineHeight: 1.6, fontWeight: 550 }}>
@@ -3440,14 +3400,14 @@ export default function LandingPage() {
       <Box id="overview" className="reveal-section" sx={{ py: { xs: 7, md: 11 }, position: 'relative', overflow: 'hidden', zIndex: 1 }}>
         <Container maxWidth="lg">
           <Box sx={{ textAlign: 'center', mb: 6 }}>
-            <Typography variant="overline" sx={{ color: '#A78BFA', fontWeight: 800, letterSpacing: 1.5 }}>
+            <Typography variant="overline" sx={{ color: '#D9BD70', fontWeight: 600, letterSpacing: 1.5 }}>
               TRỰC QUAN HÓA TOÀN BỘ DÒNG TIỀN
             </Typography>
-            <Typography variant="h3" sx={{ fontWeight: 850, letterSpacing: -1, mt: 0.5, mb: 1.5 }}>
+            <Typography variant="h3" sx={{ fontWeight: 600, letterSpacing: -1, mt: 0.5, mb: 1.5 }}>
               7 Thẻ Tài Chính Độc Lập — Nhận diện trong 3 Giây
             </Typography>
             <Typography variant="body1" sx={{ color: '#94A3B8', maxWidth: 640, mx: 'auto' }}>
-              Mỗi chỉ số đại diện cho một trụ cột tài chính với màu sắc riêng biệt, nổi bật nhất là vị thế Tài sản Tím trần chuẩn thị trường.
+              Mỗi chỉ số đại diện cho một trụ cột tài chính với màu sắc riêng biệt, nổi bật nhất là vị thế Tài sản Tăng trưởng chuẩn thị trường.
             </Typography>
           </Box>
 
@@ -3473,7 +3433,7 @@ export default function LandingPage() {
                 }}
               >
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1.5 }}>
-                  <Typography variant="caption" sx={{ fontWeight: 800, color: c.color, fontSize: 11.5, textTransform: 'uppercase', letterSpacing: 0.4 }}>
+                  <Typography variant="caption" sx={{ fontWeight: 600, color: c.color, fontSize: 11.5, textTransform: 'uppercase', letterSpacing: 0.4 }}>
                     {c.title}
                   </Typography>
                   <Chip
@@ -3482,14 +3442,14 @@ export default function LandingPage() {
                     sx={{
                       height: 20,
                       fontSize: 10,
-                      fontWeight: 800,
+                      fontWeight: 600,
                       bgcolor: 'rgba(255,255,255,0.08)',
                       color: c.color,
                       border: `1px solid ${c.border}`
                     }}
                   />
                 </Box>
-                <Typography variant="h5" sx={{ fontWeight: 900, color: '#FFFFFF', letterSpacing: -0.5, mb: 0.5 }}>
+                <Typography variant="h5" sx={{ fontWeight: 600, color: '#FFFFFF', letterSpacing: -0.5, mb: 0.5 }}>
                   {c.value}
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'rgba(255, 255, 255, 0.7)', fontWeight: 600, display: 'block' }}>
@@ -3518,11 +3478,11 @@ export default function LandingPage() {
         <Container maxWidth="lg">
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: { xs: 4, md: 6 }, alignItems: 'center' }}>
             <Box sx={{ maxWidth: '100%', minWidth: 0 }}>
-              <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 1, px: 1.5, py: 0.5, borderRadius: 50, bgcolor: 'rgba(6, 182, 212, 0.12)', color: '#06B6D4', mb: 2 }}>
+              <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 1, px: 1.5, py: 0.5, borderRadius: 8, bgcolor: 'rgba(6, 182, 212, 0.12)', color: '#06B6D4', mb: 2 }}>
                 <Activity size={14} />
-                <Typography variant="caption" sx={{ fontWeight: 800 }}>CHUẨN MỰC CHẨN ĐOÁN SỨC KHỎE TÀI CHÍNH</Typography>
+                <Typography variant="caption" sx={{ fontWeight: 600 }}>CHUẨN MỰC CHẨN ĐOÁN SỨC KHỎE TÀI CHÍNH</Typography>
               </Box>
-              <Typography variant="h3" sx={{ fontWeight: 850, letterSpacing: -1, fontSize: { xs: '1.6rem', sm: '2.2rem', md: '2.5rem' }, mb: 2 }}>
+              <Typography variant="h3" sx={{ fontWeight: 600, letterSpacing: -1, fontSize: { xs: '1.6rem', sm: '2.2rem', md: '2.5rem' }, mb: 2 }}>
                 Speedometer Gauges — Kim Khóa Trục & Sáng Vùng Chỉ Định
               </Typography>
               <Typography variant="body1" sx={{ color: '#94A3B8', lineHeight: 1.8, fontSize: { xs: '0.9rem', sm: '1rem' }, mb: 3 }}>
@@ -3538,7 +3498,7 @@ export default function LandingPage() {
                   <Box key={idx} sx={{ display: 'flex', gap: 1.5 }}>
                     <CheckCircle2 size={18} color="#06B6D4" style={{ flexShrink: 0, marginTop: 2 }} />
                     <Box>
-                      <Typography variant="subtitle2" sx={{ fontWeight: 750, color: '#F1F5F9', fontSize: '0.9rem' }}>
+                      <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#F1F5F9', fontSize: '0.9rem' }}>
                         {item.label}
                       </Typography>
                       <Typography variant="caption" sx={{ color: '#94A3B8', fontSize: '0.8rem' }}>
@@ -3555,7 +3515,7 @@ export default function LandingPage() {
               sx={{
                 p: { xs: 2.5, sm: 4 },
                 borderRadius: 4,
-                bgcolor: '#091310',
+                bgcolor: '#212426',
                 border: '1px solid rgba(255, 255, 255, 0.12)',
                 display: 'flex',
                 flexDirection: 'column',
@@ -3565,7 +3525,7 @@ export default function LandingPage() {
                 overflow: 'hidden'
               }}
             >
-              <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#FFFFFF', mb: 1, textAlign: 'center', fontSize: { xs: '0.95rem', sm: '1.05rem' } }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 600, color: '#FFFFFF', mb: 1, textAlign: 'center', fontSize: { xs: '0.95rem', sm: '1.05rem' } }}>
                 Chỉ Số Sức Khỏe Toàn Diện (Tích Sản Health)
               </Typography>
               <SemiCircleGauge score={gaugeDemoScore} size={isMobile ? 240 : 310} title="Sức Khỏe Tài Chính" />
@@ -3578,11 +3538,11 @@ export default function LandingPage() {
       <Box id="copilot" className="reveal-section" sx={{ py: { xs: 7, md: 12 }, position: 'relative', overflow: 'hidden', zIndex: 1 }}>
         <Container maxWidth="lg">
           <Box sx={{ textAlign: 'center', mb: 8 }}>
-            <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 1, px: 1.5, py: 0.5, borderRadius: 50, bgcolor: 'rgba(197, 160, 89, 0.15)', color: GOLD_COLOR_TOKENS.goldLight, mb: 2 }}>
+            <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 1, px: 1.5, py: 0.5, borderRadius: 8, bgcolor: 'rgba(197, 160, 89, 0.15)', color: GOLD_COLOR_TOKENS.goldLight, mb: 2 }}>
               <Bot size={15} color={GOLD_COLOR_TOKENS.goldMetallic} />
-              <Typography variant="caption" sx={{ fontWeight: 800 }}>TRỢ LÝ TÀI CHÍNH WEBMCP CHUẨN MỰC</Typography>
+              <Typography variant="caption" sx={{ fontWeight: 600 }}>TRỢ LÝ TÀI CHÍNH WEBMCP CHUẨN MỰC</Typography>
             </Box>
-            <Typography variant="h3" sx={{ fontWeight: 850, letterSpacing: -1, mb: 1.5 }}>
+            <Typography variant="h3" sx={{ fontWeight: 600, letterSpacing: -1, mb: 1.5 }}>
               Hỏi đáp Dòng tiền bằng Ngôn ngữ Tự nhiên
             </Typography>
             <Typography variant="body1" sx={{ color: '#94A3B8', maxWidth: 640, mx: 'auto' }}>
@@ -3620,16 +3580,16 @@ export default function LandingPage() {
                   }}
                 >
                   <Box sx={{ display: 'flex', gap: 1.5 }}>
-                    <Box sx={{ width: 28, height: 28, borderRadius: 50, bgcolor: 'rgba(255,255,255,0.1)', display: 'grid', placeItems: 'center', fontSize: 12, fontWeight: 800, color: '#A7F3D0' }}>
+                    <Box sx={{ width: 28, height: 28, borderRadius: 8, bgcolor: 'rgba(255,255,255,0.1)', display: 'grid', placeItems: 'center', fontSize: 12, fontWeight: 600, color: '#A7F3D0' }}>
                       Bạn
                     </Box>
-                    <Typography variant="body2" sx={{ fontWeight: 650, color: '#FFFFFF', lineHeight: 1.6 }}>
+                    <Typography variant="body2" sx={{ fontWeight: 600, color: '#FFFFFF', lineHeight: 1.6 }}>
                       "{ex.prompt}"
                     </Typography>
                   </Box>
 
                   <Box sx={{ display: 'flex', gap: 1.5, pt: 1.5, borderTop: '1px solid rgba(255,255,255,0.08)' }}>
-                    <Box sx={{ width: 28, height: 28, borderRadius: 50, bgcolor: 'rgba(197, 160, 89, 0.2)', display: 'grid', placeItems: 'center' }}>
+                    <Box sx={{ width: 28, height: 28, borderRadius: 8, bgcolor: 'rgba(197, 160, 89, 0.2)', display: 'grid', placeItems: 'center' }}>
                       <Bot size={15} color={GOLD_COLOR_TOKENS.goldMetallic} />
                     </Box>
                     <Typography variant="caption" sx={{ color: '#CBD5E1', lineHeight: 1.7, fontSize: 13 }}>
@@ -3647,11 +3607,11 @@ export default function LandingPage() {
       <Box id="reviews" className="reveal-section" sx={{ py: { xs: 7, md: 12 }, position: 'relative', overflow: 'hidden', zIndex: 1 }}>
         <Container maxWidth="lg">
           <Box sx={{ textAlign: 'center', mb: 8 }}>
-            <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 1, px: 1.5, py: 0.5, borderRadius: 50, bgcolor: 'rgba(139, 92, 246, 0.15)', color: '#A78BFA', mb: 2 }}>
+            <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 1, px: 1.5, py: 0.5, borderRadius: 8, bgcolor: 'rgba(217, 189, 112, 0.15)', color: '#D9BD70', mb: 2 }}>
               <Users size={15} />
-              <Typography variant="caption" sx={{ fontWeight: 800 }}>PHỎNG VẤN & TRẢI NGHIỆM THỰC TẾ</Typography>
+              <Typography variant="caption" sx={{ fontWeight: 600 }}>PHỎNG VẤN & TRẢI NGHIỆM THỰC TẾ</Typography>
             </Box>
-            <Typography variant="h3" sx={{ fontWeight: 850, letterSpacing: -1, mb: 1.5 }}>
+            <Typography variant="h3" sx={{ fontWeight: 600, letterSpacing: -1, mb: 1.5 }}>
               Khách hàng Nói gì về Finora?
             </Typography>
             <Typography variant="body1" sx={{ color: '#94A3B8', maxWidth: 640, mx: 'auto' }}>
@@ -3700,7 +3660,7 @@ export default function LandingPage() {
                   gap: 2.5,
                   transition: 'all 0.25s ease',
                   '&:hover': {
-                    borderColor: 'rgba(139, 92, 246, 0.4)',
+                    borderColor: 'rgba(217, 189, 112, 0.4)',
                     boxShadow: '0 12px 30px rgba(0, 0, 0, 0.5)',
                     transform: 'translateY(-3px)'
                   }
@@ -3733,7 +3693,7 @@ export default function LandingPage() {
                 </Box>
 
                 <Box sx={{ pt: 2, borderTop: '1px solid rgba(255, 255, 255, 0.08)' }}>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#FFFFFF' }}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#FFFFFF' }}>
                     {interview.name}
                   </Typography>
                   <Typography variant="caption" sx={{ color: '#94A3B8' }}>
@@ -3784,12 +3744,12 @@ export default function LandingPage() {
                   bgcolor: 'rgba(16, 185, 129, 0.12)',
                   color: '#34D399',
                   border: '1px solid rgba(16, 185, 129, 0.35)',
-                  fontWeight: 750,
+                  fontWeight: 600,
                   fontSize: { xs: '11px', sm: '12px' },
                   letterSpacing: 0.5,
                   px: 1,
                   py: 1.8,
-                  borderRadius: '999px'
+                  borderRadius: '8px'
                 }}
               />
             </Box>
@@ -3798,7 +3758,7 @@ export default function LandingPage() {
               variant="h2"
               sx={{
                 fontSize: { xs: '1.65rem', sm: '2.4rem', md: '3rem' },
-                fontWeight: 900,
+                fontWeight: 600,
                 lineHeight: 1.2,
                 color: '#FFFFFF',
                 mb: 1.5,
@@ -3846,7 +3806,7 @@ export default function LandingPage() {
               elevation={0}
               sx={{
                 p: { xs: 2.5, sm: 3.5, md: 4 },
-                borderRadius: { xs: '20px', md: '24px' },
+                borderRadius: { xs: '8px', md: '8px' },
                 background: 'rgba(12, 20, 16, 0.9)',
                 border: '1px solid rgba(16, 185, 129, 0.25)',
                 backdropFilter: 'blur(20px)',
@@ -3876,7 +3836,7 @@ export default function LandingPage() {
                     sx={{
                       width: { xs: 54, sm: 64 },
                       height: { xs: 54, sm: 64 },
-                      borderRadius: '16px',
+                      borderRadius: '8px',
                       p: 0.8,
                       background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.25) 0%, rgba(6, 78, 59, 0.4) 100%)',
                       border: '1.5px solid rgba(52, 211, 153, 0.4)',
@@ -3887,7 +3847,7 @@ export default function LandingPage() {
                   />
                   <Box sx={{ minWidth: 0, flex: 1 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', mb: 0.4 }}>
-                      <Typography variant="h5" sx={{ fontWeight: 900, color: '#FFFFFF', fontSize: { xs: '1.25rem', sm: '1.45rem' } }}>
+                      <Typography variant="h5" sx={{ fontWeight: 600, color: '#FFFFFF', fontSize: { xs: '1.25rem', sm: '1.45rem' } }}>
                         Finora - Tích Sản
                       </Typography>
                       <Chip
@@ -3896,7 +3856,7 @@ export default function LandingPage() {
                         sx={{
                           bgcolor: 'rgba(52, 211, 153, 0.15)',
                           color: '#34D399',
-                          fontWeight: 750,
+                          fontWeight: 600,
                           fontSize: '0.72rem',
                           height: 22,
                           border: '1px solid rgba(52, 211, 153, 0.3)'
@@ -3908,7 +3868,7 @@ export default function LandingPage() {
                       <span>•</span>
                       <span>Hỗ trợ: <strong>Android 7.0+ & iOS 15+</strong></span>
                       <span>•</span>
-                      <span style={{ color: '#F59E0B', fontWeight: 700 }}>Miễn phí 100%</span>
+                      <span style={{ color: '#F59E0B', fontWeight: 600 }}>Miễn phí 100%</span>
                     </Typography>
                   </Box>
                 </Box>
@@ -3934,7 +3894,7 @@ export default function LandingPage() {
                       textAlign: 'left',
                       py: 1.5,
                       px: 2,
-                      borderRadius: '12px',
+                      borderRadius: '8px',
                       borderColor: 'rgba(52, 211, 153, 0.35)',
                       bgcolor: 'rgba(16, 185, 129, 0.08)',
                       color: '#FFFFFF',
@@ -3948,7 +3908,7 @@ export default function LandingPage() {
                     }}
                   >
                     <Box sx={{ minWidth: 0, flex: 1, pr: 1 }}>
-                      <Typography sx={{ fontWeight: 800, fontSize: '0.95rem', lineHeight: 1.25, color: '#FFFFFF' }}>
+                      <Typography sx={{ fontWeight: 600, fontSize: '0.95rem', lineHeight: 1.25, color: '#FFFFFF' }}>
                         Tải cho Android
                       </Typography>
                       <Typography sx={{ fontSize: '0.78rem', color: '#94A3B8', mt: 0.2 }}>
@@ -3972,7 +3932,7 @@ export default function LandingPage() {
                       textAlign: 'left',
                       py: 1.5,
                       px: 2,
-                      borderRadius: '12px',
+                      borderRadius: '8px',
                       borderColor: 'rgba(255, 255, 255, 0.2)',
                       bgcolor: 'rgba(255, 255, 255, 0.05)',
                       color: '#FFFFFF',
@@ -3986,7 +3946,7 @@ export default function LandingPage() {
                     }}
                   >
                     <Box sx={{ minWidth: 0, flex: 1, pr: 1 }}>
-                      <Typography sx={{ fontWeight: 800, fontSize: '0.95rem', lineHeight: 1.25, color: '#FFFFFF' }}>
+                      <Typography sx={{ fontWeight: 600, fontSize: '0.95rem', lineHeight: 1.25, color: '#FFFFFF' }}>
                         Cài đặt cho iOS
                       </Typography>
                       <Typography sx={{ fontSize: '0.78rem', color: '#94A3B8', mt: 0.2 }}>
@@ -4024,7 +3984,7 @@ export default function LandingPage() {
                     endIcon={<ArrowRight size={13} />}
                     sx={{
                       color: '#34D399',
-                      fontWeight: 700,
+                      fontWeight: 600,
                       fontSize: '0.8rem',
                       textTransform: 'none',
                       p: 0,
@@ -4044,7 +4004,7 @@ export default function LandingPage() {
                     endIcon={<ArrowRight size={13} />}
                     sx={{
                       color: '#38BDF8',
-                      fontWeight: 700,
+                      fontWeight: 600,
                       fontSize: '0.8rem',
                       textTransform: 'none',
                       p: 0,
@@ -4060,7 +4020,7 @@ export default function LandingPage() {
                     { icon: Zap, label: 'Khởi động 0.2s', desc: 'Mở app ghi chép ngay', color: '#F59E0B' },
                     { icon: ShieldCheck, label: 'Bảo mật Offline', desc: 'Dữ liệu lưu trên máy', color: '#10B981' },
                     { icon: Activity, label: 'Đồng Hồ GSAP', desc: 'Đo 6 chỉ số dòng tiền', color: '#38BDF8' },
-                    { icon: EyeOff, label: 'Zero-Telemetry', desc: '100% không quảng cáo', color: '#A78BFA' }
+                    { icon: EyeOff, label: 'Zero-Telemetry', desc: '100% không quảng cáo', color: '#D9BD70' }
                   ].map((feat, idx) => {
                     const FeatIcon = feat.icon;
                     return (
@@ -4068,7 +4028,7 @@ export default function LandingPage() {
                         key={idx}
                         sx={{
                           p: 1.25,
-                          borderRadius: '12px',
+                          borderRadius: '8px',
                           bgcolor: 'rgba(255, 255, 255, 0.02)',
                           border: '1px solid rgba(255, 255, 255, 0.05)',
                           display: 'flex',
@@ -4092,7 +4052,7 @@ export default function LandingPage() {
                           <FeatIcon size={15} />
                         </Box>
                         <Box sx={{ minWidth: 0, flex: 1 }}>
-                          <Typography variant="subtitle2" sx={{ fontWeight: 750, color: '#FFFFFF', fontSize: '0.78rem', lineHeight: 1.2 }}>
+                          <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#FFFFFF', fontSize: '0.78rem', lineHeight: 1.2 }}>
                             {feat.label}
                           </Typography>
                           <Typography variant="caption" sx={{ color: '#94A3B8', fontSize: '0.68rem', display: 'block', whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>
@@ -4111,7 +4071,7 @@ export default function LandingPage() {
               elevation={0}
               sx={{
                 p: 3.5,
-                borderRadius: '24px',
+                borderRadius: '8px',
                 background: 'rgba(12, 20, 16, 0.75)',
                 border: '1px solid rgba(255, 255, 255, 0.1)',
                 backdropFilter: 'blur(20px)',
@@ -4125,7 +4085,7 @@ export default function LandingPage() {
               <Box
                 sx={{
                   p: 2,
-                  borderRadius: '16px',
+                  borderRadius: '8px',
                   bgcolor: '#FFFFFF',
                   boxShadow: '0 10px 30px rgba(0, 0, 0, 0.4)',
                   mb: 2.5,
@@ -4153,7 +4113,7 @@ export default function LandingPage() {
 
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.8 }}>
                 <QrCode size={18} color="#34D399" />
-                <Typography variant="h6" sx={{ fontWeight: 800, color: '#FFFFFF', fontSize: '1rem' }}>
+                <Typography variant="h6" sx={{ fontWeight: 600, color: '#FFFFFF', fontSize: '1rem' }}>
                   Quét Mã Tải Trên Điện Thoại
                 </Typography>
               </Box>
@@ -4176,7 +4136,7 @@ export default function LandingPage() {
                       gap: 1.2,
                       p: 0.8,
                       px: 1.5,
-                      borderRadius: '10px',
+                      borderRadius: '8px',
                       bgcolor: 'rgba(255, 255, 255, 0.03)',
                       border: '1px solid rgba(255, 255, 255, 0.05)'
                     }}
@@ -4192,14 +4152,14 @@ export default function LandingPage() {
                         alignItems: 'center',
                         justifyContent: 'center',
                         fontSize: '0.72rem',
-                        fontWeight: 800,
+                        fontWeight: 600,
                         flexShrink: 0
                       }}
                     >
                       {s.step}
                     </Box>
                     <Box sx={{ minWidth: 0, flex: 1 }}>
-                      <Typography variant="subtitle2" sx={{ color: '#FFFFFF', fontWeight: 700, fontSize: '0.78rem', lineHeight: 1.2 }}>
+                      <Typography variant="subtitle2" sx={{ color: '#FFFFFF', fontWeight: 600, fontSize: '0.78rem', lineHeight: 1.2 }}>
                         {s.title}
                       </Typography>
                       <Typography variant="caption" noWrap sx={{ color: '#94A3B8', fontSize: '0.7rem', display: 'block' }}>
@@ -4230,10 +4190,10 @@ export default function LandingPage() {
       >
         <Container maxWidth="lg">
           <Box sx={{ textAlign: 'center', mb: 8 }}>
-            <Typography variant="overline" sx={{ color: GOLD_COLOR_TOKENS.goldLight, fontWeight: 800, letterSpacing: 1.5 }}>
+            <Typography variant="overline" sx={{ color: GOLD_COLOR_TOKENS.goldLight, fontWeight: 600, letterSpacing: 1.5 }}>
               GÓI CƯỚC MINH BẠCH & CÔNG BẰNG
             </Typography>
-            <Typography variant="h3" sx={{ fontWeight: 850, letterSpacing: -1, mb: 1.5 }}>
+            <Typography variant="h3" sx={{ fontWeight: 600, letterSpacing: -1, mb: 1.5 }}>
               Khởi đầu Miễn phí, Nâng tầm với VIP Gold
             </Typography>
             <Typography variant="body1" sx={{ color: '#94A3B8', maxWidth: 640, mx: 'auto' }}>
@@ -4258,14 +4218,14 @@ export default function LandingPage() {
               >
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1 }}>
                   <TierBadgeIcon tier="free" size={34} iconSize={18} showTooltip={false} />
-                  <Typography variant="h6" sx={{ fontWeight: 800 }}>
+                  <Typography variant="h6" sx={{ fontWeight: 600 }}>
                     Starter Miễn Phí
                   </Typography>
                 </Box>
                 <Typography variant="caption" sx={{ color: '#94A3B8', mb: 2.5 }}>
                   Cho nhu cầu ghi chép thu chi cá nhân cơ bản
                 </Typography>
-                <Typography variant="h4" sx={{ fontWeight: 900, mb: 3 }}>
+                <Typography variant="h4" sx={{ fontWeight: 600, mb: 3 }}>
                   0 ₫ <span style={{ fontSize: 13, fontWeight: 500, color: '#94A3B8' }}>/vĩnh viễn</span>
                 </Typography>
 
@@ -4282,7 +4242,7 @@ export default function LandingPage() {
                   fullWidth
                   variant="outlined"
                   onClick={() => navigateToAuth('register', navigate)}
-                  sx={{ borderColor: 'rgba(255,255,255,0.3)', color: '#FFFFFF', fontWeight: 700 }}
+                  sx={{ borderColor: 'rgba(255,255,255,0.3)', color: '#FFFFFF', fontWeight: 600 }}
                 >
                   Tạo tài khoản Free
                 </Button>
@@ -4315,21 +4275,21 @@ export default function LandingPage() {
                     transform: 'translateX(-50%)',
                     bgcolor: GOLD_COLOR_TOKENS.goldMetallic,
                     color: '#09261E',
-                    fontWeight: 850,
+                    fontWeight: 600,
                     fontSize: 10.5
                   }}
                 />
 
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1 }}>
                   <TierBadgeIcon tier="gold" isTrial={true} size={34} iconSize={18} showTooltip={false} />
-                  <Typography variant="h6" sx={{ fontWeight: 900, color: GOLD_COLOR_TOKENS.goldLight }}>
+                  <Typography variant="h6" sx={{ fontWeight: 600, color: GOLD_COLOR_TOKENS.goldLight }}>
                     VIP Gold 30 Ngày
                   </Typography>
                 </Box>
                 <Typography variant="caption" sx={{ color: '#E2E8F0', mb: 2.5 }}>
                   Tự động cấp toàn quyền ngay khi đăng ký
                 </Typography>
-                <Typography variant="h4" sx={{ fontWeight: 900, color: '#FFFFFF', mb: 3 }}>
+                <Typography variant="h4" sx={{ fontWeight: 600, color: '#FFFFFF', mb: 3 }}>
                   0 ₫ <span style={{ fontSize: 13, fontWeight: 500, color: GOLD_COLOR_TOKENS.goldLight }}>/30 ngày dùng thử</span>
                 </Typography>
 
@@ -4355,7 +4315,7 @@ export default function LandingPage() {
                   sx={{
                     bgcolor: GOLD_COLOR_TOKENS.goldMetallic,
                     color: '#09261E',
-                    fontWeight: 850,
+                    fontWeight: 600,
                     py: 1.2,
                     '&:hover': { bgcolor: GOLD_COLOR_TOKENS.goldLight }
                   }}
@@ -4381,14 +4341,14 @@ export default function LandingPage() {
               >
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1 }}>
                   <TierBadgeIcon tier="gold" size={34} iconSize={18} showTooltip={false} />
-                  <Typography variant="h6" sx={{ fontWeight: 800 }}>
+                  <Typography variant="h6" sx={{ fontWeight: 600 }}>
                     Tích Sản VIP Gold (Năm)
                   </Typography>
                 </Box>
                 <Typography variant="caption" sx={{ color: '#94A3B8', mb: 2.5 }}>
                   Dành cho nhà đầu tư cá nhân & gia đình
                 </Typography>
-                <Typography variant="h4" sx={{ fontWeight: 900, mb: 3 }}>
+                <Typography variant="h4" sx={{ fontWeight: 600, mb: 3 }}>
                   999.000 ₫ <span style={{ fontSize: 13, fontWeight: 500, color: '#94A3B8' }}>/năm (83k/tháng)</span>
                 </Typography>
 
@@ -4411,7 +4371,7 @@ export default function LandingPage() {
                   fullWidth
                   variant="outlined"
                   onClick={() => navigateToApp('/pricing', navigate)}
-                  sx={{ borderColor: 'rgba(255,255,255,0.3)', color: '#FFFFFF', fontWeight: 700 }}
+                  sx={{ borderColor: 'rgba(255,255,255,0.3)', color: '#FFFFFF', fontWeight: 600 }}
                 >
                   Xem chi tiết bảng giá
                 </Button>
@@ -4427,7 +4387,7 @@ export default function LandingPage() {
           <Box sx={{ width: 56, height: 56, borderRadius: 3, bgcolor: 'rgba(16, 185, 129, 0.15)', display: 'grid', placeItems: 'center', mx: 'auto', mb: 2.5 }}>
             <Lock size={28} color="#34D399" />
           </Box>
-          <Typography variant="h4" sx={{ fontWeight: 850, fontSize: { xs: '1.4rem', sm: '1.8rem', md: '2.1rem' }, mb: 2 }}>
+          <Typography variant="h4" sx={{ fontWeight: 600, fontSize: { xs: '1.4rem', sm: '1.8rem', md: '2.1rem' }, mb: 2 }}>
             Triết lý Bảo mật Local-First & Zero-Knowledge
           </Typography>
           <Typography variant="body1" sx={{ color: '#94A3B8', lineHeight: 1.8, fontSize: { xs: '0.88rem', sm: '1rem' }, mb: 4 }}>
@@ -4439,7 +4399,7 @@ export default function LandingPage() {
       {/* 14. FAQ ACCORDION */}
       <Box className="reveal-section" sx={{ py: { xs: 6, md: 10 }, bgcolor: 'rgba(10, 17, 14, 0.75)', borderTop: '1px solid rgba(255,255,255,0.08)', position: 'relative', overflow: 'hidden', zIndex: 1 }}>
         <Container maxWidth="md" sx={{ px: { xs: 2, sm: 3 } }}>
-          <Typography variant="h4" sx={{ fontWeight: 850, textAlign: 'center', mb: 6 }}>
+          <Typography variant="h4" sx={{ fontWeight: 600, textAlign: 'center', mb: 6 }}>
             Câu hỏi Thường gặp
           </Typography>
 
@@ -4466,15 +4426,15 @@ export default function LandingPage() {
                 key={idx}
                 elevation={0}
                 sx={{
-                  bgcolor: '#0E1715',
+                  bgcolor: '#212426',
                   color: '#FFFFFF',
-                  borderRadius: '10px !important',
+                  borderRadius: '8px !important',
                   border: '1px solid rgba(255,255,255,0.08)',
                   '&:before': { display: 'none' }
                 }}
               >
                 <AccordionSummary expandIcon={<ChevronDown color="#FFFFFF" size={18} />}>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 750 }}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
                     {item.q}
                   </Typography>
                 </AccordionSummary>
@@ -4490,9 +4450,9 @@ export default function LandingPage() {
       </Box>
 
       {/* 15. FOOTER & FINAL CTA */}
-      <Box sx={{ py: { xs: 6, md: 10 }, bgcolor: '#020504', borderTop: '1px solid rgba(255,255,255,0.08)', textAlign: 'center', position: 'relative', overflow: 'hidden', zIndex: 1 }}>
+      <Box sx={{ py: { xs: 6, md: 10 }, bgcolor: '#17191A', borderTop: '1px solid rgba(255,255,255,0.08)', textAlign: 'center', position: 'relative', overflow: 'hidden', zIndex: 1 }}>
         <Container maxWidth="md" sx={{ px: { xs: 2, sm: 3 } }}>
-          <Typography variant="h3" sx={{ fontWeight: 900, fontSize: { xs: '1.5rem', sm: '2rem', md: '2.5rem' }, mb: 2 }}>
+          <Typography variant="h3" sx={{ fontWeight: 600, fontSize: { xs: '1.5rem', sm: '2rem', md: '2.5rem' }, mb: 2 }}>
             Sẵn sàng làm chủ dòng tiền hôm nay?
           </Typography>
           <Typography variant="body1" sx={{ color: '#94A3B8', fontSize: { xs: '0.9rem', sm: '1rem' }, mb: 4 }}>
@@ -4506,7 +4466,7 @@ export default function LandingPage() {
             sx={{
               bgcolor: GOLD_COLOR_TOKENS.goldMetallic,
               color: '#09261E',
-              fontWeight: 850,
+              fontWeight: 600,
               fontSize: { xs: 14, sm: 15 },
               px: { xs: 3, sm: 4 },
               py: 1.5,
@@ -4521,7 +4481,7 @@ export default function LandingPage() {
           <Box sx={{ mt: 8, pt: 4, borderTop: '1px solid rgba(255,255,255,0.08)', display: 'flex', flexDirection: 'column', gap: 2.5, textAlign: 'left' }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 3 }}>
               <Box sx={{ maxWidth: 460 }}>
-                <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#F8FAFC', mb: 0.5 }}>
+                <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#F8FAFC', mb: 0.5 }}>
                   FINORA — Nền Tảng Quản Lý Tài Chính & Tích Lũy Cá Nhân
                 </Typography>
                 <Typography variant="caption" sx={{ color: '#94A3B8', display: 'block', lineHeight: 1.6 }}>
@@ -4539,7 +4499,7 @@ export default function LandingPage() {
                   style={{
                     color: '#34D399',
                     textDecoration: 'none',
-                    fontWeight: 750,
+                    fontWeight: 600,
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '5px'
@@ -4579,7 +4539,7 @@ export default function LandingPage() {
             sx: {
               bgcolor: '#091511',
               color: '#F8FAFC',
-              borderRadius: '24px',
+              borderRadius: '8px',
               border: '1px solid rgba(16, 185, 129, 0.3)',
               boxShadow: '0 25px 60px rgba(0,0,0,0.8)',
               p: { xs: 1, sm: 2 }
@@ -4594,7 +4554,7 @@ export default function LandingPage() {
                 sx={{
                   width: 38,
                   height: 38,
-                  borderRadius: '10px',
+                  borderRadius: '8px',
                   bgcolor: guideModalPlatform === 'android' ? 'rgba(16, 185, 129, 0.15)' : 'rgba(255, 255, 255, 0.1)',
                   display: 'flex',
                   alignItems: 'center',
@@ -4604,7 +4564,7 @@ export default function LandingPage() {
               >
                 {guideModalPlatform === 'android' ? <AndroidSvgIcon size={22} color="#34D399" /> : <AppleSvgIcon size={22} color="#FFFFFF" />}
               </Box>
-              <Typography variant="h6" sx={{ fontWeight: 800, color: '#FFFFFF', fontSize: { xs: '1.05rem', sm: '1.2rem' } }}>
+              <Typography variant="h6" sx={{ fontWeight: 600, color: '#FFFFFF', fontSize: { xs: '1.05rem', sm: '1.2rem' } }}>
                 {guideModalPlatform === 'android' ? 'Hướng Dẫn Cài Đặt Finora APK' : 'Hướng Dẫn Ghim Finora Trên iPhone (iOS)'}
               </Typography>
             </Box>
@@ -4613,7 +4573,7 @@ export default function LandingPage() {
             </IconButton>
           </Box>
 
-          <Box sx={{ display: 'flex', gap: 1, bgcolor: 'rgba(255,255,255,0.05)', p: 0.5, borderRadius: '12px' }}>
+          <Box sx={{ display: 'flex', gap: 1, bgcolor: 'rgba(255,255,255,0.05)', p: 0.5, borderRadius: '8px' }}>
             <Button
               fullWidth
               size="small"
@@ -4622,7 +4582,7 @@ export default function LandingPage() {
               sx={{
                 borderRadius: '8px',
                 py: 0.7,
-                fontWeight: 750,
+                fontWeight: 600,
                 fontSize: '0.8rem',
                 textTransform: 'none',
                 bgcolor: guideModalPlatform === 'android' ? '#059669' : 'transparent',
@@ -4639,7 +4599,7 @@ export default function LandingPage() {
               sx={{
                 borderRadius: '8px',
                 py: 0.7,
-                fontWeight: 750,
+                fontWeight: 600,
                 fontSize: '0.8rem',
                 textTransform: 'none',
                 bgcolor: guideModalPlatform === 'ios' ? '#334155' : 'transparent',
@@ -4659,7 +4619,7 @@ export default function LandingPage() {
                 sx={{
                   p: 2,
                   mb: 3,
-                  borderRadius: '14px',
+                  borderRadius: '8px',
                   bgcolor: 'rgba(245, 158, 11, 0.1)',
                   border: '1px solid rgba(245, 158, 11, 0.25)',
                   display: 'flex',
@@ -4707,7 +4667,7 @@ export default function LandingPage() {
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        fontWeight: 800,
+                        fontWeight: 600,
                         fontSize: '0.85rem',
                         flexShrink: 0
                       }}
@@ -4715,7 +4675,7 @@ export default function LandingPage() {
                       {step.num}
                     </Box>
                     <Box>
-                      <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#FFFFFF', fontSize: '0.95rem', mb: 0.3 }}>
+                      <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#FFFFFF', fontSize: '0.95rem', mb: 0.3 }}>
                         {step.title}
                       </Typography>
                       <Typography variant="body2" sx={{ color: '#94A3B8', fontSize: '0.85rem', lineHeight: 1.5 }}>
@@ -4733,7 +4693,7 @@ export default function LandingPage() {
                 sx={{
                   p: 2,
                   mb: 3,
-                  borderRadius: '14px',
+                  borderRadius: '8px',
                   bgcolor: 'rgba(56, 189, 248, 0.1)',
                   border: '1px solid rgba(56, 189, 248, 0.25)',
                   display: 'flex',
@@ -4785,7 +4745,7 @@ export default function LandingPage() {
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        fontWeight: 800,
+                        fontWeight: 600,
                         fontSize: '0.85rem',
                         flexShrink: 0
                       }}
@@ -4793,7 +4753,7 @@ export default function LandingPage() {
                       {step.num}
                     </Box>
                     <Box>
-                      <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#FFFFFF', fontSize: '0.95rem', mb: 0.3 }}>
+                      <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#FFFFFF', fontSize: '0.95rem', mb: 0.3 }}>
                         {step.title}
                       </Typography>
                       <Typography variant="body2" sx={{ color: '#94A3B8', fontSize: '0.85rem', lineHeight: 1.5 }}>
@@ -4826,10 +4786,10 @@ export default function LandingPage() {
               sx={{
                 bgcolor: '#10B981',
                 color: '#FFFFFF',
-                fontWeight: 800,
+                fontWeight: 600,
                 textTransform: 'none',
                 px: 3,
-                borderRadius: '12px',
+                borderRadius: '8px',
                 '&:hover': { bgcolor: '#059669' }
               }}
             >
@@ -4846,10 +4806,10 @@ export default function LandingPage() {
               sx={{
                 bgcolor: '#0284C7',
                 color: '#FFFFFF',
-                fontWeight: 800,
+                fontWeight: 600,
                 textTransform: 'none',
                 px: 3,
-                borderRadius: '12px',
+                borderRadius: '8px',
                 '&:hover': { bgcolor: '#0369A1' }
               }}
             >
@@ -4868,8 +4828,8 @@ export default function LandingPage() {
         slotProps={{
           paper: {
             sx: {
-              borderRadius: '20px',
-              bgcolor: '#091310',
+              borderRadius: '8px',
+              bgcolor: '#212426',
               border: '1px solid rgba(255, 255, 255, 0.12)',
               boxShadow: '0 25px 60px rgba(0,0,0,0.6)',
               color: '#FFFFFF',
@@ -4897,7 +4857,7 @@ export default function LandingPage() {
                   sx={{
                     width: 36,
                     height: 36,
-                    borderRadius: '10px',
+                    borderRadius: '8px',
                     bgcolor: `${selectedLandingAdvisory.badgeColor}22`,
                     display: 'flex',
                     alignItems: 'center',
@@ -4914,14 +4874,14 @@ export default function LandingPage() {
                     sx={{
                       height: 20,
                       fontSize: 10,
-                      fontWeight: 800,
+                      fontWeight: 600,
                       bgcolor: `${selectedLandingAdvisory.badgeColor}20`,
                       color: selectedLandingAdvisory.badgeColor,
                       mb: 0.25
                     }}
                   />
                   <Typography variant="caption" sx={{ color: '#94A3B8', display: 'block', fontWeight: 600 }}>
-                    Mô phỏng khuyến nghị AI Personal CFO
+                    Mô phỏng khuyến nghị từ Finora
                   </Typography>
                 </Box>
               </Box>
@@ -4932,37 +4892,37 @@ export default function LandingPage() {
             </Box>
 
             <DialogContent sx={{ p: 3 }}>
-              <Typography variant="h6" sx={{ fontWeight: 850, fontSize: 17, lineHeight: 1.4, mb: 1.5, color: '#FFFFFF' }}>
+              <Typography variant="h6" sx={{ fontWeight: 600, fontSize: 17, lineHeight: 1.4, mb: 1.5, color: '#FFFFFF' }}>
                 {selectedLandingAdvisory.title}
               </Typography>
 
-              <Box sx={{ p: 2, borderRadius: '12px', bgcolor: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255, 255, 255, 0.08)', mb: 2.5 }}>
+              <Box sx={{ p: 2, borderRadius: '8px', bgcolor: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255, 255, 255, 0.08)', mb: 2.5 }}>
                 <Typography variant="body2" sx={{ color: '#CBD5E1', lineHeight: 1.55 }}>
                   {selectedLandingAdvisory.summary}
                 </Typography>
               </Box>
 
               {/* BEFORE VS AFTER PROJECTION */}
-              <Box sx={{ p: 2, borderRadius: '14px', bgcolor: 'rgba(0, 0, 0, 0.3)', border: '1px solid rgba(255, 255, 255, 0.08)', mb: 2.5 }}>
-                <Typography variant="caption" sx={{ color: '#34D399', fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.5, display: 'block', mb: 1.5 }}>
+              <Box sx={{ p: 2, borderRadius: '8px', bgcolor: 'rgba(0, 0, 0, 0.3)', border: '1px solid rgba(255, 255, 255, 0.08)', mb: 2.5 }}>
+                <Typography variant="caption" sx={{ color: '#34D399', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.5, display: 'block', mb: 1.5 }}>
                   Dự phóng trước & sau khi thực hiện
                 </Typography>
 
                 <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.5 }}>
-                  <Box sx={{ p: 1.5, borderRadius: '10px', bgcolor: 'rgba(255, 255, 255, 0.02)', border: '1px solid rgba(255, 255, 255, 0.06)' }}>
+                  <Box sx={{ p: 1.5, borderRadius: '8px', bgcolor: 'rgba(255, 255, 255, 0.02)', border: '1px solid rgba(255, 255, 255, 0.06)' }}>
                     <Typography variant="caption" sx={{ color: '#94A3B8', fontSize: 11, display: 'block' }}>
                       {selectedLandingAdvisory.beforeLabel}
                     </Typography>
-                    <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#EF4444', mt: 0.5 }}>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#EF4444', mt: 0.5 }}>
                       {selectedLandingAdvisory.beforeValue}
                     </Typography>
                   </Box>
 
-                  <Box sx={{ p: 1.5, borderRadius: '10px', bgcolor: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.3)' }}>
-                    <Typography variant="caption" sx={{ color: '#34D399', fontSize: 11, display: 'block', fontWeight: 700 }}>
+                  <Box sx={{ p: 1.5, borderRadius: '8px', bgcolor: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.3)' }}>
+                    <Typography variant="caption" sx={{ color: '#34D399', fontSize: 11, display: 'block', fontWeight: 600 }}>
                       {selectedLandingAdvisory.afterLabel}
                     </Typography>
-                    <Typography variant="subtitle2" sx={{ fontWeight: 900, color: '#34D399', mt: 0.5 }}>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#34D399', mt: 0.5 }}>
                       {selectedLandingAdvisory.afterValue}
                     </Typography>
                   </Box>
@@ -4975,7 +4935,7 @@ export default function LandingPage() {
             </DialogContent>
 
             <DialogActions sx={{ px: 3, py: 2, bgcolor: 'rgba(255, 255, 255, 0.02)', borderTop: '1px solid rgba(255, 255, 255, 0.08)' }}>
-              <Button onClick={() => setSelectedLandingAdvisory(null)} sx={{ color: '#94A3B8', textTransform: 'none', fontWeight: 700 }}>
+              <Button onClick={() => setSelectedLandingAdvisory(null)} sx={{ color: '#94A3B8', textTransform: 'none', fontWeight: 600 }}>
                 Đóng
               </Button>
               <Button
@@ -4988,7 +4948,7 @@ export default function LandingPage() {
                 sx={{
                   bgcolor: '#10B981',
                   color: '#FFFFFF',
-                  fontWeight: 800,
+                  fontWeight: 600,
                   textTransform: 'none',
                   px: 2.5,
                   borderRadius: '8px',

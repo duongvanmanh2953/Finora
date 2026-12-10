@@ -111,7 +111,7 @@ export function DataSourceSettingsModal({ open, onClose }: DataSourceSettingsMod
       <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1, pb: 1 }}>
         <CableRounded sx={{ color: 'primary.main' }} />
         <Box>
-          <Typography variant="h6" sx={{ fontWeight: 800, fontSize: '1.1rem' }}>
+          <Typography variant="h6" sx={{ fontWeight: 600, fontSize: '1.1rem' }}>
             Cấu hình Nguồn Dữ liệu Thị trường (BYOK / MCP)
           </Typography>
           <Typography variant="caption" sx={{ color: 'text.secondary' }}>
@@ -133,7 +133,7 @@ export function DataSourceSettingsModal({ open, onClose }: DataSourceSettingsMod
         {/* Master Switch */}
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <Box>
-            <Typography variant="subtitle2" sx={{ fontWeight: 750 }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
               Kích hoạt Nguồn Dữ liệu Tùy chỉnh (BYOK)
             </Typography>
             <Typography variant="caption" sx={{ color: 'text.secondary' }}>
@@ -147,7 +147,7 @@ export function DataSourceSettingsModal({ open, onClose }: DataSourceSettingsMod
 
         {/* Provider Selector */}
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, opacity: enabled ? 1 : 0.6 }}>
-          <Typography variant="caption" sx={{ fontWeight: 750, color: 'text.secondary' }}>
+          <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary' }}>
             CHỌN NGUỒN KẾT NỐI:
           </Typography>
           <RadioGroup
@@ -174,7 +174,7 @@ export function DataSourceSettingsModal({ open, onClose }: DataSourceSettingsMod
                 control={<Radio size="small" disabled={!enabled} />}
                 label={
                   <Box>
-                    <Typography variant="body2" sx={{ fontWeight: 750 }}>
+                    <Typography variant="body2" sx={{ fontWeight: 600 }}>
                       Máy chủ MCP Server (Model Context Protocol)
                     </Typography>
                     <Typography variant="caption" sx={{ color: 'text.secondary' }}>
@@ -201,7 +201,7 @@ export function DataSourceSettingsModal({ open, onClose }: DataSourceSettingsMod
                 control={<Radio size="small" disabled={!enabled} />}
                 label={
                   <Box>
-                    <Typography variant="body2" sx={{ fontWeight: 750 }}>
+                    <Typography variant="body2" sx={{ fontWeight: 600 }}>
                       DNSE Entrade X (OpenAPI Read-only)
                     </Typography>
                     <Typography variant="caption" sx={{ color: 'text.secondary' }}>
@@ -226,7 +226,7 @@ export function DataSourceSettingsModal({ open, onClose }: DataSourceSettingsMod
                 control={<Radio size="small" disabled={!enabled} />}
                 label={
                   <Box>
-                    <Typography variant="body2" sx={{ fontWeight: 750 }}>
+                    <Typography variant="body2" sx={{ fontWeight: 600 }}>
                       SSI FastConnect API (Read-only)
                     </Typography>
                     <Typography variant="caption" sx={{ color: 'text.secondary' }}>
@@ -279,7 +279,7 @@ export function DataSourceSettingsModal({ open, onClose }: DataSourceSettingsMod
                 onClick={handleTestConnection}
                 disabled={testing}
                 startIcon={testing ? <CircularProgress size={14} /> : <CloudSyncRounded sx={{ fontSize: 16 }} />}
-                sx={{ borderRadius: '4px', textTransform: 'none', fontWeight: 650, fontSize: '0.78rem' }}
+                sx={{ borderRadius: '4px', textTransform: 'none', fontWeight: 600, fontSize: '0.78rem' }}
               >
                 {testing ? 'Đang kiểm tra...' : 'Kiểm tra kết nối (Ping)'}
               </Button>
@@ -290,7 +290,7 @@ export function DataSourceSettingsModal({ open, onClose }: DataSourceSettingsMod
                   label={`Đã kết nối (${pingLatency}ms)`}
                   size="small"
                   color="success"
-                  sx={{ borderRadius: '4px', height: 24, fontSize: '0.75rem', fontWeight: 700 }}
+                  sx={{ borderRadius: '4px', height: 24, fontSize: '0.75rem', fontWeight: 600 }}
                 />
               )}
 
@@ -300,7 +300,7 @@ export function DataSourceSettingsModal({ open, onClose }: DataSourceSettingsMod
                   label="Lỗi kết nối"
                   size="small"
                   color="error"
-                  sx={{ borderRadius: '4px', height: 24, fontSize: '0.75rem', fontWeight: 700 }}
+                  sx={{ borderRadius: '4px', height: 24, fontSize: '0.75rem', fontWeight: 600 }}
                 />
               )}
             </Box>
@@ -311,14 +311,14 @@ export function DataSourceSettingsModal({ open, onClose }: DataSourceSettingsMod
       <DialogActions sx={{ p: 2, pt: 1 }}>
         <Button
           onClick={onClose}
-          sx={{ borderRadius: '4px', textTransform: 'none', fontWeight: 650, color: 'text.secondary' }}
+          sx={{ borderRadius: '4px', textTransform: 'none', fontWeight: 600, color: 'text.secondary' }}
         >
           Đóng
         </Button>
         <Button
           variant="contained"
           onClick={handleSave}
-          sx={{ borderRadius: '4px', textTransform: 'none', fontWeight: 750, px: 2.5 }}
+          sx={{ borderRadius: '4px', textTransform: 'none', fontWeight: 600, px: 2.5 }}
         >
           Lưu cấu hình
         </Button>

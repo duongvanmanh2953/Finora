@@ -35,7 +35,7 @@ interface QuickInvestmentNoteFormProps {
 }
 
 export function QuickInvestmentNoteForm({ onAdded }: QuickInvestmentNoteFormProps) {
-  const { data, update, notify } = useFinance();
+  const { data, update, notify, balanceVisible } = useFinance();
 
   const [category, setCategory] = useState<WealthAssetCategory>('SAVINGS_TERM');
   const [title, setTitle] = useState('');
@@ -119,7 +119,7 @@ export function QuickInvestmentNoteForm({ onAdded }: QuickInvestmentNoteFormProp
         smartInvestmentNotes: [newNote, ...existingNotes],
         transactions: updatedTransactions
       };
-    }, `Đã ghi nhận khoản đầu tư "${cleanTitle}" (${money(cleanAmount)}) vào Sổ tài sản!`);
+    }, `Đã ghi nhận khoản đầu tư "${cleanTitle}" (${balanceVisible ? money(cleanAmount) : '••••••'}) vào Sổ tài sản!`);
 
     // Reset Form
     setTitle('');
@@ -148,7 +148,7 @@ export function QuickInvestmentNoteForm({ onAdded }: QuickInvestmentNoteFormProp
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <NoteAltRounded sx={{ color: 'primary.main', fontSize: 20 }} />
-          <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary', fontSize: '0.92rem' }}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary', fontSize: '0.92rem' }}>
             Ghi Sổ Nhanh Khoản Đầu Tư & Tài Sản
           </Typography>
         </Box>
@@ -159,7 +159,7 @@ export function QuickInvestmentNoteForm({ onAdded }: QuickInvestmentNoteFormProp
             label={`Rủi ro: ${riskLevel === 'SAFE' ? 'An toàn' : riskLevel === 'LOW' ? 'Thấp' : riskLevel === 'MEDIUM' ? 'Trung bình' : 'Cao'}`}
             sx={{
               borderRadius: '4px',
-              fontWeight: 750,
+              fontWeight: 600,
               fontSize: '0.72rem',
               height: 22,
               bgcolor:
@@ -172,7 +172,7 @@ export function QuickInvestmentNoteForm({ onAdded }: QuickInvestmentNoteFormProp
                   : 'rgba(239, 68, 68, 0.15)',
               color:
                 riskLevel === 'SAFE'
-                  ? '#059669'
+                  ? 'var(--accent-income)'
                   : riskLevel === 'LOW'
                   ? '#2563EB'
                   : riskLevel === 'MEDIUM'
@@ -185,7 +185,7 @@ export function QuickInvestmentNoteForm({ onAdded }: QuickInvestmentNoteFormProp
 
       {/* 2. Fast Asset Class Selector (No Emoji) */}
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
-        <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary', fontSize: '0.75rem' }}>
+        <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', fontSize: '0.75rem' }}>
           CHỌN LOẠI TÀI SẢN:
         </Typography>
         <ToggleButtonGroup
@@ -203,7 +203,7 @@ export function QuickInvestmentNoteForm({ onAdded }: QuickInvestmentNoteFormProp
               px: 1.25,
               py: 0.4,
               fontSize: '0.78rem',
-              fontWeight: 700,
+              fontWeight: 600,
               textTransform: 'none',
               bgcolor: 'action.hover',
               display: 'flex',
@@ -275,7 +275,7 @@ export function QuickInvestmentNoteForm({ onAdded }: QuickInvestmentNoteFormProp
           slotProps={{
             input: {
               endAdornment: <InputAdornment position="end">₫</InputAdornment>,
-              sx: { borderRadius: '4px', fontSize: '0.85rem', fontWeight: 700 }
+              sx: { borderRadius: '4px', fontSize: '0.85rem', fontWeight: 600 }
             },
             inputLabel: { sx: { fontSize: '0.85rem' } }
           }}
@@ -291,7 +291,7 @@ export function QuickInvestmentNoteForm({ onAdded }: QuickInvestmentNoteFormProp
           slotProps={{
             input: {
               endAdornment: <InputAdornment position="end">%</InputAdornment>,
-              sx: { borderRadius: '4px', fontSize: '0.85rem', fontWeight: 700 }
+              sx: { borderRadius: '4px', fontSize: '0.85rem', fontWeight: 600 }
             },
             inputLabel: { sx: { fontSize: '0.85rem' } }
           }}
@@ -303,7 +303,7 @@ export function QuickInvestmentNoteForm({ onAdded }: QuickInvestmentNoteFormProp
             value={riskLevel}
             label="Mức rủi ro"
             onChange={e => setRiskLevel(e.target.value as RiskLevel)}
-            sx={{ borderRadius: '4px', fontSize: '0.85rem', fontWeight: 650 }}
+            sx={{ borderRadius: '4px', fontSize: '0.85rem', fontWeight: 600 }}
           >
             <MenuItem value="SAFE">An toàn</MenuItem>
             <MenuItem value="LOW">Rủi ro thấp</MenuItem>
@@ -338,7 +338,7 @@ export function QuickInvestmentNoteForm({ onAdded }: QuickInvestmentNoteFormProp
               />
             }
             label={
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650 }}>
+              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                 Trích trừ tiền ví mặt
               </Typography>
             }
@@ -353,7 +353,7 @@ export function QuickInvestmentNoteForm({ onAdded }: QuickInvestmentNoteFormProp
             sx={{
               borderRadius: '4px',
               textTransform: 'none',
-              fontWeight: 750,
+              fontWeight: 600,
               fontSize: '0.82rem',
               px: 2.25,
               py: 0.65,

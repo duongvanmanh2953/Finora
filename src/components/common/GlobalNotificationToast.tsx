@@ -177,7 +177,7 @@ export function GlobalNotificationToast() {
           boxSizing: 'border-box',
           bgcolor: (theme) => (theme.palette.mode === 'dark' ? '#161B22' : '#FFFFFF'),
           color: (theme) => (theme.palette.mode === 'dark' ? '#F0F6FC' : '#0F172A'),
-          borderRadius: '10px',
+          borderRadius: '8px',
           border: (theme) =>
             theme.palette.mode === 'dark'
               ? `1px solid ${themeConfig.borderDark}`
@@ -229,7 +229,7 @@ export function GlobalNotificationToast() {
                 <Typography
                   variant="subtitle2"
                   sx={{
-                    fontWeight: 750,
+                    fontWeight: 600,
                     fontSize: '0.82rem',
                     lineHeight: 1.2,
                     color: 'text.primary',
@@ -250,7 +250,7 @@ export function GlobalNotificationToast() {
                       borderRadius: '4px',
                       bgcolor: 'action.hover',
                       color: 'text.secondary',
-                      fontWeight: 700
+                      fontWeight: 600
                     }}
                   >
                     {current.latencyMs}ms
@@ -285,7 +285,7 @@ export function GlobalNotificationToast() {
                 }}
                 sx={{
                   fontSize: '0.76rem',
-                  fontWeight: 800,
+                  fontWeight: 600,
                   color: themeConfig.accent,
                   borderColor: themeConfig.accent,
                   textTransform: 'none',
@@ -309,7 +309,7 @@ export function GlobalNotificationToast() {
                 onClick={handleClose}
                 sx={{
                   fontSize: '0.76rem',
-                  fontWeight: 750,
+                  fontWeight: 600,
                   bgcolor: themeConfig.accent,
                   color: '#FFFFFF',
                   textTransform: 'none',

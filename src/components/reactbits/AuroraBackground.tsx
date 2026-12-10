@@ -21,10 +21,9 @@ export function AuroraBackground({ children, sx, ...rest }: AuroraBackgroundProp
           width: '200%',
           height: '200%',
           background: `
-            radial-gradient(ellipse 45% 35% at 20% 30%, rgba(124, 58, 237, 0.18) 0%, transparent 60%),
-            radial-gradient(ellipse 40% 35% at 80% 25%, rgba(16, 185, 129, 0.15) 0%, transparent 60%),
-            radial-gradient(ellipse 35% 30% at 50% 75%, rgba(223, 186, 115, 0.12) 0%, transparent 55%),
-            radial-gradient(ellipse 30% 25% at 70% 80%, rgba(6, 182, 212, 0.14) 0%, transparent 50%)
+            radial-gradient(ellipse 45% 35% at 20% 30%, rgba(197, 160, 89, 0.09) 0%, transparent 60%),
+            radial-gradient(ellipse 40% 35% at 80% 25%, rgba(197, 160, 89, 0.08) 0%, transparent 60%),
+            radial-gradient(ellipse 35% 30% at 50% 75%, rgba(223, 186, 115, 0.06) 0%, transparent 55%)
           `,
           filter: 'blur(70px)',
           animation: 'auroraMesh 18s ease-in-out infinite alternate',

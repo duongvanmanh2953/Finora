@@ -52,6 +52,7 @@ import { BaseCard, MetricCard } from '../../components/ui/CardVariants';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { FinoraButton } from '../../components/ui/FinoraButton';
 import { GOLD_COLOR_TOKENS } from '../../lib/subscription';
+import { authenticatedApi } from '../../services/authenticatedApi';
 import { formatVnDate } from '../../lib/dateUtils';
 
 export interface SaasUser {
@@ -69,118 +70,25 @@ export interface SaasUser {
   type_method_login?: string;
 }
 
-// Realistic initial demo cohort users to ensure admin has rich actionable data
-const DEMO_COHORT_USERS: SaasUser[] = [
-  {
-    id: 'usr-gold-01',
-    name: 'Đặng Đăng Khoa',
-    email: 'dang.khoa@gold.vn',
-    plan: 'gold',
-    subscription_status: 'active',
-    trialDaysRemaining: 0,
-    createdAt: '2026-09-15',
-    lastActive: '2026-11-18',
-    isSuspended: false,
-    streakCount: 42,
-    type_method_login: 'google'
-  },
-  {
-    id: 'usr-trial-02',
-    name: 'Nguyễn Văn Minh',
-    email: 'nguyen.minh@newuser.io',
-    plan: 'gold',
-    subscription_status: 'trialing',
-    trialDaysRemaining: 24,
-    trial_ends_at: '2026-12-12',
-    createdAt: '2026-11-12',
-    lastActive: '2026-11-18',
-    isSuspended: false,
-    streakCount: 6,
-    type_method_login: 'password'
-  },
-  {
-    id: 'usr-pro-03',
-    name: 'Lê Minh Ánh',
-    email: 'minhanh@finora.vn',
-    plan: 'pro',
-    subscription_status: 'active',
-    trialDaysRemaining: 0,
-    createdAt: '2026-10-01',
-    lastActive: '2026-11-17',
-    isSuspended: false,
-    streakCount: 19,
-    type_method_login: 'google'
-  },
-  {
-    id: 'usr-pro-04',
-    name: 'Trần Tuấn Anh',
-    email: 'tuan.nguyen@tech.io',
-    plan: 'pro',
-    subscription_status: 'active',
-    trialDaysRemaining: 0,
-    createdAt: '2026-10-20',
-    lastActive: '2026-11-16',
-    isSuspended: false,
-    streakCount: 12,
-    type_method_login: 'password'
-  },
-  {
-    id: 'usr-exp-05',
-    name: 'Phạm Thu Trang',
-    email: 'thutrang.le@sales.vn',
-    plan: 'gold',
-    subscription_status: 'expired',
-    trialDaysRemaining: 0,
-    createdAt: '2026-09-01',
-    lastActive: '2026-10-05',
-    isSuspended: false,
-    streakCount: 4,
-    type_method_login: 'password'
-  },
-  {
-    id: 'usr-free-06',
-    name: 'Hoàng Long Trần',
-    email: 'hoanglong.tran@gmail.com',
-    plan: 'free',
-    subscription_status: 'free',
-    trialDaysRemaining: 0,
-    createdAt: '2026-10-10',
-    lastActive: '2026-11-18',
-    isSuspended: false,
-    streakCount: 15,
-    type_method_login: 'google'
-  },
-  {
-    id: 'usr-bot-07',
-    name: 'Spam Auto Registrations',
-    email: 'bot_test_auto@spammer.xyz',
-    plan: 'free',
-    subscription_status: 'free',
-    trialDaysRemaining: 0,
-    createdAt: '2026-11-05',
-    lastActive: '2026-11-05',
-    isSuspended: true,
-    streakCount: 0,
-    type_method_login: 'password'
-  },
-  {
-    id: 'usr-trial-08',
-    name: 'Vũ Hải Yến',
-    email: 'haiyen.vu@finance.vn',
-    plan: 'gold',
-    subscription_status: 'trialing',
-    trialDaysRemaining: 18,
-    trial_ends_at: '2026-12-06',
-    createdAt: '2026-11-06',
-    lastActive: '2026-11-18',
-    isSuspended: false,
-    streakCount: 11,
-    type_method_login: 'google'
-  }
-];
+type StoredUser = Omit<SaasUser, 'trialDaysRemaining' | 'subscription_status'> & {
+  subscription_status?: SaasUser['subscription_status'];
+  proExpiresAt?: string;
+};
+
+function formatUser(user: StoredUser): SaasUser {
+  return {
+    ...user,
+    subscription_status: user.subscription_status ?? 'free',
+    trialDaysRemaining: user.trial_ends_at
+      ? Math.max(0, Math.ceil((new Date(user.trial_ends_at).getTime() - Date.now()) / 86400000))
+      : undefined
+  };
+}
 
 export function AdminUsersView() {
-  const [users, setUsers] = useState<SaasUser[]>(DEMO_COHORT_USERS);
+  const [users, setUsers] = useState<SaasUser[]>([]);
+  const [loadError, setLoadError] = useState('');
+  const [loaded, setLoaded] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [planFilter, setPlanFilter] = useState<'all' | 'free' | 'pro' | 'gold'>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'suspended' | 'trialing' | 'expired'>('all');
@@ -203,38 +111,14 @@ export function AdminUsersView() {
   // Fetch real users from backend API
   useEffect(() => {
     let active = true;
-    fetch('/api/admin/users')
-      .then(res => res.json())
-      .then(json => {
-        if (active && json.success && Array.isArray(json.data) && json.data.length > 0) {
-          // Merge real DB users with demo cohort for rich analytics
-          const realUsers: SaasUser[] = json.data.map((u: any) => ({
-            id: u.id,
-            email: u.email,
-            name: u.name || u.email.split('@')[0],
-            plan: u.plan || 'free',
-            subscription_status: u.subscription_status || (u.plan === 'gold' ? 'trialing' : 'free'),
-            trialDaysRemaining: u.trial_ends_at
-              ? Math.max(0, Math.ceil((new Date(u.trial_ends_at).getTime() - Date.now()) / (86400 * 1000)))
-              : 0,
-            trial_ends_at: u.trial_ends_at,
-            createdAt: u.createdAt || '2026-11-01',
-            lastActive: u.lastActive || '2026-11-18',
-            isSuspended: Boolean(u.isSuspended),
-            streakCount: u.streakCount || 1,
-            type_method_login: u.type_method_login || 'password'
-          }));
-
-          // Avoid duplicates by email
-          const existingEmails = new Set(realUsers.map(u => u.email.toLowerCase()));
-          const combined = [
-            ...realUsers,
-            ...DEMO_COHORT_USERS.filter(d => !existingEmails.has(d.email.toLowerCase()))
-          ];
-          setUsers(combined);
+    authenticatedApi<StoredUser[]>('/api/admin/users')
+      .then(rows => {
+        if (active) {
+          setUsers(rows.map(formatUser));
+          setLoaded(true);
         }
       })
-      .catch(() => {});
+      .catch(error => { if (active) setLoadError(error.message); });
     return () => {
       active = false;
     };
@@ -311,51 +195,20 @@ export function AdminUsersView() {
     handleCloseMenu();
   };
 
-  const handleToggleSuspend = async (user: SaasUser) => {
+  const updateUser = async (user: SaasUser, action: 'toggle-suspend' | 'grant-trial') => {
     handleCloseMenu();
     try {
-      const res = await fetch(`/api/admin/users/${user.id}/toggle-suspend`, { method: 'POST' });
-      const json = await res.json();
-      const nextSuspended = json.success && json.data ? json.data.isSuspended : !user.isSuspended;
-      setUsers(prev => prev.map(u => (u.id === user.id ? { ...u, isSuspended: nextSuspended } : u)));
-      setSnackMessage(nextSuspended ? `Đã tạm khóa tài khoản ${user.email}` : `Đã kích hoạt lại tài khoản ${user.email}`);
-    } catch {
-      setUsers(prev => prev.map(u => (u.id === user.id ? { ...u, isSuspended: !u.isSuspended } : u)));
+      const record = await authenticatedApi<StoredUser>(
+        `/api/admin/users/${encodeURIComponent(user.id)}/${action}`, { method: 'POST' }
+      );
+      const updated = formatUser(record);
+      setUsers(previous => previous.map(item => item.id === updated.id ? updated : item));
+      setSelectedUser(previous => previous?.id === updated.id ? updated : previous);
+      setSnackMessage(action === 'grant-trial' ? `Đã cấp 30 ngày dùng thử cho ${user.email}`
+        : updated.isSuspended ? `Đã khóa ${user.email}` : `Đã mở khóa ${user.email}`);
+    } catch (error) {
+      setSnackMessage(error instanceof Error ? error.message : 'Không thể cập nhật tài khoản.');
     }
-  };
-
-  const handleGrantTrial = async (user: SaasUser, days = 30) => {
-    handleCloseMenu();
-    try {
-      await fetch(`/api/admin/users/${user.id}/grant-trial`, { method: 'POST' });
-    } catch {}
-
-    setUsers(prev =>
-      prev.map(u =>
-        u.id === user.id
-          ? { ...u, plan: 'gold', subscription_status: 'trialing', trialDaysRemaining: days }
-          : u
-      )
-    );
-    if (selectedUser?.id === user.id) {
-      setSelectedUser(prev => prev ? { ...prev, plan: 'gold', subscription_status: 'trialing', trialDaysRemaining: days } : null);
-    }
-    setSnackMessage(`Đã cấp thêm ${days} ngày dùng thử VIP Gold cho ${user.email}`);
-  };
-
-  const handleUpgradePlan = (user: SaasUser, targetPlan: 'pro' | 'gold') => {
-    handleCloseMenu();
-    setUsers(prev =>
-      prev.map(u =>
-        u.id === user.id
-          ? { ...u, plan: targetPlan, subscription_status: 'active', trialDaysRemaining: 0 }
-          : u
-      )
-    );
-    if (selectedUser?.id === user.id) {
-      setSelectedUser(prev => prev ? { ...prev, plan: targetPlan, subscription_status: 'active', trialDaysRemaining: 0 } : null);
-    }
-    setSnackMessage(`Đã nâng cấp ${user.email} lên gói ${targetPlan.toUpperCase()} (Active)`);
   };
 
   const handleExportCsv = () => {
@@ -385,11 +238,13 @@ export function AdminUsersView() {
     setPage(0);
   };
 
+  if (loadError) return <Alert severity="error">{loadError}</Alert>;
+  if (!loaded) return <LinearProgress aria-label="Đang tải tài khoản" />;
+
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-      {/* Zero-Access Privacy Guarantee Banner */}
       <Alert severity="success" icon={<EyeOff size={18} />} sx={{ borderRadius: '6px' }}>
-        <strong>Cam kết Quyền riêng tư Zero-Access Bất khả xâm phạm:</strong> Quản trị viên chỉ có thể xem siêu dữ liệu tài khoản (Email, Gói cước, Ngày tạo, Đăng nhập) và quản lý trạng thái tài khoản. Toàn bộ sổ thu chi, số dư ngân hàng và vị thế cổ phiếu của người dùng được mã hóa đầu cuối và không thể hiển thị tại đây.
+        Trang này hiển thị hồ sơ tài khoản, gói cước và trạng thái đăng nhập.
       </Alert>
 
       {/* 1. Executive User Analytics KPI Grid */}
@@ -403,10 +258,9 @@ export function AdminUsersView() {
         <MetricCard
           title="Tổng Tài Khoản Người Dùng"
           value={`${userMetrics.total} người`}
-          secondary={`${userMetrics.activeCount} tài khoản hoạt động bình thường`}
+          secondary={`${userMetrics.activeCount} tài khoản không bị khóa`}
           icon={<Users size={18} />}
           module="accounts"
-          statusLabel="Tăng trưởng đều"
           status="info"
         />
 
@@ -416,7 +270,6 @@ export function AdminUsersView() {
           secondary={`${userMetrics.trialingCount} đang trải nghiệm 30 ngày VIP`}
           icon={<Crown size={18} color={GOLD_COLOR_TOKENS.goldMetallic} />}
           module="investments"
-          statusLabel="34.2% Trial to Paid"
           status="success"
         />
 
@@ -426,17 +279,15 @@ export function AdminUsersView() {
           secondary="Không giới hạn ví & báo cáo"
           icon={<Sparkles size={18} />}
           module="income"
-          statusLabel="Đã thanh toán"
           status="success"
         />
 
         <MetricCard
-          title="Tỷ lệ Chuyển đổi Trả phí"
+          title="Tỷ lệ tài khoản có gói trả phí"
           value={`${userMetrics.conversionRate}%`}
           secondary={`${userMetrics.paidCount} khách hàng trả phí thực tế`}
           icon={<CheckCircle2 size={18} />}
           module="budgets"
-          statusLabel="Vượt chỉ tiêu 15%"
           status="success"
         />
       </Box>
@@ -446,7 +297,7 @@ export function AdminUsersView() {
         {/* Toolbar Header */}
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2.5, flexWrap: 'wrap', gap: 2 }}>
           <Box>
-            <Typography variant="h6" sx={{ fontWeight: 800 }}>
+            <Typography variant="h6" sx={{ fontWeight: 600 }}>
               Danh Sách Người Dùng & Phân Tầng Khách Hàng ({filteredUsers.length}/{users.length})
             </Typography>
             <Typography variant="caption" sx={{ color: 'text.secondary' }}>
@@ -551,14 +402,14 @@ export function AdminUsersView() {
           <Table size="small" stickyHeader>
             <TableHead>
               <TableRow>
-                <TableCell sx={{ fontWeight: 800, bgcolor: 'background.paper' }}>Khách hàng</TableCell>
-                <TableCell sx={{ fontWeight: 800, bgcolor: 'background.paper' }}>Đăng nhập</TableCell>
-                <TableCell sx={{ fontWeight: 800, bgcolor: 'background.paper' }}>Gói dịch vụ</TableCell>
-                <TableCell sx={{ fontWeight: 800, bgcolor: 'background.paper' }}>Thời hạn dùng thử</TableCell>
-                <TableCell sx={{ fontWeight: 800, bgcolor: 'background.paper' }}>Ngày đăng ký</TableCell>
-                <TableCell sx={{ fontWeight: 800, bgcolor: 'background.paper' }}>Hoạt động cuối</TableCell>
-                <TableCell sx={{ fontWeight: 800, bgcolor: 'background.paper' }}>Trạng thái</TableCell>
-                <TableCell align="right" sx={{ fontWeight: 800, bgcolor: 'background.paper' }}>Thao tác</TableCell>
+                <TableCell sx={{ fontWeight: 600, bgcolor: 'background.paper' }}>Khách hàng</TableCell>
+                <TableCell sx={{ fontWeight: 600, bgcolor: 'background.paper' }}>Đăng nhập</TableCell>
+                <TableCell sx={{ fontWeight: 600, bgcolor: 'background.paper' }}>Gói dịch vụ</TableCell>
+                <TableCell sx={{ fontWeight: 600, bgcolor: 'background.paper' }}>Thời hạn dùng thử</TableCell>
+                <TableCell sx={{ fontWeight: 600, bgcolor: 'background.paper' }}>Ngày đăng ký</TableCell>
+                <TableCell sx={{ fontWeight: 600, bgcolor: 'background.paper' }}>Hoạt động cuối</TableCell>
+                <TableCell sx={{ fontWeight: 600, bgcolor: 'background.paper' }}>Trạng thái</TableCell>
+                <TableCell align="right" sx={{ fontWeight: 600, bgcolor: 'background.paper' }}>Thao tác</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -591,7 +442,7 @@ export function AdminUsersView() {
                               width: 32,
                               height: 32,
                               fontSize: 12,
-                              fontWeight: 800,
+                              fontWeight: 600,
                               bgcolor: isGold ? GOLD_COLOR_TOKENS.goldMetallic : isPro ? '#0284C7' : '#64748B',
                               color: '#FFFFFF'
                             }}
@@ -600,14 +451,14 @@ export function AdminUsersView() {
                           </Avatar>
                           <Box>
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                              <Typography variant="body2" sx={{ fontWeight: 750 }}>
+                              <Typography variant="body2" sx={{ fontWeight: 600 }}>
                                 {user.name}
                               </Typography>
                               {user.streakCount && user.streakCount > 5 ? (
                                 <Tooltip title={`Chuỗi tích sản: ${user.streakCount} ngày liên tiếp`}>
                                   <Box sx={{ display: 'flex', alignItems: 'center', color: '#F59E0B' }}>
                                     <Flame size={13} />
-                                    <span style={{ fontSize: 10.5, fontWeight: 800 }}>{user.streakCount}</span>
+                                    <span style={{ fontSize: 10.5, fontWeight: 600 }}>{user.streakCount}</span>
                                   </Box>
                                 </Tooltip>
                               ) : null}
@@ -633,7 +484,7 @@ export function AdminUsersView() {
                           <Typography
                             variant="body2"
                             sx={{
-                              fontWeight: isGold || isPro ? 800 : 600,
+                              fontWeight: isGold || isPro ? 600 : 600,
                               color: isGold ? GOLD_COLOR_TOKENS.goldMetallic : isPro ? '#0284C7' : 'text.primary',
                               fontSize: 12.5
                             }}
@@ -647,13 +498,13 @@ export function AdminUsersView() {
                         {isTrialing ? (
                           <Box sx={{ minWidth: 100 }}>
                             <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
-                              <Typography variant="caption" sx={{ fontWeight: 800, color: 'warning.main', fontSize: 11 }}>
-                                Còn {user.trialDaysRemaining ?? 30} ngày
+                              <Typography variant="caption" sx={{ fontWeight: 600, color: 'warning.main', fontSize: 11 }}>
+                                {user.trialDaysRemaining == null ? 'Chưa có ngày hết hạn' : `Còn ${user.trialDaysRemaining} ngày`}
                               </Typography>
                             </Box>
                             <LinearProgress
                               variant="determinate"
-                              value={Math.max(5, (((user.trialDaysRemaining ?? 30) / 30) * 100))}
+                              value={Math.min(100, ((user.trialDaysRemaining ?? 0) / 30) * 100)}
                               sx={{
                                 height: 5,
                                 borderRadius: 3,
@@ -741,16 +592,9 @@ export function AdminUsersView() {
           )}
 
           {activeUser && (
-            <MenuItem onClick={() => handleGrantTrial(activeUser, 30)}>
+            <MenuItem onClick={() => updateUser(activeUser, 'grant-trial')}>
               <ListItemIcon sx={{ minWidth: 28 }}><Crown size={15} color={GOLD_COLOR_TOKENS.goldMetallic} /></ListItemIcon>
               <ListItemText primary="Cấp thêm 30 ngày VIP Gold" />
-            </MenuItem>
-          )}
-
-          {activeUser && (
-            <MenuItem onClick={() => handleUpgradePlan(activeUser, 'pro')}>
-              <ListItemIcon sx={{ minWidth: 28 }}><Sparkles size={15} color="#10B981" /></ListItemIcon>
-              <ListItemText primary="Nâng cấp lên Finora Pro" />
             </MenuItem>
           )}
 
@@ -771,11 +615,11 @@ export function AdminUsersView() {
 
           {activeUser && (
             <MenuItem
-              onClick={() => handleToggleSuspend(activeUser)}
+              onClick={() => updateUser(activeUser, 'toggle-suspend')}
               sx={{ color: activeUser.isSuspended ? 'success.main' : 'error.main' }}
             >
               <ListItemIcon sx={{ minWidth: 28 }}>
-                {activeUser.isSuspended ? <Unlock size={15} color="#10B981" /> : <Lock size={15} color="#EF4444" />}
+                {activeUser.isSuspended ? <Unlock size={15} color="#4F6D35" /> : <Lock size={15} color="#EF4444" />}
               </ListItemIcon>
               <ListItemText primary={activeUser.isSuspended ? 'Kích hoạt lại tài khoản' : 'Tạm khóa tài khoản này'} />
             </MenuItem>
@@ -791,9 +635,9 @@ export function AdminUsersView() {
         fullWidth
         slotProps={{ paper: { sx: { borderRadius: '8px' } } }}
       >
-        <DialogTitle sx={{ fontWeight: 800, pb: 1 }}>
+        <DialogTitle sx={{ fontWeight: 600, pb: 1 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Info size={18} color="#10B981" />
+            <Info size={18} color="#4F6D35" />
             <span>Hồ Sơ & Thống Kê Người Dùng</span>
           </Box>
         </DialogTitle>
@@ -807,7 +651,7 @@ export function AdminUsersView() {
                     width: 52,
                     height: 52,
                     fontSize: 20,
-                    fontWeight: 800,
+                    fontWeight: 600,
                     bgcolor: selectedUser.plan === 'gold' ? GOLD_COLOR_TOKENS.goldMetallic : '#0284C7',
                     color: '#fff'
                   }}
@@ -815,7 +659,7 @@ export function AdminUsersView() {
                   {selectedUser.name.slice(0, 2).toUpperCase()}
                 </Avatar>
                 <Box>
-                  <Typography variant="subtitle1" sx={{ fontWeight: 800, lineHeight: 1.2 }}>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 600, lineHeight: 1.2 }}>
                     {selectedUser.name}
                   </Typography>
                   <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: 13 }}>
@@ -835,7 +679,7 @@ export function AdminUsersView() {
                   </Typography>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.5 }}>
                     {selectedUser.plan === 'gold' && <Crown size={14} color={GOLD_COLOR_TOKENS.goldMetallic} />}
-                    <Typography variant="subtitle2" sx={{ fontWeight: 800, color: selectedUser.plan === 'gold' ? GOLD_COLOR_TOKENS.goldMetallic : 'inherit' }}>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 600, color: selectedUser.plan === 'gold' ? GOLD_COLOR_TOKENS.goldMetallic : 'inherit' }}>
                       {selectedUser.plan === 'gold' ? 'Finora Gold VIP' : selectedUser.plan === 'pro' ? 'Finora Pro' : 'Starter Free'}
                     </Typography>
                   </Box>
@@ -858,7 +702,7 @@ export function AdminUsersView() {
                   <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
                     Ngày đăng ký
                   </Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 700, mt: 0.5 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 600, mt: 0.5 }}>
                     {formatVnDate(selectedUser.createdAt)}
                   </Typography>
                 </Paper>
@@ -867,20 +711,15 @@ export function AdminUsersView() {
                   <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
                     Hoạt động gần nhất
                   </Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 700, mt: 0.5 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 600, mt: 0.5 }}>
                     {formatVnDate(selectedUser.lastActive)}
                   </Typography>
                 </Paper>
               </Box>
 
-              {/* Zero Access Notice */}
-              <Alert severity="info" sx={{ borderRadius: '6px', fontSize: 12 }}>
-                Quyền riêng tư tuyệt đối: Số dư tài khoản, danh mục đầu tư và lịch sử giao dịch cá nhân được bảo vệ theo chuẩn Zero-Access và không hiển thị cho bất kỳ quản trị viên nào.
-              </Alert>
-
               {/* Administrative actions */}
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
+                <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
                   Thao tác Quản trị Trực tiếp:
                 </Typography>
                 <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
@@ -888,18 +727,9 @@ export function AdminUsersView() {
                     variant="secondary"
                     size="small"
                     startIcon={<Crown size={14} color={GOLD_COLOR_TOKENS.goldMetallic} />}
-                    onClick={() => handleGrantTrial(selectedUser, 30)}
+                    onClick={() => updateUser(selectedUser, 'grant-trial')}
                   >
                     Tặng 30 ngày VIP Gold
-                  </FinoraButton>
-
-                  <FinoraButton
-                    variant="secondary"
-                    size="small"
-                    startIcon={<Sparkles size={14} color="#0284C7" />}
-                    onClick={() => handleUpgradePlan(selectedUser, 'gold')}
-                  >
-                    Nâng VIP Gold vĩnh viễn
                   </FinoraButton>
 
                   <FinoraButton
@@ -907,7 +737,7 @@ export function AdminUsersView() {
                     size="small"
                     startIcon={selectedUser.isSuspended ? <Unlock size={14} /> : <Lock size={14} />}
                     onClick={() => {
-                      handleToggleSuspend(selectedUser);
+                      updateUser(selectedUser, 'toggle-suspend');
                       setDetailModalOpen(false);
                     }}
                   >

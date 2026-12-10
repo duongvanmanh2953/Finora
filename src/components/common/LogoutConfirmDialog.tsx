@@ -87,7 +87,7 @@ export function LogoutConfirmDialog({ open, onClose, onConfirmLogout }: LogoutCo
       slotProps={{
         paper: {
           sx: {
-            borderRadius: '16px',
+            borderRadius: '8px',
             bgcolor: 'background.paper',
             backgroundImage: 'none',
             border: '1px solid',
@@ -104,7 +104,7 @@ export function LogoutConfirmDialog({ open, onClose, onConfirmLogout }: LogoutCo
             sx={{
               width: 42,
               height: 42,
-              borderRadius: '10px',
+              borderRadius: '8px',
               bgcolor: pendingCount > 0 ? 'rgba(245, 158, 11, 0.15)' : 'rgba(239, 68, 68, 0.12)',
               color: pendingCount > 0 ? '#F59E0B' : '#EF4444',
               display: 'flex',
@@ -115,7 +115,7 @@ export function LogoutConfirmDialog({ open, onClose, onConfirmLogout }: LogoutCo
             {pendingCount > 0 ? <ShieldAlert size={22} /> : <LogOut size={22} />}
           </Box>
           <Box>
-            <Typography variant="subtitle1" sx={{ fontWeight: 750, lineHeight: 1.2 }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 600, lineHeight: 1.2 }}>
               Xác nhận đăng xuất
             </Typography>
             <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 12 }}>
@@ -140,7 +140,7 @@ export function LogoutConfirmDialog({ open, onClose, onConfirmLogout }: LogoutCo
           <Box
             sx={{
               p: 2,
-              borderRadius: '12px',
+              borderRadius: '8px',
               bgcolor: 'rgba(245, 158, 11, 0.08)',
               border: '1px solid rgba(245, 158, 11, 0.35)',
               mb: 1.5
@@ -149,7 +149,7 @@ export function LogoutConfirmDialog({ open, onClose, onConfirmLogout }: LogoutCo
             <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.2, mb: 1.2 }}>
               <AlertTriangle size={18} color="#F59E0B" style={{ flexShrink: 0, marginTop: 2 }} />
               <Box>
-                <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#D97706' }}>
+                <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#D97706' }}>
                   Có {pendingCount} thay đổi chưa được đồng bộ!
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.3, lineHeight: 1.4 }}>
@@ -176,7 +176,7 @@ export function LogoutConfirmDialog({ open, onClose, onConfirmLogout }: LogoutCo
                   borderColor: '#D97706',
                   color: '#D97706',
                   textTransform: 'none',
-                  fontWeight: 650,
+                  fontWeight: 600,
                   fontSize: 13,
                   py: 0.8,
                   '&:hover': {
@@ -193,7 +193,7 @@ export function LogoutConfirmDialog({ open, onClose, onConfirmLogout }: LogoutCo
           <Box
             sx={{
               p: 1.8,
-              borderRadius: '12px',
+              borderRadius: '8px',
               bgcolor: 'rgba(16, 185, 129, 0.08)',
               border: '1px solid rgba(16, 185, 129, 0.3)',
               mb: 1.5,
@@ -204,7 +204,7 @@ export function LogoutConfirmDialog({ open, onClose, onConfirmLogout }: LogoutCo
           >
             <CheckCircle2 size={18} color="#10B981" style={{ flexShrink: 0, marginTop: 2 }} />
             <Box>
-              <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#059669' }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#059669' }}>
                 Dữ liệu đã được đồng bộ đầy đủ
               </Typography>
               <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.3, lineHeight: 1.4 }}>
@@ -228,7 +228,7 @@ export function LogoutConfirmDialog({ open, onClose, onConfirmLogout }: LogoutCo
           onClick={onClose}
           sx={{
             flex: 1,
-            borderRadius: '10px',
+            borderRadius: '8px',
             textTransform: 'none',
             color: 'text.primary',
             borderColor: 'divider',
@@ -248,11 +248,11 @@ export function LogoutConfirmDialog({ open, onClose, onConfirmLogout }: LogoutCo
           startIcon={loggingOut ? <CircularProgress size={16} color="inherit" /> : <LogOut size={16} />}
           sx={{
             flex: 1.4,
-            borderRadius: '10px',
+            borderRadius: '8px',
             textTransform: 'none',
             bgcolor: '#DC2626',
             color: '#FFFFFF',
-            fontWeight: 700,
+            fontWeight: 600,
             py: 1,
             boxShadow: 'none',
             '&:hover': {

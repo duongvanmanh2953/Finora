@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PrivateAmount } from './common/PrivateAmount';
 import {
   Dialog,
   DialogTitle,
@@ -27,7 +28,7 @@ export function ReconcileDialog({
   open: boolean;
   onClose: () => void;
 }) {
-  const { data, update, notify } = useFinance();
+  const { data, update, notify, balanceVisible } = useFinance();
   const [actualBalanceStr, setActualBalanceStr] = useState('');
 
   if (!account || !data) return null;
@@ -58,7 +59,7 @@ export function ReconcileDialog({
       notify(
         `Đã cân bằng số dư cho ${account.name}: Tạo giao dịch ${
           difference > 0 ? 'Thu nhập' : 'Chi tiêu'
-        } ${money(Math.abs(difference))}`
+        } ${balanceVisible ? money(Math.abs(difference)) : '••••••'}`
       );
     }
 
@@ -91,8 +92,8 @@ export function ReconcileDialog({
         }}
       >
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Scale size={20} color="#059669" />
-          <Typography variant="h6" sx={{ fontWeight: 700, fontSize: 17 }}>
+          <Scale size={20} color="var(--accent-income)" />
+          <Typography variant="h6" sx={{ fontWeight: 600, fontSize: 17 }}>
             Cân bằng số dư 
           </Typography>
         </Box>
@@ -113,14 +114,14 @@ export function ReconcileDialog({
           </Box>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
             <span style={{ color: 'var(--text-secondary)' }}>Số dư trên ứng dụng:</span>
-            <strong style={{ color: '#15966B' }}>{money(currentAppBalance)}</strong>
+            <strong style={{ color: 'var(--accent-income)' }}>{<PrivateAmount>{money(currentAppBalance)}</PrivateAmount>}</strong>
           </Box>
         </Paper>
 
         <MuiCurrencyInput
           label="Số dư thực tế hiện tại"
           placeholder="Nhập số tiền thực tế"
-          value={actualBalanceStr !== '' ? actualBalanceStr : String(currentAppBalance)}
+          value={actualBalanceStr !== '' ? actualBalanceStr : (balanceVisible ? String(currentAppBalance) : '')}
           onChange={val => setActualBalanceStr(val)}
           autoFocus
         />
@@ -131,7 +132,7 @@ export function ReconcileDialog({
             icon={difference > 0 ? <ArrowDownLeft size={18} /> : <ArrowUpRight size={18} />}
             sx={{ borderRadius: '4px' }}
           >
-            Chênh lệch: <strong>{difference > 0 ? '+' : ''}{money(difference)}</strong>.
+            Chênh lệch: <strong>{difference > 0 ? '+' : ''}{<PrivateAmount>{money(difference)}</PrivateAmount>}</strong>.
             <br />
             Hệ thống sẽ tự động tạo 1 giao dịch{' '}
             <strong>{difference > 0 ? 'Thu nhập' : 'Chi tiêu'}</strong> vào danh mục{' '}

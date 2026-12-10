@@ -1,4 +1,5 @@
 import { Card, Box, Typography, Chip, LinearProgress } from '@mui/material';
+import { PrivateAmount } from './common/PrivateAmount';
 import { Compass, Award } from 'lucide-react';
 import { useFinance } from '../store';
 import { calculateFinancialFreedom } from '../lib/riskAndInsightEngine';
@@ -45,7 +46,7 @@ export function FinancialFreedomCard() {
           >
             <Compass size={15} />
           </Box>
-          <Typography variant="subtitle1" sx={{ fontWeight: 750, fontSize: 13.5 }}>
+          <Typography variant="subtitle1" sx={{ fontWeight: 600, fontSize: 13.5 }}>
             Tự Do Tài Chính & Runway
           </Typography>
         </Box>
@@ -57,7 +58,7 @@ export function FinancialFreedomCard() {
           color="info"
           variant="outlined"
           sx={{
-            fontWeight: 750,
+            fontWeight: 600,
             fontSize: 11,
             height: 22
           }}
@@ -95,11 +96,11 @@ export function FinancialFreedomCard() {
         }}
       >
         <Box>
-          <Typography variant="caption" sx={{ color: 'var(--text-muted)', fontWeight: 650, display: 'block', fontSize: 10.5 }}>
+          <Typography variant="caption" sx={{ color: 'var(--text-muted)', fontWeight: 600, display: 'block', fontSize: 10.5 }}>
             Thu nhập thụ động
           </Typography>
-          <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'success.main', fontSize: 13, fontVariantNumeric: 'tabular-nums' }}>
-            {money(freedom.monthlyPassiveIncome)}
+          <Typography variant="subtitle1" sx={{ fontWeight: 600, color: 'success.main', fontSize: 13, fontVariantNumeric: 'tabular-nums' }}>
+            {<PrivateAmount>{money(freedom.monthlyPassiveIncome)}</PrivateAmount>}
           </Typography>
           <Typography variant="caption" sx={{ fontSize: 10, color: 'text.secondary' }}>
             / tháng
@@ -107,11 +108,11 @@ export function FinancialFreedomCard() {
         </Box>
 
         <Box>
-          <Typography variant="caption" sx={{ color: 'var(--text-muted)', fontWeight: 650, display: 'block', fontSize: 10.5 }}>
+          <Typography variant="caption" sx={{ color: 'var(--text-muted)', fontWeight: 600, display: 'block', fontSize: 10.5 }}>
             Chi thiết yếu
           </Typography>
-          <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary', fontSize: 13, fontVariantNumeric: 'tabular-nums' }}>
-            {money(freedom.monthlyEssentialExpenses)}
+          <Typography variant="subtitle1" sx={{ fontWeight: 600, color: 'text.primary', fontSize: 13, fontVariantNumeric: 'tabular-nums' }}>
+            {<PrivateAmount>{money(freedom.monthlyEssentialExpenses)}</PrivateAmount>}
           </Typography>
           <Typography variant="caption" sx={{ fontSize: 10, color: 'text.secondary' }}>
             / tháng
@@ -119,10 +120,10 @@ export function FinancialFreedomCard() {
         </Box>
 
         <Box>
-          <Typography variant="caption" sx={{ color: 'var(--text-muted)', fontWeight: 650, display: 'block', fontSize: 10.5 }}>
+          <Typography variant="caption" sx={{ color: 'var(--text-muted)', fontWeight: 600, display: 'block', fontSize: 10.5 }}>
             Runway sống sót
           </Typography>
-          <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'info.main', fontSize: 13, fontVariantNumeric: 'tabular-nums' }}>
+          <Typography variant="subtitle1" sx={{ fontWeight: 600, color: 'info.main', fontSize: 13, fontVariantNumeric: 'tabular-nums' }}>
             {freedom.freedomRunwayMonths} tháng
           </Typography>
           <Typography variant="caption" sx={{ fontSize: 10, color: 'text.secondary' }}>

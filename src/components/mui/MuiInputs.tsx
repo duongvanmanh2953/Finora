@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 import {
   TextField,
   type TextFieldProps,
@@ -67,11 +67,11 @@ export function MuiNumberInput({
     const num = typeof val === 'number' ? val : parseFloat(String(val).replace(/,/g, ''));
     if (isNaN(num)) return '';
     if (allowDecimal) {
-      return new Intl.NumberFormat('en-US', {
+      return new Intl.NumberFormat('vi-VN', {
         maximumFractionDigits: decimalPlaces
       }).format(num);
     }
-    return new Intl.NumberFormat('en-US').format(Math.round(num));
+    return new Intl.NumberFormat('vi-VN').format(Math.round(num));
   };
 
   const displayValue = isFocused && localText !== null ? localText : formatDisplay(value);
@@ -91,7 +91,7 @@ export function MuiNumberInput({
       const cleanDigits = input.replace(/\D/g, '');
       const parsed = parseInt(cleanDigits, 10);
       const num = isNaN(parsed) ? 0 : parsed;
-      const formatted = cleanDigits ? new Intl.NumberFormat('en-US').format(num) : '';
+      const formatted = cleanDigits ? new Intl.NumberFormat('vi-VN').format(num) : '';
       setLocalText(formatted);
       onChange(num);
     }
@@ -136,14 +136,14 @@ export function MuiNumberInput({
           ...((rest.slotProps?.input as Record<string, any>) || {}),
           endAdornment: showCurrencySymbol ? (
             <InputAdornment position="end">
-              <Box component="span" sx={{ fontWeight: 800, color: 'primary.main' }}>
+              <Box component="span" sx={{ fontWeight: 600, color: 'primary.main' }}>
                 {currencySymbol}
               </Box>
             </InputAdornment>
           ) : (rest.slotProps?.input as any)?.endAdornment,
           sx: {
             fontVariantNumeric: 'tabular-nums',
-            fontWeight: 650,
+            fontWeight: 600,
             ...((rest.slotProps?.input as any)?.sx || {})
           }
         }
@@ -157,12 +157,16 @@ export interface MuiCurrencyInputProps extends Omit<TextFieldProps, 'onChange'> 
   value: string | number;
   onChange: (value: string) => void;
   showDenominations?: boolean;
+  showCalculator?: boolean;
+  conceal?: boolean;
 }
 
 export function MuiCurrencyInput({
   value,
   onChange,
   showDenominations = true,
+  showCalculator = true,
+  conceal = false,
   label = 'Số tiền',
   ...rest
 }: MuiCurrencyInputProps) {
@@ -172,13 +176,13 @@ export function MuiCurrencyInput({
 
   const strVal = String(value ?? '');
   const numericVal = parseInt(strVal.replace(/\D/g, ''), 10) || 0;
-  const formattedDisplay = numericVal > 0 ? new Intl.NumberFormat('en-US').format(numericVal) : (strVal === '0' ? '0' : '');
+  const formattedDisplay = numericVal > 0 ? new Intl.NumberFormat('vi-VN').format(numericVal) : (strVal === '0' ? '0' : '');
   const activeDisplay = isFocused && localText !== null ? localText : formattedDisplay;
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const rawDigits = e.target.value.replace(/\D/g, '');
     const num = parseInt(rawDigits, 10) || 0;
-    const formatted = rawDigits ? new Intl.NumberFormat('en-US').format(num) : '';
+    const formatted = rawDigits ? new Intl.NumberFormat('vi-VN').format(num) : '';
     setLocalText(formatted);
     onChange(rawDigits);
   };
@@ -188,7 +192,7 @@ export function MuiCurrencyInput({
     if (numericVal === 0) {
       setLocalText('');
     } else {
-      setLocalText(new Intl.NumberFormat('en-US').format(numericVal));
+      setLocalText(new Intl.NumberFormat('vi-VN').format(numericVal));
     }
     e.target.select();
     rest.onFocus?.(e);
@@ -226,7 +230,7 @@ export function MuiCurrencyInput({
         fullWidth
         size="small"
         label={label}
-        type="text"
+        type={conceal ? 'password' : 'text'}
         value={activeDisplay}
         onChange={handleChange}
         onFocus={handleFocus}
@@ -240,6 +244,7 @@ export function MuiCurrencyInput({
           input: {
             endAdornment: (
               <InputAdornment position="end" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                {showCalculator && <>
                 <Tooltip title="Mở máy tính số tiền">
                   <IconButton
                     size="small"
@@ -250,14 +255,15 @@ export function MuiCurrencyInput({
                     <CalculateOutlined fontSize="small" />
                   </IconButton>
                 </Tooltip>
-                <Box component="span" sx={{ fontWeight: 800, color: 'primary.main' }}>
+                </>}
+                <Box component="span" sx={{ fontWeight: 600, color: 'primary.main' }}>
                   ₫
                 </Box>
               </InputAdornment>
             ),
             sx: {
               fontVariantNumeric: 'tabular-nums',
-              fontWeight: 650
+              fontWeight: 600
             }
           }
         }}
@@ -268,7 +274,7 @@ export function MuiCurrencyInput({
           {suggestions.map((amt) => (
             <Chip
               key={amt}
-              label={new Intl.NumberFormat('en-US').format(amt) + ' ₫'}
+              label={new Intl.NumberFormat('vi-VN').format(amt) + ' ₫'}
               size="small"
               onClick={() => onChange(String(amt))}
               variant="outlined"
@@ -281,7 +287,7 @@ export function MuiCurrencyInput({
                 borderColor: 'var(--border-subtle, rgba(0,0,0,0.12))',
                 bgcolor: 'action.hover',
                 fontWeight: 600,
-                transition: 'all 0.15s ease',
+                transition: 'color 120ms ease, background-color 120ms ease, border-color 120ms ease',
                 '&:hover': {
                   bgcolor: 'action.selected',
                   color: 'text.primary',
@@ -353,13 +359,16 @@ export function MuiSelect({
   onChange,
   error,
   helperText,
+  MenuProps,
+  sx,
   ...rest
 }: MuiSelectProps) {
-  const labelId = `select-${label.replace(/\s+/g, '-').toLowerCase()}`;
+  const labelId = useId();
   return (
     <FormControl fullWidth size="small" error={error}>
       <InputLabel id={labelId}>{label}</InputLabel>
       <Select
+        {...rest}
         labelId={labelId}
         label={label}
         value={value}
@@ -367,14 +376,6 @@ export function MuiSelect({
         MenuProps={{
           disablePortal: false,
           disableScrollLock: false,
-          BackdropProps: {
-            invisible: true,
-            sx: {
-              backgroundColor: 'transparent !important',
-              backdropFilter: 'none !important',
-              WebkitBackdropFilter: 'none !important'
-            }
-          },
           slotProps: {
             backdrop: {
               invisible: true,
@@ -387,8 +388,8 @@ export function MuiSelect({
             paper: {
               sx: {
                 zIndex: 1550,
-                maxHeight: 340,
-                borderRadius: '10px',
+                maxHeight: 'min(340px, calc(100dvh - 32px))',
+                borderRadius: '8px',
                 boxShadow: '0 14px 40px rgba(0, 0, 0, 0.18)',
                 border: '1px solid var(--border-subtle)',
                 bgcolor: 'background.paper',
@@ -407,32 +408,34 @@ export function MuiSelect({
                   },
                   '&.Mui-selected': {
                     bgcolor: 'action.selected',
-                    fontWeight: 700
+                    fontWeight: 600
                   }
                 }
               }
             }
           },
-          ...(rest.MenuProps as any)
+          ...MenuProps
         }}
-        sx={{
-          '& .MuiSelect-select': {
-            display: 'flex',
-            alignItems: 'center',
-            gap: 1,
+        sx={[
+          {
             minWidth: 0,
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap',
-            pr: '30px !important'
+            '& .MuiSelect-select': {
+              display: 'flex',
+              alignItems: 'center',
+              gap: 1,
+              minWidth: 0,
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+              pr: '30px !important'
+            }
           },
-          ...(rest.sx as any)
-        }}
-        {...rest}
+          ...(Array.isArray(sx) ? sx : sx ? [sx] : [])
+        ]}
       >
         {options.map(opt => (
           <MenuItem key={opt.value} value={opt.value} sx={{ minWidth: 0, maxWidth: '100%', overflow: 'hidden' }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, width: '100%', minWidth: 0, overflow: 'hidden' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, width: '100%', minWidth: 0, '& > svg': { flexShrink: 0 } }}>
               {opt.icon}
               <Box sx={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
                 <Box
@@ -443,7 +446,9 @@ export function MuiSelect({
                     display: 'block',
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap'
+                    whiteSpace: 'normal',
+                    overflowWrap: 'anywhere',
+                    '.MuiSelect-select &': { whiteSpace: 'nowrap' }
                   }}
                 >
                   {opt.label}
@@ -457,7 +462,8 @@ export function MuiSelect({
                       '.MuiSelect-select &': { display: { xs: 'none', sm: 'block' } },
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap'
+                      whiteSpace: 'normal',
+                      overflowWrap: 'anywhere'
                     }}
                   >
                     {opt.subtitle}
@@ -608,12 +614,12 @@ export function MuiTransactionTypeToggle({
         '& .MuiToggleButtonGroup-grouped': {
           border: 'none !important',
           borderRadius: '6px !important',
-          fontWeight: 700,
+          fontWeight: 600,
           fontSize: '0.84rem',
           textTransform: 'none',
           py: 0.8,
           color: 'text.secondary',
-          transition: 'all 0.15s ease'
+          transition: 'color 120ms ease, background-color 120ms ease, border-color 120ms ease'
         },
         '& .MuiToggleButton-root.Mui-selected': {
           boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)'
@@ -649,9 +655,9 @@ export function MuiTransactionTypeToggle({
           value="transfer"
           sx={{
             '&.Mui-selected': {
-              bgcolor: '#2563EB !important',
+              bgcolor: '#D2AE4D !important',
               color: '#FFFFFF !important',
-              '&:hover': { bgcolor: '#1D4ED8 !important' }
+              '&:hover': { bgcolor: '#B58A2A !important' }
             }
           }}
         >

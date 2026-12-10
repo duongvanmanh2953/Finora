@@ -1,0 +1,167 @@
+[
+  {
+    "width": 1440,
+    "scrollWidth": 1430,
+    "appBg": "#E7E9E3",
+    "surface": "#FCFBF8",
+    "primary": "#383744",
+    "muted": "#62616C",
+    "h1": {
+      "text": "Tổng quan",
+      "font": "\"Be Vietnam Pro\", Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+      "size": "23px",
+      "weight": "600",
+      "color": "rgb(56, 55, 68)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "transform": "none",
+      "spacing": "-0.23px"
+    },
+    "heading": {
+      "text": "Tháng 12 / 2026",
+      "font": "\"Be Vietnam Pro\", Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+      "size": "20.8px",
+      "weight": "600",
+      "color": "rgb(56, 55, 68)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "transform": "none",
+      "spacing": "-0.208px"
+    },
+    "caption": {
+      "text": "Kiến tạo tự do tài chính",
+      "font": "\"Be Vietnam Pro\", Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+      "size": "10.5px",
+      "weight": "600",
+      "color": "rgb(80, 79, 89)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "transform": "none",
+      "spacing": "0.105px"
+    },
+    "button": {
+      "text": "Nâng cấp Pro",
+      "font": "\"Be Vietnam Pro\", Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+      "size": "12px",
+      "weight": "500",
+      "color": "rgb(56, 55, 68)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "transform": "none",
+      "spacing": "normal"
+    },
+    "text": "Tích Sản\nKiến tạo tự do tài chính\nNâng cấp Pro\nMỤC YÊU THÍCH\nTổng quan\nGiao dịch\nNgân sách\nBáo cáo & Phân tích\nTÀI CHÍNH\nTài khoản & Ví\nThu nhập · Hợp đồng & Lương\nTÀI SẢN & ĐẦU TƯ\nTài sản & Đầu tư\nMục tiêu tiết kiệm\nQuản lý nợ & Cho vay\nHỆ THỐNG\nBảng giá & Gói cước\nCài đặt hệ thống\nĐồng bộ dữ liệu "
+  },
+  {
+    "width": 768,
+    "scrollWidth": 758,
+    "appBg": "#E7E9E3",
+    "surface": "#FCFBF8",
+    "primary": "#383744",
+    "muted": "#62616C",
+    "h1": {
+      "text": "Tổng quan",
+      "font": "\"Be Vietnam Pro\", Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+      "size": "23px",
+      "weight": "600",
+      "color": "rgb(56, 55, 68)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "transform": "none",
+      "spacing": "-0.23px"
+    },
+    "heading": {
+      "text": "Tháng 12 / 2026",
+      "font": "\"Be Vietnam Pro\", Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+      "size": "20.8px",
+      "weight": "600",
+      "color": "rgb(56, 55, 68)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "transform": "none",
+      "spacing": "-0.208px"
+    },
+    "caption": {
+      "text": "Kiến tạo tự do tài chính",
+      "font": "\"Be Vietnam Pro\", Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+      "size": "10.5px",
+      "weight": "600",
+      "color": "rgb(80, 79, 89)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "transform": "none",
+      "spacing": "0.105px"
+    },
+    "button": {
+      "text": "Nâng cấp Pro",
+      "font": "\"Be Vietnam Pro\", Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+      "size": "12px",
+      "weight": "500",
+      "color": "rgb(56, 55, 68)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "transform": "none",
+      "spacing": "normal"
+    },
+    "text": "Tích Sản\nKiến tạo tự do tài chính\nNâng cấp Pro\nMỤC YÊU THÍCH\nTổng quan\nGiao dịch\nNgân sách\nBáo cáo & Phân tích\nTÀI CHÍNH\nTài khoản & Ví\nThu nhập · Hợp đồng & Lương\nTÀI SẢN & ĐẦU TƯ\nTài sản & Đầu tư\nMục tiêu tiết kiệm\nQuản lý nợ & Cho vay\nHỆ THỐNG\nBảng giá & Gói cước\nCài đặt hệ thống\nHôm nay 0đ (Giữ "
+  },
+  {
+    "width": 390,
+    "scrollWidth": 390,
+    "appBg": "#E7E9E3",
+    "surface": "#FCFBF8",
+    "primary": "#383744",
+    "muted": "#62616C",
+    "h1": {
+      "text": "Tổng quan",
+      "font": "\"Be Vietnam Pro\", Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+      "size": "23px",
+      "weight": "600",
+      "color": "rgb(56, 55, 68)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "transform": "none",
+      "spacing": "-0.23px"
+    },
+    "heading": {
+      "text": "Tháng 12 / 2026",
+      "font": "\"Be Vietnam Pro\", Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+      "size": "16.8px",
+      "weight": "600",
+      "color": "rgb(56, 55, 68)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "transform": "none",
+      "spacing": "-0.168px"
+    },
+    "caption": {
+      "text": "Kiến tạo tự do tài chính",
+      "font": "\"Be Vietnam Pro\", Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+      "size": "10.5px",
+      "weight": "600",
+      "color": "rgb(80, 79, 89)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "transform": "none",
+      "spacing": "0.105px"
+    },
+    "button": {
+      "text": "Nâng cấp Pro",
+      "font": "\"Be Vietnam Pro\", Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+      "size": "13px",
+      "weight": "500",
+      "color": "rgb(56, 55, 68)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "transform": "none",
+      "spacing": "normal"
+    },
+    "text": "Tích Sản\nKiến tạo tự do tài chính\nNâng cấp Pro\nMỤC YÊU THÍCH\nTổng quan\nGiao dịch\nNgân sách\nBáo cáo & Phân tích\nTÀI CHÍNH\nTài khoản & Ví\nThu nhập · Hợp đồng & Lương\nTÀI SẢN & ĐẦU TƯ\nTài sản & Đầu tư\nMục tiêu tiết kiệm\nQuản lý nợ & Cho vay\nHỆ THỐNG\nBảng giá & Gói cước\nCài đặt hệ thống\nHôm nay 0đ (Giữ "
+  },
+  {
+    "url": "/transactions",
+    "width": 390,
+    "scrollWidth": 390,
+    "headings": [
+      "Giao dịch"
+    ],
+    "bg": "rgb(231, 233, 227)"
+  },
+  {
+    "url": "/settings",
+    "width": 390,
+    "scrollWidth": 390,
+    "headings": [
+      "Cài đặt"
+    ],
+    "bg": "rgb(231, 233, 227)"
+  }
+]

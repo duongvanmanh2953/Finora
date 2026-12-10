@@ -85,6 +85,7 @@ import { MagicQuickBar } from '../../components/MagicQuickBar';
 import { BankLogoBadge, CategoryAvatarBadge, FundLogoBadge } from '../../lib/brandBadges';
 import { FinancialHealthGaugeCluster } from '../../components/gauges/FinancialHealthGaugeCluster';
 import { FinancialOverviewCards } from '../../components/dashboard/FinancialOverviewCards';
+import { FeatureDiscoveryCarousel } from '../../components/dashboard/FeatureDiscoveryCarousel';
 import { SmartCalendarView } from '../calendar/SmartCalendarView';
 import { HelpButton } from '../../components/HelpButton';
 import { FullscreenModal, FullscreenButton, FullscreenChartContent } from '../../components/ui/FullscreenModal';
@@ -92,6 +93,7 @@ import { HorizontalScrollBox } from '../../components/common/HorizontalScrollBox
 import { readPinnedOverviewModules, togglePinModuleToOverview } from '../../lib/overviewWidgets';
 
 type CashflowPeriod = '7days' | '30days' | '3months' | '6months' | 'year';
+const EXPENSE_CHART_SHADES = ['#E34B43', '#3282D2', '#7554CF', '#08A0A4', '#20A35A', '#C56B16'];
 
 export default function Dashboard() {
   const data = useFinance(s => s.data)!;
@@ -120,7 +122,10 @@ export default function Dashboard() {
   const [showOverviewCalendar, setShowOverviewCalendar] = useState<boolean>(true);
 
   // Privacy: Show or hide financial balances
-  const [showBalance, setShowBalance] = useState<boolean>(false);
+  const [showMoreDashboard, setShowMoreDashboard] = useState(false);
+  const showBalance = useFinance(s => s.balanceVisible);
+  const setShowBalance = useFinance(s => s.setBalanceVisible);
+  const mask = (val: string) => (showBalance ? val : '••••••••');
 
   // Cashflow chart period filter
   const [cashflowPeriod, setCashflowPeriod] = useState<CashflowPeriod>('30days');
@@ -208,12 +213,16 @@ export default function Dashboard() {
   const totalLiabilities = useMemo(() => {
     const debtOwed = (data.debts || [])
       .filter(d => d.kind === 'owed')
-      .reduce((sum, d) => sum + d.principal, 0);
+      .reduce((sum, d) => sum + debtRemaining(d), 0);
     const ccDebt = (data.accounts || [])
       .filter(a => a.active && a.type === 'credit_card')
       .reduce((sum, a) => sum + Math.max(0, -balance(a, data.transactions)), 0);
     return debtOwed + ccDebt;
   }, [data.debts, data.accounts, data.transactions]);
+
+  const nextOwedDebt = useMemo(() => (data.debts || [])
+    .filter(debt => debt.kind === 'owed' && debtRemaining(debt) > 0)
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0], [data.debts]);
 
   // Comprehensive Net Worth (incorporating investment notes & safe mode & hidden assets sync)
   const netWorthSummary = useMemo(() => {
@@ -307,13 +316,13 @@ export default function Dashboard() {
   // Deterministic Cashflow Insight
   const cashflowInsight = useMemo(() => {
     if (income > expense) {
-      return `Tháng này bạn đang thặng dư ${money(income - expense)} với tỷ lệ tiết kiệm đạt ${savingsRate}%.`;
+      return `Tháng này bạn đang thặng dư ${mask(money(income - expense))} với tỷ lệ tiết kiệm đạt ${savingsRate}%.`;
     }
     if (expense > income) {
-      return `Chi tiêu tháng này đang vượt thu nhập ${money(expense - income)}. Hãy cân nhắc cắt giảm các nhóm không thiết yếu.`;
+      return `Chi tiêu tháng này đang vượt thu nhập ${mask(money(expense - income))}. Hãy cân nhắc cắt giảm các nhóm không thiết yếu.`;
     }
-    return `Thu nhập và chi tiêu của bạn đang cân bằng ở mức ${money(income)}.`;
-  }, [income, expense, savingsRate]);
+    return `Thu nhập và chi tiêu của bạn đang cân bằng ở mức ${mask(money(income))}.`;
+  }, [income, expense, savingsRate, showBalance]);
 
   // Expense Categories Distribution
   const expenseCategories = useMemo(() => {
@@ -342,10 +351,185 @@ export default function Dashboard() {
     [data.transactions]
   );
 
-  const mask = (val: string) => (showBalance ? val : '••••••••');
-
   return (
     <Box sx={{ pb: 6, width: '100%', maxWidth: '100%', minWidth: 0, boxSizing: 'border-box' }}>
+      {/* Phone home: one clear decision area, then only the most useful context. */}
+      <Box sx={{ display: 'none', px: { xs: 0, sm: 1 }, pb: 2 }}>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2.25 }}>
+          <Box>
+            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>{greeting}</Typography>
+            <Typography component="h1" sx={{ fontWeight: 600, fontSize: 23, letterSpacing: '-0.01em', lineHeight: 1.2 }}>Tổng quan</Typography>
+          </Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+            <IconButton aria-label="Tháng trước" onClick={handlePrevMonth} sx={{ width: 40, height: 40, border: '1px solid', borderColor: 'divider', bgcolor: 'background.paper' }}><ChevronLeft size={18} /></IconButton>
+            <Typography sx={{ minWidth: 76, textAlign: 'center', fontSize: 13, fontWeight: 600 }}>{format(selectedMonthDate, 'MM/yyyy')}</Typography>
+            <IconButton aria-label="Tháng tiếp theo" onClick={handleNextMonth} sx={{ width: 40, height: 40, border: '1px solid', borderColor: 'divider', bgcolor: 'background.paper' }}><ChevronRight size={18} /></IconButton>
+            <IconButton aria-label={showBalance ? 'Ẩn số dư' : 'Hiện số dư'} onClick={() => setShowBalance(!showBalance)} sx={{ width: 40, height: 40, ml: 0.25, color: 'primary.main' }}>{showBalance ? <Eye size={18} /> : <EyeOff size={18} />}</IconButton>
+          </Box>
+        </Box>
+
+        <Paper elevation={0} sx={{ p: 2.25, mb: 1.5, borderRadius: '8px', color: 'var(--text-primary)', background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1 }}>
+            <Box>
+              <Typography sx={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)' }}>{totalBudgetLimit > 0 ? 'Ngân sách còn lại' : 'Ngân sách tháng này'}</Typography>
+              <Typography sx={{ mt: 0.6, fontSize: { xs: 28, sm: 32 }, lineHeight: 1.15, fontWeight: 600, letterSpacing: '-0.045em', fontVariantNumeric: 'tabular-nums' }}>
+                {mask(money(totalBudgetLimit > 0 ? remainingBudget : totalBudgetSpent))}
+              </Typography>
+            </Box>
+            <Box sx={{ width: 38, height: 38, borderRadius: '8px', bgcolor: '#FFFFFFB8', display: 'grid', placeItems: 'center', color: 'var(--brand-primary)' }}><ChartPie size={19} /></Box>
+          </Box>
+          {totalBudgetLimit > 0 ? <>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 2.25, mb: 0.75 }}>
+              <Typography sx={{ fontSize: 12, color: 'var(--text-secondary)' }}>Đã dùng {mask(money(totalBudgetSpent))}</Typography>
+              <Typography sx={{ fontSize: 12, fontWeight: 600 }}>{budgetUsagePct}%</Typography>
+            </Box>
+            <LinearProgress variant="determinate" value={Math.min(100, budgetUsagePct)} sx={{ height: 7, borderRadius: 8, bgcolor: 'var(--brand-primary-soft)', '& .MuiLinearProgress-bar': { borderRadius: 8, bgcolor: budgetUsagePct >= 80 ? '#B54758' : 'var(--brand-primary)' } }} />
+            <Typography sx={{ mt: 0.8, fontSize: 11, color: 'var(--text-secondary)' }}>Hạn mức {mask(money(totalBudgetLimit))}</Typography>
+          </> : <Typography sx={{ mt: 1, fontSize: 12, color: 'var(--text-secondary)' }}>Tạo ngân sách để theo dõi giới hạn chi tiêu.</Typography>}
+          <Box sx={{ display: 'flex', gap: 1, mt: 2 }}>
+            <Button fullWidth variant="contained" onClick={() => navigate('/transactions?add=1')} startIcon={<Plus size={17} />} sx={{ minHeight: 46, borderRadius: '8px', textTransform: 'none', fontWeight: 600, boxShadow: 'none' }}>Ghi khoản chi</Button>
+            {totalBudgetLimit === 0 && <Button onClick={() => navigate('/budgets')} sx={{ minHeight: 46, px: 2, borderRadius: '8px', textTransform: 'none', fontWeight: 600, bgcolor: '#FFFFFFB8' }}>Tạo ngân sách</Button>}
+          </Box>
+        </Paper>
+
+        <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.25, mb: 2.5 }}>
+          {[{ label: 'Thu nhập', value: income, color: 'var(--accent-income)', sign: '+' }, { label: 'Chi tiêu', value: expense, color: 'var(--accent-expense)', sign: '−' }].map(item => (
+            <Paper key={item.label} variant="outlined" sx={{ p: 1.75, borderRadius: '8px', borderColor: 'divider', boxShadow: 'none' }}>
+              <Typography sx={{ color: 'text.secondary', fontSize: 12, fontWeight: 600 }}>{item.label}</Typography>
+              <Typography sx={{ mt: 0.55, fontSize: 17, fontWeight: 600, letterSpacing: '-0.025em', color: item.color, fontVariantNumeric: 'tabular-nums' }}>{item.sign}{mask(money(item.value))}</Typography>
+            </Paper>
+          ))}
+        </Box>
+
+        {expenseCategories.length > 0 && <Box sx={{ mb: 2.5 }}>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
+            <Typography sx={{ fontWeight: 600, fontSize: 16 }}>Chi nhiều nhất</Typography>
+            <Button size="small" onClick={() => navigate('/transactions')} endIcon={<ArrowRight size={14} />} sx={{ textTransform: 'none', fontWeight: 600 }}>Phân tích</Button>
+          </Box>
+          <Paper variant="outlined" sx={{ px: 1.75, borderRadius: '8px', borderColor: 'divider', boxShadow: 'none' }}>
+            {expenseCategories.slice(0, 3).map((cat, index) => <Box key={cat.id} sx={{ py: 1.35, borderBottom: index < Math.min(3, expenseCategories.length) - 1 ? '1px solid' : 'none', borderColor: 'divider' }}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, mb: 0.75 }}>
+                <Typography sx={{ fontSize: 13, fontWeight: 600 }}>{cat.name}</Typography>
+                <Typography sx={{ fontSize: 12, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{mask(money(cat.value))}</Typography>
+              </Box>
+              <LinearProgress variant="determinate" value={Math.min(100, cat.pct)} sx={{ height: 5, borderRadius: 6, bgcolor: 'var(--brand-primary-soft)', '& .MuiLinearProgress-bar': { bgcolor: index === 0 ? 'var(--brand-primary)' : '#2466A5', borderRadius: 6 } }} />
+            </Box>)}
+          </Paper>
+        </Box>}
+
+        <Box>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
+            <Typography sx={{ fontWeight: 600, fontSize: 16 }}>Giao dịch gần đây</Typography>
+            <Button size="small" onClick={() => navigate('/transactions')} endIcon={<ArrowRight size={14} />} sx={{ textTransform: 'none', fontWeight: 600 }}>Tất cả</Button>
+          </Box>
+          <Paper variant="outlined" sx={{ px: 1.5, borderRadius: '8px', borderColor: 'divider', boxShadow: 'none' }}>
+            {recentTransactions.length === 0 ? <Box sx={{ py: 2.5, textAlign: 'center' }}><Typography sx={{ color: 'text.secondary', fontSize: 13 }}>Chưa có giao dịch nào.</Typography><Button size="small" onClick={() => navigate('/transactions?add=1')} sx={{ mt: 0.5, textTransform: 'none' }}>Ghi giao dịch đầu tiên</Button></Box> : recentTransactions.slice(0, 4).map((t, index) => {
+              const cat = data.categories.find(c => c.id === t.categoryId);
+              return <Box key={t.id} sx={{ display: 'flex', alignItems: 'center', gap: 1.25, py: 1.3, borderBottom: index < Math.min(4, recentTransactions.length) - 1 ? '1px solid' : 'none', borderColor: 'divider' }}>
+                <CategoryAvatarBadge categoryId={t.categoryId} categoryName={cat?.name} txType={t.type} />
+                <Box sx={{ flex: 1, minWidth: 0 }}><Typography noWrap sx={{ fontSize: 13, fontWeight: 600 }}>{t.name}</Typography><Typography sx={{ fontSize: 11, color: 'text.secondary' }}>{cat?.name || 'Khác'} · {dateLabel(t.date)}</Typography></Box>
+                <Typography sx={{ whiteSpace: 'nowrap', fontSize: 13, fontWeight: 600, color: t.type === 'income' ? 'var(--accent-income)' : t.type === 'transfer' ? 'text.secondary' : 'text.primary', fontVariantNumeric: 'tabular-nums' }}>{t.type === 'income' ? '+' : t.type === 'transfer' ? '↔ ' : '−'}{mask(money(t.amount))}</Typography>
+              </Box>;
+            })}
+          </Paper>
+        </Box>
+      </Box>
+
+      <Box sx={{ display: 'none', pb: 3 }}>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3, gap: 3 }}>
+          <Box>
+            <Typography variant="caption" sx={{ color: 'primary.main', fontWeight: 600, letterSpacing: '0.04em' }}>{greeting}</Typography>
+            <Typography component="h1" sx={{ mt: 0.25, fontWeight: 600, fontSize: 28, letterSpacing: '-0.01em', lineHeight: 1.2 }}>Tổng quan tài chính</Typography>
+            <Typography sx={{ mt: 0.5, color: 'text.secondary', fontSize: 14 }}>Thu, chi và ngân sách trong một màn hình dễ theo dõi.</Typography>
+          </Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <IconButton aria-label="Tháng trước" onClick={handlePrevMonth} sx={{ width: 40, height: 40, border: '1px solid', borderColor: 'divider', borderRadius: '8px', bgcolor: 'background.paper' }}><ChevronLeft size={17} /></IconButton>
+            <FormControl size="small" sx={{ minWidth: 150 }}>
+              <Select value={monthKey(selectedMonthDate)} onChange={e => handleMonthSelect(e.target.value)} sx={{ height: 40, borderRadius: '8px', fontWeight: 600, fontSize: 13 }}>
+                {monthOptions.map(opt => <MenuItem key={opt.value} value={opt.value} sx={{ fontSize: 13 }}>{opt.label}</MenuItem>)}
+              </Select>
+            </FormControl>
+            <IconButton aria-label="Tháng tiếp theo" onClick={handleNextMonth} sx={{ width: 40, height: 40, border: '1px solid', borderColor: 'divider', borderRadius: '8px', bgcolor: 'background.paper' }}><ChevronRight size={17} /></IconButton>
+            <Tooltip title={showBalance ? 'Ẩn số dư' : 'Hiện số dư'}><IconButton aria-label={showBalance ? 'Ẩn số dư' : 'Hiện số dư'} onClick={() => setShowBalance(!showBalance)} sx={{ width: 40, height: 40, border: '1px solid', borderColor: 'divider', borderRadius: '8px', color: 'primary.main', bgcolor: 'background.paper' }}>{showBalance ? <Eye size={17} /> : <EyeOff size={17} />}</IconButton></Tooltip>
+          </Box>
+        </Box>
+
+        <Box sx={{ display: 'grid', gridTemplateColumns: '1.35fr 0.85fr', gap: 2, mb: 2 }}>
+          <Paper elevation={0} sx={{ p: 2.5, borderRadius: '8px', bgcolor: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 2 }}>
+              <Box>
+                <Typography sx={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)' }}>{totalBudgetLimit ? 'Ngân sách còn lại' : 'Ngân sách tháng này'}</Typography>
+                <Typography sx={{ mt: 0.5, fontSize: 34, lineHeight: 1.2, fontWeight: 600, letterSpacing: '-0.045em', color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>{mask(money(totalBudgetLimit ? remainingBudget : totalBudgetSpent))}</Typography>
+              </Box>
+              <Button variant="contained" onClick={() => navigate('/transactions?add=1')} startIcon={<Plus size={16} />} sx={{ minHeight: 42, borderRadius: '8px', textTransform: 'none', fontWeight: 600, boxShadow: 'none' }}>Ghi khoản chi</Button>
+            </Box>
+            {totalBudgetLimit ? <>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 2.25, mb: 0.75 }}>
+                <Typography sx={{ fontSize: 12, color: 'var(--text-secondary)' }}>Đã dùng {mask(money(totalBudgetSpent))} / {mask(money(totalBudgetLimit))}</Typography>
+                <Typography sx={{ fontSize: 12, fontWeight: 600, color: budgetUsagePct >= 100 ? 'var(--accent-expense)' : 'var(--brand-primary)' }}>{budgetUsagePct}%</Typography>
+              </Box>
+              <LinearProgress variant="determinate" value={Math.min(100, budgetUsagePct)} sx={{ height: 7, borderRadius: 8, bgcolor: '#DCE8EC', '& .MuiLinearProgress-bar': { bgcolor: budgetUsagePct >= 100 ? 'var(--accent-expense)' : 'var(--brand-primary)', borderRadius: 8 } }} />
+            </> : <Box sx={{ mt: 1.5, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Typography sx={{ color: 'var(--text-secondary)', fontSize: 13 }}>Tạo ngân sách để theo dõi giới hạn chi hàng tháng.</Typography>
+              <Button onClick={() => navigate('/budgets')} sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 600 }}>Tạo ngân sách</Button>
+            </Box>}
+          </Paper>
+
+          <Paper variant="outlined" sx={{ p: 2.5, borderRadius: '8px', borderColor: 'divider', boxShadow: 'none', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+            <Typography sx={{ fontSize: 13, fontWeight: 600, color: 'text.secondary' }}>Tổng tài sản ròng</Typography>
+            <Typography sx={{ mt: 1, fontWeight: 600, fontSize: 27, letterSpacing: '-0.035em', fontVariantNumeric: 'tabular-nums' }}>{mask(money(netWorthSummary.headlineNetWorth))}</Typography>
+            <Box sx={{ mt: 1.75, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
+              <Typography sx={{ color: 'text.secondary', fontSize: 12 }}>{data.accounts.filter(a => a.active).length} tài khoản đang hoạt động</Typography>
+              <Button size="small" onClick={() => navigate('/accounts')} endIcon={<ArrowRight size={14} />} sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 600 }}>Tài khoản</Button>
+            </Box>
+          </Paper>
+        </Box>
+
+        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 2, mb: 2.5 }}>
+          {[
+            { label: 'Thu nhập', value: income, hint: incomeChange ? `${incomeChange > 0 ? '+' : ''}${incomeChange}% so với tháng trước` : 'Tổng khoản thu đã ghi nhận', color: 'var(--accent-income)' },
+            { label: 'Chi tiêu', value: expense, hint: expenseChange ? `${expenseChange > 0 ? '+' : ''}${expenseChange}% so với tháng trước` : 'Tổng khoản chi đã ghi nhận', color: 'var(--accent-expense)' },
+            { label: 'Chênh lệch thu – chi', value: netSavings, hint: savingsRate ? `Tỷ lệ tiết kiệm ${savingsRate}%` : 'Thu nhập trừ chi tiêu', color: netSavings >= 0 ? 'var(--accent-income)' : 'var(--accent-expense)' }
+          ].map(item => <Paper key={item.label} variant="outlined" sx={{ p: 2, borderRadius: '8px', borderColor: 'divider', boxShadow: 'none' }}>
+            <Typography sx={{ color: 'text.secondary', fontSize: 12, fontWeight: 600 }}>{item.label}</Typography>
+            <Typography sx={{ mt: 0.5, color: item.color, fontSize: 22, fontWeight: 600, letterSpacing: '-0.03em', fontVariantNumeric: 'tabular-nums' }}>{mask(money(item.value))}</Typography>
+            <Typography sx={{ mt: 0.5, color: 'text.secondary', fontSize: 11.5 }}>{item.hint}</Typography>
+          </Paper>)}
+        </Box>
+
+        <Box sx={{ display: 'grid', gridTemplateColumns: '0.9fr 1.1fr', gap: 2 }}>
+          <Paper variant="outlined" sx={{ p: 2.25, borderRadius: '8px', borderColor: 'divider', boxShadow: 'none' }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.25 }}>
+              <Typography sx={{ fontSize: 16, fontWeight: 600 }}>Nhóm chi tiêu</Typography>
+              <Button size="small" onClick={() => navigate('/reports')} endIcon={<ArrowRight size={14} />} sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 600 }}>Báo cáo</Button>
+            </Box>
+            {expenseCategories.length ? expenseCategories.slice(0, 4).map((cat, index) => <Box key={cat.id} sx={{ py: 1.05, borderBottom: index < Math.min(4, expenseCategories.length) - 1 ? '1px solid' : 'none', borderColor: 'divider' }}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, mb: 0.65 }}>
+                <Typography sx={{ fontSize: 13, fontWeight: 600 }}>{cat.name}</Typography>
+                <Typography sx={{ fontSize: 12, fontWeight: 600 }}>{mask(money(cat.value))}</Typography>
+              </Box>
+              <LinearProgress variant="determinate" value={Math.min(100, cat.pct)} sx={{ height: 5, borderRadius: 8, bgcolor: 'var(--brand-primary-soft)', '& .MuiLinearProgress-bar': { bgcolor: index === 0 ? 'var(--brand-primary)' : '#2466A5', borderRadius: 8 } }} />
+            </Box>) : <Typography sx={{ py: 2.5, color: 'text.secondary', fontSize: 13 }}>Chưa có khoản chi trong tháng này.</Typography>}
+          </Paper>
+
+          <Paper variant="outlined" sx={{ p: 2.25, borderRadius: '8px', borderColor: 'divider', boxShadow: 'none' }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.25 }}>
+              <Typography sx={{ fontSize: 16, fontWeight: 600 }}>Giao dịch gần đây</Typography>
+              <Button size="small" onClick={() => navigate('/transactions')} endIcon={<ArrowRight size={14} />} sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 600 }}>Tất cả</Button>
+            </Box>
+            {recentTransactions.slice(0, 5).length ? recentTransactions.slice(0, 5).map((t, index) => {
+              const cat = data.categories.find(c => c.id === t.categoryId);
+              return <Box key={t.id} sx={{ display: 'flex', alignItems: 'center', gap: 1.25, py: 1.05, borderBottom: index < Math.min(5, recentTransactions.length) - 1 ? '1px solid' : 'none', borderColor: 'divider' }}>
+                <CategoryAvatarBadge categoryId={t.categoryId} categoryName={cat?.name} txType={t.type} />
+                <Box sx={{ flex: 1, minWidth: 0 }}><Typography noWrap sx={{ fontSize: 13, fontWeight: 600 }}>{t.name}</Typography><Typography sx={{ fontSize: 11, color: 'text.secondary' }}>{cat?.name || 'Khác'} · {dateLabel(t.date)}</Typography></Box>
+                <Typography sx={{ whiteSpace: 'nowrap', fontSize: 13, fontWeight: 600, color: t.type === 'income' ? 'var(--accent-income)' : t.type === 'transfer' ? 'text.secondary' : 'text.primary', fontVariantNumeric: 'tabular-nums' }}>{t.type === 'income' ? '+' : t.type === 'transfer' ? '↔ ' : '−'}{mask(money(t.amount))}</Typography>
+              </Box>;
+            }) : <Typography sx={{ py: 2.5, color: 'text.secondary', fontSize: 13 }}>Chưa có giao dịch nào.</Typography>}
+          </Paper>
+        </Box>
+      </Box>
+
+      <Box sx={{ display: 'block' }}>
       {/* 5.1. PAGE HEADER (Compact, Executive Fintech Header) */}
       <Box
         sx={{
@@ -353,7 +537,7 @@ export default function Dashboard() {
           flexDirection: { xs: 'column', md: 'row' },
           justifyContent: 'space-between',
           alignItems: { xs: 'flex-start', md: 'center' },
-          gap: 2,
+          gap: { xs: 1.25, md: 2 },
           mb: 3
         }}
       >
@@ -361,20 +545,21 @@ export default function Dashboard() {
           <Typography
             variant="caption"
             sx={{
-              fontWeight: 800,
+              fontWeight: 600,
               fontSize: 11.5,
               letterSpacing: '0.04em',
               color: 'var(--brand-primary)',
-              textTransform: 'uppercase'
+              textTransform: 'none'
             }}
           >
             {greeting}
           </Typography>
           <Typography
             variant="h4"
+            component="h1"
             sx={{
-              fontWeight: 850,
-              fontSize: { xs: 21, sm: 26, md: 28 },
+              fontWeight: 600,
+              fontSize: { xs: 18, sm: 24, md: 28 },
               letterSpacing: '-0.03em',
               color: 'text.primary',
               mt: 0.25,
@@ -393,10 +578,11 @@ export default function Dashboard() {
           sx={{
             display: 'flex',
             alignItems: 'center',
-            gap: { xs: 0.75, sm: 1.25 },
-            flexWrap: 'wrap',
+            gap: { xs: 0.5, sm: 1.25 },
+            flexWrap: 'nowrap',
             width: { xs: '100%', md: 'auto' },
-            justifyContent: { xs: 'flex-start', sm: 'flex-end' }
+            minWidth: 0,
+            justifyContent: { xs: 'space-between', sm: 'flex-end' }
           }}
         >
           {/* Month Selector Pill with MUI Select */}
@@ -405,11 +591,12 @@ export default function Dashboard() {
             sx={{
               display: 'inline-flex',
               alignItems: 'center',
-              borderRadius: '6px',
-              p: 0.5,
+              borderRadius: '12px',
+              p: 0.25,
               bgcolor: 'background.paper',
-              boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-              gap: 0.25
+              gap: 0.25,
+              flex: { xs: '1 1 auto', md: '0 0 auto' },
+              minWidth: 0
             }}
           >
             <Tooltip title="Về tháng hiện tại">
@@ -431,7 +618,7 @@ export default function Dashboard() {
                 disableUnderline
                 sx={{
                   fontSize: { xs: 12, sm: 12.5 },
-                  fontWeight: 800,
+                  fontWeight: 600,
                   color: 'text.primary',
                   '& .MuiSelect-select': {
                     py: 0.25,
@@ -443,7 +630,7 @@ export default function Dashboard() {
                 }}
               >
                 {monthOptions.map(opt => (
-                  <MenuItem key={opt.value} value={opt.value} sx={{ fontSize: 12.5, fontWeight: opt.value === monthKey(new Date()) ? 800 : 500 }}>
+                  <MenuItem key={opt.value} value={opt.value} sx={{ fontSize: 12.5, fontWeight: opt.value === monthKey(new Date()) ? 600 : 500 }}>
                     {opt.label}
                   </MenuItem>
                 ))}
@@ -461,6 +648,8 @@ export default function Dashboard() {
           <Tooltip title={showBalance ? 'Ẩn số dư tài chính' : 'Hiện số dư tài chính'}>
             <IconButton
               size="small"
+              aria-label={showBalance ? 'Ẩn số tiền' : 'Hiện số tiền'}
+              aria-pressed={showBalance}
               onClick={() => setShowBalance(!showBalance)}
               sx={{
                 width: 38,
@@ -503,17 +692,31 @@ export default function Dashboard() {
           budgetRemaining={remainingBudget}
           budgetUsagePct={budgetUsagePct}
           overBudgetCount={activeBudgets.filter(b => budgetSpent(b, data.transactions) > b.limit).length}
-          totalDebtOwed={(data.debts || []).filter(d => d.kind === 'owed').reduce((s, d) => s + (d.principal || 0), 0)}
-          upcomingDebtPayment={(data.debts || []).find(d => d.kind === 'owed')?.principal || 0}
-          nextDueDebtDate={(data.debts || []).find(d => d.kind === 'owed')?.dueDate}
+          totalDebtOwed={(data.debts || []).filter(d => d.kind === 'owed').reduce((s, d) => s + debtRemaining(d), 0)}
+          upcomingDebtPayment={nextOwedDebt ? debtRemaining(nextOwedDebt) : 0}
+          nextDueDebtDate={nextOwedDebt?.dueDate}
           showBalance={showBalance}
           hideRiskyAssets={Boolean(data.hideRiskyAssetsGlobal)}
         />
       </Box>
 
+      <FeatureDiscoveryCarousel />
+
+      <Box sx={{ display: { xs: 'flex', md: 'none' }, justifyContent: 'center', mb: 2 }}>
+        <Button
+          variant="outlined"
+          aria-label={showMoreDashboard ? 'Thu gọn phân tích, lịch và giao dịch' : 'Mở phân tích, lịch và giao dịch'}
+          aria-expanded={showMoreDashboard}
+          onClick={() => setShowMoreDashboard(value => !value)}
+          sx={{ minHeight: 44, borderRadius: '12px', px: 2, fontWeight: 600 }}
+        >
+          {showMoreDashboard ? 'Thu gọn phân tích' : 'Mở phân tích, lịch và giao dịch'}
+        </Button>
+      </Box>
+      <Box sx={{ display: { xs: showMoreDashboard ? 'block' : 'none', md: 'block' } }}>
       {/* 5.3. FINANCIAL HEALTH SPEEDOMETER GAUGES CLUSTER */}
       <Box id="tour-gauges-cluster" sx={{ mb: 3 }}>
-        <FinancialHealthGaugeCluster />
+        <FinancialHealthGaugeCluster showBalance={showBalance} />
       </Box>
 
       {/* 5.4. PINNED OVERVIEW MODULES (TRUY CẬP & THÊM NHANH) */}
@@ -523,17 +726,16 @@ export default function Dashboard() {
           sx={{
             p: 2.5,
             mb: 3,
-            borderRadius: '10px',
+            borderRadius: '8px',
             bgcolor: 'background.paper',
             borderColor: 'primary.main',
-            boxShadow: '0 2px 8px rgba(0,0,0,0.04)'
           }}
         >
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2, flexWrap: 'wrap', gap: 1 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
               <Pin size={18} color="var(--brand-primary, #355E52)" />
               <Box>
-                <Typography variant="subtitle1" sx={{ fontWeight: 800, fontSize: 15 }}>
+                <Typography variant="subtitle1" sx={{ fontWeight: 600, fontSize: 15 }}>
                   Mục Đã Thêm Vào Tổng Quan (Truy cập & Thêm nhanh)
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 12 }}>
@@ -546,7 +748,7 @@ export default function Dashboard() {
               size="small"
               color="primary"
               variant="outlined"
-              sx={{ fontWeight: 750, fontSize: '0.72rem' }}
+              sx={{ fontWeight: 600, fontSize: '0.72rem' }}
             />
           </Box>
 
@@ -561,8 +763,8 @@ export default function Dashboard() {
               <Card variant="outlined" sx={{ p: 2, borderRadius: '8px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 1.5 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <TrendingUp size={16} color="#2563EB" />
-                    <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>Tài sản & Đầu tư</Typography>
+                    <TrendingUp size={16} color="var(--brand-primary)" />
+                    <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>Tài sản & Đầu tư</Typography>
                   </Box>
                   <IconButton size="small" onClick={() => togglePinModuleToOverview('assets')} title="Bỏ khỏi tổng quan">
                     <X size={14} />
@@ -570,7 +772,7 @@ export default function Dashboard() {
                 </Box>
                 <Box>
                   <Typography variant="caption" sx={{ color: 'text.secondary' }}>Tổng vốn đầu tư:</Typography>
-                  <Typography variant="body1" sx={{ fontWeight: 800, color: 'text.primary' }}>
+                  <Typography variant="body1" sx={{ fontWeight: 600, color: 'text.primary' }}>
                     {mask(money((data.investments || []).reduce((s, a) => s + (a.totalCostBasis || 0), 0)))}
                   </Typography>
                   <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.25 }}>
@@ -578,7 +780,7 @@ export default function Dashboard() {
                   </Typography>
                 </Box>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: 1, borderTop: '1px solid var(--border-subtle)' }}>
-                  <Button size="small" variant="contained" startIcon={<Plus size={14} />} onClick={() => navigate('/assets')} sx={{ textTransform: 'none', fontWeight: 750, fontSize: '0.75rem', borderRadius: '6px' }}>
+                  <Button size="small" variant="contained" startIcon={<Plus size={14} />} onClick={() => navigate('/assets')} sx={{ textTransform: 'none', fontWeight: 600, fontSize: '0.75rem', borderRadius: '6px' }}>
                     + Thêm đầu tư
                   </Button>
                   <Button size="small" onClick={() => navigate('/assets')} sx={{ textTransform: 'none', fontSize: '0.75rem' }}>
@@ -592,8 +794,8 @@ export default function Dashboard() {
               <Card variant="outlined" sx={{ p: 2, borderRadius: '8px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 1.5 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Target size={16} color="#059669" />
-                    <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>Mục tiêu tiết kiệm</Typography>
+                    <Target size={16} color="var(--brand-primary)" />
+                    <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>Mục tiêu tiết kiệm</Typography>
                   </Box>
                   <IconButton size="small" onClick={() => togglePinModuleToOverview('savings')} title="Bỏ khỏi tổng quan">
                     <X size={14} />
@@ -601,7 +803,7 @@ export default function Dashboard() {
                 </Box>
                 <Box>
                   <Typography variant="caption" sx={{ color: 'text.secondary' }}>Đã tích lũy mục tiêu:</Typography>
-                  <Typography variant="body1" sx={{ fontWeight: 800, color: '#059669' }}>
+                  <Typography variant="body1" sx={{ fontWeight: 600, color: 'text.primary' }}>
                     {mask(money((data.goals || []).reduce((s, g) => s + goalSaved(g), 0)))}
                   </Typography>
                   <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.25 }}>
@@ -609,7 +811,7 @@ export default function Dashboard() {
                   </Typography>
                 </Box>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: 1, borderTop: '1px solid var(--border-subtle)' }}>
-                  <Button size="small" variant="contained" color="success" startIcon={<Plus size={14} />} onClick={() => navigate('/savings')} sx={{ textTransform: 'none', fontWeight: 750, fontSize: '0.75rem', borderRadius: '6px' }}>
+                  <Button size="small" variant="contained" startIcon={<Plus size={14} />} onClick={() => navigate('/savings')} sx={{ textTransform: 'none', fontWeight: 600, fontSize: '0.75rem', borderRadius: '6px' }}>
                     + Thêm mục tiêu
                   </Button>
                   <Button size="small" onClick={() => navigate('/savings')} sx={{ textTransform: 'none', fontSize: '0.75rem' }}>
@@ -623,8 +825,8 @@ export default function Dashboard() {
               <Card variant="outlined" sx={{ p: 2, borderRadius: '8px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 1.5 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <HandCoins size={16} color="#DC2626" />
-                    <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>Quản lý nợ & Cho vay</Typography>
+                    <HandCoins size={16} color="var(--brand-primary)" />
+                    <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>Quản lý nợ & Cho vay</Typography>
                   </Box>
                   <IconButton size="small" onClick={() => togglePinModuleToOverview('debts')} title="Bỏ khỏi tổng quan">
                     <X size={14} />
@@ -632,7 +834,7 @@ export default function Dashboard() {
                 </Box>
                 <Box>
                   <Typography variant="caption" sx={{ color: 'text.secondary' }}>Tổng nợ cần thanh toán:</Typography>
-                  <Typography variant="body1" sx={{ fontWeight: 800, color: '#DC2626' }}>
+                  <Typography variant="body1" sx={{ fontWeight: 600, color: 'text.primary' }}>
                     {mask(money((data.debts || []).filter(d => d.kind === 'owed').reduce((s, d) => s + debtRemaining(d), 0)))}
                   </Typography>
                   <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.25 }}>
@@ -640,7 +842,7 @@ export default function Dashboard() {
                   </Typography>
                 </Box>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: 1, borderTop: '1px solid var(--border-subtle)' }}>
-                  <Button size="small" variant="contained" color="error" startIcon={<Plus size={14} />} onClick={() => navigate('/debts')} sx={{ textTransform: 'none', fontWeight: 750, fontSize: '0.75rem', borderRadius: '6px' }}>
+                  <Button size="small" variant="contained" startIcon={<Plus size={14} />} onClick={() => navigate('/debts')} sx={{ textTransform: 'none', fontWeight: 600, fontSize: '0.75rem', borderRadius: '6px' }}>
                     + Thêm khoản nợ
                   </Button>
                   <Button size="small" onClick={() => navigate('/debts')} sx={{ textTransform: 'none', fontSize: '0.75rem' }}>
@@ -654,8 +856,8 @@ export default function Dashboard() {
               <Card variant="outlined" sx={{ p: 2, borderRadius: '8px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 1.5 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Briefcase size={16} color="#0D9488" />
-                    <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>Thu nhập & Hợp đồng</Typography>
+                    <Briefcase size={16} color="var(--brand-primary)" />
+                    <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>Thu nhập & Hợp đồng</Typography>
                   </Box>
                   <IconButton size="small" onClick={() => togglePinModuleToOverview('income')} title="Bỏ khỏi tổng quan">
                     <X size={14} />
@@ -663,7 +865,7 @@ export default function Dashboard() {
                 </Box>
                 <Box>
                   <Typography variant="caption" sx={{ color: 'text.secondary' }}>Hợp đồng dự kiến:</Typography>
-                  <Typography variant="body1" sx={{ fontWeight: 800, color: '#0D9488' }}>
+                  <Typography variant="body1" sx={{ fontWeight: 600, color: '#18744A' }}>
                     {mask(money((data.incomeContracts || []).reduce((s, c) => s + (c.totalContractValue || 0), 0)))}
                   </Typography>
                   <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.25 }}>
@@ -671,7 +873,7 @@ export default function Dashboard() {
                   </Typography>
                 </Box>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: 1, borderTop: '1px solid var(--border-subtle)' }}>
-                  <Button size="small" variant="contained" startIcon={<Plus size={14} />} onClick={() => navigate('/income')} sx={{ textTransform: 'none', fontWeight: 750, fontSize: '0.75rem', borderRadius: '6px', bgcolor: '#0D9488', '&:hover': { bgcolor: '#0f766e' } }}>
+                  <Button size="small" variant="contained" startIcon={<Plus size={14} />} onClick={() => navigate('/income')} sx={{ textTransform: 'none', fontWeight: 600, fontSize: '0.75rem', borderRadius: '6px' }}>
                     + Thêm hợp đồng
                   </Button>
                   <Button size="small" onClick={() => navigate('/income')} sx={{ textTransform: 'none', fontSize: '0.75rem' }}>
@@ -685,8 +887,8 @@ export default function Dashboard() {
               <Card variant="outlined" sx={{ p: 2, borderRadius: '8px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 1.5 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <ChartPie size={16} color="#7C3AED" />
-                    <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>Ngân sách chi tiêu</Typography>
+                    <ChartPie size={16} color="var(--brand-primary)" />
+                    <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>Ngân sách chi tiêu</Typography>
                   </Box>
                   <IconButton size="small" onClick={() => togglePinModuleToOverview('budgets')} title="Bỏ khỏi tổng quan">
                     <X size={14} />
@@ -694,7 +896,7 @@ export default function Dashboard() {
                 </Box>
                 <Box>
                   <Typography variant="caption" sx={{ color: 'text.secondary' }}>Tổng hạn mức chi tiêu:</Typography>
-                  <Typography variant="body1" sx={{ fontWeight: 800, color: '#7C3AED' }}>
+                  <Typography variant="body1" sx={{ fontWeight: 600, color: 'var(--brand-primary)' }}>
                     {mask(money(totalBudgetLimit))}
                   </Typography>
                   <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.25 }}>
@@ -702,7 +904,7 @@ export default function Dashboard() {
                   </Typography>
                 </Box>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: 1, borderTop: '1px solid var(--border-subtle)' }}>
-                  <Button size="small" variant="contained" startIcon={<Plus size={14} />} onClick={() => navigate('/budgets')} sx={{ textTransform: 'none', fontWeight: 750, fontSize: '0.75rem', borderRadius: '6px', bgcolor: '#7C3AED', '&:hover': { bgcolor: '#6d28d9' } }}>
+                  <Button size="small" variant="contained" startIcon={<Plus size={14} />} onClick={() => navigate('/budgets')} sx={{ textTransform: 'none', fontWeight: 600, fontSize: '0.75rem', borderRadius: '6px', bgcolor: 'var(--brand-primary)', '&:hover': { bgcolor: 'var(--brand-primary-dark)' } }}>
                     + Tạo ngân sách
                   </Button>
                   <Button size="small" onClick={() => navigate('/budgets')} sx={{ textTransform: 'none', fontSize: '0.75rem' }}>
@@ -716,8 +918,8 @@ export default function Dashboard() {
               <Card variant="outlined" sx={{ p: 2, borderRadius: '8px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 1.5 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <CalendarClock size={16} color="#EA580C" />
-                    <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>Giao dịch định kỳ</Typography>
+                    <CalendarClock size={16} color="var(--brand-primary)" />
+                    <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>Giao dịch định kỳ</Typography>
                   </Box>
                   <IconButton size="small" onClick={() => togglePinModuleToOverview('recurring')} title="Bỏ khỏi tổng quan">
                     <X size={14} />
@@ -725,7 +927,7 @@ export default function Dashboard() {
                 </Box>
                 <Box>
                   <Typography variant="caption" sx={{ color: 'text.secondary' }}>Lịch định kỳ hoạt động:</Typography>
-                  <Typography variant="body1" sx={{ fontWeight: 800, color: '#EA580C' }}>
+                  <Typography variant="body1" sx={{ fontWeight: 600, color: 'text.primary' }}>
                     {(data.recurring || []).filter(r => r.active).length} lịch
                   </Typography>
                   <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.25 }}>
@@ -733,7 +935,7 @@ export default function Dashboard() {
                   </Typography>
                 </Box>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: 1, borderTop: '1px solid var(--border-subtle)' }}>
-                  <Button size="small" variant="contained" startIcon={<Plus size={14} />} onClick={() => navigate('/recurring')} sx={{ textTransform: 'none', fontWeight: 750, fontSize: '0.75rem', borderRadius: '6px', bgcolor: '#EA580C', '&:hover': { bgcolor: '#c2410c' } }}>
+                  <Button size="small" variant="contained" startIcon={<Plus size={14} />} onClick={() => navigate('/recurring')} sx={{ textTransform: 'none', fontWeight: 600, fontSize: '0.75rem', borderRadius: '6px' }}>
                     + Tạo định kỳ
                   </Button>
                   <Button size="small" onClick={() => navigate('/recurring')} sx={{ textTransform: 'none', fontSize: '0.75rem' }}>
@@ -747,8 +949,8 @@ export default function Dashboard() {
               <Card variant="outlined" sx={{ p: 2, borderRadius: '8px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 1.5 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Calendar size={16} color="#2563EB" />
-                    <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>Lịch thu chi</Typography>
+                    <Calendar size={16} color="var(--brand-primary)" />
+                    <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>Lịch thu chi</Typography>
                   </Box>
                   <IconButton size="small" onClick={() => togglePinModuleToOverview('calendar')} title="Bỏ khỏi tổng quan">
                     <X size={14} />
@@ -756,7 +958,7 @@ export default function Dashboard() {
                 </Box>
                 <Box>
                   <Typography variant="caption" sx={{ color: 'text.secondary' }}>Theo dõi lịch thu chi:</Typography>
-                  <Typography variant="body1" sx={{ fontWeight: 800, color: '#2563EB' }}>
+                  <Typography variant="body1" sx={{ fontWeight: 600, color: 'text.primary' }}>
                     Tháng {format(selectedMonthDate, 'MM/yyyy')}
                   </Typography>
                   <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.25 }}>
@@ -764,7 +966,7 @@ export default function Dashboard() {
                   </Typography>
                 </Box>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: 1, borderTop: '1px solid var(--border-subtle)' }}>
-                  <Button size="small" variant="contained" startIcon={<Plus size={14} />} onClick={() => navigate('/transactions?tab=calendar')} sx={{ textTransform: 'none', fontWeight: 750, fontSize: '0.75rem', borderRadius: '6px' }}>
+                  <Button size="small" variant="contained" startIcon={<Plus size={14} />} onClick={() => navigate('/transactions?tab=calendar')} sx={{ textTransform: 'none', fontWeight: 600, fontSize: '0.75rem', borderRadius: '6px' }}>
                     Xem lịch
                   </Button>
                   <Button size="small" onClick={() => navigate('/transactions?tab=calendar')} sx={{ textTransform: 'none', fontSize: '0.75rem' }}>
@@ -782,9 +984,9 @@ export default function Dashboard() {
         sx={{
           display: 'grid',
           gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1.45fr) minmax(0, 1fr)' },
-          gap: 2.5,
-          mt: 3,
-          mb: 3,
+          gap: { xs: 1.5, sm: 2 },
+          mt: { xs: 2, sm: 2.5 },
+          mb: { xs: 2, sm: 2.5 },
           width: '100%',
           maxWidth: '100%',
           minWidth: 0
@@ -794,11 +996,10 @@ export default function Dashboard() {
         <Paper
           variant="outlined"
           sx={{
-            p: 2.5,
-            borderRadius: '6px',
+            p: { xs: 1.5, sm: 2 },
+            borderRadius: '8px',
             bgcolor: 'background.paper',
             borderColor: 'var(--border-subtle)',
-            boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'space-between',
@@ -818,7 +1019,7 @@ export default function Dashboard() {
             }}
           >
             <Box>
-              <Typography variant="subtitle1" sx={{ fontWeight: 800, fontSize: 16 }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 600, fontSize: 16 }}>
                 Dòng tiền Hợp nhất
               </Typography>
               <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 12 }}>
@@ -835,7 +1036,7 @@ export default function Dashboard() {
                   label="Chọn thời gian"
                   value={cashflowPeriod}
                   onChange={e => setCashflowPeriod(e.target.value as CashflowPeriod)}
-                  sx={{ height: 34, fontSize: 12, fontWeight: 700, borderRadius: '6px' }}
+                  sx={{ height: 34, fontSize: 12, fontWeight: 600, borderRadius: '6px' }}
                 >
                   <MenuItem value="7days">7 ngày qua</MenuItem>
                   <MenuItem value="30days">30 ngày qua</MenuItem>
@@ -858,28 +1059,33 @@ export default function Dashboard() {
             <Box
               sx={{
                 width: '100%',
-                minWidth: cashflowDataset.length > 10 ? Math.max(500, cashflowDataset.length * 36) : '100%',
-                height: { xs: 250, sm: 280 }
+                minWidth: 0,
+                height: { xs: 210, sm: 240 }
               }}
             >
               {cashflowDataset.length ? (
                 <ResponsiveContainer width="100%" height="100%">
-                  <ComposedChart data={cashflowDataset} margin={{ top: 10, right: 10, left: -14, bottom: 12 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border-subtle)" />
+                  <ComposedChart data={cashflowDataset} margin={{ top: 12, right: 18, left: 12, bottom: 22 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--chart-grid)" />
                     <XAxis
                       dataKey="displayDate"
                       stroke="var(--text-secondary)"
                       fontSize={10}
+                      tick={{ fill: 'var(--text-secondary)', fontWeight: 600 }}
+                      minTickGap={22}
+                      tickMargin={8}
                       tickLine={false}
                       axisLine={{ stroke: 'var(--border-subtle)' }}
                     />
                     <YAxis
                       stroke="var(--text-secondary)"
                       fontSize={10}
+                      tick={{ fill: 'var(--text-secondary)', fontWeight: 600 }}
                       tickLine={false}
                       axisLine={false}
-                      tickFormatter={val => shortMoney(val)}
-                      width={48}
+                      tickFormatter={val => mask(shortMoney(val))}
+                      tickMargin={8}
+                      width={64}
                     />
                     <ReferenceLine y={0} stroke="var(--border-subtle)" strokeWidth={1} />
                     <RechartsTooltip
@@ -892,46 +1098,46 @@ export default function Dashboard() {
                             sx={{
                               bgcolor: 'background.paper',
                               border: '1px solid var(--border-subtle)',
-                              borderRadius: '6px',
-                              p: 1.5,
-                              boxShadow: '0 8px 20px rgba(0,0,0,0.22)',
-                              minWidth: 200
+                              borderRadius: '8px',
+                              p: 1.25,
+                              boxShadow: '0 8px 24px rgba(0,0,0,0.22)',
+                              minWidth: 190
                             }}
                           >
-                            <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.primary', display: 'block', mb: 0.75 }}>
+                            <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.primary', display: 'block', mb: 0.5, fontSize: '0.75rem' }}>
                               {d.fullDate || label}
                             </Typography>
-                            <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
-                              <Typography variant="caption" sx={{ color: 'text.secondary' }}>Thu nhập:</Typography>
-                              <Typography variant="caption" sx={{ fontWeight: 800, color: 'var(--accent-income)' }}>
-                                +{money(d.income)}
+                            <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.35 }}>
+                              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.72rem' }}>Thu nhập:</Typography>
+                              <Typography variant="caption" sx={{ fontWeight: 600, color: 'var(--accent-income)', fontSize: '0.72rem' }}>
+                                {mask(`+${money(d.income)}`)}
                               </Typography>
                             </Box>
-                            <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
-                              <Typography variant="caption" sx={{ color: 'text.secondary' }}>Chi tiêu:</Typography>
-                              <Typography variant="caption" sx={{ fontWeight: 800, color: 'var(--accent-expense)' }}>
-                                -{money(d.expense)}
+                            <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.35 }}>
+                              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.72rem' }}>Chi tiêu:</Typography>
+                              <Typography variant="caption" sx={{ fontWeight: 600, color: 'var(--accent-expense)', fontSize: '0.72rem' }}>
+                                {mask(`-${money(d.expense)}`)}
                               </Typography>
                             </Box>
-                            <Box sx={{ display: 'flex', justifyContent: 'space-between', pt: 0.5, borderTop: '1px dashed var(--border-subtle)' }}>
-                              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700 }}>Chênh lệch:</Typography>
-                              <Typography variant="caption" sx={{ fontWeight: 850, color: d.net >= 0 ? 'var(--accent-income)' : 'var(--accent-expense)' }}>
-                                {d.net >= 0 ? '+' : ''}{money(d.net)}
+                            <Box sx={{ display: 'flex', justifyContent: 'space-between', pt: 0.35, borderTop: '1px dashed var(--border-subtle)' }}>
+                              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: '0.72rem' }}>Chênh lệch:</Typography>
+                              <Typography variant="caption" sx={{ fontWeight: 600, color: d.net >= 0 ? 'var(--accent-income)' : 'var(--accent-expense)', fontSize: '0.72rem' }}>
+                                {mask(`${d.net >= 0 ? '+' : ''}${money(d.net)}`)}
                               </Typography>
                             </Box>
                           </Box>
                         );
                       }}
                     />
-                    <Bar dataKey="income" name="Thu nhập" fill="#15966B" radius={[4, 4, 0, 0]} maxBarSize={28} />
-                    <Bar dataKey="expense" name="Chi tiêu" fill="#D65B58" radius={[4, 4, 0, 0]} maxBarSize={28} />
+                    <Bar dataKey="income" name="Thu nhập" fill="var(--chart-income)" radius={[4, 4, 0, 0]} maxBarSize={24} />
+                    <Bar dataKey="expense" name="Chi tiêu" fill="var(--chart-expense)" radius={[4, 4, 0, 0]} maxBarSize={24} />
                     <Line
                       type="monotone"
                       dataKey="net"
                       name="Thặng dư ròng"
-                      stroke="#4E7BC5"
-                      strokeWidth={2.5}
-                      dot={{ r: 2.5, fill: '#4E7BC5', strokeWidth: 1.5, stroke: 'var(--bg-surface)' }}
+                      stroke="var(--chart-net)"
+                      strokeWidth={3}
+                      dot={{ r: 2.5, fill: 'var(--chart-net)', strokeWidth: 1.5, stroke: 'var(--bg-surface)' }}
                       activeDot={{ r: 5 }}
                     />
                   </ComposedChart>
@@ -956,7 +1162,7 @@ export default function Dashboard() {
             }}
           >
             <Sparkles size={16} color="var(--brand-primary)" style={{ flexShrink: 0 }} />
-            <Typography variant="caption" sx={{ color: 'text.primary', fontWeight: 650, fontSize: 12 }}>
+            <Typography variant="caption" sx={{ color: 'text.primary', fontWeight: 600, fontSize: 12 }}>
               {cashflowInsight}
             </Typography>
           </Box>
@@ -966,11 +1172,10 @@ export default function Dashboard() {
         <Paper
           variant="outlined"
           sx={{
-            p: 2.5,
-            borderRadius: '6px',
+            p: { xs: 1.5, sm: 2 },
+            borderRadius: '8px',
             bgcolor: 'background.paper',
             borderColor: 'var(--border-subtle)',
-            boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'space-between',
@@ -981,15 +1186,15 @@ export default function Dashboard() {
         >
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
             <Box>
-              <Typography variant="subtitle1" sx={{ fontWeight: 800, fontSize: 16 }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 600, fontSize: 15 }}>
                 Chi tiêu theo danh mục
               </Typography>
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 12 }}>
+              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11.5 }}>
                 Tháng {format(selectedMonthDate, 'MM/yyyy')}
               </Typography>
             </Box>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Link to="/reports" style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 12, fontWeight: 700, color: 'var(--brand-primary)', textDecoration: 'none' }}>
+              <Link to="/reports" style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 12, fontWeight: 600, color: 'var(--brand-primary)', textDecoration: 'none' }}>
                 <span>Chi tiết</span>
                 <ArrowRight size={13} />
               </Link>
@@ -1000,7 +1205,7 @@ export default function Dashboard() {
           {expenseCategories.length ? (
             <>
               {/* Donut Chart with Recharts */}
-              <Box sx={{ width: '100%', height: 180, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <Box sx={{ width: '100%', height: 155, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <RechartsPieChart>
                     <Pie
@@ -1009,22 +1214,22 @@ export default function Dashboard() {
                       nameKey="name"
                       cx="50%"
                       cy="50%"
-                      innerRadius={45}
-                      outerRadius={75}
+                      innerRadius={38}
+                      outerRadius={64}
                       paddingAngle={3}
                     >
-                      {expenseCategories.map((entry, index) => (
-                        <Cell key={`dash-cell-${index}`} fill={entry.color || '#27866A'} />
+                      {expenseCategories.map((_entry, index) => (
+                        <Cell key={`dash-cell-${index}`} fill={EXPENSE_CHART_SHADES[index % EXPENSE_CHART_SHADES.length]} />
                       ))}
                     </Pie>
                     <RechartsTooltip
-                      formatter={(val: any) => [money(Number(val)), 'Chi tiêu']}
+                      formatter={(val: any) => [mask(money(Number(val))), 'Chi tiêu']}
                       contentStyle={{
                         backgroundColor: 'var(--bg-surface)',
                         borderColor: 'var(--border-subtle)',
-                        borderRadius: '4px',
+                        borderRadius: '8px',
                         fontSize: 12,
-                        fontWeight: 650
+                        fontWeight: 600
                       }}
                     />
                   </RechartsPieChart>
@@ -1032,12 +1237,12 @@ export default function Dashboard() {
               </Box>
 
               {/* Top 3 Categories - Card Dòng Phân Tách Rõ Ràng */}
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25, mt: 1 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, mt: 1 }}>
                 {expenseCategories.slice(0, 3).map((c, idx) => (
                   <Box
                     key={c.id}
                     sx={{
-                      p: 1.25,
+                      p: 1,
                       borderRadius: '8px',
                       bgcolor: 'action.hover',
                       border: '1px solid var(--border-subtle)',
@@ -1057,18 +1262,18 @@ export default function Dashboard() {
                           sx={{
                             height: 18,
                             fontSize: 9.5,
-                            fontWeight: 800,
+                            fontWeight: 600,
                             bgcolor: idx === 0 ? 'rgba(21, 150, 107, 0.15)' : 'action.selected',
                             color: idx === 0 ? 'var(--accent-income)' : 'text.secondary'
                           }}
                         />
                         <CategoryAvatarBadge categoryId={c.id} categoryName={c.name} txType="expense" />
-                        <Typography variant="body2" sx={{ fontWeight: 750, fontSize: 13 }}>
+                        <Typography variant="body2" sx={{ fontWeight: 600, fontSize: 13 }}>
                           {c.name}
                         </Typography>
                       </Box>
-                      <Typography variant="caption" sx={{ fontWeight: 850, fontVariantNumeric: 'tabular-nums', fontSize: 12.5 }}>
-                        {money(c.value)}{' '}
+                      <Typography variant="caption" sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums', fontSize: 12.5 }}>
+                        {mask(money(c.value))}{' '}
                         <span style={{ color: 'var(--text-muted)', fontWeight: 600 }}>({formatPercent(c.pct)})</span>
                       </Typography>
                     </Box>
@@ -1105,7 +1310,6 @@ export default function Dashboard() {
           borderRadius: '8px',
           bgcolor: 'background.paper',
           borderColor: 'var(--border-subtle)',
-          boxShadow: '0 1px 3px rgba(0,0,0,0.04)'
         }}
       >
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2, flexWrap: 'wrap', gap: 1.5 }}>
@@ -1115,8 +1319,8 @@ export default function Dashboard() {
                 width: 36,
                 height: 36,
                 borderRadius: '8px',
-                bgcolor: 'rgba(37, 99, 235, 0.1)',
-                color: '#2563EB',
+                bgcolor: 'var(--brand-primary-tint)',
+                color: 'var(--brand-primary)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center'
@@ -1125,7 +1329,7 @@ export default function Dashboard() {
               <Calendar size={18} />
             </Box>
             <Box>
-              <Typography variant="subtitle1" sx={{ fontWeight: 800, fontSize: '1.05rem' }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 600, fontSize: '1.05rem' }}>
                 Lịch tài chính & Thu chi hàng ngày
               </Typography>
               <Typography variant="caption" sx={{ color: 'text.secondary' }}>
@@ -1138,7 +1342,7 @@ export default function Dashboard() {
               size="small"
               variant="outlined"
               onClick={() => setShowOverviewCalendar(prev => !prev)}
-              sx={{ textTransform: 'none', fontWeight: 650, borderRadius: '6px', fontSize: '0.78rem' }}
+              sx={{ textTransform: 'none', fontWeight: 600, borderRadius: '6px', fontSize: '0.78rem' }}
             >
               {showOverviewCalendar ? 'Thu gọn lịch' : 'Mở rộng lịch'}
             </Button>
@@ -1147,7 +1351,7 @@ export default function Dashboard() {
               variant="text"
               endIcon={<ArrowRight size={14} />}
               onClick={() => navigate('/transactions?tab=calendar')}
-              sx={{ textTransform: 'none', fontWeight: 700, fontSize: '0.78rem' }}
+              sx={{ textTransform: 'none', fontWeight: 600, fontSize: '0.78rem' }}
             >
               Xem trang lịch đầy đủ
             </Button>
@@ -1182,7 +1386,6 @@ export default function Dashboard() {
             p: 2.5,
             borderRadius: '6px',
             background: 'var(--card-inset-bg)',
-            boxShadow: 'var(--card-inset-shadow)',
             minWidth: 0,
             maxWidth: '100%',
             overflow: 'hidden'
@@ -1200,7 +1403,7 @@ export default function Dashboard() {
             }}
           >
             <Box>
-              <Typography variant="subtitle1" sx={{ fontWeight: 800, fontSize: 16 }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 600, fontSize: 16 }}>
                 Giao dịch gần đây
               </Typography>
             </Box>
@@ -1226,7 +1429,7 @@ export default function Dashboard() {
                   alignItems: 'center',
                   gap: 3,
                   fontSize: 12,
-                  fontWeight: 750,
+                  fontWeight: 600,
                   color: 'var(--brand-primary)',
                   textDecoration: 'none'
                 }}
@@ -1258,13 +1461,13 @@ export default function Dashboard() {
             <Table size="small" sx={{ minWidth: 540 }}>
               <TableHead sx={{ bgcolor: 'action.hover' }}>
                 <TableRow>
-                  <TableCell sx={{ fontWeight: 800, fontSize: 12, whiteSpace: 'nowrap' }}>Giao dịch</TableCell>
-                  <TableCell sx={{ fontWeight: 800, fontSize: 12, whiteSpace: 'nowrap' }}>Tài khoản</TableCell>
-                  <TableCell sx={{ fontWeight: 800, fontSize: 12, whiteSpace: 'nowrap' }}>Ngày</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 800, fontSize: 12, whiteSpace: 'nowrap' }}>
+                  <TableCell sx={{ fontWeight: 600, fontSize: 12, whiteSpace: 'nowrap' }}>Giao dịch</TableCell>
+                  <TableCell sx={{ fontWeight: 600, fontSize: 12, whiteSpace: 'nowrap' }}>Tài khoản</TableCell>
+                  <TableCell sx={{ fontWeight: 600, fontSize: 12, whiteSpace: 'nowrap' }}>Ngày</TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 600, fontSize: 12, whiteSpace: 'nowrap' }}>
                     Số tiền
                   </TableCell>
-                  <TableCell align="center" sx={{ fontWeight: 800, fontSize: 12, whiteSpace: 'nowrap' }}>
+                  <TableCell align="center" sx={{ fontWeight: 600, fontSize: 12, whiteSpace: 'nowrap' }}>
                     Trạng thái
                   </TableCell>
                 </TableRow>
@@ -1289,7 +1492,7 @@ export default function Dashboard() {
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0 }}>
                           <CategoryAvatarBadge categoryId={t.categoryId} categoryName={cat?.name} txType={t.type} />
                           <Box sx={{ minWidth: 0 }}>
-                            <Typography variant="body2" sx={{ fontWeight: 750, fontSize: 13, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            <Typography variant="body2" sx={{ fontWeight: 600, fontSize: 13, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                               {t.name}
                             </Typography>
                             {t.note && (
@@ -1316,7 +1519,7 @@ export default function Dashboard() {
                         <Typography
                           variant="body2"
                           sx={{
-                            fontWeight: 850,
+                            fontWeight: 600,
                             fontFeatureSettings: '"tnum"',
                             fontVariantNumeric: 'tabular-nums',
                             fontSize: 13,
@@ -1340,7 +1543,7 @@ export default function Dashboard() {
                           size="small"
                           color={t.status === 'completed' ? 'success' : 'warning'}
                           variant="outlined"
-                          sx={{ height: 18, fontSize: 9.5, fontWeight: 700 }}
+                          sx={{ height: 18, fontSize: 9.5, fontWeight: 600 }}
                         />
                       </TableCell>
                     </TableRow>
@@ -1378,7 +1581,7 @@ export default function Dashboard() {
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0 }}>
                     <CategoryAvatarBadge categoryId={t.categoryId} categoryName={cat?.name} txType={t.type} />
                     <Box sx={{ minWidth: 0 }}>
-                      <Typography variant="body2" sx={{ fontWeight: 750, fontSize: 13, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <Typography variant="body2" sx={{ fontWeight: 600, fontSize: 13, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {t.name}
                       </Typography>
                       <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11 }}>
@@ -1390,7 +1593,7 @@ export default function Dashboard() {
                   <Typography
                     variant="body2"
                     sx={{
-                      fontWeight: 900,
+                      fontWeight: 600,
                       fontSize: 13.5,
                       fontFeatureSettings: '"tnum"',
                       fontVariantNumeric: 'tabular-nums',
@@ -1419,11 +1622,11 @@ export default function Dashboard() {
           {/* SECTION 9: NGÂN SÁCH THÁNG NÀY */}
           <Paper
             variant="outlined"
+            data-tone="budget"
             sx={{
               p: 2.25,
               borderRadius: '6px',
               background: 'var(--card-inset-bg)',
-              boxShadow: 'var(--card-inset-shadow)',
               minWidth: 0,
               maxWidth: '100%',
               overflow: 'hidden'
@@ -1431,14 +1634,14 @@ export default function Dashboard() {
           >
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
               <Box>
-                <Typography variant="subtitle1" sx={{ fontWeight: 800, fontSize: 15 }}>
+                <Typography variant="subtitle1" sx={{ fontWeight: 600, fontSize: 15 }}>
                   Ngân sách tháng này
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11.5 }}>
                   Đã chi {mask(money(totalBudgetSpent))} / {mask(money(totalBudgetLimit))}
                 </Typography>
               </Box>
-              <Link to="/budgets" style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 12, fontWeight: 700, color: 'var(--brand-primary)', textDecoration: 'none' }}>
+              <Link to="/budgets" style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 12, fontWeight: 600, color: 'var(--brand-primary)', textDecoration: 'none' }}>
                 <span>Quản lý</span>
                 <ArrowRight size={13} />
               </Link>
@@ -1447,13 +1650,13 @@ export default function Dashboard() {
             {/* Total Budget Progress */}
             <Box sx={{ mb: 2 }}>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
-                <Typography variant="caption" sx={{ fontWeight: 700 }}>
+                <Typography variant="caption" sx={{ fontWeight: 600 }}>
                   Còn lại: {mask(money(remainingBudget))}
                 </Typography>
                 <Typography
                   variant="caption"
                   sx={{
-                    fontWeight: 800,
+                    fontWeight: 600,
                     color: budgetUsagePct >= 100 ? 'var(--accent-expense)' : budgetUsagePct >= 80 ? 'var(--accent-warning)' : 'var(--accent-income)'
                   }}
                 >
@@ -1468,7 +1671,7 @@ export default function Dashboard() {
                   borderRadius: '6px',
                   bgcolor: 'action.hover',
                   '& .MuiLinearProgress-bar': {
-                    bgcolor: budgetUsagePct >= 100 ? '#ef4444' : budgetUsagePct >= 80 ? '#f59e0b' : '#16865B',
+                    bgcolor: budgetUsagePct >= 100 ? 'var(--accent-expense)' : budgetUsagePct >= 80 ? 'var(--accent-warning)' : 'var(--accent-income)',
                     borderRadius: '4px'
                   }
                 }}
@@ -1487,17 +1690,17 @@ export default function Dashboard() {
                   return (
                     <Box key={b.id}>
                       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.25 }}>
-                        <Typography variant="body2" sx={{ fontWeight: 650, fontSize: 12.5 }}>
+                        <Typography variant="body2" sx={{ fontWeight: 600, fontSize: 12.5 }}>
                           {b.name}
                         </Typography>
                         <Typography
                           variant="caption"
                           sx={{
-                            fontWeight: 800,
+                            fontWeight: 600,
                             color: isExceeded ? 'var(--accent-expense)' : isWarning ? 'var(--accent-warning)' : 'text.secondary'
                           }}
                         >
-                          {mask(shortMoney(spent))} / {shortMoney(b.limit)} ({pct}%)
+                          {mask(shortMoney(spent))} / {mask(shortMoney(b.limit))} ({pct}%)
                         </Typography>
                       </Box>
                       <LinearProgress
@@ -1508,7 +1711,7 @@ export default function Dashboard() {
                           borderRadius: '6px',
                           bgcolor: 'action.hover',
                           '& .MuiLinearProgress-bar': {
-                            bgcolor: isExceeded ? '#ef4444' : isWarning ? '#f59e0b' : '#16865B',
+                            bgcolor: isExceeded ? 'var(--accent-expense)' : isWarning ? 'var(--accent-warning)' : 'var(--accent-income)',
                             borderRadius: '4px'
                           }
                         }}
@@ -1527,17 +1730,16 @@ export default function Dashboard() {
               p: 2.25,
               borderRadius: '6px',
               background: 'var(--card-inset-bg)',
-              boxShadow: 'var(--card-inset-shadow)',
               minWidth: 0,
               maxWidth: '100%',
               overflow: 'hidden'
             }}
           >
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
-              <Typography variant="subtitle1" sx={{ fontWeight: 800, fontSize: 15 }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 600, fontSize: 15 }}>
                 Tài khoản & Mục tiêu
               </Typography>
-              <Link to="/accounts" style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 12, fontWeight: 700, color: 'var(--brand-primary)', textDecoration: 'none' }}>
+              <Link to="/accounts" style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 12, fontWeight: 600, color: 'var(--brand-primary)', textDecoration: 'none' }}>
                 <span>Tài khoản</span>
                 <ArrowRight size={13} />
               </Link>
@@ -1562,14 +1764,14 @@ export default function Dashboard() {
                   >
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                       <BankLogoBadge accountName={a.name} accountType={a.type} size="small" />
-                      <Typography variant="body2" sx={{ fontWeight: 700, fontSize: 12.5 }}>
+                      <Typography variant="body2" sx={{ fontWeight: 600, fontSize: 12.5 }}>
                         {a.name}
                       </Typography>
                     </Box>
                     <Typography
                       variant="body2"
                       sx={{
-                        fontWeight: 800,
+                        fontWeight: 600,
                         fontFeatureSettings: '"tnum"',
                         fontVariantNumeric: 'tabular-nums',
                         fontSize: 12.5
@@ -1586,10 +1788,10 @@ export default function Dashboard() {
             {data.goals.length ? (
               <Box sx={{ pt: 1.5, borderTop: '1px solid var(--border-subtle)' }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-                  <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary' }}>
+                  <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary' }}>
                     MỤC TIÊU TÍCH LŨY
                   </Typography>
-                  <Link to="/savings" style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 11, fontWeight: 700, color: 'var(--brand-primary)', textDecoration: 'none' }}>
+                  <Link to="/savings" style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 11, fontWeight: 600, color: 'var(--brand-primary)', textDecoration: 'none' }}>
                     <span>Xem {data.goals.length} mục tiêu</span>
                     <ArrowRight size={12} />
                   </Link>
@@ -1603,11 +1805,11 @@ export default function Dashboard() {
                       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.25 }}>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
                           <FundLogoBadge name={g.name} kind={g.icon} size="small" />
-                          <Typography variant="body2" sx={{ fontWeight: 700, fontSize: 12 }}>
+                          <Typography variant="body2" sx={{ fontWeight: 600, fontSize: 12 }}>
                             {g.name}
                           </Typography>
                         </Box>
-                        <Typography variant="caption" sx={{ fontWeight: 800 }}>
+                        <Typography variant="caption" sx={{ fontWeight: 600 }}>
                           {mask(money(saved))} ({formatPercent(pct)})
                         </Typography>
                       </Box>
@@ -1619,7 +1821,7 @@ export default function Dashboard() {
                           borderRadius: '4px',
                           bgcolor: 'action.hover',
                           '& .MuiLinearProgress-bar': {
-                            bgcolor: pct >= 100 ? '#16865B' : '#5479AD',
+                            bgcolor: pct >= 100 ? 'var(--accent-income)' : '#5479AD',
                             borderRadius: '4px'
                           }
                         }}
@@ -1631,6 +1833,8 @@ export default function Dashboard() {
             ) : null}
           </Paper>
         </Box>
+      </Box>
+
       </Box>
 
       {/* 1. Fullscreen Modal for Cashflow Chart */}
@@ -1669,12 +1873,12 @@ export default function Dashboard() {
                   <ResponsiveContainer width="100%" height="100%">
                     <ComposedChart data={cashflowDataset} margin={{ top: 20, right: 30, left: 15, bottom: 25 }}>
                       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border-subtle)" />
-                      <XAxis dataKey="displayDate" stroke="var(--text-secondary)" fontSize={11} tickLine={false} />
-                      <YAxis stroke="var(--text-secondary)" fontSize={11} tickLine={false} axisLine={false} tickFormatter={val => shortMoney(val)} width={62} />
+                      <XAxis dataKey="displayDate" stroke="var(--text-secondary)" fontSize={11} tick={{ fill: 'var(--text-secondary)', fontWeight: 600 }} tickLine={false} />
+                      <YAxis stroke="var(--text-secondary)" fontSize={11} tick={{ fill: 'var(--text-secondary)', fontWeight: 600 }} tickLine={false} axisLine={false} tickFormatter={val => mask(shortMoney(val))} width={62} />
                       <ReferenceLine y={0} stroke="var(--border-subtle)" strokeWidth={1} />
-                      <Bar dataKey="income" name="Thu nhập" fill="var(--accent-income)" radius={[4, 4, 0, 0]} maxBarSize={50} />
-                      <Bar dataKey="expense" name="Chi tiêu" fill="var(--accent-expense)" radius={[4, 4, 0, 0]} maxBarSize={50} />
-                      <Line type="monotone" dataKey="net" name="Thặng dư ròng" stroke="#8B5CF6" strokeWidth={3} dot={{ r: 4 }} activeDot={{ r: 7 }} />
+                      <Bar dataKey="income" name="Thu nhập" fill="var(--accent-income)" radius={[6, 6, 0, 0]} maxBarSize={48} />
+                      <Bar dataKey="expense" name="Chi tiêu" fill="var(--accent-expense)" radius={[6, 6, 0, 0]} maxBarSize={48} />
+                      <Line type="monotone" dataKey="net" name="Thặng dư ròng" stroke="var(--brand-primary)" strokeWidth={3} dot={{ r: 4 }} activeDot={{ r: 7 }} />
                     </ComposedChart>
                   </ResponsiveContainer>
                 </Box>
@@ -1718,12 +1922,12 @@ export default function Dashboard() {
               </Box>
               <Box sx={{ display: 'grid', gap: 1.25, maxHeight: height, overflowY: 'auto', p: 0.5 }}>
                 {expenseCategories.map((c, i) => (
-                  <Box key={c.name} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', p: 1.25, borderRadius: '6px', bgcolor: 'action.hover' }}>
+                  <Box key={c.name} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', p: 1, borderRadius: '8px', bgcolor: 'action.hover' }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                       <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: c.color }} />
-                      <Typography variant="body2" sx={{ fontWeight: 700, fontSize: '0.85rem' }}>{i + 1}. {c.name}</Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.85rem' }}>{i + 1}. {c.name}</Typography>
                     </Box>
-                    <Typography variant="subtitle2" sx={{ fontWeight: 800, fontSize: '0.88rem' }}>{money(c.value)}</Typography>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 600, fontSize: '0.88rem' }}>{mask(money(c.value))}</Typography>
                   </Box>
                 ))}
               </Box>
@@ -1746,11 +1950,11 @@ export default function Dashboard() {
               <Table size="small" sx={{ minWidth: 640 }}>
                 <TableHead sx={{ bgcolor: 'action.hover' }}>
                   <TableRow>
-                    <TableCell sx={{ fontWeight: 800 }}>Giao dịch</TableCell>
-                    <TableCell sx={{ fontWeight: 800 }}>Tài khoản nguồn</TableCell>
-                    <TableCell sx={{ fontWeight: 800 }}>Ngày</TableCell>
-                    <TableCell align="right" sx={{ fontWeight: 800 }}>Số tiền</TableCell>
-                    <TableCell align="center" sx={{ fontWeight: 800 }}>Trạng thái</TableCell>
+                    <TableCell sx={{ fontWeight: 600 }}>Giao dịch</TableCell>
+                    <TableCell sx={{ fontWeight: 600 }}>Tài khoản nguồn</TableCell>
+                    <TableCell sx={{ fontWeight: 600 }}>Ngày</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 600 }}>Số tiền</TableCell>
+                    <TableCell align="center" sx={{ fontWeight: 600 }}>Trạng thái</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -1772,7 +1976,7 @@ export default function Dashboard() {
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                               <CategoryAvatarBadge categoryId={t.categoryId} categoryName={cat?.name} txType={t.type} />
                               <Box>
-                                <Typography variant="body2" sx={{ fontWeight: 750 }}>{t.name}</Typography>
+                                <Typography variant="body2" sx={{ fontWeight: 600 }}>{t.name}</Typography>
                                 {t.note && <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>{t.note}</Typography>}
                               </Box>
                             </Box>
@@ -1780,12 +1984,12 @@ export default function Dashboard() {
                           <TableCell>{acc?.name}</TableCell>
                           <TableCell sx={{ color: 'text.secondary' }}>{dateLabel(t.date)}</TableCell>
                           <TableCell align="right">
-                            <Typography variant="body2" sx={{ fontWeight: 800, color: t.type === 'income' ? 'var(--accent-income)' : 'text.primary' }}>
-                              {t.type === 'income' ? '+' : '-'}{money(t.amount)}
+                            <Typography variant="body2" sx={{ fontWeight: 600, color: t.type === 'income' ? 'var(--accent-income)' : 'text.primary' }}>
+                              {mask(`${t.type === 'income' ? '+' : '-'}${money(t.amount)}`)}
                             </Typography>
                           </TableCell>
                           <TableCell align="center">
-                            <Chip label={t.status === 'completed' ? 'Hoàn tất' : 'Chờ xử lý'} size="small" color={t.status === 'completed' ? 'success' : 'default'} />
+                            <Chip label={t.status === 'completed' ? 'Hoàn tất' : 'Chờ xử lý'} size="small" color={t.status === 'completed' ? 'success' : 'warning'} />
                           </TableCell>
                         </TableRow>
                       );
@@ -1797,6 +2001,7 @@ export default function Dashboard() {
           )}
         </FullscreenChartContent>
       </FullscreenModal>
+      </Box>
     </Box>
   );
 }

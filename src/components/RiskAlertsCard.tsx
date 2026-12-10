@@ -50,14 +50,14 @@ export function RiskAlertsCard() {
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <ShieldAlert size={17} style={{ color: criticalCount > 0 ? 'var(--accent-expense)' : 'var(--accent-warning)' }} />
-          <Typography variant="subtitle1" sx={{ fontWeight: 750, fontSize: 13.5 }}>
+          <Typography variant="subtitle1" sx={{ fontWeight: 600, fontSize: 13.5 }}>
             Cảnh báo Rủi ro & Điều phối Chi tiêu ({alerts.length})
           </Typography>
           {criticalCount > 0 && (
-            <Chip label={`${criticalCount} Nguy cấp`} size="small" color="error" sx={{ height: 20, fontSize: 10, fontWeight: 750 }} />
+            <Chip label={`${criticalCount} Nguy cấp`} size="small" color="error" sx={{ height: 20, fontSize: 10, fontWeight: 600 }} />
           )}
           {warningCount > 0 && (
-            <Chip label={`${warningCount} Cần chú ý`} size="small" color="warning" sx={{ height: 20, fontSize: 10, fontWeight: 750 }} />
+            <Chip label={`${warningCount} Cần chú ý`} size="small" color="warning" sx={{ height: 20, fontSize: 10, fontWeight: 600 }} />
           )}
         </Box>
 
@@ -88,14 +88,14 @@ export function RiskAlertsCard() {
                     variant="contained"
                     startIcon={<ArrowRightLeft size={12} />}
                     onClick={() => handleRebalance(alert)}
-                    sx={{ textTransform: 'none', fontWeight: 700, fontSize: 11, whiteSpace: 'nowrap' }}
+                    sx={{ textTransform: 'none', fontWeight: 600, fontSize: 11, whiteSpace: 'nowrap' }}
                   >
                      Bù ngân sách
                   </Button>
                 ) : undefined
               }
             >
-              <AlertTitle sx={{ fontWeight: 750, fontSize: 12.5, mb: 0.25 }}>
+              <AlertTitle sx={{ fontWeight: 600, fontSize: 12.5, mb: 0.25 }}>
                 {alert.title}
               </AlertTitle>
               {alert.description}

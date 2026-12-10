@@ -1,8 +1,11 @@
 import type { IncomingMessage, ServerResponse } from 'http';
 import crypto from 'crypto';
-import { db } from './db/database';
+import { z } from 'zod';
+import { db, type DbUser } from './db/database';
 import { handleMarketApiRequest } from './marketApiHandler';
 import { createSignedLease } from '../lib/offline/signedLease';
+import { generateGeminiReply, GeminiChatError, getGeminiUsage, isGeminiConfigured } from './ai/geminiChat';
+import { monthKey } from '../lib/finance';
 import { emailService } from './email/emailService';
 
 function sendJson(res: ServerResponse, statusCode: number, data: any) {
@@ -10,6 +13,17 @@ function sendJson(res: ServerResponse, statusCode: number, data: any) {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
   res.end(JSON.stringify(data));
+}
+
+function adminUserRecord(user: DbUser) {
+  const {
+    id, name, email, role, plan, subscription_status, trial_started_at, trial_ends_at,
+    proExpiresAt, current_plan_id, createdAt, lastActive, isSuspended, streakCount, type_method_login
+  } = user;
+  return {
+    id, name, email, role, plan, subscription_status, trial_started_at, trial_ends_at,
+    proExpiresAt, current_plan_id, createdAt, lastActive, isSuspended, streakCount, type_method_login
+  };
 }
 
 async function parseBody(req: IncomingMessage): Promise<any> {
@@ -690,27 +704,90 @@ export async function handleUnifiedApiRequest(req: IncomingMessage, res: ServerR
       return true;
     }
 
+    if (pathname === '/api/ai/chat' && req.method === 'POST') {
+      db.reloadFromDiskIfNeeded();
+      const token = extractToken(req);
+      const user = token ? db.getUserByToken(token) : null;
+      if (!user || user.isSuspended) {
+        sendJson(res, 401, { success: false, error: 'Phiên đăng nhập không hợp lệ. Hãy đăng nhập lại để dùng Gemini.' });
+        return true;
+      }
+
+      const body = await parseBody(req);
+      const question = typeof body?.text === 'string' ? body.text.trim() : '';
+      if (!question || question.length > 2000) {
+        sendJson(res, 400, { success: false, error: 'Câu hỏi phải có từ 1 đến 2.000 ký tự.' });
+        return true;
+      }
+      const history = Array.isArray(body.history)
+        ? body.history.slice(-6).filter((turn: any) =>
+          (turn?.role === 'user' || turn?.role === 'model') && typeof turn.text === 'string'
+        ).map((turn: any) => ({ role: turn.role, text: turn.text.slice(0, 2000) }))
+        : [];
+      try {
+        const text = await generateGeminiReply(question, history, db.getFinanceData(user.id));
+        sendJson(res, 200, { success: true, data: text });
+      } catch (err) {
+        if (!(err instanceof GeminiChatError)) throw err;
+        sendJson(res, err.status, { success: false, error: err.message });
+      }
+      return true;
+    }
+
     // =========================================================================
     // 6. ADMIN OPERATIONS & SYSTEM HEALTH (Requires Admin Role)
     // =========================================================================
 
-    // Admin authorization guard
-    const isAdminRoute = pathname.startsWith('/api/admin/');
-    if (isAdminRoute) {
+    if (pathname.startsWith('/api/admin/')) {
+      db.reloadFromDiskIfNeeded();
       const token = extractToken(req);
       const user = token ? db.getUserByToken(token) : null;
-
-      // Allow in dev mode or verified admin role
-      if (user && user.role !== 'admin' && process.env.NODE_ENV === 'production') {
-        db.addAuditLog(user.email, 'UNAUTHORIZED_ADMIN_ACCESS_ATTEMPT', pathname, 'BLOCKED', clientIp);
-        sendJson(res, 403, { success: false, error: 'Quyền truy cập bị từ chối: Yêu cầu quyền Quản trị viên' });
+      if (!user || user.isSuspended || user.role !== 'admin') {
+        sendJson(res, user ? 403 : 401, {
+          success: false, error: user ? 'Yêu cầu quyền quản trị viên.' : 'Hãy đăng nhập để truy cập trang quản trị.'
+        });
+        return true;
+      }
+      if (pathname === '/api/admin/session' && req.method === 'GET') {
+        sendJson(res, 200, { success: true, data: { name: user.name, email: user.email } });
         return true;
       }
     }
 
+    if (pathname === '/api/admin/overview' && req.method === 'GET') {
+      const users = db.getAllUsers().filter(user => user.role !== 'admin');
+      const orders = db.getOrders();
+      const paid = orders.filter(order => order.status === 'PAID');
+      const now = new Date();
+      const history = Array.from({ length: 12 }, (_, index) => {
+        const month = monthKey(new Date(now.getFullYear(), now.getMonth() - 11 + index, 1));
+        const paidThisMonth = paid.filter(order => (order.reconciledAt || order.updatedAt).startsWith(month));
+        return {
+          month,
+          signups: users.filter(user => user.createdAt?.startsWith(month)).length,
+          paidOrders: paidThisMonth.length,
+          revenue: paidThisMonth.reduce((sum, order) => sum + order.amount, 0)
+        };
+      });
+      sendJson(res, 200, { success: true, data: {
+        users: users.length,
+        trials: users.filter(user => user.subscription_status === 'trialing' && !user.isSuspended).length,
+        paidSubscriptions: users.filter(user =>
+          user.subscription_status === 'active' && user.plan !== 'free' && !user.isSuspended &&
+          (!user.proExpiresAt || new Date(user.proExpiresAt).getTime() > now.getTime())
+        ).length,
+        history,
+        orders: orders.slice(0, 10).map(({ orderCode, userEmail, amount, status, createdAt }) => ({
+          orderCode, userEmail, amount, status, createdAt
+        })),
+        gemini: getGeminiUsage()
+      } });
+      return true;
+    }
+
     // GET /api/admin/users
     if (pathname === '/api/admin/users' && req.method === 'GET') {
-      const users = db.getAllUsers();
+      const users = db.getAllUsers().map(adminUserRecord);
       sendJson(res, 200, { success: true, data: users });
       return true;
     }
@@ -720,7 +797,7 @@ export async function handleUnifiedApiRequest(req: IncomingMessage, res: ServerR
       const parts = pathname.split('/');
       const targetUserId = parts[4];
       const updatedUser = db.grantTrial(targetUserId, 30);
-      sendJson(res, 200, { success: true, data: updatedUser, message: 'Đã cấp gói VIP Gold dùng thử 30 ngày' });
+      sendJson(res, 200, { success: true, data: adminUserRecord(updatedUser), message: 'Đã cấp gói VIP Gold dùng thử 30 ngày' });
       return true;
     }
 
@@ -729,7 +806,7 @@ export async function handleUnifiedApiRequest(req: IncomingMessage, res: ServerR
       const parts = pathname.split('/');
       const targetUserId = parts[4];
       const updatedUser = db.toggleSuspend(targetUserId);
-      sendJson(res, 200, { success: true, data: updatedUser });
+      sendJson(res, 200, { success: true, data: adminUserRecord(updatedUser) });
       return true;
     }
 
@@ -773,8 +850,21 @@ export async function handleUnifiedApiRequest(req: IncomingMessage, res: ServerR
 
     // POST /api/admin/third-party-costs
     if (pathname === '/api/admin/third-party-costs' && req.method === 'POST') {
-      const body = await parseBody(req);
-      const created = db.addThirdPartyCost(body);
+      const cost = z.object({
+        provider: z.string().trim().min(1).max(120),
+        amount: z.number().nonnegative(),
+        currency: z.enum(['VND', 'USD']),
+        category: z.enum(['server', 'domain', 'email', 'ai', 'storage', 'payment_gateway']),
+        billingCycle: z.enum(['monthly', 'annual', 'usage_based']),
+        dueDate: z.iso.date(),
+        status: z.enum(['paid', 'pending', 'overdue']),
+        notes: z.string().max(500).optional()
+      }).safeParse(await parseBody(req));
+      if (!cost.success) {
+        sendJson(res, 400, { success: false, error: 'Kiểm tra nhà cung cấp, ngày đến hạn và số tiền.' });
+        return true;
+      }
+      const created = db.addThirdPartyCost(cost.data);
       sendJson(res, 201, { success: true, data: created });
       return true;
     }
@@ -787,19 +877,19 @@ export async function handleUnifiedApiRequest(req: IncomingMessage, res: ServerR
       sendJson(res, 200, {
         success: true,
         data: {
-          status: 'healthy',
           timestamp: Date.now(),
           uptimeSeconds: uptime,
           services: {
-            database: { status: 'healthy', latencyMs: 1 },
-            redis: { status: 'disabled_in_dev', info: 'Local-first fallback active' },
-            smtp: { status: process.env.SMTP_HOST ? 'configured' : 'mock_safe' },
-            googleOAuth: { status: process.env.GOOGLE_CLIENT_ID ? 'configured' : 'not_configured' },
-            facebookOAuth: { status: process.env.FACEBOOK_APP_ID ? 'configured' : 'not_configured' },
+            database: db.getStorageStatus(),
+            email: emailService.isConfigured(),
+            googleOAuth: Boolean(process.env.GOOGLE_CLIENT_ID),
+            facebookOAuth: Boolean(process.env.FACEBOOK_APP_ID),
+            gemini: isGeminiConfigured(),
             payOS: {
-              status: PAYMENTS_ENABLED && LEGAL_COMPLIANCE_APPROVED ? 'active' : 'legal_compliance_hold',
+              enabled: PAYOS_ENABLED,
               paymentsEnabled: PAYMENTS_ENABLED,
-              legalApproved: LEGAL_COMPLIANCE_APPROVED
+              legalApproved: LEGAL_COMPLIANCE_APPROVED,
+              credentialsConfigured: Boolean(process.env.PAYOS_CLIENT_ID && process.env.PAYOS_API_KEY && PAYOS_CHECKSUM_KEY)
             }
           },
           system: {

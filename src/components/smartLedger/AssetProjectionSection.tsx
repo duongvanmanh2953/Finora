@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PrivateAmount } from '../common/PrivateAmount';
 import {
   Box,
   Paper,
@@ -78,29 +79,29 @@ export function AssetProjectionSection({
             minWidth: 220
           }}
         >
-          <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 0.75 }}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 0.75 }}>
             Mốc thời gian: {label}
           </Typography>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
               <span style={{ color: '#64748B' }}>Vốn tự tích lũy:</span>
-              <strong>{money(dataPoint.vonTichLuy)}</strong>
+              <strong>{<PrivateAmount>{money(dataPoint.vonTichLuy)}</PrivateAmount>}</strong>
             </Box>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
-              <span style={{ color: '#3B82F6' }}>Kịch bản Thận trọng:</span>
-              <strong>{money(dataPoint.thanTrong)}</strong>
+              <span style={{ color: 'var(--chart-net)' }}>Kịch bản Thận trọng:</span>
+              <strong>{<PrivateAmount>{money(dataPoint.thanTrong)}</PrivateAmount>}</strong>
             </Box>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
-              <span style={{ color: '#10B981' }}>Kịch bản Cơ sở ({expectedRate}%):</span>
-              <strong style={{ color: '#10B981' }}>{money(dataPoint.coSo)}</strong>
+              <span style={{ color: 'var(--accent-income)' }}>Kịch bản Cơ sở ({expectedRate}%):</span>
+              <strong style={{ color: 'var(--accent-income)' }}>{<PrivateAmount>{money(dataPoint.coSo)}</PrivateAmount>}</strong>
             </Box>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
-              <span style={{ color: '#8B5CF6' }}>Kịch bản Tích cực:</span>
-              <strong>{money(dataPoint.tichCuc)}</strong>
+              <span style={{ color: 'var(--brand-accent)' }}>Kịch bản Tích cực:</span>
+              <strong>{<PrivateAmount>{money(dataPoint.tichCuc)}</PrivateAmount>}</strong>
             </Box>
             <Box sx={{ pt: 0.75, borderTop: '1px solid', borderColor: 'divider', display: 'flex', justifyContent: 'space-between', gap: 2 }}>
-              <span style={{ color: '#D97706' }}>Sức mua sau lạm phát:</span>
-              <strong style={{ color: '#D97706' }}>{money(dataPoint.sucMuaThucTe)}</strong>
+              <span style={{ color: 'var(--accent-warning)' }}>Sức mua sau lạm phát:</span>
+              <strong style={{ color: 'var(--accent-warning)' }}>{<PrivateAmount>{money(dataPoint.sucMuaThucTe)}</PrivateAmount>}</strong>
             </Box>
           </Box>
         </Paper>
@@ -112,13 +113,15 @@ export function AssetProjectionSection({
   const renderProjectionChart = (width: number | `${number}%` = '100%', height: number | `${number}%` = 280) => (
     <Box sx={{ width: '100%', height: height, minHeight: typeof height === 'number' ? height : 300, minWidth: 0, overflow: 'hidden' }}>
       <ResponsiveContainer width={width} height={height}>
-        <LineChart data={chartData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" opacity={0.15} />
-          <XAxis dataKey="name" tick={{ fontSize: 11, fontWeight: 600 }} />
+        <LineChart data={chartData} margin={{ top: 16, right: 22, left: 14, bottom: 16 }}>
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" />
+          <XAxis dataKey="name" stroke="var(--text-secondary)" tick={{ fontSize: 12, fill: 'var(--text-secondary)', fontWeight: 600 }} tickMargin={8} />
           <YAxis
             tickFormatter={v => `${(v / 1000000).toFixed(0)}tr`}
-            tick={{ fontSize: 10 }}
-            width={52}
+            stroke="var(--text-secondary)"
+            tick={{ fontSize: 11, fill: 'var(--text-secondary)', fontWeight: 600 }}
+            width={66}
+            tickMargin={8}
           />
           <RechartsTooltip content={<CustomTooltip />} />
           <Legend
@@ -137,11 +140,11 @@ export function AssetProjectionSection({
               </span>
             )}
           />
-          <Line type="monotone" dataKey="vonTichLuy" stroke="#64748B" strokeDasharray="4 4" strokeWidth={1.5} dot={false} />
-          <Line type="monotone" dataKey="thanTrong" stroke="#3B82F6" strokeWidth={2} dot={{ r: 3 }} />
-          <Line type="monotone" dataKey="coSo" stroke="#10B981" strokeWidth={2.5} dot={{ r: 4 }} />
-          <Line type="monotone" dataKey="tichCuc" stroke="#8B5CF6" strokeWidth={2} dot={{ r: 3 }} />
-          <Line type="monotone" dataKey="sucMuaThucTe" stroke="#D97706" strokeDasharray="3 3" strokeWidth={1.5} dot={false} />
+          <Line type="monotone" dataKey="vonTichLuy" stroke="var(--text-secondary)" strokeDasharray="4 4" strokeWidth={2} dot={false} />
+          <Line type="monotone" dataKey="thanTrong" stroke="var(--chart-net)" strokeWidth={2.5} dot={{ r: 3 }} />
+          <Line type="monotone" dataKey="coSo" stroke="var(--accent-income)" strokeWidth={2.5} dot={{ r: 4 }} />
+          <Line type="monotone" dataKey="tichCuc" stroke="var(--brand-accent)" strokeWidth={2.5} dot={{ r: 3 }} />
+          <Line type="monotone" dataKey="sucMuaThucTe" stroke="var(--accent-warning)" strokeDasharray="3 3" strokeWidth={2} dot={false} />
         </LineChart>
       </ResponsiveContainer>
     </Box>
@@ -168,7 +171,7 @@ export function AssetProjectionSection({
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
           <AutoGraphRounded sx={{ color: 'primary.main', fontSize: 20, flexShrink: 0 }} />
-          <Typography variant="subtitle1" sx={{ fontWeight: 800, fontSize: { xs: '0.88rem', sm: '0.95rem' }, lineHeight: 1.3 }}>
+          <Typography variant="subtitle1" sx={{ fontWeight: 600, fontSize: { xs: '0.88rem', sm: '0.95rem' }, lineHeight: 1.3 }}>
             Phóng Chiếu Tài Sản & Dòng Tiền Tương Lai
           </Typography>
         </Box>
@@ -178,7 +181,7 @@ export function AssetProjectionSection({
             size="small"
             label="Lãi kép 3 kịch bản"
             variant="outlined"
-            sx={{ borderRadius: '4px', fontWeight: 650, fontSize: '0.72rem', height: 22 }}
+            sx={{ borderRadius: '4px', fontWeight: 600, fontSize: '0.72rem', height: 22 }}
           />
           <FullscreenButton
             onClick={() => setFullscreenOpen(true)}
@@ -201,11 +204,11 @@ export function AssetProjectionSection({
       >
         <Box>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
-            <Typography variant="caption" sx={{ fontWeight: 750, color: 'text.secondary' }}>
+            <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary' }}>
               TIẾT KIỆM TÍCH LŨY MỖI THÁNG
             </Typography>
-            <Typography variant="body2" sx={{ fontWeight: 800, color: 'primary.main' }}>
-              {money(monthlySavings)}
+            <Typography variant="body2" sx={{ fontWeight: 600, color: 'primary.main' }}>
+              {<PrivateAmount>{money(monthlySavings)}</PrivateAmount>}
             </Typography>
           </Box>
           <Slider
@@ -220,10 +223,10 @@ export function AssetProjectionSection({
 
         <Box>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
-            <Typography variant="caption" sx={{ fontWeight: 750, color: 'text.secondary' }}>
+            <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary' }}>
               LỢI SUẤT KỲ VỌNG CƠ SỞ / NĂM
             </Typography>
-            <Typography variant="body2" sx={{ fontWeight: 800, color: '#10B981' }}>
+            <Typography variant="body2" sx={{ fontWeight: 600, color: 'var(--accent-income)' }}>
               {expectedRate.toFixed(1)}%
             </Typography>
           </Box>
@@ -239,10 +242,10 @@ export function AssetProjectionSection({
 
         <Box>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
-            <Typography variant="caption" sx={{ fontWeight: 750, color: 'text.secondary' }}>
+            <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary' }}>
               TỶ LỆ LẠM PHÁT DỰ TÍNH / NĂM
             </Typography>
-            <Typography variant="body2" sx={{ fontWeight: 800, color: '#D97706' }}>
+            <Typography variant="body2" sx={{ fontWeight: 600, color: 'var(--accent-warning)' }}>
               {inflationRate.toFixed(1)}%
             </Typography>
           </Box>
@@ -284,34 +287,34 @@ export function AssetProjectionSection({
         <Table size="small" sx={{ minWidth: 540 }}>
           <TableHead sx={{ bgcolor: 'action.hover' }}>
             <TableRow>
-              <TableCell sx={{ fontWeight: 800, fontSize: '0.75rem', whiteSpace: 'nowrap' }}>MỐC THỜI GIAN</TableCell>
-              <TableCell align="right" sx={{ fontWeight: 800, fontSize: '0.75rem', whiteSpace: 'nowrap' }}>VỐN TÍCH LŨY</TableCell>
-              <TableCell align="right" sx={{ fontWeight: 800, fontSize: '0.75rem', whiteSpace: 'nowrap' }}>THẬN TRỌNG</TableCell>
-              <TableCell align="right" sx={{ fontWeight: 800, fontSize: '0.75rem', color: '#10B981', whiteSpace: 'nowrap' }}>CƠ SỞ ({expectedRate}%)</TableCell>
-              <TableCell align="right" sx={{ fontWeight: 800, fontSize: '0.75rem', whiteSpace: 'nowrap' }}>TÍCH CỰC</TableCell>
-              <TableCell align="right" sx={{ fontWeight: 800, fontSize: '0.75rem', color: '#D97706', whiteSpace: 'nowrap' }}>SỨC MUA THỰC</TableCell>
+              <TableCell sx={{ fontWeight: 600, fontSize: '0.75rem', whiteSpace: 'nowrap' }}>MỐC THỜI GIAN</TableCell>
+              <TableCell align="right" sx={{ fontWeight: 600, fontSize: '0.75rem', whiteSpace: 'nowrap' }}>VỐN TÍCH LŨY</TableCell>
+              <TableCell align="right" sx={{ fontWeight: 600, fontSize: '0.75rem', whiteSpace: 'nowrap' }}>THẬN TRỌNG</TableCell>
+              <TableCell align="right" sx={{ fontWeight: 600, fontSize: '0.75rem', color: 'var(--accent-income)', whiteSpace: 'nowrap' }}>CƠ SỞ ({expectedRate}%)</TableCell>
+              <TableCell align="right" sx={{ fontWeight: 600, fontSize: '0.75rem', whiteSpace: 'nowrap' }}>TÍCH CỰC</TableCell>
+              <TableCell align="right" sx={{ fontWeight: 600, fontSize: '0.75rem', color: 'var(--accent-warning)', whiteSpace: 'nowrap' }}>SỨC MUA THỰC</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
             {projections.map(p => (
               <TableRow key={p.milestoneKey} hover>
-                <TableCell sx={{ fontWeight: 750, fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
+                <TableCell sx={{ fontWeight: 600, fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
                   {p.milestoneLabel} {p.months > 0 ? `(+${p.months} tháng)` : ''}
                 </TableCell>
                 <TableCell align="right" sx={{ fontSize: '0.8rem', color: '#64748B', fontWeight: 600, whiteSpace: 'nowrap' }}>
-                  {money(p.cumulativeSelfSaved)}
+                  {<PrivateAmount>{money(p.cumulativeSelfSaved)}</PrivateAmount>}
                 </TableCell>
-                <TableCell align="right" sx={{ fontSize: '0.8rem', color: '#3B82F6', fontWeight: 700, whiteSpace: 'nowrap' }}>
-                  {money(p.conservativeValue)}
+                <TableCell align="right" sx={{ fontSize: '0.8rem', color: 'var(--chart-net)', fontWeight: 600, whiteSpace: 'nowrap' }}>
+                  {<PrivateAmount>{money(p.conservativeValue)}</PrivateAmount>}
                 </TableCell>
-                <TableCell align="right" sx={{ fontSize: '0.82rem', color: '#059669', fontWeight: 800, whiteSpace: 'nowrap' }}>
-                  {money(p.baseValue)}
+                <TableCell align="right" sx={{ fontSize: '0.82rem', color: 'var(--accent-income)', fontWeight: 600, whiteSpace: 'nowrap' }}>
+                  {<PrivateAmount>{money(p.baseValue)}</PrivateAmount>}
                 </TableCell>
-                <TableCell align="right" sx={{ fontSize: '0.8rem', color: '#8B5CF6', fontWeight: 700, whiteSpace: 'nowrap' }}>
-                  {money(p.optimisticValue)}
+              <TableCell align="right" sx={{ fontSize: '0.8rem', color: 'var(--brand-accent)', fontWeight: 600, whiteSpace: 'nowrap' }}>
+                  {<PrivateAmount>{money(p.optimisticValue)}</PrivateAmount>}
                 </TableCell>
-                <TableCell align="right" sx={{ fontSize: '0.8rem', color: '#D97706', fontWeight: 700, whiteSpace: 'nowrap' }}>
-                  {money(p.purchasingPowerAdjusted)}
+                <TableCell align="right" sx={{ fontSize: '0.8rem', color: 'var(--accent-warning)', fontWeight: 600, whiteSpace: 'nowrap' }}>
+                  {<PrivateAmount>{money(p.purchasingPowerAdjusted)}</PrivateAmount>}
                 </TableCell>
               </TableRow>
             ))}

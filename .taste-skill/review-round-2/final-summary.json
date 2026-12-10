@@ -1,0 +1,255 @@
+[
+  {
+    "route": "/",
+    "w": 390,
+    "scroll": 390,
+    "main": "main",
+    "active": [],
+    "papers": [
+      {
+        "txt": "Ngân sách tháng này•••••",
+        "border": "rgb(146, 150, 138)",
+        "bw": "1px",
+        "shadow": "rgba(255, 255, 255, 0.88) 0px 1px 0px 0px inset, rgba(47, 48, 42, 0.055) 0px 2px 0px 0px, rgba(47, 48, 42, 0.32) 0px 6px 12px -8px"
+      },
+      {
+        "txt": "Thu nhập+••••••••",
+        "border": "rgb(48, 47, 56)",
+        "bw": "0px",
+        "shadow": "rgba(255, 255, 255, 0.88) 0px 1px 0px 0px inset, rgba(47, 48, 42, 0.055) 0px 2px 0px 0px, rgba(47, 48, 42, 0.32) 0px 6px 12px -8px"
+      },
+      {
+        "txt": "Chi tiêu−••••••••",
+        "border": "rgb(48, 47, 56)",
+        "bw": "0px",
+        "shadow": "rgba(255, 255, 255, 0.88) 0px 1px 0px 0px inset, rgba(47, 48, 42, 0.055) 0px 2px 0px 0px, rgba(47, 48, 42, 0.32) 0px 6px 12px -8px"
+      },
+      {
+        "txt": "Chưa có giao dịch nào.Gh",
+        "border": "rgb(48, 47, 56)",
+        "bw": "0px",
+        "shadow": "rgba(255, 255, 255, 0.88) 0px 1px 0px 0px inset, rgba(47, 48, 42, 0.055) 0px 2px 0px 0px, rgba(47, 48, 42, 0.32) 0px 6px 12px -8px"
+      },
+      {
+        "txt": "Ngân sách tháng này•••••",
+        "border": "rgb(146, 150, 138)",
+        "bw": "1px",
+        "shadow": "rgba(255, 255, 255, 0.88) 0px 1px 0px 0px inset, rgba(47, 48, 42, 0.055) 0px 2px 0px 0px, rgba(47, 48, 42, 0.32) 0px 6px 12px -8px"
+      }
+    ],
+    "font": "\"IBM Plex Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif"
+  },
+  {
+    "route": "/",
+    "w": 1440,
+    "scroll": 1430,
+    "main": "main",
+    "active": [],
+    "papers": [
+      {
+        "txt": "Ngân sách tháng này•••••",
+        "border": "rgb(146, 150, 138)",
+        "bw": "1px",
+        "shadow": "rgba(255, 255, 255, 0.88) 0px 1px 0px 0px inset, rgba(47, 48, 42, 0.055) 0px 2px 0px 0px, rgba(47, 48, 42, 0.32) 0px 6px 12px -8px"
+      },
+      {
+        "txt": "Thu nhập+••••••••",
+        "border": "rgb(48, 47, 56)",
+        "bw": "0px",
+        "shadow": "rgba(255, 255, 255, 0.88) 0px 1px 0px 0px inset, rgba(47, 48, 42, 0.055) 0px 2px 0px 0px, rgba(47, 48, 42, 0.32) 0px 6px 12px -8px"
+      },
+      {
+        "txt": "Chi tiêu−••••••••",
+        "border": "rgb(48, 47, 56)",
+        "bw": "0px",
+        "shadow": "rgba(255, 255, 255, 0.88) 0px 1px 0px 0px inset, rgba(47, 48, 42, 0.055) 0px 2px 0px 0px, rgba(47, 48, 42, 0.32) 0px 6px 12px -8px"
+      },
+      {
+        "txt": "Chưa có giao dịch nào.Gh",
+        "border": "rgb(48, 47, 56)",
+        "bw": "0px",
+        "shadow": "rgba(255, 255, 255, 0.88) 0px 1px 0px 0px inset, rgba(47, 48, 42, 0.055) 0px 2px 0px 0px, rgba(47, 48, 42, 0.32) 0px 6px 12px -8px"
+      },
+      {
+        "txt": "Ngân sách tháng này•••••",
+        "border": "rgb(146, 150, 138)",
+        "bw": "1px",
+        "shadow": "rgba(255, 255, 255, 0.88) 0px 1px 0px 0px inset, rgba(47, 48, 42, 0.055) 0px 2px 0px 0px, rgba(47, 48, 42, 0.32) 0px 6px 12px -8px"
+      }
+    ],
+    "font": "\"IBM Plex Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif"
+  },
+  {
+    "route": "/reports",
+    "w": 390,
+    "scroll": 390,
+    "main": "main",
+    "active": [
+      {
+        "txt": "Dòng tiền",
+        "bg": "rgb(51, 93, 78)",
+        "color": "rgb(255, 255, 255)"
+      },
+      {
+        "txt": "Thẻ dòng",
+        "bg": "rgb(51, 93, 78)",
+        "color": "rgb(255, 255, 255)"
+      }
+    ],
+    "papers": [
+      {
+        "txt": "Thời gian\nTháng này\nThời",
+        "border": "rgb(48, 47, 56)",
+        "bw": "0px",
+        "shadow": "rgba(255, 255, 255, 0.88) 0px 1px 0px 0px inset, rgba(47, 48, 42, 0.055) 0px 2px 0px 0px, rgba(47, 48, 42, 0.32) 0px 6px 12px -8px"
+      },
+      {
+        "txt": "Thu nhập trong kỳ\n0%\n+••",
+        "border": "rgb(48, 47, 56)",
+        "bw": "0px",
+        "shadow": "rgba(255, 255, 255, 0.88) 0px 1px 0px 0px inset, rgba(47, 48, 42, 0.055) 0px 2px 0px 0px, rgba(47, 48, 42, 0.32) 0px 6px 12px -8px"
+      },
+      {
+        "txt": "Chi tiêu trong kỳ\n0%\n-••",
+        "border": "rgb(48, 47, 56)",
+        "bw": "0px",
+        "shadow": "rgba(255, 255, 255, 0.88) 0px 1px 0px 0px inset, rgba(47, 48, 42, 0.055) 0px 2px 0px 0px, rgba(47, 48, 42, 0.32) 0px 6px 12px -8px"
+      },
+      {
+        "txt": "Dòng tiền ròng & Tiết ki",
+        "border": "rgb(48, 47, 56)",
+        "bw": "0px",
+        "shadow": "rgba(255, 255, 255, 0.88) 0px 1px 0px 0px inset, rgba(47, 48, 42, 0.055) 0px 2px 0px 0px, rgba(47, 48, 42, 0.32) 0px 6px 12px -8px"
+      },
+      {
+        "txt": "Dòng tiền & tài sản\nThu ",
+        "border": "rgb(48, 47, 56)",
+        "bw": "0px",
+        "shadow": "rgba(255, 255, 255, 0.88) 0px 1px 0px 0px inset, rgba(47, 48, 42, 0.055) 0px 2px 0px 0px, rgba(47, 48, 42, 0.32) 0px 6px 12px -8px"
+      }
+    ],
+    "font": "\"IBM Plex Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif"
+  },
+  {
+    "route": "/reports",
+    "w": 1440,
+    "scroll": 1430,
+    "main": "main",
+    "active": [
+      {
+        "txt": "Dòng tiền",
+        "bg": "rgb(51, 93, 78)",
+        "color": "rgb(255, 255, 255)"
+      },
+      {
+        "txt": "Thẻ dòng",
+        "bg": "rgb(51, 93, 78)",
+        "color": "rgb(255, 255, 255)"
+      }
+    ],
+    "papers": [
+      {
+        "txt": "Thời gian\nTháng này\nThời",
+        "border": "rgb(48, 47, 56)",
+        "bw": "0px",
+        "shadow": "rgba(255, 255, 255, 0.88) 0px 1px 0px 0px inset, rgba(47, 48, 42, 0.055) 0px 2px 0px 0px, rgba(47, 48, 42, 0.32) 0px 6px 12px -8px"
+      },
+      {
+        "txt": "Thu nhập trong kỳ\n0%\n+••",
+        "border": "rgb(48, 47, 56)",
+        "bw": "0px",
+        "shadow": "rgba(255, 255, 255, 0.88) 0px 1px 0px 0px inset, rgba(47, 48, 42, 0.055) 0px 2px 0px 0px, rgba(47, 48, 42, 0.32) 0px 6px 12px -8px"
+      },
+      {
+        "txt": "Chi tiêu trong kỳ\n0%\n-••",
+        "border": "rgb(48, 47, 56)",
+        "bw": "0px",
+        "shadow": "rgba(255, 255, 255, 0.88) 0px 1px 0px 0px inset, rgba(47, 48, 42, 0.055) 0px 2px 0px 0px, rgba(47, 48, 42, 0.32) 0px 6px 12px -8px"
+      },
+      {
+        "txt": "Dòng tiền ròng & Tiết ki",
+        "border": "rgb(48, 47, 56)",
+        "bw": "0px",
+        "shadow": "rgba(255, 255, 255, 0.88) 0px 1px 0px 0px inset, rgba(47, 48, 42, 0.055) 0px 2px 0px 0px, rgba(47, 48, 42, 0.32) 0px 6px 12px -8px"
+      },
+      {
+        "txt": "Dòng tiền & tài sản\nThu ",
+        "border": "rgb(48, 47, 56)",
+        "bw": "0px",
+        "shadow": "rgba(255, 255, 255, 0.88) 0px 1px 0px 0px inset, rgba(47, 48, 42, 0.055) 0px 2px 0px 0px, rgba(47, 48, 42, 0.32) 0px 6px 12px -8px"
+      }
+    ],
+    "font": "\"IBM Plex Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif"
+  },
+  {
+    "route": "/budgets",
+    "w": 390,
+    "scroll": 390,
+    "main": "main",
+    "active": [
+      {
+        "txt": "Ngân sách danh mục",
+        "bg": "rgb(51, 93, 78)",
+        "color": "rgb(255, 255, 255)"
+      },
+      {
+        "txt": "Ô lưới",
+        "bg": "rgb(51, 93, 78)",
+        "color": "rgb(255, 255, 255)"
+      }
+    ],
+    "papers": [],
+    "font": "\"IBM Plex Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif"
+  },
+  {
+    "route": "/assets",
+    "w": 390,
+    "scroll": 390,
+    "main": "main",
+    "active": [
+      {
+        "txt": "Vị thế danh mục (0)",
+        "bg": "rgb(51, 93, 78)",
+        "color": "rgb(255, 255, 255)"
+      },
+      {
+        "txt": "Tích sản DCA",
+        "bg": "rgb(51, 93, 78)",
+        "color": "rgb(255, 255, 255)"
+      }
+    ],
+    "papers": [
+      {
+        "txt": "TỔNG TÀI SẢN RÒNG\n••••••",
+        "border": "rgb(146, 150, 138)",
+        "bw": "1px",
+        "shadow": "rgba(255, 255, 255, 0.88) 0px 1px 0px 0px inset, rgba(47, 48, 42, 0.055) 0px 2px 0px 0px, rgba(47, 48, 42, 0.32) 0px 6px 12px -8px"
+      },
+      {
+        "txt": "TIỀN THỰC CÓ\n••••••\nTiền",
+        "border": "rgb(146, 150, 138)",
+        "bw": "1px",
+        "shadow": "rgba(255, 255, 255, 0.88) 0px 1px 0px 0px inset, rgba(47, 48, 42, 0.055) 0px 2px 0px 0px, rgba(47, 48, 42, 0.32) 0px 6px 12px -8px"
+      },
+      {
+        "txt": "VỐN CHƯA THU HỒI\n••••••\n",
+        "border": "rgb(146, 150, 138)",
+        "bw": "1px",
+        "shadow": "rgba(255, 255, 255, 0.88) 0px 1px 0px 0px inset, rgba(47, 48, 42, 0.055) 0px 2px 0px 0px, rgba(47, 48, 42, 0.32) 0px 6px 12px -8px"
+      },
+      {
+        "txt": "GIÁ TRỊ HIỆN TẠI\n••••••\n",
+        "border": "rgb(146, 150, 138)",
+        "bw": "1px",
+        "shadow": "rgba(255, 255, 255, 0.88) 0px 1px 0px 0px inset, rgba(47, 48, 42, 0.055) 0px 2px 0px 0px, rgba(47, 48, 42, 0.32) 0px 6px 12px -8px"
+      },
+      {
+        "txt": "Cơ cấu rủi ro danh mục\nA",
+        "border": "rgb(146, 150, 138)",
+        "bw": "1px",
+        "shadow": "rgba(255, 255, 255, 0.88) 0px 1px 0px 0px inset, rgba(47, 48, 42, 0.055) 0px 2px 0px 0px, rgba(47, 48, 42, 0.32) 0px 6px 12px -8px"
+      }
+    ],
+    "font": "\"IBM Plex Sans\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif"
+  }
+]

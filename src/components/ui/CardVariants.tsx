@@ -158,7 +158,7 @@ export function MetricCard({
             <Typography
               variant="caption"
               sx={{
-                fontWeight: 750,
+                fontWeight: 600,
                 color: 'text.secondary',
                 fontSize: 11.5,
                 textTransform: 'uppercase',
@@ -181,7 +181,7 @@ export function MetricCard({
       <Typography
         variant="h5"
         sx={{
-          fontWeight: 850,
+          fontWeight: 600,
           letterSpacing: '-0.025em',
           color: 'text.primary',
           fontFeatureSettings: '"tnum"',
@@ -203,7 +203,7 @@ export function MetricCard({
                 alignItems: 'center',
                 gap: 0.5,
                 fontSize: 11,
-                fontWeight: 800,
+                fontWeight: 600,
                 color: trend >= 0 ? '#10B981' : '#EF4444'
               }}
             >
@@ -251,13 +251,13 @@ export function AdminMetricCard({
   return (
     <BaseCard>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-        <Typography variant="caption" sx={{ fontWeight: 750, color: 'text.secondary', fontSize: 11.5 }}>
+        <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', fontSize: 11.5 }}>
           {title}
         </Typography>
         {icon && <IconContainer icon={icon} module={module} size={28} />}
       </Box>
 
-      <Typography variant="h5" sx={{ fontWeight: 900, letterSpacing: '-0.02em', mb: 0.5 }}>
+      <Typography variant="h5" sx={{ fontWeight: 600, letterSpacing: '-0.02em', mb: 0.5 }}>
         {value}
       </Typography>
 

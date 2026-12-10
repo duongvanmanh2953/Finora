@@ -24,7 +24,6 @@ import {
   Alert,
   Typography,
   Chip,
-  Paper,
   Divider,
   Checkbox,
   CircularProgress,
@@ -380,7 +379,7 @@ export default function Auth() {
       <Box
         sx={{
           display: { xs: 'none', md: 'flex' },
-          background: 'linear-gradient(150deg, #09261E 0%, #0F3B30 45%, #184E40 100%)',
+          bgcolor: '#0F3B30',
           color: '#FFFFFF',
           p: { sm: 5, lg: 8 },
           flexDirection: 'column',
@@ -389,20 +388,6 @@ export default function Auth() {
           overflow: 'hidden'
         }}
       >
-        {/* Ambient Glow */}
-        <Box
-          sx={{
-            position: 'absolute',
-            top: -120,
-            left: -120,
-            width: 380,
-            height: 380,
-            borderRadius: '50%',
-            background: 'radial-gradient(circle, rgba(197, 160, 89, 0.22) 0%, rgba(9, 38, 30, 0) 70%)',
-            pointerEvents: 'none'
-          }}
-        />
-
         {/* Top Brand & Trial Pill */}
         <Box sx={{ position: 'relative', zIndex: 1 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 3 }}>
@@ -428,10 +413,10 @@ export default function Auth() {
                 }}
               />
               <Box>
-                <Typography variant="h6" sx={{ fontWeight: 800, letterSpacing: -0.5, color: '#FFFFFF', lineHeight: 1.1 }}>
+                <Typography variant="h6" sx={{ fontWeight: 600, letterSpacing: -0.25, color: '#FFFFFF', lineHeight: 1.1 }}>
                   Tích Sản
                 </Typography>
-                <Typography variant="caption" sx={{ color: 'rgba(255, 255, 255, 0.65)', fontSize: '10px', fontWeight: 600, display: 'block', letterSpacing: '0.02em' }}>
+                <Typography variant="caption" sx={{ color: 'rgba(255, 255, 255, 0.78)', fontSize: 12, fontWeight: 600, display: 'block', letterSpacing: '0.01em' }}>
                   Kiến tạo tự do tài chính
                 </Typography>
               </Box>
@@ -444,7 +429,7 @@ export default function Auth() {
                 bgcolor: 'rgba(197, 160, 89, 0.18)',
                 color: GOLD_COLOR_TOKENS.goldLight,
                 border: `1px solid ${GOLD_COLOR_TOKENS.goldBorder}`,
-                fontWeight: 750,
+                fontWeight: 600,
                 fontSize: 11.5,
                 borderRadius: '6px',
                 backdropFilter: 'blur(8px)'
@@ -466,10 +451,9 @@ export default function Auth() {
               bgcolor: 'rgba(255, 255, 255, 0.08)',
               border: '1px solid rgba(255, 255, 255, 0.15)',
               color: '#FBBF24',
-              fontSize: 11,
-              fontWeight: 700,
+              fontSize: 12,
+              fontWeight: 600,
               letterSpacing: 0.5,
-              textTransform: 'uppercase',
               mb: 2
             }}
           >
@@ -478,17 +462,18 @@ export default function Auth() {
           </Box>
 
           <Typography
+            component="h2"
             variant="h3"
             sx={{
               fontSize: { sm: '2.2rem', lg: '2.7rem' },
-              fontWeight: 900,
+              fontWeight: 600,
               letterSpacing: -1,
               lineHeight: 1.2,
               mb: 2,
               color: '#FFFFFF'
             }}
           >
-            Kiến tạo tự do tài chính từ những kỷ luật nhỏ nhất.
+            Tự do tài chính bắt đầu từ thói quen.
           </Typography>
 
           <Typography
@@ -504,19 +489,18 @@ export default function Auth() {
           </Typography>
 
           {/* 30-Day VIP Gold Highlight Box */}
-          <Paper
-            elevation={0}
+          <Box
             sx={{
               p: 2,
-              borderRadius: '6px',
-              bgcolor: 'rgba(197, 160, 89, 0.12)',
-              border: `1px solid ${GOLD_COLOR_TOKENS.goldBorder}`,
-              backdropFilter: 'blur(12px)'
+              borderRadius: '14px',
+              bgcolor: '#18483C',
+              border: '1px solid rgba(223, 186, 115, 0.48)',
+              boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.08), 0 4px 12px rgba(0,0,0,0.12)'
             }}
           >
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1.2 }}>
               <Crown size={18} color={GOLD_COLOR_TOKENS.goldMetallic} />
-              <Typography variant="subtitle2" sx={{ fontWeight: 800, color: GOLD_COLOR_TOKENS.goldLight, fontSize: 13 }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#F4D58D', fontSize: 13 }}>
                 Đặc quyền Dùng thử VIP Gold 30 Ngày
               </Typography>
             </Box>
@@ -529,13 +513,13 @@ export default function Auth() {
               ].map((text, i) => (
                 <Box key={i} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   <CheckCircle2 size={14} color="#34D399" />
-                  <Typography variant="caption" sx={{ color: '#E2E8F0', fontSize: 12, fontWeight: 550 }}>
+                  <Typography variant="caption" sx={{ color: '#F0F6FC', fontSize: 12, fontWeight: 550 }}>
                     {text}
                   </Typography>
                 </Box>
               ))}
             </Box>
-          </Paper>
+          </Box>
         </Box>
 
         {/* Bottom Trust & Security Signals */}
@@ -606,10 +590,10 @@ export default function Auth() {
               style={{ width: 32, height: 32, borderRadius: 7, objectFit: 'contain' }}
             />
             <Box>
-              <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary', fontSize: 15, lineHeight: 1.1 }}>
-                Tích Sản <span style={{ color: '#10B981', fontSize: '0.85em', fontWeight: 700 }}>· Finora</span>
+              <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary', fontSize: 15, lineHeight: 1.1 }}>
+                Tích Sản <span style={{ color: '#416960', fontSize: '0.85em', fontWeight: 600 }}>· Finora</span>
               </Typography>
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 10, display: 'block' }}>
+              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 12, display: 'block' }}>
                 Quản lý Tài chính Thông minh
               </Typography>
             </Box>
@@ -621,9 +605,9 @@ export default function Auth() {
             size="small"
             sx={{
               bgcolor: 'rgba(197, 160, 89, 0.12)',
-              color: GOLD_COLOR_TOKENS.goldLight,
-              fontWeight: 800,
-              fontSize: '0.68rem',
+              color: GOLD_COLOR_TOKENS.badgeTextLight,
+              fontWeight: 600,
+              fontSize: 12,
               height: 22,
               borderRadius: '6px',
               border: '1px solid rgba(197, 160, 89, 0.3)'
@@ -642,7 +626,7 @@ export default function Auth() {
             flex: { xs: '1 0 auto', md: 'initial' },
             display: 'flex',
             flexDirection: 'column',
-            justifyContent: 'center'
+            justifyContent: { xs: 'flex-start', sm: 'center' }
           }}
         >
           {/* Mobile Fast Tab Switcher (Segmented Control between Login and Register) */}
@@ -652,7 +636,7 @@ export default function Auth() {
                 display: 'grid',
                 gridTemplateColumns: '1fr 1fr',
                 p: 0.5,
-                borderRadius: '10px',
+                borderRadius: '8px',
                 bgcolor: 'action.hover',
                 border: '1px solid var(--border-subtle)',
                 mb: 2.5
@@ -665,11 +649,11 @@ export default function Auth() {
                 sx={{
                   py: 0.8,
                   fontSize: 13,
-                  fontWeight: mode === 'login' ? 800 : 600,
+                  fontWeight: mode === 'login' ? 600 : 600,
                   borderRadius: '7px',
                   bgcolor: mode === 'login' ? 'background.paper' : 'transparent',
                   color: mode === 'login' ? 'primary.main' : 'text.secondary',
-                  boxShadow: mode === 'login' ? '0 1px 4px rgba(0,0,0,0.08)' : 'none',
+                  boxShadow: 'none',
                   textTransform: 'none',
                   transition: 'all 0.15s ease'
                 }}
@@ -683,11 +667,11 @@ export default function Auth() {
                 sx={{
                   py: 0.8,
                   fontSize: 13,
-                  fontWeight: mode === 'register' ? 800 : 600,
+                  fontWeight: mode === 'register' ? 600 : 600,
                   borderRadius: '7px',
                   bgcolor: mode === 'register' ? 'background.paper' : 'transparent',
                   color: mode === 'register' ? 'primary.main' : 'text.secondary',
-                  boxShadow: mode === 'register' ? '0 1px 4px rgba(0,0,0,0.08)' : 'none',
+                  boxShadow: 'none',
                   textTransform: 'none',
                   transition: 'all 0.15s ease'
                 }}
@@ -703,18 +687,18 @@ export default function Auth() {
               <Typography
                 variant="caption"
                 sx={{
-                  fontWeight: 800,
+                  fontWeight: 600,
                   color: 'primary.main',
-                  letterSpacing: 1.1,
-                  textTransform: 'uppercase',
-                  fontSize: 10.5
+                  fontSize: 12,
+                  letterSpacing: 0.2,
+                  textTransform: 'none'
                 }}
               >
-                {mode === 'register' ? 'BẮT ĐẦU VỚI TÍCH SẢN' : 'XÁC THỰC BẢO MẬT'}
+                {mode === 'register' ? 'Bắt đầu với Tích Sản' : 'Xác thực bảo mật'}
               </Typography>
             </Box>
 
-            <Typography variant="h5" sx={{ fontWeight: 850, letterSpacing: -0.6, mb: 0.6, fontSize: { xs: 21, sm: 24 } }}>
+            <Typography component="h1" variant="h5" sx={{ fontWeight: 600, letterSpacing: -0.6, mb: 0.6, fontSize: { xs: 21, sm: 24 } }}>
               {mode === 'login'
                 ? 'Chào mừng trở lại'
                 : mode === 'register'
@@ -736,7 +720,7 @@ export default function Auth() {
           {migrateGuest && (
             <Alert
               severity="success"
-              icon={<Sparkles size={18} color="#10B981" />}
+              icon={<Sparkles size={18} color="#416960" />}
               sx={{ mb: 2, fontSize: 12.5, borderRadius: '8px' }}
             >
               <b>Bảo lưu dữ liệu dùng thử</b>: Dữ liệu bạn vừa ghi chép ở phiên Khách sẽ được giữ nguyên và tự động đồng bộ ngay vào tài khoản mới sau khi đăng ký hoặc đăng nhập!
@@ -771,10 +755,10 @@ export default function Auth() {
                     borderColor: 'var(--border-subtle)',
                     color: 'text.primary',
                     bgcolor: 'background.paper',
-                    fontWeight: 700,
+                    fontWeight: 600,
                     fontSize: 12,
                     textTransform: 'none',
-                    boxShadow: '0 1px 2px rgba(0,0,0,0.04)',
+                    boxShadow: 'none',
                     '&:hover': {
                       bgcolor: 'action.hover',
                       borderColor: 'var(--text-muted)'
@@ -796,10 +780,10 @@ export default function Auth() {
                     borderColor: 'var(--border-subtle)',
                     color: 'text.primary',
                     bgcolor: 'background.paper',
-                    fontWeight: 700,
+                    fontWeight: 600,
                     fontSize: 12,
                     textTransform: 'none',
-                    boxShadow: '0 1px 2px rgba(0,0,0,0.04)',
+                    boxShadow: 'none',
                     '&:hover': {
                       bgcolor: 'action.hover',
                       borderColor: '#1877F2'
@@ -823,14 +807,14 @@ export default function Auth() {
                     gap: 1
                   }}
                 >
-                  <CheckCircle2 size={14} color="#10B981" style={{ flexShrink: 0 }} />
-                  <Typography variant="caption" sx={{ fontSize: 11, color: 'text.secondary', lineHeight: 1.35 }}>
+                  <CheckCircle2 size={14} color="#416960" style={{ flexShrink: 0 }} />
+              <Typography variant="caption" sx={{ fontSize: 12, color: 'text.secondary', lineHeight: 1.35 }}>
                     Google hỗ trợ đăng nhập 1 chạm an toàn qua Google Play Services ngay trong App.
                   </Typography>
                 </Box>
               )}
 
-              <Divider sx={{ fontSize: 10.5, fontWeight: 700, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: 0.6 }}>
+              <Divider sx={{ fontSize: 12, fontWeight: 600, color: 'text.secondary', textTransform: 'none', letterSpacing: 0 }}>
                 Hoặc với email
               </Divider>
             </Box>
@@ -899,7 +883,7 @@ export default function Auth() {
                 >
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
                     <AlertCircle size={14} color="#EF4444" style={{ flexShrink: 0 }} />
-                    <Typography variant="caption" sx={{ color: '#EF4444', fontWeight: 650, fontSize: 11.5 }}>
+                    <Typography variant="caption" sx={{ color: '#EF4444', fontWeight: 600, fontSize: 11.5 }}>
                       {fieldErrors.email}
                     </Typography>
                   </Box>
@@ -913,7 +897,7 @@ export default function Auth() {
                       p: 0,
                       minWidth: 'auto',
                       fontSize: 11.5,
-                      fontWeight: 800,
+                      fontWeight: 600,
                       color: 'primary.main',
                       textDecoration: 'underline'
                     }}
@@ -941,7 +925,7 @@ export default function Auth() {
                 >
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
                     <AlertCircle size={14} color="#EF4444" style={{ flexShrink: 0 }} />
-                    <Typography variant="caption" sx={{ color: '#EF4444', fontWeight: 650, fontSize: 11.5 }}>
+                    <Typography variant="caption" sx={{ color: '#EF4444', fontWeight: 600, fontSize: 11.5 }}>
                       Email này đã được đăng ký.
                     </Typography>
                   </Box>
@@ -955,7 +939,7 @@ export default function Auth() {
                       p: 0,
                       minWidth: 'auto',
                       fontSize: 11.5,
-                      fontWeight: 800,
+                      fontWeight: 600,
                       color: 'primary.main',
                       textDecoration: 'underline'
                     }}
@@ -1009,9 +993,9 @@ export default function Auth() {
                       to="/auth/forgot"
                       style={{
                         fontSize: 12,
-                        color: 'var(--brand-primary, #10B981)',
+                        color: 'var(--brand-primary, #416960)',
                         textDecoration: 'none',
-                        fontWeight: 650
+                        fontWeight: 600
                       }}
                     >
                       Quên mật khẩu?
@@ -1047,7 +1031,7 @@ export default function Auth() {
                     <Link
                       to="/legal"
                       target="_blank"
-                      style={{ color: 'var(--brand-primary, #355E52)', fontWeight: 700, textDecoration: 'underline' }}
+                      style={{ color: 'var(--brand-primary, #355E52)', fontWeight: 600, textDecoration: 'underline' }}
                     >
                       Điều khoản dịch vụ
                     </Link>{' '}
@@ -1055,7 +1039,7 @@ export default function Auth() {
                     <Link
                       to="/legal"
                       target="_blank"
-                      style={{ color: 'var(--brand-primary, #355E52)', fontWeight: 700, textDecoration: 'underline' }}
+                      style={{ color: 'var(--brand-primary, #355E52)', fontWeight: 600, textDecoration: 'underline' }}
                     >
                       Chính sách bảo vệ dữ liệu cá nhân
                     </Link>{' '}
@@ -1063,7 +1047,7 @@ export default function Auth() {
                   </Typography>
                 </Box>
                 {fieldErrors.terms && (
-                  <Typography variant="caption" sx={{ color: 'error.main', fontWeight: 650, display: 'block', mt: 0.5, pl: 0.5 }}>
+                  <Typography variant="caption" sx={{ color: 'error.main', fontWeight: 600, display: 'block', mt: 0.5, pl: 0.5 }}>
                     {fieldErrors.terms}
                   </Typography>
                 )}
@@ -1101,7 +1085,7 @@ export default function Auth() {
                       disabled={socialLoading !== null}
                       sx={{
                         fontSize: 11.5,
-                        fontWeight: 700,
+                        fontWeight: 600,
                         textTransform: 'none',
                         borderRadius: '6px',
                         py: 0.6,
@@ -1143,10 +1127,10 @@ export default function Auth() {
               sx={{
                 height: 46,
                 fontSize: 13.5,
-                fontWeight: 800,
+                fontWeight: 600,
                 borderRadius: '8px',
                 mt: 0.5,
-                boxShadow: '0 4px 14px rgba(49, 92, 80, 0.25)',
+                  boxShadow: 'none',
                 touchAction: 'manipulation'
               }}
             >
@@ -1166,8 +1150,8 @@ export default function Auth() {
           {(mode === 'login' || mode === 'register') && (
             <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Divider sx={{ my: 0.5 }}>
-                <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11, fontWeight: 700, letterSpacing: '0.04em' }}>
-                  HOẶC SỬ DỤNG TRỰC TIẾP
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 12, fontWeight: 600 }}>
+                  Hoặc sử dụng trực tiếp
                 </Typography>
               </Divider>
 
@@ -1175,19 +1159,26 @@ export default function Auth() {
                 variant="outlined"
                 onClick={handleStartGuestSession}
                 disabled={submitting}
-                startIcon={<Sparkles size={16} color="#10B981" />}
+                startIcon={<Sparkles size={16} color="#416960" />}
                 sx={{
                   height: 44,
+                  minHeight: 44,
+                  width: '100%',
+                  maxWidth: '100%',
+                  px: { xs: 1.25, sm: 2 },
                   borderRadius: '8px',
-                  borderColor: 'rgba(16, 185, 129, 0.4)',
-                  color: '#10B981',
-                  fontSize: 13,
-                  fontWeight: 750,
+                  borderColor: 'rgba(65, 105, 96, 0.4)',
+                  color: '#416960',
+                  fontSize: { xs: 12.5, sm: 13 },
+                  lineHeight: 1.35,
+                  fontWeight: 600,
                   textTransform: 'none',
-                  bgcolor: 'rgba(16, 185, 129, 0.05)',
+                  whiteSpace: 'normal',
+                  overflowWrap: 'anywhere',
+                  bgcolor: 'rgba(65, 105, 96, 0.05)',
                   '&:hover': {
-                    borderColor: '#10B981',
-                    bgcolor: 'rgba(16, 185, 129, 0.12)'
+                    borderColor: '#416960',
+                    bgcolor: 'rgba(65, 105, 96, 0.12)'
                   }
                 }}
               >
@@ -1199,7 +1190,7 @@ export default function Auth() {
           {/* Navigation link for Forgot / Reset modes */}
           {mode !== 'login' && mode !== 'register' && (
             <Box sx={{ mt: 2, textAlign: 'center' }}>
-              <Link to="/auth/login" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--brand-primary, #10B981)', textDecoration: 'none', fontWeight: 750, fontSize: 13 }}>
+              <Link to="/auth/login" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--brand-primary, #416960)', textDecoration: 'none', fontWeight: 600, fontSize: 13 }}>
                 <ArrowLeft size={14} />
                 <span>Quay lại màn hình đăng nhập</span>
               </Link>
@@ -1223,14 +1214,14 @@ export default function Auth() {
           }}
         >
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-            <ShieldCheck size={13} color="#10B981" />
+            <ShieldCheck size={13} color="#416960" />
             <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11, fontWeight: 600 }}>
               Offline-First an toàn
             </Typography>
           </Box>
           <Typography variant="caption" sx={{ color: 'text.disabled', fontSize: 10 }}>•</Typography>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-            <Lock size={12} color="#10B981" />
+            <Lock size={12} color="#416960" />
             <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11, fontWeight: 600 }}>
               Mã hóa Local-First
             </Typography>
@@ -1240,7 +1231,7 @@ export default function Auth() {
             Pháp lý
           </Link>
           <Typography variant="caption" sx={{ color: 'text.disabled', fontSize: 10 }}>•</Typography>
-          <a href={getLandingUrl()} style={{ fontSize: 11, color: 'var(--brand-primary, #10B981)', textDecoration: 'none', fontWeight: 700 }}>
+          <a href={getLandingUrl()} style={{ fontSize: 11, color: 'var(--brand-primary, #416960)', textDecoration: 'none', fontWeight: 600 }}>
             Trang chủ
           </a>
         </Box>

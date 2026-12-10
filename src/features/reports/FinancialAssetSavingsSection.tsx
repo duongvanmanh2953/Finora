@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { PrivateAmount } from '../../components/common/PrivateAmount';
 import {
   Box,
   Paper,
@@ -97,7 +98,7 @@ export function FinancialAssetSavingsSection({
     const actualSavingsPct = Math.round((savingsAmount / totalIncome) * 100);
 
     let assessment = 'Đạt chuẩn vàng 50/30/20';
-    let assessmentColor = '#10B981';
+    let assessmentColor = 'var(--accent-income)';
 
     if (needsPct > 60) {
       assessment = 'Chi phí thiết yếu cao (>60% thu nhập)';
@@ -107,7 +108,7 @@ export function FinancialAssetSavingsSection({
       assessmentColor = '#F59E0B';
     } else if (actualSavingsPct >= 25) {
       assessment = 'Tỷ lệ tích lũy vượt bậc (≥25% thu nhập)';
-      assessmentColor = '#10B981';
+      assessmentColor = 'var(--accent-income)';
     }
 
     return {
@@ -139,7 +140,7 @@ export function FinancialAssetSavingsSection({
     if (runwayScore >= 6) {
       return {
         label: 'Vững chắc tối ưu (≥ 6 tháng)',
-        color: '#10B981',
+        color: 'var(--accent-income)',
         desc: 'Bạn có đủ thanh khoản để đối mặt với mọi rủi ro gián đoạn công việc hoặc sự cố kinh tế.',
         level: 'good'
       };
@@ -147,7 +148,7 @@ export function FinancialAssetSavingsSection({
     if (runwayScore >= 3) {
       return {
         label: 'An toàn cơ bản (3 - 6 tháng)',
-        color: '#3B82F6',
+        color: 'var(--finance-yellow)',
         desc: 'Đạt ngưỡng phòng vệ cơ bản. Nên tích lũy thêm để gia tăng vùng đệm an toàn lên mức 6 tháng.',
         level: 'warning'
       };
@@ -167,7 +168,7 @@ export function FinancialAssetSavingsSection({
         variant="outlined"
         sx={{
           p: { xs: 2, sm: 2.5 },
-          borderRadius: '12px',
+          borderRadius: '8px',
           bgcolor: 'background.paper',
           borderColor: 'var(--border-subtle)',
           boxShadow: '0 2px 10px rgba(0,0,0,0.04)',
@@ -190,8 +191,8 @@ export function FinancialAssetSavingsSection({
                   width: 36,
                   height: 36,
                   borderRadius: '8px',
-                  bgcolor: 'rgba(59, 130, 246, 0.12)',
-                  color: '#3B82F6',
+                  bgcolor: 'var(--finance-cash-surface)',
+                  color: 'var(--finance-cash)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center'
@@ -200,7 +201,7 @@ export function FinancialAssetSavingsSection({
                 <PiggyBank size={20} />
               </Box>
               <Box>
-                <Typography variant="h6" sx={{ fontWeight: 800, fontSize: { xs: '1.1rem', sm: '1.25rem' } }}>
+                <Typography variant="h6" sx={{ fontWeight: 600, fontSize: { xs: '1.1rem', sm: '1.25rem' } }}>
                   Phân tích Tài sản & Sức chứa Tiết kiệm
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
@@ -226,7 +227,7 @@ export function FinancialAssetSavingsSection({
               size="small"
               onClick={() => setActiveTab('overview')}
               startIcon={<Scale size={15} />}
-              sx={{ textTransform: 'none', fontWeight: 700, borderRadius: '6px', fontSize: 12.5, whiteSpace: 'nowrap', flexShrink: 0 }}
+              sx={{ textTransform: 'none', fontWeight: 600, borderRadius: '6px', fontSize: 12.5, whiteSpace: 'nowrap', flexShrink: 0 }}
             >
               Cơ cấu & Quy tắc 50/30/20
             </Button>
@@ -235,7 +236,7 @@ export function FinancialAssetSavingsSection({
               size="small"
               onClick={() => setActiveTab('projection')}
               startIcon={<TrendingUp size={15} />}
-              sx={{ textTransform: 'none', fontWeight: 700, borderRadius: '6px', fontSize: 12.5, whiteSpace: 'nowrap', flexShrink: 0 }}
+              sx={{ textTransform: 'none', fontWeight: 600, borderRadius: '6px', fontSize: 12.5, whiteSpace: 'nowrap', flexShrink: 0 }}
             >
               Mô phỏng Lãi kép Tương lai
             </Button>
@@ -245,37 +246,37 @@ export function FinancialAssetSavingsSection({
 
       {activeTab === 'overview' ? (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-          {/* 4 ASSET & DEBT METRIC CARDS */}
+          {/* 4 ASSET & DEBT METRIC CARDS (2/2 GRID ON MOBILE) */}
           <Box
             sx={{
               display: 'grid',
-              gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' },
-              gap: 2
+              gridTemplateColumns: { xs: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' },
+              gap: { xs: 1.25, sm: 2 }
             }}
           >
             {/* Card 1: Liquid Cash */}
             <Paper
               variant="outlined"
               sx={{
-                p: 2.25,
-                borderRadius: '10px',
-                bgcolor: 'background.paper',
-                borderLeft: '4px solid #3B82F6',
+                p: { xs: 1.25, sm: 2.25 },
+                borderRadius: '8px',
+                bgcolor: 'var(--finance-cash-surface)',
                 borderColor: 'var(--border-subtle)',
+                borderLeft: '4px solid var(--finance-cash)',
                 boxShadow: '0 1px 4px rgba(0,0,0,0.03)'
               }}
             >
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 750, textTransform: 'uppercase' }}>
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, textTransform: 'uppercase', fontSize: { xs: '0.68rem', sm: '0.75rem' }, lineHeight: 1.2 }}>
                   Tiền mặt & Ngân hàng
                 </Typography>
-                <Wallet size={17} color="#3B82F6" />
+                <Wallet size={15} color="var(--finance-cash)" />
               </Box>
-              <Typography variant="h6" sx={{ fontWeight: 800, mt: 1, color: '#3B82F6' }}>
-                {money(totalLiquid)}
+              <Typography variant="h6" sx={{ fontWeight: 600, mt: 0.75, color: 'var(--finance-cash)', fontSize: { xs: '0.95rem', sm: '1.25rem' } }}>
+                {<PrivateAmount>{money(totalLiquid)}</PrivateAmount>}
               </Typography>
-              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.5 }}>
-                {liquidAccounts.length} ví/tài khoản thanh khoản cao
+              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.35, fontSize: { xs: '0.65rem', sm: '0.75rem' } }}>
+                {liquidAccounts.length} ví/tài khoản
               </Typography>
             </Paper>
 
@@ -283,25 +284,25 @@ export function FinancialAssetSavingsSection({
             <Paper
               variant="outlined"
               sx={{
-                p: 2.25,
-                borderRadius: '10px',
-                bgcolor: 'background.paper',
-                borderLeft: '4px solid #10B981',
+                p: { xs: 1.25, sm: 2.25 },
+                borderRadius: '8px',
+                bgcolor: 'var(--finance-purple-surface)',
                 borderColor: 'var(--border-subtle)',
+                borderLeft: '4px solid var(--finance-purple)',
                 boxShadow: '0 1px 4px rgba(0,0,0,0.03)'
               }}
             >
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 750, textTransform: 'uppercase' }}>
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, textTransform: 'uppercase', fontSize: { xs: '0.68rem', sm: '0.75rem' }, lineHeight: 1.2 }}>
                   Danh mục Tích sản
                 </Typography>
-                <Coins size={17} color="#10B981" />
+                <Coins size={15} color="var(--finance-purple)" />
               </Box>
-              <Typography variant="h6" sx={{ fontWeight: 800, mt: 1, color: '#10B981' }}>
-                {money(totalInvestments)}
+              <Typography variant="h6" sx={{ fontWeight: 600, mt: 0.75, color: 'var(--finance-purple)', fontSize: { xs: '0.95rem', sm: '1.25rem' } }}>
+                {<PrivateAmount>{money(totalInvestments)}</PrivateAmount>}
               </Typography>
-              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.5 }}>
-                {smartNotes.length} vị thế đầu tư ghi nhận
+              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.35, fontSize: { xs: '0.65rem', sm: '0.75rem' } }}>
+                {smartNotes.length} vị thế đầu tư
               </Typography>
             </Paper>
 
@@ -309,25 +310,25 @@ export function FinancialAssetSavingsSection({
             <Paper
               variant="outlined"
               sx={{
-                p: 2.25,
-                borderRadius: '10px',
-                bgcolor: 'background.paper',
-                borderLeft: '4px solid #8B5CF6',
+                p: { xs: 1.25, sm: 2.25 },
+                borderRadius: '8px',
+                bgcolor: 'var(--finance-orange-surface)',
                 borderColor: 'var(--border-subtle)',
+                borderLeft: '4px solid var(--finance-orange)',
                 boxShadow: '0 1px 4px rgba(0,0,0,0.03)'
               }}
             >
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 750, textTransform: 'uppercase' }}>
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, textTransform: 'uppercase', fontSize: { xs: '0.68rem', sm: '0.75rem' }, lineHeight: 1.2 }}>
                   Cho vay (Phải thu)
                 </Typography>
-                <Receipt size={17} color="#8B5CF6" />
+                <Receipt size={15} color="var(--finance-orange)" />
               </Box>
-              <Typography variant="h6" sx={{ fontWeight: 800, mt: 1, color: '#8B5CF6' }}>
-                {money(totalReceivable)}
+              <Typography variant="h6" sx={{ fontWeight: 600, mt: 0.75, color: 'var(--finance-orange)', fontSize: { xs: '0.95rem', sm: '1.25rem' } }}>
+                {<PrivateAmount>{money(totalReceivable)}</PrivateAmount>}
               </Typography>
-              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.5 }}>
-                Dòng tiền người khác nợ bạn
+              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.35, fontSize: { xs: '0.65rem', sm: '0.75rem' } }}>
+                Dòng tiền phải thu
               </Typography>
             </Paper>
 
@@ -335,25 +336,25 @@ export function FinancialAssetSavingsSection({
             <Paper
               variant="outlined"
               sx={{
-                p: 2.25,
-                borderRadius: '10px',
-                bgcolor: 'background.paper',
-                borderLeft: '4px solid #EF4444',
+                p: { xs: 1.25, sm: 2.25 },
+                borderRadius: '8px',
+                bgcolor: 'var(--finance-expense-surface)',
                 borderColor: 'var(--border-subtle)',
+                borderLeft: '4px solid var(--finance-expense)',
                 boxShadow: '0 1px 4px rgba(0,0,0,0.03)'
               }}
             >
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 750, textTransform: 'uppercase' }}>
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, textTransform: 'uppercase', fontSize: { xs: '0.68rem', sm: '0.75rem' }, lineHeight: 1.2 }}>
                   Tổng nợ phải trả
                 </Typography>
-                <AlertTriangle size={17} color="#EF4444" />
+                <AlertTriangle size={15} color="var(--finance-expense)" />
               </Box>
-              <Typography variant="h6" sx={{ fontWeight: 800, mt: 1, color: '#EF4444' }}>
-                -{money(totalDebtOwed)}
+              <Typography variant="h6" sx={{ fontWeight: 600, mt: 0.75, color: 'var(--finance-expense)', fontSize: { xs: '0.95rem', sm: '1.25rem' } }}>
+                -{<PrivateAmount>{money(totalDebtOwed)}</PrivateAmount>}
               </Typography>
-              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.5 }}>
-                Nghĩa vụ tài chính cần giải phóng
+              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.35, fontSize: { xs: '0.65rem', sm: '0.75rem' } }}>
+                Nghĩa vụ tài chính
               </Typography>
             </Paper>
           </Box>
@@ -370,23 +371,26 @@ export function FinancialAssetSavingsSection({
             <Paper
               variant="outlined"
               sx={{
-                p: 2.5,
-                borderRadius: '12px',
+                p: { xs: 1.5, sm: 2.5 },
+                borderRadius: 8,
+                minWidth: 0,
+                '& .MuiChip-root': { borderRadius: '8px !important', maxWidth: '100%', height: 'auto', minHeight: 24 },
+                '& .MuiChip-label': { whiteSpace: 'normal', overflowWrap: 'anywhere', py: 0.25 },
                 bgcolor: 'background.paper',
                 borderColor: 'var(--border-subtle)',
                 boxShadow: '0 2px 8px rgba(0,0,0,0.04)'
               }}
             >
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 0.75, mb: 2 }}>
                 <Box>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <Scale size={18} color="var(--brand-primary)" />
-                    <Typography variant="subtitle1" sx={{ fontWeight: 800, fontSize: 16 }}>
-                      Đối Chuẩn Quy Tắc Phân Bổ 50 / 30 / 20
+                    <Typography variant="subtitle1" sx={{ fontWeight: 600, fontSize: 16 }}>
+                      Phân bổ 50/30/20
                     </Typography>
                   </Box>
                   <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 12 }}>
-                    Mô hình vàng quản lý tài chính cá nhân chuẩn quốc tế
+                    Tỷ lệ chi tiêu và tiết kiệm so với thu nhập.
                   </Typography>
                 </Box>
                 <Chip
@@ -395,7 +399,7 @@ export function FinancialAssetSavingsSection({
                   sx={{
                     bgcolor: `${rule503020.assessmentColor}1A`,
                     color: rule503020.assessmentColor,
-                    fontWeight: 800,
+                    fontWeight: 600,
                     border: `1px solid ${rule503020.assessmentColor}4D`
                   }}
                 />
@@ -404,13 +408,13 @@ export function FinancialAssetSavingsSection({
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5, mt: 3 }}>
                 {/* 1. Needs (Thiết yếu - Chuẩn 50%) */}
                 <Box>
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.75 }}>
-                    <Typography variant="body2" sx={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                      <span>1. Chi phí Thiết yếu (Needs)</span>
-                      <Chip label="Chuẩn ≤ 50%" size="small" sx={{ height: 18, fontSize: 10, fontWeight: 700 }} />
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 0.5, mb: 0.75 }}>
+                    <Typography variant="body2" sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 0.75 }}>
+                      <span>Thiết yếu</span>
+                      <Chip label="≤ 50%" size="small" sx={{ height: 18, fontSize: 10, fontWeight: 600 }} />
                     </Typography>
-                    <Typography variant="body2" sx={{ fontWeight: 800, color: rule503020.needsPct > 55 ? '#EF4444' : 'text.primary' }}>
-                      {money(rule503020.needsSpent)} ({rule503020.needsPct}%)
+                    <Typography variant="body2" sx={{ fontWeight: 600, color: rule503020.needsPct > 55 ? '#EF4444' : 'text.primary' }}>
+                      {<PrivateAmount>{money(rule503020.needsSpent)}</PrivateAmount>} ({rule503020.needsPct}%)
                     </Typography>
                   </Box>
                   <LinearProgress
@@ -421,7 +425,7 @@ export function FinancialAssetSavingsSection({
                       borderRadius: 4,
                       bgcolor: 'action.hover',
                       '& .MuiLinearProgress-bar': {
-                        bgcolor: rule503020.needsPct > 55 ? '#EF4444' : '#3B82F6',
+                        bgcolor: rule503020.needsPct > 55 ? 'var(--finance-expense)' : 'var(--finance-cash)',
                         borderRadius: 4
                       }
                     }}
@@ -433,13 +437,13 @@ export function FinancialAssetSavingsSection({
 
                 {/* 2. Wants (Linh hoạt - Chuẩn 30%) */}
                 <Box>
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.75 }}>
-                    <Typography variant="body2" sx={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                      <span>2. Chi tiêu Linh hoạt (Wants)</span>
-                      <Chip label="Chuẩn ≤ 30%" size="small" sx={{ height: 18, fontSize: 10, fontWeight: 700 }} />
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 0.5, mb: 0.75 }}>
+                    <Typography variant="body2" sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 0.75 }}>
+                      <span>Chi linh hoạt</span>
+                      <Chip label="≤ 30%" size="small" sx={{ height: 18, fontSize: 10, fontWeight: 600 }} />
                     </Typography>
-                    <Typography variant="body2" sx={{ fontWeight: 800, color: rule503020.wantsPct > 35 ? '#EF4444' : 'text.primary' }}>
-                      {money(rule503020.wantsSpent)} ({rule503020.wantsPct}%)
+                    <Typography variant="body2" sx={{ fontWeight: 600, color: rule503020.wantsPct > 35 ? '#EF4444' : 'text.primary' }}>
+                      {<PrivateAmount>{money(rule503020.wantsSpent)}</PrivateAmount>} ({rule503020.wantsPct}%)
                     </Typography>
                   </Box>
                   <LinearProgress
@@ -462,13 +466,13 @@ export function FinancialAssetSavingsSection({
 
                 {/* 3. Savings (Tích lũy & Đầu tư - Chuẩn 20%) */}
                 <Box>
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.75 }}>
-                    <Typography variant="body2" sx={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                      <span>3. Tiết kiệm & Tích sản (Savings)</span>
-                      <Chip label="Chuẩn ≥ 20%" size="small" sx={{ height: 18, fontSize: 10, fontWeight: 700 }} />
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 0.5, mb: 0.75 }}>
+                    <Typography variant="body2" sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 0.75 }}>
+                      <span>Tiết kiệm & tích sản</span>
+                      <Chip label="≥ 20%" size="small" sx={{ height: 18, fontSize: 10, fontWeight: 600 }} />
                     </Typography>
-                    <Typography variant="body2" sx={{ fontWeight: 800, color: '#10B981' }}>
-                      {money(rule503020.savingsAmount)} ({rule503020.actualSavingsPct}%)
+                    <Typography variant="body2" sx={{ fontWeight: 600, color: 'var(--accent-income)' }}>
+                      {<PrivateAmount>{money(rule503020.savingsAmount)}</PrivateAmount>} ({rule503020.actualSavingsPct}%)
                     </Typography>
                   </Box>
                   <LinearProgress
@@ -479,7 +483,7 @@ export function FinancialAssetSavingsSection({
                       borderRadius: 4,
                       bgcolor: 'action.hover',
                       '& .MuiLinearProgress-bar': {
-                        bgcolor: '#10B981',
+                        bgcolor: 'var(--accent-income-fill)',
                         borderRadius: 4
                       }
                     }}
@@ -495,8 +499,11 @@ export function FinancialAssetSavingsSection({
             <Paper
               variant="outlined"
               sx={{
-                p: 2.5,
-                borderRadius: '12px',
+                p: { xs: 1.5, sm: 2.5 },
+                borderRadius: 8,
+                minWidth: 0,
+                '& .MuiChip-root': { borderRadius: '8px !important', maxWidth: '100%', height: 'auto', minHeight: 24 },
+                '& .MuiChip-label': { whiteSpace: 'normal', overflowWrap: 'anywhere', py: 0.25 },
                 bgcolor: 'background.paper',
                 borderColor: 'var(--border-subtle)',
                 boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
@@ -508,20 +515,20 @@ export function FinancialAssetSavingsSection({
               <Box>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
                   <ShieldCheck size={18} color={runwayStatus.color} />
-                  <Typography variant="subtitle1" sx={{ fontWeight: 800, fontSize: 16 }}>
-                    Quỹ Dự Phòng Khẩn Cấp
+                  <Typography variant="subtitle1" sx={{ fontWeight: 600, fontSize: 16 }}>
+                    Quỹ dự phòng
                   </Typography>
                 </Box>
                 <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 12 }}>
-                  Thời gian sống sót an toàn nếu đột ngột mất toàn bộ nguồn thu nhập
+                  Số tháng quỹ có thể trang trải chi phí.
                 </Typography>
 
-                <Box sx={{ my: 3, textAlign: 'center', p: 2, bgcolor: 'action.hover', borderRadius: '10px' }}>
-                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700, textTransform: 'uppercase' }}>
+                <Box sx={{ my: 3, textAlign: 'center', p: 2, bgcolor: 'action.hover', borderRadius: '8px' }}>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, textTransform: 'uppercase' }}>
                     Thanh khoản duy trì thực tế
                   </Typography>
-                  <Typography variant="h3" sx={{ fontWeight: 900, color: runwayStatus.color, my: 0.5 }}>
-                    {runwayMonths} <span style={{ fontSize: '1.25rem', fontWeight: 700 }}>tháng</span>
+                  <Typography variant="h3" sx={{ fontWeight: 600, color: runwayStatus.color, my: 0.5 }}>
+                    {runwayMonths} <span style={{ fontSize: '1.25rem', fontWeight: 600 }}>tháng</span>
                   </Typography>
                   <Chip
                     label={runwayStatus.label}
@@ -529,7 +536,7 @@ export function FinancialAssetSavingsSection({
                     sx={{
                       bgcolor: `${runwayStatus.color}1A`,
                       color: runwayStatus.color,
-                      fontWeight: 800,
+                      fontWeight: 600,
                       border: `1px solid ${runwayStatus.color}4D`
                     }}
                   />
@@ -541,11 +548,11 @@ export function FinancialAssetSavingsSection({
               </Box>
 
               <Box sx={{ mt: 2, pt: 1.5, borderTop: '1px dashed var(--border-subtle)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650 }}>
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                   Chi phí duy trì/tháng:
                 </Typography>
-                <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.primary' }}>
-                  {money(monthlyBurn)}
+                <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.primary' }}>
+                  {<PrivateAmount>{money(monthlyBurn)}</PrivateAmount>}
                 </Typography>
               </Box>
             </Paper>

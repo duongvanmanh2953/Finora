@@ -65,6 +65,7 @@ export interface AIChatMessage {
   text: string;
   data?: any;
   actionPlan?: ActionPlan;
+  source?: 'gemini' | 'local';
   timestamp: string;
 }
 
@@ -80,9 +81,6 @@ export interface AIConversation {
 }
 
 export interface AIUsageMetrics {
-  totalRequests: number;
-  totalTokens: number;
-  estimatedCostVND: number;
   freeQuotaUsedToday: number;
   freeQuotaMaxDaily: number;
   isPro: boolean;

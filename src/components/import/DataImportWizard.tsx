@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { PrivateAmount } from '../common/PrivateAmount';
 import {
   Box,
   Button,
@@ -19,6 +20,7 @@ import {
   TableBody,
   TableContainer,
   Alert,
+  LinearProgress,
   FormControlLabel,
   Switch
 } from '@mui/material';
@@ -52,7 +54,7 @@ const STEPS = [
   'Mapping cột',
   'Mapping danh mục',
   'Xem trước',
-  'Kiểm tra trùng',
+  'Đối soát',
   'Xác nhận',
   'Hoàn thành'
 ];
@@ -63,7 +65,7 @@ interface Props {
 }
 
 export function DataImportWizard({ open, onClose }: Props) {
-  const { data, update, notify } = useFinance();
+  const { data, update, notify, balanceVisible } = useFinance();
   const accounts = data?.accounts || [];
   const categories = data?.categories || [];
   const existingTransactions = data?.transactions || [];
@@ -161,11 +163,17 @@ export function DataImportWizard({ open, onClose }: Props) {
   // Perform Final Commit
   const handleCommitImport = async () => {
     const { newTransactions, batchRecord } = commitImportBatch(staged, fileName, skipDuplicates);
+    const reconciledIds = new Set(staged.map(row => row.matchedTransactionId).filter((id): id is string => Boolean(id)));
 
     await update(d => ({
       ...d,
-      transactions: [...newTransactions, ...(d.transactions || [])]
-    }), `Đã import thành công ${newTransactions.length} giao dịch!`);
+      transactions: [
+        ...newTransactions,
+        ...(d.transactions || []).map(transaction =>
+          reconciledIds.has(transaction.id) ? { ...transaction, reconciledAt: new Date().toISOString() } : transaction
+        )
+      ]
+    }), `Đã nhập ${newTransactions.length} giao dịch mới và đối soát ${reconciledIds.size} giao dịch có sẵn.`);
 
     setCommittedBatch(batchRecord);
     setActiveStep(7); // Final success step
@@ -182,7 +190,11 @@ export function DataImportWizard({ open, onClose }: Props) {
       );
       return {
         ...d,
-        transactions: remainingTransactions
+        transactions: remainingTransactions.map(transaction =>
+          committedBatch.reconciledTransactionIds?.includes(transaction.id)
+            ? { ...transaction, reconciledAt: undefined }
+            : transaction
+        )
       };
     }, `Đã hoàn tác và xóa toàn bộ phiên import (${committedBatch.importedCount} giao dịch)!`);
 
@@ -193,6 +205,7 @@ export function DataImportWizard({ open, onClose }: Props) {
   // Duplicate & Valid stats
   const validCount = staged.filter(s => s.isValid).length;
   const duplicateCount = staged.filter(s => s.isDuplicate).length;
+  const reconciledCount = staged.filter(s => s.matchedTransactionId).length;
 
   return (
     <Dialog
@@ -202,28 +215,42 @@ export function DataImportWizard({ open, onClose }: Props) {
       fullWidth
       slotProps={{ paper: { sx: { borderRadius: '8px' } } }}
     >
-      <DialogTitle sx={{ fontWeight: 800, pb: 1 }}>
+      <DialogTitle sx={{ fontWeight: 600, pb: 1 }}>
         Trình Hướng Dẫn Chuyển Đổi Dữ Liệu (Import Wizard)
       </DialogTitle>
 
-      <Box sx={{ px: 3, pt: 1, pb: 2 }}>
-        <Stepper activeStep={activeStep} alternativeLabel>
-          {STEPS.map((label) => (
-            <Step key={label}>
-              <StepLabel sx={{ '& .MuiStepLabel-label': { fontSize: '0.75rem', fontWeight: 650 } }}>
-                {label}
-              </StepLabel>
-            </Step>
-          ))}
-        </Stepper>
+      <Box sx={{ px: { xs: 2, sm: 3 }, pt: 1, pb: 2 }}>
+        <Box sx={{ display: { xs: 'block', md: 'none' } }} aria-live="polite">
+          <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 1, mb: 0.75 }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>{STEPS[activeStep]}</Typography>
+            <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0 }}>Bước {activeStep + 1}/{STEPS.length}</Typography>
+          </Box>
+          <LinearProgress
+            variant="determinate"
+            value={((activeStep + 1) / STEPS.length) * 100}
+            aria-label={`Tiến độ import: bước ${activeStep + 1} trên ${STEPS.length}`}
+            sx={{ height: 6, borderRadius: 999, bgcolor: 'action.hover', '& .MuiLinearProgress-bar': { borderRadius: 999 } }}
+          />
+        </Box>
+        <Box sx={{ display: { xs: 'none', md: 'block' } }}>
+          <Stepper activeStep={activeStep} alternativeLabel>
+            {STEPS.map((label) => (
+              <Step key={label}>
+                <StepLabel sx={{ '& .MuiStepLabel-label': { fontSize: '0.75rem', fontWeight: 600 } }}>
+                  {label}
+                </StepLabel>
+              </Step>
+            ))}
+          </Stepper>
+        </Box>
       </Box>
 
-      <DialogContent dividers sx={{ minHeight: 380 }}>
+      <DialogContent dividers sx={{ minHeight: { xs: 280, sm: 380 } }}>
         {/* BƯỚC 1: CHỌN FILE */}
         {activeStep === 0 && (
           <Box sx={{ textAlign: 'center', py: 5 }}>
             <FileSpreadsheet size={48} color="#3b82f6" style={{ margin: '0 auto 16px' }} />
-            <Typography variant="h6" sx={{ fontWeight: 700, mb: 1 }}>
+            <Typography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>
               Chọn tệp dữ liệu CSV hoặc Excel
             </Typography>
             <Typography variant="body2" sx={{ color: 'text.secondary', maxWidth: 450, mx: 'auto', mb: 3 }}>
@@ -234,7 +261,7 @@ export function DataImportWizard({ open, onClose }: Props) {
               variant="contained"
               component="label"
               startIcon={<Upload size={18} />}
-              sx={{ fontWeight: 700, borderRadius: 2, px: 3, py: 1 }}
+              sx={{ fontWeight: 600, borderRadius: 2, px: 3, py: 1 }}
             >
               Tải file từ máy tính
               <input type="file" accept=".csv,.txt,.xlsx" hidden onChange={handleFileChange} />
@@ -250,14 +277,14 @@ export function DataImportWizard({ open, onClose }: Props) {
             </Alert>
 
             <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>
                 Định dạng phát hiện: {analysis.detectedFormat === 'money_lover' ? 'Money Lover Export' : 'Bảng tính CSV tiêu chuẩn'}
               </Typography>
               <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 2 }}>
                 Các cột được tìm thấy: {analysis.headers.join(' • ')}
               </Typography>
 
-              <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>
                 Mẫu 3 dòng đầu tiên trong file:
               </Typography>
               <TableContainer component={Paper} variant="outlined">
@@ -265,7 +292,7 @@ export function DataImportWizard({ open, onClose }: Props) {
                   <TableHead sx={{ bgcolor: 'action.hover' }}>
                     <TableRow>
                       {analysis.headers.slice(0, 5).map(h => (
-                        <TableCell key={h} sx={{ fontWeight: 700, fontSize: '0.75rem' }}>{h}</TableCell>
+                        <TableCell key={h} sx={{ fontWeight: 600, fontSize: '0.75rem' }}>{h}</TableCell>
                       ))}
                     </TableRow>
                   </TableHead>
@@ -287,7 +314,7 @@ export function DataImportWizard({ open, onClose }: Props) {
         {/* BƯỚC 3: MAPPING CÁC CỘT */}
         {activeStep === 2 && analysis && (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
               Gán các cột trong file tương ứng với trường dữ liệu của Finora:
             </Typography>
 
@@ -335,7 +362,7 @@ export function DataImportWizard({ open, onClose }: Props) {
         {/* BƯỚC 4: MAPPING DANH MỤC */}
         {activeStep === 3 && (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
               Ánh xạ danh mục từ file cũ sang danh mục Finora ({uniqueOldCategories.length} danh mục):
             </Typography>
 
@@ -346,14 +373,14 @@ export function DataImportWizard({ open, onClose }: Props) {
                 <Table size="small">
                   <TableHead sx={{ bgcolor: 'action.hover' }}>
                     <TableRow>
-                      <TableCell sx={{ fontWeight: 700 }}>Danh mục trong file cũ</TableCell>
-                      <TableCell sx={{ fontWeight: 700 }}>Danh mục Finora tương ứng</TableCell>
+                      <TableCell sx={{ fontWeight: 600 }}>Danh mục trong file cũ</TableCell>
+                      <TableCell sx={{ fontWeight: 600 }}>Danh mục Finora tương ứng</TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
                     {uniqueOldCategories.map(oldCat => (
                       <TableRow key={oldCat}>
-                        <TableCell sx={{ fontWeight: 650 }}>{oldCat}</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>{oldCat}</TableCell>
                         <TableCell>
                           <MuiSelect
                             label=""
@@ -374,7 +401,7 @@ export function DataImportWizard({ open, onClose }: Props) {
         {/* BƯỚC 5: PREVIEW DỮ LIỆU */}
         {activeStep === 4 && (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
               Xem trước {staged.length} giao dịch đã được bóc tách:
             </Typography>
 
@@ -382,21 +409,21 @@ export function DataImportWizard({ open, onClose }: Props) {
               <Table size="small">
                 <TableHead sx={{ bgcolor: 'action.hover' }}>
                   <TableRow>
-                    <TableCell sx={{ fontWeight: 700 }}>Ngày</TableCell>
-                    <TableCell sx={{ fontWeight: 700 }}>Giao dịch</TableCell>
-                    <TableCell align="right" sx={{ fontWeight: 700 }}>Số tiền</TableCell>
-                    <TableCell sx={{ fontWeight: 700 }}>Loại</TableCell>
-                    <TableCell sx={{ fontWeight: 700 }}>Danh mục</TableCell>
-                    <TableCell sx={{ fontWeight: 700 }}>Trạng thái</TableCell>
+                    <TableCell sx={{ fontWeight: 600 }}>Ngày</TableCell>
+                    <TableCell sx={{ fontWeight: 600 }}>Giao dịch</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 600 }}>Số tiền</TableCell>
+                    <TableCell sx={{ fontWeight: 600 }}>Loại</TableCell>
+                    <TableCell sx={{ fontWeight: 600 }}>Danh mục</TableCell>
+                    <TableCell sx={{ fontWeight: 600 }}>Trạng thái</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
                   {staged.slice(0, 15).map(s => (
                     <TableRow key={s.id} hover>
                       <TableCell>{formatVnDate(s.date)}</TableCell>
-                      <TableCell sx={{ fontWeight: 650 }}>{s.name}</TableCell>
-                      <TableCell align="right" sx={{ fontWeight: 700, color: s.type === 'income' ? '#10b981' : '#f43f5e' }}>
-                        {s.type === 'income' ? '+' : '-'}{money(s.amount)}
+                      <TableCell sx={{ fontWeight: 600 }}>{s.name}</TableCell>
+                      <TableCell align="right" sx={{ fontWeight: 600, color: s.type === 'income' ? '#10b981' : '#f43f5e' }}>
+                        {s.type === 'income' ? '+' : '-'}{<PrivateAmount>{money(s.amount)}</PrivateAmount>}
                       </TableCell>
                       <TableCell>
                         <Chip
@@ -409,7 +436,7 @@ export function DataImportWizard({ open, onClose }: Props) {
                       <TableCell>{s.categoryName || 'Chi tiêu khác'}</TableCell>
                       <TableCell>
                         {s.isDuplicate ? (
-                          <Chip label="Trùng khớp" color="warning" size="small" sx={{ height: 20, fontSize: '0.7rem' }} />
+                          <Chip label={s.matchedTransactionId ? 'Khớp giao dịch có sẵn' : 'Trùng khớp'} color="warning" size="small" sx={{ height: 20, fontSize: '0.7rem' }} />
                         ) : s.isValid ? (
                           <Chip label="Hợp lệ" color="success" size="small" sx={{ height: 20, fontSize: '0.7rem' }} />
                         ) : (
@@ -424,46 +451,81 @@ export function DataImportWizard({ open, onClose }: Props) {
           </Box>
         )}
 
-        {/* BƯỚC 6: CẢNH BÁO TRÙNG LẶP */}
+        {/* BƯỚC 6: ĐỐI SOÁT VÀ CẢNH BÁO TRÙNG */}
         {activeStep === 5 && (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-              Kiểm tra tính an toàn & dữ liệu trùng lặp:
+            <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
+              Đối chiếu sao kê với giao dịch đã ghi nhận:
             </Typography>
 
             <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 2 }}>
-              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 2, textAlign: 'center', mb: 2 }}>
+              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, 1fr)', sm: 'repeat(4, 1fr)' }, gap: 2, textAlign: 'center', mb: 2 }}>
                 <Box>
                   <Typography variant="caption" sx={{ color: 'text.secondary' }}>Tổng số dòng</Typography>
-                  <Typography variant="h5" sx={{ fontWeight: 800 }}>{staged.length}</Typography>
+                  <Typography variant="h5" sx={{ fontWeight: 600 }}>{staged.length}</Typography>
                 </Box>
                 <Box>
-                  <Typography variant="caption" sx={{ color: '#10b981', fontWeight: 700 }}>Hợp lệ</Typography>
-                  <Typography variant="h5" sx={{ fontWeight: 800, color: '#10b981' }}>{validCount}</Typography>
+                  <Typography variant="caption" sx={{ color: '#10b981', fontWeight: 600 }}>Hợp lệ</Typography>
+                  <Typography variant="h5" sx={{ fontWeight: 600, color: '#10b981' }}>{validCount}</Typography>
                 </Box>
                 <Box>
-                  <Typography variant="caption" sx={{ color: '#f59e0b', fontWeight: 700 }}>Phát hiện trùng</Typography>
-                  <Typography variant="h5" sx={{ fontWeight: 800, color: '#f59e0b' }}>{duplicateCount}</Typography>
+                  <Typography variant="caption" sx={{ color: '#f59e0b', fontWeight: 600 }}>Phát hiện trùng</Typography>
+                  <Typography variant="h5" sx={{ fontWeight: 600, color: '#f59e0b' }}>{duplicateCount}</Typography>
+                </Box>
+                <Box>
+                  <Typography variant="caption" sx={{ color: 'primary.main', fontWeight: 600 }}>Có thể đối soát</Typography>
+                  <Typography variant="h5" sx={{ fontWeight: 600, color: 'primary.main' }}>{reconciledCount}</Typography>
                 </Box>
               </Box>
 
-              {duplicateCount > 0 ? (
+              {reconciledCount > 0 ? (
                 <Alert severity="warning" icon={<AlertTriangle size={18} />}>
-                  Phát hiện <strong>{duplicateCount}</strong> giao dịch có cùng số tiền và ngày trùng khớp với dữ liệu đã có trong sổ. Bật tùy chọn bỏ qua giao dịch trùng lặp để tránh cộng dồn hai lần.
+                  Tìm thấy <strong>{reconciledCount}</strong> giao dịch khớp ngày, số tiền, loại và nội dung. Khi xác nhận, Finora đánh dấu các giao dịch hiện có đã đối soát và không nhập lại để tránh tính hai lần.
                 </Alert>
               ) : (
                 <Alert severity="success" icon={<CheckCircle2 size={18} />}>
-                  Không phát hiện giao dịch trùng lặp nào. Dữ liệu sạch sẽ và sẵn sàng để nhập!
+                  Chưa tìm thấy giao dịch đã ghi nhận để đối soát. Các dòng hợp lệ sẽ được nhập mới.
                 </Alert>
               )}
             </Paper>
+            <TableContainer component={Paper} variant="outlined" sx={{ maxHeight: 230 }}>
+              <Table size="small" stickyHeader>
+                <TableHead>
+                  <TableRow>
+                    <TableCell>Ngày</TableCell>
+                    <TableCell>Nội dung sao kê</TableCell>
+                    <TableCell align="right">Số tiền</TableCell>
+                    <TableCell>Kết quả</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {staged.slice(0, 30).map(row => (
+                    <TableRow key={row.id}>
+                      <TableCell>{formatVnDate(row.date)}</TableCell>
+                      <TableCell>{row.name}</TableCell>
+                      <TableCell align="right">{money(row.amount)}₫</TableCell>
+                      <TableCell>
+                        {row.matchedTransactionId ? (
+                          <Chip label="Đã có trong sổ · sẽ đối soát" color="info" size="small" />
+                        ) : row.isValid ? (
+                          <Chip label="Chưa có · sẽ nhập mới" color="success" size="small" />
+                        ) : (
+                          <Chip label={row.validationError || 'Không hợp lệ'} color="error" size="small" />
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+            {staged.length > 30 && <Typography variant="caption" color="text.secondary">Đang hiển thị 30 trên {staged.length} dòng; các dòng còn lại được xử lý theo cùng quy tắc.</Typography>}
           </Box>
         )}
 
         {/* BƯỚC 7: XÁC NHẬN IMPORT */}
         {activeStep === 6 && (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
-            <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
               Xác nhận thông số nhập dữ liệu:
             </Typography>
 
@@ -472,7 +534,7 @@ export function DataImportWizard({ open, onClose }: Props) {
                 label="Chọn Tài khoản / Ví lưu trữ mặc định *"
                 value={targetAccountId}
                 onChange={(val) => setTargetAccountId(val)}
-                options={accounts.map(a => ({ value: a.id, label: `${a.name} (${money(a.openingBalance)})` }))}
+                options={accounts.map(a => ({ value: a.id, label: balanceVisible ? `${a.name} (${money(a.openingBalance)})` : `${a.name} (••••••)` }))}
               />
 
               <FormControlLabel
@@ -497,7 +559,7 @@ export function DataImportWizard({ open, onClose }: Props) {
         {activeStep === 7 && committedBatch && (
           <Box sx={{ textAlign: 'center', py: 4 }}>
             <CheckCircle2 size={56} color="#10b981" style={{ margin: '0 auto 16px' }} />
-            <Typography variant="h5" sx={{ fontWeight: 800, mb: 1, color: '#10b981' }}>
+            <Typography variant="h5" sx={{ fontWeight: 600, mb: 1, color: '#10b981' }}>
               Nhập Dữ Liệu Thành Công!
             </Typography>
             <Typography variant="body1" sx={{ color: 'text.secondary', mb: 3 }}>
@@ -519,7 +581,7 @@ export function DataImportWizard({ open, onClose }: Props) {
                 color="error"
                 startIcon={<RotateCcw size={16} />}
                 onClick={handleRollback}
-                sx={{ fontWeight: 700 }}
+                sx={{ fontWeight: 600 }}
               >
                 Hoàn tác phiên này (Rollback)
               </Button>
@@ -527,7 +589,7 @@ export function DataImportWizard({ open, onClose }: Props) {
                 variant="contained"
                 color="primary"
                 onClick={onClose}
-                sx={{ fontWeight: 700 }}
+                sx={{ fontWeight: 600 }}
               >
                 Xong
               </Button>
@@ -574,7 +636,7 @@ export function DataImportWizard({ open, onClose }: Props) {
         )}
 
         {activeStep === 6 && (
-          <Button variant="contained" color="primary" onClick={handleCommitImport} sx={{ fontWeight: 800 }}>
+          <Button variant="contained" color="primary" onClick={handleCommitImport} sx={{ fontWeight: 600 }}>
             Tiến hành Import ngay
           </Button>
         )}

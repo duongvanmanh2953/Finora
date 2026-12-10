@@ -33,7 +33,7 @@ interface Props {
 }
 
 export function QrPaymentScannerModal({ open, onClose }: Props) {
-  const { data, update, notify } = useFinance();
+  const { data, update, notify, balanceVisible } = useFinance();
   const accounts = data?.accounts || [];
   const categories = data?.categories || [];
 
@@ -129,7 +129,7 @@ export function QrPaymentScannerModal({ open, onClose }: Props) {
     await update(d => ({
       ...d,
       transactions: [newTx, ...(d.transactions || [])]
-    }), `Đã lưu giao dịch chi tiêu: -${money(amt)} vào sổ tài chính!`);
+    }), `Đã lưu giao dịch chi tiêu: -${balanceVisible ? money(amt) : '••••••'} vào sổ tài chính!`);
 
     onClose();
   };
@@ -140,9 +140,9 @@ export function QrPaymentScannerModal({ open, onClose }: Props) {
       onClose={onClose}
       maxWidth="sm"
       fullWidth
-      slotProps={{ paper: { sx: { borderRadius: '12px', maxWidth: { xs: '100%', sm: 540 } } } }}
+      slotProps={{ paper: { sx: { borderRadius: '8px', maxWidth: { xs: '100%', sm: 540 } } } }}
     >
-      <DialogTitle sx={{ fontWeight: 800, pb: 1, display: 'flex', alignItems: 'center', gap: 1.5 }}>
+      <DialogTitle sx={{ fontWeight: 600, pb: 1, display: 'flex', alignItems: 'center', gap: 1.5 }}>
         <QrCode size={22} color="#10b981" />
         Quét Mã QR Thanh Toán (VietQR)
       </DialogTitle>
@@ -154,7 +154,7 @@ export function QrPaymentScannerModal({ open, onClose }: Props) {
             variant="outlined"
             component="label"
             startIcon={<Upload size={16} />}
-            sx={{ fontWeight: 700, borderRadius: 2, flexShrink: 0 }}
+            sx={{ fontWeight: 600, borderRadius: 2, flexShrink: 0 }}
           >
             Tải ảnh mã QR
             <input type="file" accept="image/*" hidden onChange={handleImageUpload} />
@@ -199,7 +199,7 @@ export function QrPaymentScannerModal({ open, onClose }: Props) {
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                 <Landmark size={24} color="#10b981" />
                 <Box>
-                  <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
                     {parsed.bankName || parsed.bankShortName}
                   </Typography>
                   <Typography variant="caption" sx={{ color: 'text.secondary' }}>
@@ -207,7 +207,7 @@ export function QrPaymentScannerModal({ open, onClose }: Props) {
                   </Typography>
                 </Box>
               </Box>
-              <Chip label="VietQR Hợp lệ" size="small" color="success" sx={{ fontWeight: 700, height: 22 }} />
+              <Chip label="VietQR Hợp lệ" size="small" color="success" sx={{ fontWeight: 600, height: 22 }} />
             </Box>
 
             <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.5 }}>
@@ -215,7 +215,7 @@ export function QrPaymentScannerModal({ open, onClose }: Props) {
                 <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                   Số tài khoản nhận
                 </Typography>
-                <Typography variant="body1" sx={{ fontWeight: 750, fontFamily: 'monospace' }}>
+                <Typography variant="body1" sx={{ fontWeight: 600, fontFamily: 'monospace' }}>
                   {parsed.accountNumber}
                 </Typography>
               </Box>
@@ -223,7 +223,7 @@ export function QrPaymentScannerModal({ open, onClose }: Props) {
                 <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                   Chủ tài khoản
                 </Typography>
-                <Typography variant="body1" sx={{ fontWeight: 750 }}>
+                <Typography variant="body1" sx={{ fontWeight: 600 }}>
                   {parsed.accountName || 'Chưa cung cấp'}
                 </Typography>
               </Box>
@@ -250,7 +250,7 @@ export function QrPaymentScannerModal({ open, onClose }: Props) {
                 size="small"
                 startIcon={<Copy size={15} />}
                 onClick={handleCopyInfo}
-                sx={{ textTransform: 'none', fontWeight: 700 }}
+                sx={{ textTransform: 'none', fontWeight: 600 }}
               >
                 Sao chép
               </Button>
@@ -261,7 +261,7 @@ export function QrPaymentScannerModal({ open, onClose }: Props) {
                   color="info"
                   startIcon={<ExternalLink size={15} />}
                   onClick={handleOpenBankApp}
-                  sx={{ textTransform: 'none', fontWeight: 700 }}
+                  sx={{ textTransform: 'none', fontWeight: 600 }}
                 >
                   Mở app
                 </Button>
@@ -270,7 +270,7 @@ export function QrPaymentScannerModal({ open, onClose }: Props) {
 
             {/* SAVE TRANSACTION SECTION */}
             <Box sx={{ pt: 2, borderTop: '1px solid var(--border-subtle)', display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
                 Ghi nhận vào Sổ Chi Tiêu Finora:
               </Typography>
               <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1.2fr 1fr' }, gap: 1.5 }}>
@@ -278,7 +278,7 @@ export function QrPaymentScannerModal({ open, onClose }: Props) {
                   label="Ví / Tài khoản nguồn đã trừ tiền *"
                   value={sourceAccountId}
                   onChange={(val) => setSourceAccountId(val)}
-                  options={accounts.map(a => ({ value: a.id, label: `${a.name} (${money(a.openingBalance)})` }))}
+                  options={accounts.map(a => ({ value: a.id, label: balanceVisible ? `${a.name} (${money(a.openingBalance)})` : `${a.name} (••••••)` }))}
                 />
                 <MuiSelect
                   label="Danh mục chi tiêu *"
@@ -315,7 +315,7 @@ export function QrPaymentScannerModal({ open, onClose }: Props) {
             color="primary"
             startIcon={<CheckCircle2 size={16} />}
             onClick={handleSaveExpense}
-            sx={{ fontWeight: 800 }}
+            sx={{ fontWeight: 600 }}
           >
             Lưu chi tiêu
           </Button>

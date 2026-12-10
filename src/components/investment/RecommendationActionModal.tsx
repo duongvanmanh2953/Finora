@@ -57,7 +57,7 @@ export function RecommendationActionModal({
       slotProps={{
         paper: {
           sx: {
-            borderRadius: '16px',
+            borderRadius: '8px',
             bgcolor: 'background.paper',
             border: '1px solid var(--border-subtle)',
             boxShadow: '0 20px 40px rgba(0, 0, 0, 0.25)',
@@ -80,12 +80,12 @@ export function RecommendationActionModal({
           bgcolor: 'action.hover'
         }}
       >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, flexWrap: 'wrap' }}>
           <Box
             sx={{
               width: 38,
               height: 38,
-              borderRadius: '10px',
+              borderRadius: '8px',
               bgcolor: `${recommendation.badgeColor}1A`,
               display: 'flex',
               alignItems: 'center',
@@ -104,7 +104,7 @@ export function RecommendationActionModal({
                 sx={{
                   height: 20,
                   fontSize: 10,
-                  fontWeight: 800,
+                  fontWeight: 600,
                   letterSpacing: '0.04em',
                   bgcolor: `${recommendation.badgeColor}15`,
                   color: recommendation.badgeColor
@@ -116,7 +116,7 @@ export function RecommendationActionModal({
                 sx={{
                   height: 20,
                   fontSize: 10.5,
-                  fontWeight: 700,
+                  fontWeight: 600,
                   bgcolor: 'action.selected'
                 }}
               />
@@ -134,7 +134,7 @@ export function RecommendationActionModal({
 
       <DialogContent sx={{ p: { xs: 2.5, sm: 3 } }}>
         {/* TITLE */}
-        <Typography variant="h6" sx={{ fontWeight: 800, fontSize: { xs: 16, sm: 18 }, lineHeight: 1.35, mb: 1.5 }}>
+        <Typography variant="h6" sx={{ fontWeight: 600, fontSize: { xs: 16, sm: 18 }, lineHeight: 1.35, mb: 1.5 }}>
           {recommendation.title}
         </Typography>
 
@@ -142,20 +142,20 @@ export function RecommendationActionModal({
         <Box
           sx={{
             p: 2,
-            borderRadius: '10px',
+            borderRadius: '8px',
             bgcolor: `${recommendation.badgeColor}0D`,
             borderLeft: `4px solid ${recommendation.badgeColor}`,
             mb: 2.5
           }}
         >
-          <Typography variant="body2" sx={{ color: 'text.primary', fontWeight: 650, lineHeight: 1.5 }}>
+          <Typography variant="body2" sx={{ color: 'text.primary', fontWeight: 600, lineHeight: 1.5 }}>
             {recommendation.summary}
           </Typography>
         </Box>
 
         {/* DETAILED INSIGHT */}
         <Box sx={{ mb: 2.5 }}>
-          <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'flex', alignItems: 'center', gap: 0.5, mb: 0.75 }}>
+          <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'flex', alignItems: 'center', gap: 0.5, mb: 0.75 }}>
             <Lightbulb size={13} color={recommendation.badgeColor} />
             Phân tích & Lý do khuyến nghị
           </Typography>
@@ -169,13 +169,13 @@ export function RecommendationActionModal({
           <Box
             sx={{
               p: 2,
-              borderRadius: '12px',
+              borderRadius: '8px',
               bgcolor: 'action.hover',
               border: '1px solid var(--border-subtle)',
               mb: 2.5
             }}
           >
-            <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.primary', display: 'block', mb: 1.5 }}>
+            <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.primary', display: 'block', mb: 1.5 }}>
               📊 Dự phóng tác động tài chính (Mô phỏng tự động)
             </Typography>
 
@@ -184,16 +184,16 @@ export function RecommendationActionModal({
                 <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', fontSize: 11 }}>
                   {sim.beforeLabel}
                 </Typography>
-                <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.secondary', mt: 0.25 }}>
+                <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.secondary', mt: 0.25 }}>
                   {sim.beforeValue}
                 </Typography>
               </Box>
 
               <Box sx={{ p: 1.5, borderRadius: '8px', bgcolor: 'background.paper', border: '1px solid #10B981', borderLeft: '3px solid #10B981' }}>
-                <Typography variant="caption" sx={{ color: '#059669', display: 'block', fontSize: 11, fontWeight: 700 }}>
+                <Typography variant="caption" sx={{ color: '#059669', display: 'block', fontSize: 11, fontWeight: 600 }}>
                   {sim.afterLabel}
                 </Typography>
-                <Typography variant="subtitle2" sx={{ fontWeight: 900, color: '#10B981', mt: 0.25 }}>
+                <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#10B981', mt: 0.25 }}>
                   {sim.afterValue}
                 </Typography>
               </Box>
@@ -202,16 +202,16 @@ export function RecommendationActionModal({
             {/* Allocation bars if available */}
             {sim.recommendedAllocation && (
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, mt: 1 }}>
-                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700, fontSize: 11.5 }}>
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: 11.5 }}>
                   Cơ cấu danh mục đề xuất:
                 </Typography>
                 {sim.recommendedAllocation.map((item, idx) => (
                   <Box key={idx}>
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.25, fontSize: 11 }}>
-                      <Typography variant="caption" sx={{ fontWeight: 650, color: 'text.primary' }}>
+                      <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.primary' }}>
                         {item.label}
                       </Typography>
-                      <Typography variant="caption" sx={{ fontWeight: 800, color: item.color }}>
+                      <Typography variant="caption" sx={{ fontWeight: 600, color: item.color }}>
                         Hiện tại {item.currentPct}% → Mục tiêu {item.targetPct}%
                       </Typography>
                     </Box>
@@ -236,7 +236,7 @@ export function RecommendationActionModal({
         <Box
           sx={{
             p: 1.5,
-            borderRadius: '10px',
+            borderRadius: '8px',
             bgcolor: `${recommendation.impactColor}12`,
             border: `1px solid ${recommendation.impactColor}33`,
             display: 'flex',
@@ -246,18 +246,18 @@ export function RecommendationActionModal({
         >
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <TrendingUp size={18} color={recommendation.impactColor} />
-            <Typography variant="body2" sx={{ fontWeight: 800, color: 'text.primary' }}>
+            <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary' }}>
               Ước tính giá trị mang lại:
             </Typography>
           </Box>
-          <Typography variant="subtitle2" sx={{ fontWeight: 900, color: recommendation.impactColor }}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 600, color: recommendation.impactColor }}>
             {recommendation.impactMetric}
           </Typography>
         </Box>
       </DialogContent>
 
       <DialogActions sx={{ px: 3, py: 2, bgcolor: 'action.hover', borderTop: '1px solid var(--border-subtle)', gap: 1 }}>
-        <Button variant="outlined" onClick={onClose} sx={{ textTransform: 'none', fontWeight: 700, color: 'text.secondary' }}>
+        <Button variant="outlined" onClick={onClose} sx={{ textTransform: 'none', fontWeight: 600, color: 'text.secondary' }}>
           Để sau
         </Button>
         <Button
@@ -267,7 +267,7 @@ export function RecommendationActionModal({
           sx={{
             bgcolor: '#10B981',
             color: '#FFFFFF',
-            fontWeight: 800,
+            fontWeight: 600,
             textTransform: 'none',
             px: 2.5,
             '&:hover': { bgcolor: '#059669' }

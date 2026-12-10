@@ -1,0 +1,112 @@
+[
+  {
+    "route": "/",
+    "w": 1440,
+    "scroll": 1430,
+    "headings": [
+      "Tổng quan",
+      "Tổng quan tài chính",
+      "Tổng quan tài chính",
+      "Tự động ghi giao dịch định kỳ",
+      "Sức khỏe tài chính"
+    ],
+    "charts": [
+      {
+        "w": 594,
+        "h": 240,
+        "lines": 1,
+        "bars": 0
+      }
+    ],
+    "active": [],
+    "body": "Tổng quan 0 28 ngày Hôm nay 0đ VIP GOLD 2 N Chào buổi chiều! Tổng quan tài chính Theo dõi và kiểm soát dòng tiền của bạn. Tháng 12/2026 (Hiện tại) Hướng dẫn Nhập nhanh... Tổng tài sản & số dư •••••••• 5 tài khoản · Tiền mặt: •••••••• Thận trọng Tổng thu nhập •••••••• -28% so với tháng trước Tổng chi"
+  },
+  {
+    "route": "/",
+    "w": 768,
+    "scroll": 758,
+    "headings": [
+      "Tổng quan",
+      "Tổng quan tài chính",
+      "Tổng quan tài chính",
+      "Tự động ghi giao dịch định kỳ",
+      "Sức khỏe tài chính"
+    ],
+    "charts": [],
+    "active": [],
+    "body": "Tổng quan 0 28 ngày VIP GOLD 2 N Chào buổi chiều! Tổng quan tài chính Theo dõi và kiểm soát dòng tiền của bạn. Tháng 12/2026 (Hiện tại) Hướng dẫn Nhập nhanh... Tổng tài sản & số dư •••••••• 5 tài khoản · Tiền mặt: •••••••• Thận trọng Tổng thu nhập •••••••• -28% so với tháng trước Tổng chi tiêu •••••"
+  },
+  {
+    "route": "/",
+    "w": 390,
+    "scroll": 390,
+    "headings": [
+      "Tổng quan",
+      "Tổng quan tài chính",
+      "Tổng quan tài chính",
+      "Tự động ghi giao dịch định kỳ",
+      "Sức khỏe tài chính"
+    ],
+    "charts": [],
+    "active": [],
+    "body": "Tổng quan 0 2 N Chào buổi chiều! Tổng quan tài chính Theo dõi và kiểm soát dòng tiền của bạn. Tháng 12/2026 (Hiện tại) Nhập nhanh... Tổng tài sản & số dư •••••••• 5 tài khoản · Tiền mặt: •••••••• Thận trọng Tổng thu nhập •••••••• -28% so với tháng trước Tổng chi tiêu •••••••• TB: ••••••••/ngày -100%"
+  },
+  {
+    "route": "/reports",
+    "w": 1440,
+    "scroll": 1430,
+    "headings": [
+      "Báo cáo & Thống kê"
+    ],
+    "charts": [
+      {
+        "w": 1030,
+        "h": 320,
+        "lines": 0,
+        "bars": 1
+      }
+    ],
+    "active": [
+      {
+        "txt": "Dòng tiền",
+        "bg": "rgb(51, 93, 78)",
+        "color": "rgb(255, 255, 255)"
+      },
+      {
+        "txt": "Thẻ dòng",
+        "bg": "rgb(51, 93, 78)",
+        "color": "rgb(255, 255, 255)"
+      }
+    ],
+    "body": "Báo cáo & Phân tích 0 28 ngày Hôm nay 0đ VIP GOLD 2 Thêm giao dịch N Báo cáo & Thống kê Dòng tiền, số dư và tài sản trong kỳ. Hướng dẫn Xuất CSV Tất cả Sức khỏe tài chính Dòng tiền Chuyển số dư Tài sản & tiết kiệm Thời gian Tháng này Thời gian 01/12/2026 – 08/12/2026 Thu nhập trong kỳ 0% +•••••• Kỳ "
+  },
+  {
+    "route": "/reports",
+    "w": 390,
+    "scroll": 390,
+    "headings": [
+      "Báo cáo & Thống kê"
+    ],
+    "charts": [
+      {
+        "w": 334,
+        "h": 240,
+        "lines": 0,
+        "bars": 1
+      }
+    ],
+    "active": [
+      {
+        "txt": "Dòng tiền",
+        "bg": "rgb(51, 93, 78)",
+        "color": "rgb(255, 255, 255)"
+      },
+      {
+        "txt": "Thẻ dòng",
+        "bg": "rgb(51, 93, 78)",
+        "color": "rgb(255, 255, 255)"
+      }
+    ],
+    "body": "Báo cáo & Phân tích 0 2 N Báo cáo & Thống kê Dòng tiền, số dư và tài sản trong kỳ. Xuất CSV Tất cả Sức khỏe tài chính Dòng tiền Chuyển số dư Tài sản & tiết kiệm Thời gian Tháng này Thời gian 01/12/2026 – 08/12/2026 Thu nhập trong kỳ 0% +•••••• Kỳ trước •••••• Chi tiêu trong kỳ -100% -•••••• Kỳ trước"
+  }
+]

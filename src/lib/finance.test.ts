@@ -131,7 +131,7 @@ describe('Quy tắc tài chính cơ bản', () => {
   it('lọc ngày và định dạng VND', () => {
     expect(inRange(base('expense', 1), '2026-10-01', '2026-10-09')).toBe(true);
     expect(inRange(base('expense', 1), '2026-10-10', '2026-10-20')).toBe(false);
-    expect(money(1500000)).toBe('1,500,000 ₫');
+    expect(money(1500000)).toBe('1.500.000 ₫');
   });
 
   it('tài sản ròng không cộng mục tiêu tiết kiệm hai lần', () => {

@@ -228,7 +228,7 @@ export function SyncStatusBadge() {
             height: 38,
             minWidth: 38,
             minHeight: 38,
-            borderRadius: '12px',
+            borderRadius: '8px',
             bgcolor: status.bgColor,
             border: `1.5px solid ${status.borderColor}`,
             color: status.color,
@@ -251,7 +251,7 @@ export function SyncStatusBadge() {
                 height: 16,
                 minWidth: 16,
                 padding: '0 4px',
-                fontWeight: 800,
+                fontWeight: 600,
                 top: -4,
                 right: -4,
                 boxShadow: '0 0 0 2px var(--bg-surface, #1E293B)'
@@ -290,7 +290,7 @@ export function SyncStatusBadge() {
               p: { xs: 2.5, sm: 3 },
               width: { xs: 'calc(100vw - 32px)', sm: 440 },
               maxWidth: 440,
-              borderRadius: '24px',
+              borderRadius: '8px',
               bgcolor: (theme) => (theme.palette.mode === 'dark' ? 'rgba(17, 24, 39, 0.96)' : 'rgba(255, 255, 255, 0.98)'),
               backdropFilter: 'blur(24px)',
               WebkitBackdropFilter: 'blur(24px)',
@@ -314,7 +314,7 @@ export function SyncStatusBadge() {
                   justifyContent: 'center',
                   width: 48,
                   height: 48,
-                  borderRadius: '16px',
+                  borderRadius: '8px',
                   bgcolor: status.bgColor,
                   color: status.color,
                   border: `1.5px solid ${status.borderColor}`,
@@ -326,7 +326,7 @@ export function SyncStatusBadge() {
 
               <Box>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <Typography variant="h6" sx={{ fontWeight: 800, fontSize: 16.5, lineHeight: 1.25 }}>
+                  <Typography variant="h6" sx={{ fontWeight: 600, fontSize: 16.5, lineHeight: 1.25 }}>
                     {status.title}
                   </Typography>
                 </Box>
@@ -341,7 +341,7 @@ export function SyncStatusBadge() {
               onClick={handleClose}
               sx={{
                 color: 'text.secondary',
-                borderRadius: '10px',
+                borderRadius: '8px',
                 p: 0.75,
                 '&:hover': { bgcolor: 'action.hover' }
               }}
@@ -355,7 +355,7 @@ export function SyncStatusBadge() {
           <Box
             sx={{
               p: 2,
-              borderRadius: '16px',
+              borderRadius: '8px',
               bgcolor: status.bgColor,
               border: `1px solid ${status.borderColor}`,
               display: 'flex',
@@ -364,7 +364,7 @@ export function SyncStatusBadge() {
             }}
           >
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 800, fontSize: 13, color: status.color }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 600, fontSize: 13, color: status.color }}>
                 {status.badgeText}
               </Typography>
               <Chip
@@ -374,7 +374,7 @@ export function SyncStatusBadge() {
                 sx={{
                   height: 22,
                   fontSize: 10.5,
-                  fontWeight: 700,
+                  fontWeight: 600,
                   bgcolor: 'background.paper',
                   border: `1px solid ${status.borderColor}`
                 }}
@@ -405,7 +405,7 @@ export function SyncStatusBadge() {
             <Box
               sx={{
                 p: 1.75,
-                borderRadius: '16px',
+                borderRadius: '8px',
                 bgcolor: 'action.hover',
                 border: '1px solid',
                 borderColor: 'divider',
@@ -416,7 +416,7 @@ export function SyncStatusBadge() {
             >
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'text.secondary' }}>
                 <Zap size={15} color="#10B981" />
-                <Typography variant="caption" sx={{ fontWeight: 700, fontSize: 11.5 }}>
+                <Typography variant="caption" sx={{ fontWeight: 600, fontSize: 11.5 }}>
                   Độ trễ (Ping)
                 </Typography>
               </Box>
@@ -424,7 +424,7 @@ export function SyncStatusBadge() {
                 <Typography
                   variant="body1"
                   sx={{
-                    fontWeight: 850,
+                    fontWeight: 600,
                     fontSize: 16,
                     color: isOffline ? 'text.secondary' : liveLatency < 80 ? '#10B981' : '#F59E0B'
                   }}
@@ -441,7 +441,7 @@ export function SyncStatusBadge() {
             <Box
               sx={{
                 p: 1.75,
-                borderRadius: '16px',
+                borderRadius: '8px',
                 bgcolor: 'action.hover',
                 border: '1px solid',
                 borderColor: 'divider',
@@ -452,12 +452,12 @@ export function SyncStatusBadge() {
             >
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'text.secondary' }}>
                 <Activity size={15} color="#3B82F6" />
-                <Typography variant="caption" sx={{ fontWeight: 700, fontSize: 11.5 }}>
+                <Typography variant="caption" sx={{ fontWeight: 600, fontSize: 11.5 }}>
                   Kiểu mạng
                 </Typography>
               </Box>
               <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 0.75, mt: 0.25 }}>
-                <Typography variant="body1" sx={{ fontWeight: 850, fontSize: 15, textTransform: 'capitalize' }}>
+                <Typography variant="body1" sx={{ fontWeight: 600, fontSize: 15, textTransform: 'capitalize' }}>
                   {connDetails.type === 'cellular' ? '4G Di động' : connDetails.type === 'wifi' ? 'Wi-Fi' : connDetails.type === 'ethernet' ? 'Mạng LAN' : 'Internet'}
                 </Typography>
                 <Typography variant="caption" sx={{ fontSize: 11, color: 'text.secondary' }}>
@@ -470,7 +470,7 @@ export function SyncStatusBadge() {
             <Box
               sx={{
                 p: 1.75,
-                borderRadius: '16px',
+                borderRadius: '8px',
                 bgcolor: 'action.hover',
                 border: '1px solid',
                 borderColor: 'divider',
@@ -481,7 +481,7 @@ export function SyncStatusBadge() {
             >
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'text.secondary' }}>
                 <Cloud size={15} color="#8B5CF6" />
-                <Typography variant="caption" sx={{ fontWeight: 700, fontSize: 11.5 }}>
+                <Typography variant="caption" sx={{ fontWeight: 600, fontSize: 11.5 }}>
                   Máy chủ Finora
                 </Typography>
               </Box>
@@ -489,7 +489,7 @@ export function SyncStatusBadge() {
                 <Typography
                   variant="body1"
                   sx={{
-                    fontWeight: 850,
+                    fontWeight: 600,
                     fontSize: 14.5,
                     color: serverReachable ? '#10B981' : isOffline ? 'text.secondary' : '#F59E0B'
                   }}
@@ -503,7 +503,7 @@ export function SyncStatusBadge() {
             <Box
               sx={{
                 p: 1.75,
-                borderRadius: '16px',
+                borderRadius: '8px',
                 bgcolor: 'action.hover',
                 border: '1px solid',
                 borderColor: 'divider',
@@ -514,12 +514,12 @@ export function SyncStatusBadge() {
             >
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'text.secondary' }}>
                 <Database size={15} color="#EC4899" />
-                <Typography variant="caption" sx={{ fontWeight: 700, fontSize: 11.5 }}>
+                <Typography variant="caption" sx={{ fontWeight: 600, fontSize: 11.5 }}>
                   Bộ nhớ máy
                 </Typography>
               </Box>
               <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 0.75, mt: 0.25 }}>
-                <Typography variant="body1" sx={{ fontWeight: 850, fontSize: 14.5, color: '#10B981' }}>
+                <Typography variant="body1" sx={{ fontWeight: 600, fontSize: 14.5, color: '#10B981' }}>
                   IndexedDB
                 </Typography>
                 <Typography variant="caption" sx={{ fontSize: 11, color: 'text.secondary' }}>
@@ -533,7 +533,7 @@ export function SyncStatusBadge() {
           <Box
             sx={{
               p: 1.75,
-              borderRadius: '16px',
+              borderRadius: '8px',
               bgcolor: pendingCount > 0 ? 'rgba(245, 158, 11, 0.12)' : 'rgba(16, 185, 129, 0.08)',
               border: '1px solid',
               borderColor: pendingCount > 0 ? 'rgba(245, 158, 11, 0.3)' : 'rgba(16, 185, 129, 0.25)',
@@ -550,7 +550,7 @@ export function SyncStatusBadge() {
                 <ShieldCheck size={18} color="#10B981" />
               )}
               <Box>
-                <Typography variant="subtitle2" sx={{ fontWeight: 800, fontSize: 13 }}>
+                <Typography variant="subtitle2" sx={{ fontWeight: 600, fontSize: 13 }}>
                   {pendingCount > 0 ? `${pendingCount} thao tác đang đợi đồng bộ` : 'Dữ liệu đã đồng bộ hoàn toàn'}
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11.5 }}>
@@ -574,9 +574,9 @@ export function SyncStatusBadge() {
               startIcon={checkingNetwork ? <CircularProgress size={16} color="inherit" /> : <RefreshCw size={16} />}
               sx={{
                 flex: 1,
-                fontWeight: 750,
+                fontWeight: 600,
                 fontSize: 13,
-                borderRadius: '14px',
+                borderRadius: '8px',
                 py: 1.2,
                 borderWidth: '1.5px',
                 textTransform: 'none',
@@ -605,9 +605,9 @@ export function SyncStatusBadge() {
               }
               sx={{
                 flex: 1.15,
-                fontWeight: 800,
+                fontWeight: 600,
                 fontSize: 13,
-                borderRadius: '14px',
+                borderRadius: '8px',
                 py: 1.2,
                 textTransform: 'none',
                 boxShadow: isGuest

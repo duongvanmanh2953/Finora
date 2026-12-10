@@ -1,4 +1,4 @@
-import React, { useState, useEffect, createContext, useContext } from 'react';
+import React, { useState, useEffect, useId, createContext, useContext } from 'react';
 import {
   Dialog,
   DialogTitle,
@@ -7,8 +7,7 @@ import {
   Typography,
   Box,
   Tooltip,
-  Chip,
-  Button
+  Chip
 } from '@mui/material';
 import { Maximize2, Minimize2, RotateCw } from 'lucide-react';
 
@@ -56,288 +55,130 @@ export function FullscreenModal({
   badge = 'Trình chiếu',
   children
 }: FullscreenModalProps) {
+  const titleId = useId();
   const [isLandscape90, setIsLandscape90] = useState(false);
-  const [viewport, setViewport] = useState({
-    w: typeof window !== 'undefined' ? window.innerWidth : 800,
-    h: typeof window !== 'undefined' ? window.innerHeight : 600
-  });
+  const [content, setContent] = useState<HTMLDivElement | null>(null);
+  const [size, setSize] = useState({ width: 0, height: 0 });
 
   useEffect(() => {
-    const updateDimensions = () => {
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      setViewport({ w, h });
-    };
-
-    updateDimensions();
-    window.addEventListener('resize', updateDimensions);
-    window.addEventListener('orientationchange', updateDimensions);
-    return () => {
-      window.removeEventListener('resize', updateDimensions);
-      window.removeEventListener('orientationchange', updateDimensions);
-    };
-  }, []);
-
-  // When modal opens: always reset to natural device orientation (no forced rotation)
-  // Both PC and phone open naturally in their true screen orientation, fitting 10px from edges.
-  useEffect(() => {
-    if (open) {
-      setIsLandscape90(false);
-      const w = typeof window !== 'undefined' ? window.innerWidth : 800;
-      const h = typeof window !== 'undefined' ? window.innerHeight : 600;
-      setViewport({ w, h });
-    } else {
-      setIsLandscape90(false);
-    }
+    if (!open) setIsLandscape90(false);
   }, [open]);
 
-  // Exact local pixel dimensions for Recharts & tables (10px from all screen edges)
-  const headerHeight = 52;
-  const paddingOffset = 32;
+  useEffect(() => {
+    if (!content) return;
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      setSize({ width: Math.floor(width), height: Math.floor(height) });
+    });
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, [content]);
 
-  const chartWidth = isLandscape90
-    ? Math.max(viewport.h - 20 - paddingOffset, 360)
-    : Math.max(viewport.w - 20 - paddingOffset, 320);
-
-  const chartHeight = isLandscape90
-    ? Math.max(viewport.w - 20 - headerHeight - paddingOffset, 220)
-    : Math.max(viewport.h - 20 - headerHeight - paddingOffset, 220);
+  const rotateLabel = isLandscape90 ? 'Về hướng mặc định' : 'Xoay ngang 90°';
 
   return (
     <Dialog
       open={open}
       onClose={onClose}
+      aria-labelledby={titleId}
       maxWidth={false}
-      fullScreen={false}
+      className="finora-fullscreen-dialog"
       slotProps={{
         paper: {
           sx: {
-            m: '10px !important',
-            p: 0,
-            width: 'calc(100vw - 20px) !important',
-            height: 'calc(100dvh - 20px) !important',
-            maxWidth: 'calc(100vw - 20px) !important',
-            maxHeight: 'calc(100dvh - 20px) !important',
-            borderRadius: { xs: '12px', sm: '16px' },
+            m: '10px',
+            width: 'calc(100% - 20px)',
+            height: 'calc(100% - 20px)',
+            maxWidth: 'none',
+            maxHeight: 'none',
+            borderRadius: '8px',
             bgcolor: 'background.default',
-            backgroundImage: 'none',
-            border: '1px solid',
-            borderColor: 'divider',
-            boxShadow: '0 25px 60px -15px rgba(0, 0, 0, 0.55)',
-            display: 'flex',
-            flexDirection: 'column',
-            overflow: 'hidden',
-            position: 'relative'
+            '@media (max-width: 599.98px), (max-width: 900px) and (max-height: 500px)': {
+              m: 0,
+              width: '100%',
+              height: '100%',
+              border: 0,
+              borderRadius: 0,
+              padding: 'env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px)'
+            }
           }
         }
       }}
-      sx={{
-        zIndex: 1300,
-        '& .MuiBackdrop-root': {
-          bgcolor: 'rgba(0, 0, 0, 0.75)',
-          backdropFilter: 'blur(6px)'
-        },
-        '& .MuiDialog-paper': {
-          m: '10px !important',
-          p: 0,
-          width: 'calc(100vw - 20px) !important',
-          height: 'calc(100dvh - 20px) !important',
-          maxWidth: 'calc(100vw - 20px) !important',
-          maxHeight: 'calc(100dvh - 20px) !important',
-          borderRadius: { xs: '12px', sm: '16px' },
-          bgcolor: 'background.default',
-          backgroundImage: 'none',
-          border: '1px solid',
-          borderColor: 'divider',
-          boxShadow: '0 25px 60px -15px rgba(0, 0, 0, 0.55)',
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-          position: 'relative'
-        }
-      }}
     >
-      <Box
-        sx={
-          isLandscape90
-            ? {
-                position: 'fixed',
-                top: '50%',
-                left: '50%',
-                width: 'calc(100dvh - 20px)',
-                height: 'calc(100vw - 20px)',
-                transform: 'translate(-50%, -50%) rotate(90deg)',
-                transformOrigin: 'center center',
-                display: 'flex',
-                flexDirection: 'column',
-                bgcolor: 'background.default',
-                overflow: 'hidden',
-                zIndex: 10
-              }
-            : {
-                display: 'flex',
-                flexDirection: 'column',
-                width: '100%',
-                height: '100%',
-                flex: 1,
-                minHeight: 0,
-                overflow: 'hidden',
-                bgcolor: 'background.default'
-              }
-        }
-      >
-        <DialogTitle
+      <Box sx={{ flex: 1, minHeight: 0, position: 'relative', containerType: 'size' }}>
+        <Box
           sx={{
-            px: { xs: 1.5, sm: 2.5 },
-            py: 1,
-            minHeight: headerHeight,
-            maxHeight: headerHeight,
+            position: 'absolute',
             display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            borderBottom: '1px solid',
-            borderColor: 'divider',
-            bgcolor: 'background.paper',
-            flexShrink: 0
+            flexDirection: 'column',
+            minWidth: 0,
+            ...(isLandscape90
+              ? {
+                  top: '50%',
+                  left: '50%',
+                  width: '100cqh',
+                  height: '100cqw',
+                  transform: 'translate(-50%, -50%) rotate(90deg)'
+                }
+              : { inset: 0 })
           }}
         >
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0, flex: 1, mr: 1 }}>
+          <DialogTitle
+            component="div"
+            sx={{
+              px: { xs: 1.5, sm: 2 },
+              py: 0.75,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 1
+            }}
+          >
             <Box sx={{ minWidth: 0 }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-                <Typography
-                  variant="h6"
-                  sx={{
-                    fontWeight: 800,
-                    fontSize: { xs: '0.88rem', sm: '1.15rem' },
-                    color: 'text.primary',
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis'
-                  }}
-                >
+              <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 0.75 }}>
+                <Typography id={titleId} component="h2" variant="h6" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>
                   {title}
                 </Typography>
-                {badge && (
-                  <Chip
-                    label={badge}
-                    size="small"
-                    sx={{
-                      fontWeight: 700,
-                      fontSize: '0.68rem',
-                      height: 20,
-                      bgcolor: 'rgba(16, 185, 129, 0.12)',
-                      color: '#10B981',
-                      border: '1px solid rgba(16, 185, 129, 0.3)'
-                    }}
-                  />
-                )}
-                {isLandscape90 ? (
-                  <Chip
-                    label="Xoay 90°"
-                    size="small"
-                    color="primary"
-                    sx={{ fontWeight: 700, fontSize: '0.68rem', height: 20 }}
-                  />
-                ) : (
-                  <Chip
-                    label="Tự động vừa màn hình"
-                    size="small"
-                    sx={{
-                      fontWeight: 700,
-                      fontSize: '0.68rem',
-                      height: 20,
-                      bgcolor: 'rgba(59, 130, 246, 0.12)',
-                      color: '#3B82F6',
-                      border: '1px solid rgba(59, 130, 246, 0.3)'
-                    }}
-                  />
-                )}
+                {badge && <Chip label={badge} size="small" sx={{ display: { xs: 'none', sm: 'inline-flex' } }} />}
               </Box>
               {subtitle && (
-                <Typography
-                  variant="caption"
-                  sx={{
-                    color: 'text.secondary',
-                    display: { xs: 'none', sm: 'block' },
-                    mt: 0.25,
-                    fontSize: '0.76rem'
-                  }}
-                >
+                <Typography variant="caption" sx={{ color: 'text.secondary', display: { xs: 'none', sm: 'block' } }}>
                   {subtitle}
                 </Typography>
               )}
             </Box>
-          </Box>
 
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexShrink: 0 }}>
-            {/* Rotate toggle button */}
-            <Tooltip title={isLandscape90 ? 'Trở về hướng mặc định của thiết bị' : 'Xoay ngang 90°'}>
-              <Button
-                variant={isLandscape90 ? 'contained' : 'outlined'}
-                color={isLandscape90 ? 'primary' : 'inherit'}
-                size="small"
-                startIcon={<RotateCw size={14} />}
-                onClick={() => {
-                  setIsLandscape90(prev => !prev);
-                }}
-                sx={{
-                  textTransform: 'none',
-                  fontWeight: 750,
-                  fontSize: '0.74rem',
-                  py: 0.4,
-                  px: { xs: 1, sm: 1.5 },
-                  borderRadius: '6px'
-                }}
-              >
-                {isLandscape90 ? 'Bình thường' : 'Xoay 90°'}
-              </Button>
-            </Tooltip>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexShrink: 0 }}>
+              <Tooltip title={rotateLabel}>
+                <IconButton
+                  aria-label={rotateLabel}
+                  aria-pressed={isLandscape90}
+                  onClick={() => setIsLandscape90(prev => !prev)}
+                  sx={{ width: 44, height: 44 }}
+                >
+                  <RotateCw size={17} />
+                </IconButton>
+              </Tooltip>
+              <Tooltip title="Đóng toàn màn hình">
+                <IconButton
+                  aria-label="Đóng toàn màn hình"
+                  onClick={onClose}
+                  sx={{ width: 44, height: 44 }}
+                >
+                  <Minimize2 size={17} />
+                </IconButton>
+              </Tooltip>
+            </Box>
+          </DialogTitle>
 
-            <Tooltip title="Thu nhỏ / Đóng trình chiếu (Esc)">
-              <IconButton
-                onClick={onClose}
-                size="small"
-                sx={{
-                  bgcolor: 'action.hover',
-                  borderRadius: '8px',
-                  p: 0.8,
-                  color: 'text.primary',
-                  '&:hover': {
-                    bgcolor: 'action.selected'
-                  }
-                }}
-                aria-label="Đóng toàn màn hình"
-              >
-                <Minimize2 size={16} />
-              </IconButton>
-            </Tooltip>
-          </Box>
-        </DialogTitle>
-
-        <DialogContent
-          sx={{
-            p: { xs: 1, sm: 2 },
-            flex: 1,
-            display: 'flex',
-            flexDirection: 'column',
-            overflow: 'auto',
-            bgcolor: 'background.default',
-            width: '100%',
-            height: `calc(100% - ${headerHeight}px)`,
-            maxHeight: `calc(100% - ${headerHeight}px)`,
-            '&::-webkit-scrollbar': { width: 6, height: 6 },
-            '&::-webkit-scrollbar-track': { bgcolor: 'transparent' },
-            '&::-webkit-scrollbar-thumb': {
-              bgcolor: 'var(--border-subtle)',
-              borderRadius: 3,
-              '&:hover': { bgcolor: 'var(--text-muted)' }
-            }
-          }}
-        >
-          <FullscreenContext.Provider value={{ isLandscape90, chartWidth, chartHeight }}>
-            {children}
-          </FullscreenContext.Provider>
-        </DialogContent>
+          <DialogContent ref={setContent} sx={{ p: { xs: 1, sm: 2 }, overflow: 'auto' }}>
+            {size.width > 0 && size.height > 0 && (
+              <FullscreenContext.Provider value={{ isLandscape90, chartWidth: size.width, chartHeight: size.height }}>
+                {children}
+              </FullscreenContext.Provider>
+            )}
+          </DialogContent>
+        </Box>
       </Box>
     </Dialog>
   );

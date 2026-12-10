@@ -36,7 +36,7 @@ export function SpotlightCard({
       onMouseLeave={() => setIsHovered(false)}
       sx={{
         position: 'relative',
-        borderRadius: '20px',
+        borderRadius: '8px',
         overflow: 'hidden',
         border: `1px solid ${borderColor}`,
         bgcolor: 'rgba(12, 20, 16, 0.85)',

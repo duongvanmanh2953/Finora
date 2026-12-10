@@ -146,10 +146,10 @@ export class EmailService {
   <meta charset="utf-8">
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; margin: 0; padding: 24px; color: #1e293b; }
-    .card { max-width: 520px; margin: 0 auto; background: #ffffff; border-radius: 16px; padding: 32px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06); border: 1px solid #e2e8f0; }
-    .logo { font-size: 24px; font-weight: 800; color: #0284c7; text-align: center; margin-bottom: 24px; letter-spacing: -0.5px; }
-    .code-box { background: #f0fdf4; border: 2px dashed #16a34a; border-radius: 12px; padding: 18px; text-align: center; margin: 24px 0; }
-    .code { font-size: 36px; font-weight: 800; letter-spacing: 8px; color: #15803d; font-family: monospace; }
+    .card { max-width: 520px; margin: 0 auto; background: #ffffff; border-radius: 8px; padding: 32px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06); border: 1px solid #e2e8f0; }
+    .logo { font-size: 24px; font-weight: 600; color: #0284c7; text-align: center; margin-bottom: 24px; letter-spacing: -0.5px; }
+    .code-box { background: #f0fdf4; border: 2px dashed #16a34a; border-radius: 8px; padding: 18px; text-align: center; margin: 24px 0; }
+    .code { font-size: 36px; font-weight: 600; letter-spacing: 8px; color: #15803d; font-family: monospace; }
     .notice { font-size: 13px; color: #64748b; line-height: 1.5; margin-top: 24px; border-top: 1px solid #e2e8f0; padding-top: 16px; }
   </style>
 </head>

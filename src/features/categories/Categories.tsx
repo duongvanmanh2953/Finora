@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { PrivateAmount } from '../../components/common/PrivateAmount';
 import {
   Plus,
   Pencil,
@@ -82,6 +83,11 @@ export default function Categories() {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(blank);
   const [tab, setTab] = useState<'expense' | 'income'>('expense');
+  const [search, setSearch] = useState('');
+
+  const visibleCategories = data.categories.filter(c =>
+    c.type === tab && c.name.toLocaleLowerCase('vi').includes(search.trim().toLocaleLowerCase('vi'))
+  );
 
   const start = (c?: Category) => {
     setEdit(c || null);
@@ -142,15 +148,15 @@ export default function Categories() {
               px: { xs: 1.5, sm: 2.5 },
               py: 0.75,
               fontSize: { xs: '0.82rem', sm: '0.86rem' },
-              fontWeight: 650,
+              fontWeight: 600,
               textTransform: 'none',
               whiteSpace: 'nowrap',
               color: 'text.secondary',
               '&.Mui-selected': {
-                bgcolor: 'background.paper',
-                color: 'text.primary',
-                fontWeight: 750,
-                boxShadow: 1
+                bgcolor: 'var(--brand-primary-soft)',
+                color: 'var(--text-primary)',
+                fontWeight: 600,
+                boxShadow: '0 1px 0 rgba(255,255,255,.82) inset, 0 2px 0 #D4BE76'
               }
             }
           }}
@@ -165,9 +171,27 @@ export default function Categories() {
       </Box>
 
       {/* Categories Tiles */}
+      <Box sx={{ mb: 2, maxWidth: { xs: '100%', sm: 360 } }}>
+        <MuiTextField
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          placeholder="Tìm danh mục"
+          aria-label="Tìm danh mục"
+        />
+      </Box>
       <div className="tiles">
-        {data.categories
-          .filter(c => c.type === tab)
+        {visibleCategories.length === 0 ? (
+          <Card sx={{ gridColumn: '1 / -1', p: 2.5, borderRadius: '8px' }}>
+            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+              {search.trim() ? `Không tìm thấy danh mục “${search.trim()}”.` : 'Chưa có danh mục ở nhóm này.'}
+            </Typography>
+            {search.trim() && (
+              <Button size="small" onClick={() => setSearch('')} sx={{ mt: 1, px: 0, minWidth: 0 }}>
+                Xóa tìm kiếm
+              </Button>
+            )}
+          </Card>
+        ) : visibleCategories
           .map(c => {
             const used = data.transactions.filter(t => t.categoryId === c.id);
             const totalSpent = used.reduce((n, t) => n + t.amount, 0);
@@ -179,13 +203,13 @@ export default function Categories() {
                 className="card tile"
                 key={c.id}
                 sx={{
-                  borderRadius: '10px',
+                  borderRadius: '8px',
                   p: 2.5,
                   opacity: c.hidden ? 0.6 : 1,
                   display: 'flex',
                   flexDirection: 'column',
                   justifyContent: 'space-between',
-                  transition: 'all 0.15s ease',
+                  transition: 'border-color 120ms ease, box-shadow 120ms ease',
                   border: '1px solid',
                   borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : '#E2E8F0',
                   '&:hover': {
@@ -202,15 +226,14 @@ export default function Categories() {
                       sx={{
                         width: 44,
                         height: 44,
-                        borderRadius: '10px',
+                        borderRadius: '8px',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
                         bgcolor: c.color ? `${c.color}1A` : (isIncome ? 'rgba(16, 185, 129, 0.14)' : 'rgba(239, 68, 68, 0.14)'),
                         color: c.color || (isIncome ? '#10B981' : '#EF4444'),
-                        border: '1px solid',
-                        borderColor: c.color ? `${c.color}40` : 'transparent',
-                        boxShadow: '0 2px 6px rgba(0,0,0,0.06)'
+                        border: 0,
+                        boxShadow: '0 1px 0 rgba(255,255,255,0.76) inset, 0 1px 3px rgba(47,48,42,0.12)'
                       }}
                     >
                       <Icon size={22} />
@@ -220,11 +243,11 @@ export default function Categories() {
                       size="small"
                       color={c.hidden ? 'warning' : 'default'}
                       variant="outlined"
-                      sx={{ height: 22, fontSize: 11, fontWeight: 700 }}
+                      sx={{ height: 22, fontSize: 11, fontWeight: 600 }}
                     />
                   </Box>
 
-                  <Typography variant="subtitle1" sx={{ fontWeight: 800, mb: 0.25, color: 'text.primary', lineHeight: 1.25 }}>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 0.25, color: 'text.primary', lineHeight: 1.25 }}>
                     {c.name}
                   </Typography>
                   <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, display: 'block', mb: 1.75 }}>
@@ -237,33 +260,21 @@ export default function Categories() {
                       mb: 2,
                       p: 1.25,
                       borderRadius: '8px',
-                      bgcolor: isDark
-                        ? isIncome
-                          ? 'rgba(16, 185, 129, 0.1)'
-                          : 'rgba(239, 68, 68, 0.1)'
-                        : isIncome
-                        ? 'rgba(16, 185, 129, 0.06)'
-                        : 'rgba(239, 68, 68, 0.05)',
-                      border: '1px solid',
-                      borderColor: isDark
-                        ? isIncome
-                          ? 'rgba(52, 211, 153, 0.25)'
-                          : 'rgba(248, 113, 113, 0.25)'
-                        : isIncome
-                        ? 'rgba(16, 185, 129, 0.2)'
-                        : 'rgba(239, 68, 68, 0.2)',
+                      bgcolor: isDark ? (isIncome ? 'rgba(16, 185, 129, 0.16)' : 'rgba(239, 68, 68, 0.16)') : (isIncome ? '#E4EBD9' : '#F1DFD8'),
+                      border: 0,
+                      boxShadow: isDark ? 'inset 0 1px 0 rgba(255,255,255,0.04)' : '0 1px 0 rgba(255,255,255,0.78) inset, 0 1px 2px rgba(47,48,42,0.10)',
                       display: 'flex',
                       justifyContent: 'space-between',
                       alignItems: 'center'
                     }}
                   >
-                    <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, fontSize: '0.74rem' }}>
+                    <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: '0.74rem' }}>
                       {isIncome ? 'Tổng thu:' : 'Tổng chi:'}
                     </Typography>
                     <Typography
                       variant="subtitle1"
                       sx={{
-                        fontWeight: 850,
+                        fontWeight: 600,
                         fontSize: '0.95rem',
                         color: isIncome
                           ? (isDark ? '#34D399' : '#047857')
@@ -271,19 +282,19 @@ export default function Categories() {
                         fontVariantNumeric: 'tabular-nums'
                       }}
                     >
-                      {isIncome ? '+' : '-'}{money(totalSpent)}
+                      {isIncome ? '+' : '-'}{<PrivateAmount>{money(totalSpent)}</PrivateAmount>}
                     </Typography>
                   </Box>
                 </Box>
 
-                <Box sx={{ display: 'flex', gap: 1, mt: 'auto', pt: 1, borderTop: '1px solid var(--border-subtle)', alignItems: 'center' }}>
+                <Box sx={{ display: 'flex', gap: 1, mt: 'auto', pt: 1, alignItems: 'center' }}>
                   <Button
                     size="small"
                     variant="outlined"
                     color="inherit"
                     startIcon={<Pencil size={14} />}
                     onClick={() => start(c)}
-                    sx={{ borderRadius: '6px', fontSize: 12, fontWeight: 650, textTransform: 'none' }}
+                    sx={{ borderRadius: '6px', fontSize: 12, fontWeight: 600, textTransform: 'none' }}
                   >
                     Sửa
                   </Button>
@@ -312,7 +323,7 @@ export default function Categories() {
 
       {/* Add / Edit Category Dialog */}
       <Dialog open={open} onClose={() => setOpen(false)} maxWidth="xs" fullWidth>
-        <DialogTitle sx={{ fontWeight: 800 }}>
+        <DialogTitle sx={{ fontWeight: 600 }}>
           {edit ? 'Sửa danh mục' : 'Thêm danh mục mới'}
         </DialogTitle>
         <DialogContent dividers sx={{ display: 'grid', gap: 2, pt: '16px !important' }}>

@@ -5,9 +5,10 @@ import { SemiCircleGauge } from './SemiCircleGauge';
 import { useFinance } from '../../store';
 import { balance, debtRemaining, money } from '../../lib/finance';
 
-export function FinancialHealthGaugeCluster() {
+export function FinancialHealthGaugeCluster({ showBalance = true }: { showBalance?: boolean }) {
   const data = useFinance(s => s.data);
   if (!data) return null;
+  const maskMoney = (value: number) => showBalance ? money(value) : '••••••••';
 
   // 1. LIQUID CASH & DEBT CALCULATION
   const cashAccounts = (data.accounts || []).filter(a => a.type === 'cash' || a.type === 'bank' || a.type === 'ewallet');
@@ -91,11 +92,11 @@ export function FinancialHealthGaugeCluster() {
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, width: '100%', maxWidth: '100%', minWidth: 0 }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: { xs: 'flex-start', sm: 'center' }, flexWrap: 'wrap', gap: 1 }}>
         <Box>
-          <Typography variant="h3" sx={{ fontWeight: 800, fontSize: { xs: '1rem', sm: '1.15rem' }, color: 'text.primary' }}>
-            Bộ Đo Lường Sức Khỏe & An Toàn Tài Chính (Speedometer Gauges)
+          <Typography variant="h3" sx={{ fontWeight: 600, fontSize: { xs: '1rem', sm: '1.15rem' }, color: 'text.primary' }}>
+            Sức khỏe tài chính
           </Typography>
-          <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: { xs: '0.7rem', sm: '0.75rem' } }}>
-            Hệ thống 4 tốc kế đồng bộ 4 vùng trực quan: Áp lực nợ, Thanh khoản dự phòng, Sức khỏe đầu tư & Khả thi mục tiêu
+          <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: { xs: '0.76rem', sm: '0.8rem' } }}>
+            Bốn góc nhìn về nợ, quỹ dự phòng, đầu tư và mục tiêu
           </Typography>
         </Box>
 
@@ -111,10 +112,9 @@ export function FinancialHealthGaugeCluster() {
                   width: 30,
                   height: 30,
                   borderRadius: '6px',
-                  border: '1px solid',
-                  borderColor: 'divider',
-                  bgcolor: 'background.paper',
-                  boxShadow: '0 1px 3px rgba(0,0,0,0.08)'
+                  border: 0,
+                  bgcolor: 'transparent',
+                  boxShadow: 'none'
                 }}
               >
                 <ChevronLeft size={16} />
@@ -125,13 +125,11 @@ export function FinancialHealthGaugeCluster() {
             variant="caption"
             sx={{
               color: 'text.secondary',
-              fontWeight: 700,
+              fontWeight: 600,
               fontSize: '0.72rem',
-              bgcolor: 'action.hover',
-              px: 1,
-              py: 0.4,
-              borderRadius: '4px',
-              border: '1px solid var(--border-subtle)'
+              px: 0.5,
+              py: 0.25,
+              borderRadius: '4px'
             }}
           >
             Chỉ số sức khỏe
@@ -146,10 +144,9 @@ export function FinancialHealthGaugeCluster() {
                   width: 30,
                   height: 30,
                   borderRadius: '6px',
-                  border: '1px solid',
-                  borderColor: 'divider',
-                  bgcolor: 'background.paper',
-                  boxShadow: '0 1px 3px rgba(0,0,0,0.08)'
+                  border: 0,
+                  bgcolor: 'transparent',
+                  boxShadow: 'none'
                 }}
               >
                 <ChevronRight size={16} />
@@ -164,9 +161,11 @@ export function FinancialHealthGaugeCluster() {
         ref={scrollRef}
         onScroll={checkScrollState}
         sx={{
-          display: { xs: 'flex', md: 'grid' },
+          display: { xs: 'grid', md: 'grid' },
           overflowX: { xs: 'auto', md: 'visible' },
           scrollSnapType: { xs: 'x mandatory', md: 'none' },
+          gridAutoFlow: { xs: 'column', md: 'row' },
+          gridAutoColumns: { xs: 'minmax(0, 84%)', sm: 'minmax(0, 320px)', md: 'auto' },
           gridTemplateColumns: {
             md: 'repeat(2, minmax(0, 1fr))',
             xl: 'minmax(0, 1.25fr) repeat(3, minmax(0, 1fr))'
@@ -185,7 +184,6 @@ export function FinancialHealthGaugeCluster() {
             '&:hover': { bgcolor: 'var(--text-muted)' }
           },
           '& > *': {
-            flex: { xs: '0 0 84%', sm: '0 0 320px', md: '1 1 auto' },
             scrollSnapAlign: 'start',
             minWidth: 0
           }
@@ -218,7 +216,7 @@ export function FinancialHealthGaugeCluster() {
           score={debtSafetyScore}
           formulaExplanation="Tỷ lệ an toàn nợ so với tài sản. Điểm tối đa khi bạn không có nợ hoặc tỷ lệ nợ dưới 10% tổng tài sản."
           factors={[
-            { label: 'Tổng nợ phải trả', impact: money(totalDebtOwed), isPositive: totalDebtOwed === 0 },
+            { label: 'Tổng nợ phải trả', impact: maskMoney(totalDebtOwed), isPositive: totalDebtOwed === 0 },
             { label: 'Đòn bẩy trên tài sản', impact: `${debtToAssetsRatio.toFixed(1)}%`, isPositive: debtToAssetsRatio < 30 }
           ]}
           recommendation={totalDebtOwed === 0 ? 'Tuyệt vời! Bạn không chịu bất kỳ áp lực nợ nào.' : 'Áp dụng quy tắc quả cầu tuyết trả dứt điểm các khoản nợ lãi cao trước.'}
@@ -231,7 +229,7 @@ export function FinancialHealthGaugeCluster() {
           score={liquiditySafetyScore}
           formulaExplanation="Đo lường thời gian duy trì sinh hoạt thiết yếu bằng tiền mặt hiện có khi nguồn thu nhập chính bị gián đoạn."
           factors={[
-            { label: 'Tiền mặt & Ngân hàng', impact: money(totalCash), isPositive: totalCash > 20000000 },
+            { label: 'Tiền mặt & Ngân hàng', impact: maskMoney(totalCash), isPositive: totalCash > 20000000 },
             { label: 'Duy trì cuộc sống', impact: `${runwayMonths} tháng`, isPositive: Number(runwayMonths) >= 6 }
           ]}
           recommendation={Number(runwayMonths) >= 6 ? 'Quỹ khẩn cấp đạt chuẩn 6 tháng lý tưởng.' : 'Nên tích lũy thêm vào tài khoản tiết kiệm thanh khoản cao.'}
@@ -245,7 +243,7 @@ export function FinancialHealthGaugeCluster() {
           formulaExplanation="Đánh giá xác suất hoàn thành mục tiêu đúng hạn dựa trên tiến độ tích lũy thực tế kết hợp với dòng tiền thặng dư mỗi tháng."
           factors={[
             { label: 'Tiến độ tích lũy', impact: `${goalProgressPct}%`, isPositive: goalProgressPct >= 50 },
-            { label: 'Số tiền còn lại', impact: money(Math.max(0, goalTarget - goalCurrent)) }
+            { label: 'Số tiền còn lại', impact: maskMoney(Math.max(0, goalTarget - goalCurrent)) }
           ]}
           recommendation={goalFeasibilityScore >= 70 ? 'Mục tiêu đang diễn biến rất thuận lợi theo đúng kế hoạch.' : 'Cân nhắc tối ưu chi phí sinh hoạt hàng tháng để gia tăng tốc độ tích lũy.'}
         />

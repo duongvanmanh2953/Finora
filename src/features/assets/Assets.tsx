@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { PrivateAmount } from '../../components/common/PrivateAmount';
 import {
   Box,
   Button,
@@ -36,7 +37,6 @@ import { NetWorthControlHeader } from '../../components/smartLedger/NetWorthCont
 import { QuickInvestmentNoteForm } from '../../components/smartLedger/QuickInvestmentNoteForm';
 import { UnrecoveredAssetsTable, getHiddenAssetIds } from '../../components/smartLedger/UnrecoveredAssetsTable';
 import { AssetProjectionSection } from '../../components/smartLedger/AssetProjectionSection';
-import { AddToOverviewButton } from '../../components/common/AddToOverviewButton';
 import {
   calculateComprehensiveNetWorth
 } from '../../lib/investmentProjectionEngine';
@@ -184,24 +184,15 @@ export default function Assets() {
           <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
             <HelpButton pageKey="assets" />
             <Button
-              variant="outlined"
-              onClick={() => setOpenDataSourceModal(true)}
-              size="small"
-              sx={{ borderRadius: '6px', textTransform: 'none', fontWeight: 650, whiteSpace: 'nowrap' }}
-            >
-              Nguồn Finnhub / MCP
-            </Button>
-            <Button
               id="tour-market-sync-btn"
               variant="outlined"
               startIcon={<RefreshCw size={15} className={refreshing ? 'spin' : ''} />}
               onClick={handleRefreshMarketPrices}
               size="small"
-              sx={{ borderRadius: '6px', textTransform: 'none', fontWeight: 650, whiteSpace: 'nowrap' }}
+              sx={{ borderRadius: '6px', textTransform: 'none', fontWeight: 600, whiteSpace: 'nowrap' }}
             >
               Đồng bộ giá thị trường
             </Button>
-            <AddToOverviewButton moduleId="assets" moduleName="Tài sản & Đầu tư" />
             <Button
               id="tour-add-asset-btn"
               variant="contained"
@@ -211,7 +202,7 @@ export default function Assets() {
               sx={{
                 borderRadius: '6px',
                 textTransform: 'none',
-                fontWeight: 750,
+                fontWeight: 600,
                 whiteSpace: 'nowrap',
                 bgcolor: 'var(--brand-primary, #355E52)',
                 '&:hover': { bgcolor: 'var(--brand-primary-hover, #2A4E44)' }
@@ -268,24 +259,17 @@ export default function Assets() {
           {topInvestmentRec && (
             <Card
               variant="outlined"
-              onClick={() => setSelectedRec(topInvestmentRec)}
               sx={{
-                p: 1.75,
-                borderRadius: '12px',
+                p: { xs: 1.25, sm: 1.5 },
+                borderRadius: '8px',
                 bgcolor: isDark ? 'rgba(16, 185, 129, 0.06)' : '#ECFDF5',
                 borderColor: isDark ? 'rgba(16, 185, 129, 0.3)' : '#A7F3D0',
-                borderLeft: '4px solid #10B981',
+                borderLeft: '4px solid var(--accent-income)',
                 display: 'flex',
-                flexDirection: { xs: 'column', sm: 'row' },
-                alignItems: { xs: 'flex-start', sm: 'center' },
+                flexDirection: { xs: 'column', md: 'row' },
+                alignItems: { xs: 'stretch', md: 'center' },
                 justifyContent: 'space-between',
-                gap: 1.5,
-                cursor: 'pointer',
-                transition: 'all 0.2s ease',
-                '&:hover': {
-                  borderColor: '#10B981',
-                  boxShadow: '0 4px 16px rgba(16, 185, 129, 0.15)'
-                }
+                gap: 1
               }}
             >
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
@@ -298,7 +282,7 @@ export default function Assets() {
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    color: '#10B981',
+                    color: 'var(--accent-income)',
                     flexShrink: 0
                   }}
                 >
@@ -312,19 +296,19 @@ export default function Assets() {
                       sx={{
                         height: 18,
                         fontSize: 9.5,
-                        fontWeight: 800,
+                        fontWeight: 600,
                         bgcolor: 'rgba(16, 185, 129, 0.15)',
-                        color: '#059669'
+                        color: 'var(--accent-income)'
                       }}
                     />
-                    <Typography variant="caption" sx={{ fontWeight: 800, color: '#10B981' }}>
+                    <Typography variant="caption" sx={{ fontWeight: 600, color: 'var(--accent-income)' }}>
                       {topInvestmentRec.impactMetric}
                     </Typography>
                   </Box>
-                  <Typography variant="body2" sx={{ fontWeight: 800, color: 'text.primary', fontSize: 13.5 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary', fontSize: 13.5 }}>
                     {topInvestmentRec.title}
                   </Typography>
-                  <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.25 }}>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: { xs: 2, md: 1 }, overflow: 'hidden', mt: 0.25 }}>
                     {topInvestmentRec.summary}
                   </Typography>
                 </Box>
@@ -332,41 +316,49 @@ export default function Assets() {
 
               <Button
                 size="small"
-                variant="contained"
+                variant="outlined"
                 endIcon={<ArrowRight size={14} />}
-                onClick={(e) => {
-                  e.stopPropagation();
+                onClick={() => {
                   setSelectedRec(topInvestmentRec);
                 }}
                 sx={{
-                  bgcolor: '#10B981',
-                  color: '#FFFFFF',
-                  fontWeight: 800,
+                  alignSelf: { xs: 'flex-start', md: 'center' },
+                  borderColor: 'var(--border-strong)',
+                  color: 'text.primary',
+                  fontWeight: 600,
                   fontSize: 12,
                   textTransform: 'none',
-                  borderRadius: '6px',
-                  px: 1.75,
+                  borderRadius: '8px',
+                  px: 1.25,
                   whiteSpace: 'nowrap',
-                  '&:hover': { bgcolor: '#059669' }
+                  '&:hover': { borderColor: 'var(--accent-income)', bgcolor: 'action.hover' }
                 }}
               >
-                Mô phỏng & Hành động
+                Chi tiết
               </Button>
             </Card>
           )}
 
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
-            <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
               Danh mục vị thế nắm giữ
             </Typography>
+            <Button
+              variant="text"
+              size="small"
+              onClick={() => setOpenDataSourceModal(true)}
+              sx={{ minHeight: 36, fontWeight: 600, fontSize: 12, textTransform: 'none', color: 'text.secondary' }}
+            >
+              Nguồn dữ liệu
+            </Button>
           </Box>
-          <QuickInvestmentBar onSuccess={handleRefreshMarketPrices} />
           <UnifiedPortfolioDashboard
             onOpenSettings={() => setOpenDataSourceModal(true)}
             onOpenAddModal={() => { setEditingInvestment(null); setOpenAddModal(true); }}
             onOpenOrderModal={() => { setEditingInvestment(null); setOpenAddModal(true); }}
             onEditAsset={(asset) => { setEditingInvestment(asset); setOpenAddModal(true); }}
           />
+          <QuickInvestmentBar onSuccess={handleRefreshMarketPrices} />
         </Box>
       )}
 
@@ -384,7 +376,7 @@ export default function Assets() {
               size="small"
               startIcon={<Plus size={15} />}
               onClick={() => setShowQuickForm(prev => !prev)}
-              sx={{ fontWeight: 650, fontSize: '0.82rem', textTransform: 'none', color: 'primary.main', whiteSpace: 'nowrap' }}
+              sx={{ fontWeight: 600, fontSize: '0.82rem', textTransform: 'none', color: 'primary.main', whiteSpace: 'nowrap' }}
             >
               {showQuickForm ? 'Đóng biểu mẫu ghi nhanh' : '+ Ghi nhanh khoản đầu tư mới vào sổ'}
             </Button>
@@ -424,20 +416,20 @@ export default function Assets() {
                             label={tx.type}
                             color={tx.type.includes('BUY') || tx.type.includes('DEPOSIT') ? 'primary' : tx.type.includes('SELL') ? 'warning' : 'success'}
                             variant="outlined"
-                            sx={{ fontWeight: 700, fontSize: '0.68rem', height: 18, borderRadius: '4px' }}
+                            sx={{ fontWeight: 600, fontSize: '0.68rem', height: 18, borderRadius: '4px' }}
                           />
                         </TableCell>
-                        <TableCell sx={{ fontWeight: 750, fontSize: '0.80rem', color: 'text.primary' }}>{tx.symbol}</TableCell>
+                        <TableCell sx={{ fontWeight: 600, fontSize: '0.80rem', color: 'text.primary' }}>{tx.symbol}</TableCell>
                         <TableCell align="right" sx={{ fontWeight: 600, fontSize: '0.78rem', fontFeatureSettings: '"tnum"', color: 'text.primary' }}>{new Intl.NumberFormat('vi-VN').format(tx.quantity)}</TableCell>
-                        <TableCell align="right" sx={{ fontWeight: 600, fontSize: '0.78rem', fontFeatureSettings: '"tnum"', color: 'text.primary' }}>{money(tx.unitPrice)}</TableCell>
-                        <TableCell align="right" sx={{ fontWeight: 700, fontSize: '0.80rem', fontFeatureSettings: '"tnum"', color: 'text.primary' }}>{money(tx.totalAmount)}</TableCell>
+                        <TableCell align="right" sx={{ fontWeight: 600, fontSize: '0.78rem', fontFeatureSettings: '"tnum"', color: 'text.primary' }}>{<PrivateAmount>{money(tx.unitPrice)}</PrivateAmount>}</TableCell>
+                        <TableCell align="right" sx={{ fontWeight: 600, fontSize: '0.80rem', fontFeatureSettings: '"tnum"', color: 'text.primary' }}>{<PrivateAmount>{money(tx.totalAmount)}</PrivateAmount>}</TableCell>
                         <TableCell align="right" sx={{ color: 'text.secondary', fontSize: '0.78rem', fontFeatureSettings: '"tnum"' }}>
-                          {money((tx.fee || 0) + (tx.tax || 0))}
+                          {<PrivateAmount>{money((tx.fee || 0) + (tx.tax || 0))}</PrivateAmount>}
                         </TableCell>
                         <TableCell sx={{ fontSize: '0.74rem' }}>
                           {tx.realizedPnL !== undefined && (
-                            <span style={{ fontWeight: 750, color: tx.realizedPnL >= 0 ? '#10b981' : '#ef4444' }}>
-                              [{tx.realizedPnL >= 0 ? '+' : ''}{money(tx.realizedPnL)}] ·{' '}
+                            <span style={{ fontWeight: 600, color: tx.realizedPnL >= 0 ? '#10b981' : '#ef4444' }}>
+                              [{tx.realizedPnL >= 0 ? '+' : ''}{<PrivateAmount>{money(tx.realizedPnL)}</PrivateAmount>}] ·{' '}
                             </span>
                           )}
                           {tx.note || '—'}
@@ -496,7 +488,7 @@ export default function Assets() {
               sx={{
                 borderRadius: '6px',
                 textTransform: 'none',
-                fontWeight: 700,
+                fontWeight: 600,
                 whiteSpace: 'nowrap',
                 bgcolor: 'var(--brand-primary, #355E52)',
                 '&:hover': { bgcolor: 'var(--brand-primary-hover, #2A4E44)' }

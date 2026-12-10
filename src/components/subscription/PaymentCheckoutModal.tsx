@@ -85,7 +85,7 @@ export function PaymentCheckoutModal({
       <DialogTitle sx={{ m: 0, p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <QrCode size={20} color="var(--brand-primary, #355E52)" />
-          <Typography variant="h6" sx={{ fontWeight: 800, fontSize: '1.1rem' }}>
+          <Typography variant="h6" sx={{ fontWeight: 600, fontSize: '1.1rem' }}>
             Thông Tin Thanh Toán Gói Dịch Vụ
           </Typography>
         </Box>
@@ -115,7 +115,7 @@ export function PaymentCheckoutModal({
                 '& .MuiAlert-icon': { color: '#D97706' }
               }}
             >
-              <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 0.5 }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 0.5 }}>
                 Thông Báo Pháp Lý & Chưa Mở Thu Phí Trực Tuyến
               </Typography>
               <Typography variant="body2" sx={{ fontSize: '0.85rem', lineHeight: 1.5 }}>
@@ -139,7 +139,7 @@ export function PaymentCheckoutModal({
                 <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                   GÓI ĐÃ CHỌN
                 </Typography>
-                <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>
+                <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
                   {planName}
                 </Typography>
               </Box>
@@ -147,7 +147,7 @@ export function PaymentCheckoutModal({
                 <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                   SỐ TIỀN NIÊM YẾT
                 </Typography>
-                <Typography variant="h6" sx={{ fontWeight: 900, color: 'var(--brand-primary)' }}>
+                <Typography variant="h6" sx={{ fontWeight: 600, color: 'var(--brand-primary)' }}>
                   {money(amount)}
                 </Typography>
               </Box>
@@ -183,7 +183,7 @@ export function PaymentCheckoutModal({
                 }}
               >
                 <QrCode size={64} color="#64748B" />
-                <Typography variant="caption" sx={{ fontWeight: 800, color: '#475569', fontSize: '0.72rem', textAlign: 'center' }}>
+                <Typography variant="caption" sx={{ fontWeight: 600, color: '#475569', fontSize: '0.72rem', textAlign: 'center' }}>
                   QR MẪU MINH HỌA
                 </Typography>
               </Box>
@@ -196,7 +196,7 @@ export function PaymentCheckoutModal({
                   bgcolor: '#FEF2F2',
                   color: '#991B1B',
                   border: '1px solid #FECACA',
-                  fontWeight: 800,
+                  fontWeight: 600,
                   fontSize: '0.72rem'
                 }}
               />
@@ -220,7 +220,7 @@ export function PaymentCheckoutModal({
             )}
 
             <Box sx={{ textAlign: 'center' }}>
-              <Typography variant="h6" sx={{ fontWeight: 900, color: 'var(--brand-primary)' }}>
+              <Typography variant="h6" sx={{ fontWeight: 600, color: 'var(--brand-primary)' }}>
                 {money(orderData?.amount || amount)}
               </Typography>
               <Typography variant="caption" sx={{ color: 'text.secondary' }}>
@@ -246,7 +246,7 @@ export function PaymentCheckoutModal({
       </DialogContent>
 
       <DialogActions sx={{ p: 2 }}>
-        <Button variant="outlined" onClick={onClose} sx={{ fontWeight: 700 }}>
+        <Button variant="outlined" onClick={onClose} sx={{ fontWeight: 600 }}>
           Đóng
         </Button>
       </DialogActions>

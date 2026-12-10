@@ -74,6 +74,7 @@ export interface Transaction {
   isSharedExpense?: boolean;
   is_synced?: boolean;
   sync_status?: 'PENDING' | 'SYNCED' | 'FAILED' | 'REQUIRES_PLAN';
+  reconciledAt?: string;
   version?: number;
 }
 
@@ -118,6 +119,7 @@ export interface Debt {
   startDate: string;
   dueDate: string;
   interestRate?: number;
+  minimumPayment?: Money;
   payments: DebtPayment[];
 }
 
@@ -132,6 +134,8 @@ export interface RecurringTransaction {
   nextDate: string;
   active: boolean;
   autoExecute?: boolean;
+  reminderDaysBefore?: 0 | 1 | 3 | 7;
+  lastReminderDate?: string;
 }
 
 export type AssetClass =
@@ -379,6 +383,8 @@ export interface FinanceData {
   quickTemplates: QuickTemplate[];
   investments?: InvestmentAsset[];
   investmentTransactions?: InvestmentTransaction[];
+  investmentAllocationTargets?: Partial<Record<AssetClass, number>>;
+  netWorthSnapshots?: Array<{ month: string; value: Money; capturedAt: string }>;
   payrolls?: PayrollRecord[];
   incomeContracts?: IncomeContract[];
   paymentIntents?: PaymentIntent[];

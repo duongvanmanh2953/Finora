@@ -12,6 +12,18 @@
       "sourceType": "github",
       "skillPath": "skills/taste-skill/SKILL.md",
       "computedHash": "53590ee9325bee34d7888bf0d81bd3941a108b1e7850df46802d93104e3f2b90"
+    },
+    "personal-finance-coach": {
+      "source": "curiositech/some_claude_skills",
+      "sourceType": "github",
+      "skillPath": ".claude/skills/personal-finance-coach/SKILL.md",
+      "computedHash": "3e0bc5c52d814554c297a0cbca2ce8ead2de7e0f45a3abb98b09572f3f8b2c3e"
+    },
+    "ux-designer": {
+      "source": "szilu/ux-designer-skill",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "49dca2548c5260bf63b8d2557c561f626d5724d6e8bbf04450f5d474066b03cc"
     }
   }
 }

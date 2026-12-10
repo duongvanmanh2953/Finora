@@ -52,7 +52,7 @@ export function AddToOverviewButton({ moduleId, moduleName, size = 'small' }: Ad
         onClick={handleToggle}
         sx={{
           borderRadius: '8px',
-          fontWeight: 700,
+          fontWeight: 600,
           fontSize: '0.78rem',
           textTransform: 'none',
           height: 34,

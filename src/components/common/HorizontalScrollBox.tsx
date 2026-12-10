@@ -10,6 +10,7 @@ export interface HorizontalScrollBoxProps {
   gap?: number | string;
   buttonSize?: number;
   autoHideControls?: boolean;
+  ariaLabel?: string;
 }
 
 export function HorizontalScrollBox({
@@ -19,7 +20,8 @@ export function HorizontalScrollBox({
   contentSx,
   gap = 1,
   buttonSize = 28,
-  autoHideControls = true
+  autoHideControls = true,
+  ariaLabel = 'Nội dung cuộn ngang'
 }: HorizontalScrollBoxProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -38,8 +40,29 @@ export function HorizontalScrollBox({
     setCanScrollRight(scrollLeft + clientWidth < scrollWidth - 4);
   }, []);
 
+  const scrollActiveIntoView = useCallback(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    // Detect active / selected child element
+    const activeEl = el.querySelector<HTMLElement>(
+      '.Mui-selected, [aria-selected="true"], .active, button.MuiButton-contained, [data-active="true"]'
+    );
+    if (!activeEl) return;
+
+    const containerRect = el.getBoundingClientRect();
+    const activeRect = activeEl.getBoundingClientRect();
+
+    if (activeRect.left < containerRect.left + 4) {
+      el.scrollBy({ left: activeRect.left - containerRect.left - 12, behavior: 'smooth' });
+    } else if (activeRect.right > containerRect.right - 4) {
+      el.scrollBy({ left: activeRect.right - containerRect.right + 12, behavior: 'smooth' });
+    }
+  }, []);
+
   useEffect(() => {
     checkScrollState();
+    const timer = setTimeout(scrollActiveIntoView, 60);
     const el = containerRef.current;
     if (!el) return;
 
@@ -51,10 +74,11 @@ export function HorizontalScrollBox({
 
     window.addEventListener('resize', checkScrollState);
     return () => {
+      clearTimeout(timer);
       resizeObserver.disconnect();
       window.removeEventListener('resize', checkScrollState);
     };
-  }, [checkScrollState, children]);
+  }, [checkScrollState, scrollActiveIntoView, children]);
 
   const handleScroll = (direction: 'left' | 'right') => {
     const el = containerRef.current;
@@ -81,19 +105,19 @@ export function HorizontalScrollBox({
     >
       {/* Prev Navigation Button */}
       {showControls && canScrollLeft && (
-        <Tooltip title="Cuộn về trước (Prev)">
-          <Box component="span" sx={{ display: { xs: 'none', sm: 'inline-flex' } }}>
+        <Tooltip title="Cuộn về trước">
+          <Box component="span" sx={{ display: 'inline-flex' }}>
             <IconButton
               size="small"
               onClick={() => handleScroll('left')}
               aria-label="Cuộn về trước"
               sx={{
                 flexShrink: 0,
-                width: buttonSize,
-                height: buttonSize,
-                minWidth: buttonSize,
+                width: { xs: 24, sm: buttonSize },
+                height: { xs: 24, sm: buttonSize },
+                minWidth: { xs: 24, sm: buttonSize },
                 p: 0,
-                mr: 0.75,
+                mr: 0.5,
                 borderRadius: '6px',
                 border: '1px solid',
                 borderColor: 'divider',
@@ -123,6 +147,9 @@ export function HorizontalScrollBox({
       {/* Main Scrollable Viewport */}
       <Box
         ref={containerRef}
+        role="region"
+        aria-label={ariaLabel}
+        tabIndex={0}
         onScroll={checkScrollState}
         className="no-scrollbar"
         sx={{
@@ -138,6 +165,12 @@ export function HorizontalScrollBox({
           '&::-webkit-scrollbar': { display: 'none', width: 0, height: 0 },
           WebkitOverflowScrolling: 'touch',
           scrollBehavior: 'smooth',
+          scrollPaddingInline: 12,
+          '&:focus-visible': {
+            outline: 'none',
+            outlineOffset: 0,
+            borderRadius: 8
+          },
           py: 0.25,
           ...contentSx
         }}
@@ -147,19 +180,19 @@ export function HorizontalScrollBox({
 
       {/* Next Navigation Button */}
       {showControls && canScrollRight && (
-        <Tooltip title="Cuộn tiếp theo (Next)">
-          <Box component="span" sx={{ display: { xs: 'none', sm: 'inline-flex' } }}>
+        <Tooltip title="Cuộn tiếp theo">
+          <Box component="span" sx={{ display: 'inline-flex' }}>
             <IconButton
               size="small"
               onClick={() => handleScroll('right')}
               aria-label="Cuộn tiếp theo"
               sx={{
                 flexShrink: 0,
-                width: buttonSize,
-                height: buttonSize,
-                minWidth: buttonSize,
+                width: { xs: 24, sm: buttonSize },
+                height: { xs: 24, sm: buttonSize },
+                minWidth: { xs: 24, sm: buttonSize },
                 p: 0,
-                ml: 0.75,
+                ml: 0.5,
                 borderRadius: '6px',
                 border: '1px solid',
                 borderColor: 'divider',

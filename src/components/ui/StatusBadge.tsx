@@ -33,22 +33,25 @@ export function StatusBadge({
   const token = FINORA_TOKENS.semantic[semanticType][isDark ? 'dark' : 'light'];
 
   const isSmall = size === 'small';
-  const py = isSmall ? '3px' : '5px';
-  const px = isSmall ? '8px' : '12px';
+  const py = isSmall ? '3px' : '4px';
+  const px = isSmall ? '8px' : '10px';
   const fontSize = isSmall ? '0.72rem' : '0.8rem';
-  const dotSize = isSmall ? 6 : 8;
+  const dotSize = isSmall ? 6 : 7;
 
   let bg = token.bg;
   let text = token.text;
   let border = token.border;
 
   if (variant === 'filled') {
-    bg = semanticType === 'neutral' ? (isDark ? '#475569' : '#64748B') : token.text;
+    bg = semanticType === 'success' ? (isDark ? '#166B4D' : '#168044')
+      : semanticType === 'warning' ? (isDark ? '#80540A' : '#855900')
+      : semanticType === 'danger' ? (isDark ? '#8F3038' : '#A32435')
+      : semanticType === 'info' ? (isDark ? '#31566D' : '#355E78')
+      : (isDark ? '#475569' : '#64748B');
     text = '#FFFFFF';
     border = 'transparent';
   } else if (variant === 'outline') {
     bg = 'transparent';
-    border = token.border;
     text = token.text;
   } else if (variant === 'dot') {
     bg = 'transparent';
@@ -66,20 +69,20 @@ export function StatusBadge({
         gap: '6px',
         px,
         py,
-        borderRadius: `${FINORA_TOKENS.radius.inner}px`,
+        borderRadius: `${FINORA_TOKENS.radius.badge}px`,
         bgcolor: bg,
         color: text,
-        border: border !== 'transparent' ? `1px solid ${border}` : 'none',
-        fontWeight: 700,
+        border: border !== 'transparent' ? `1px solid ${border}` : variant === 'outline' ? `1px solid ${token.border}` : 'none',
+        fontWeight: 500,
         fontSize,
         lineHeight: 1.2,
-        letterSpacing: '0.01em',
+        letterSpacing: '0.005em',
         whiteSpace: 'nowrap',
         userSelect: 'none',
-        transition: 'all 0.15s ease'
+        transition: 'background-color 120ms ease, border-color 120ms ease'
       }}
     >
-      {variant === 'dot' && (
+      {(variant === 'dot' || ((variant === 'soft' || variant === 'outline') && !icon)) && (
         <Box
           component="span"
           sx={{

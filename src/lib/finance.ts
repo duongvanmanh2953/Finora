@@ -2,7 +2,7 @@ import {addDays,addMonths,addWeeks,addYears,format,parseISO,startOfMonth,subMont
 import type {Account,Budget,Debt,FinanceData,RecurringTransaction,SavingsGoal,Transaction} from '../types';
 import { formatVnDate, formatVnMonth } from './dateUtils';
 export { formatVnDate, formatVnMonth };
-export const money=(n:number)=>new Intl.NumberFormat('en-US').format(Math.round(n))+' ₫';
+export const money=(n:number)=>new Intl.NumberFormat('vi-VN').format(Math.round(n))+' ₫';
 export const shortMoney=(n:number)=>Math.abs(n)>=1e9?`${(n/1e9).toFixed(1)} tỷ`:Math.abs(n)>=1e6?`${(n/1e6).toFixed(1)} tr`:`${Math.round(n/1000)}k`;
 export const dateLabel=(s:string)=>formatVnDate(s);
 export const monthKey=(date:Date|string)=>format(typeof date==='string'?parseISO(date):date,'yyyy-MM');
@@ -22,51 +22,57 @@ export const rangeFor=(key:RangeKey,custom?:{from:string;to:string},financialSta
 export const formatPercent = (n: number, includeSign = false): string => {
   const sign = includeSign && n > 0 ? '+' : '';
   const rounded = Math.round(n * 10) / 10;
-  return `${sign}${new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 }).format(rounded)}%`;
+  return `${sign}${new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 }).format(rounded)}%`;
 };
 
-export const getPercentChangeColor = (change: number, isDark = false): {
+export const getPercentChangeColor = (change: number, isDark = false, invertMeaning = false): {
   color: string;
   bgColor: string;
   borderColor: string;
 } => {
+  const positive = invertMeaning ? 'var(--finance-loss)' : 'var(--finance-profit)';
+  const negative = invertMeaning ? 'var(--finance-profit)' : 'var(--finance-loss)';
+  const positiveBg = isDark ? 'rgba(97, 214, 150, 0.14)' : '#E6F2E9';
+  const negativeBg = isDark ? 'rgba(255, 124, 134, 0.14)' : '#F8E7E7';
+  const positiveBorder = isDark ? 'rgba(97, 214, 150, 0.3)' : '#CDE5D4';
+  const negativeBorder = isDark ? 'rgba(255, 124, 134, 0.3)' : '#EED0D2';
+
   if (change > 6) {
-    // Tăng trên 6%: Tím
     return {
-      color: isDark ? '#C084FC' : '#7C3AED',
-      bgColor: isDark ? 'rgba(147, 51, 234, 0.18)' : 'rgba(124, 58, 237, 0.10)',
-      borderColor: isDark ? 'rgba(192, 132, 252, 0.35)' : 'rgba(124, 58, 237, 0.25)'
+      color: positive,
+      bgColor: invertMeaning ? negativeBg : positiveBg,
+      borderColor: invertMeaning ? negativeBorder : positiveBorder
     };
   }
   if (change > 0) {
     // Tăng (1% - 6%): Xanh lá
     return {
-      color: isDark ? '#34D399' : '#059669',
-      bgColor: isDark ? 'rgba(16, 185, 129, 0.18)' : 'rgba(16, 185, 129, 0.10)',
-      borderColor: isDark ? 'rgba(52, 211, 153, 0.35)' : 'rgba(16, 185, 129, 0.25)'
+      color: positive,
+      bgColor: invertMeaning ? negativeBg : positiveBg,
+      borderColor: invertMeaning ? negativeBorder : positiveBorder
     };
   }
   if (change === 0) {
     // Như cũ: Vàng
     return {
-      color: isDark ? '#FBBF24' : '#D97706',
-      bgColor: isDark ? 'rgba(245, 158, 11, 0.18)' : 'rgba(245, 158, 11, 0.10)',
-      borderColor: isDark ? 'rgba(251, 191, 36, 0.35)' : 'rgba(245, 158, 11, 0.25)'
+      color: 'var(--finance-percent)',
+      bgColor: isDark ? 'rgba(230, 201, 99, 0.14)' : '#F5EFD9',
+      borderColor: isDark ? 'rgba(230, 201, 99, 0.3)' : '#E9DDB5'
     };
   }
   if (change >= -6) {
     // Giảm (-1% đến -6%): Đỏ
     return {
-      color: isDark ? '#F87171' : '#DC2626',
-      bgColor: isDark ? 'rgba(239, 68, 68, 0.18)' : 'rgba(239, 68, 68, 0.10)',
-      borderColor: isDark ? 'rgba(248, 113, 113, 0.35)' : 'rgba(239, 68, 68, 0.25)'
+      color: negative,
+      bgColor: invertMeaning ? positiveBg : negativeBg,
+      borderColor: invertMeaning ? positiveBorder : negativeBorder
     };
   }
   // Giảm trên 6% (< -6%): Xanh lơ (Cyan)
   return {
-    color: isDark ? '#38BDF8' : '#0284C7',
-    bgColor: isDark ? 'rgba(6, 182, 212, 0.18)' : 'rgba(6, 182, 212, 0.10)',
-    borderColor: isDark ? 'rgba(56, 189, 248, 0.35)' : 'rgba(6, 182, 212, 0.25)'
+      color: negative,
+      bgColor: invertMeaning ? positiveBg : negativeBg,
+      borderColor: invertMeaning ? positiveBorder : negativeBorder
   };
 };
 

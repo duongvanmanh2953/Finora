@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { PrivateAmount } from '../../components/common/PrivateAmount';
 import { differenceInCalendarMonths, parseISO } from 'date-fns';
 import { Plus, Pencil, Trash2, History, LayoutGrid, List, RotateCw } from 'lucide-react';
 import {
@@ -43,6 +44,7 @@ import type { SavingsGoal, Transaction } from '../../types';
 
 export default function Savings() {
   const data = useFinance(s => s.data)!;
+  const balanceVisible = useFinance(s => s.balanceVisible);
   const update = useFinance(s => s.update);
   const notify = useFinance(s => s.notify);
   const syncNow = useFinance(s => s.syncNow);
@@ -188,7 +190,7 @@ export default function Savings() {
         title="Mục tiêu tiết kiệm"
         subtitle="Theo dõi tiến độ và số tiền cần dành mỗi tháng."
         actions={
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 0.75, sm: 1 }, flexWrap: 'wrap' }}>
             <HelpButton pageKey="savings" />
             <Tooltip title="Làm mới & gọi lại API cập nhật dữ liệu mục tiêu tiết kiệm mới nhất">
               <Button
@@ -197,39 +199,38 @@ export default function Savings() {
                 startIcon={<RotateCw size={14} className={refreshing ? 'animate-spin' : ''} />}
                 onClick={handleRefresh}
                 disabled={refreshing}
-                sx={{ fontWeight: 700, borderRadius: '4px', textTransform: 'none', height: 36 }}
+                sx={{ fontWeight: 600, borderRadius: '4px', textTransform: 'none', height: 36 }}
               >
                 {refreshing ? 'Đang cập nhật...' : 'Cập nhật'}
               </Button>
             </Tooltip>
-            <AddToOverviewButton moduleId="savings" moduleName="Mục tiêu tiết kiệm" />
             <Button
               id="tour-savings-add-btn"
               variant="contained"
               startIcon={<Plus size={15} />}
               onClick={() => start()}
               sx={{
-                bgcolor: '#15966B',
+                bgcolor: '#117554',
                 '&:hover': { bgcolor: '#0D7A55' },
-                fontWeight: 800,
-                borderRadius: '4px',
-                boxShadow: '0 2px 6px rgba(21, 150, 107, 0.25)'
+                fontWeight: 600,
+                borderRadius: '4px'
               }}
             >
               Tạo mục tiêu
             </Button>
+            <AddToOverviewButton moduleId="savings" moduleName="Mục tiêu tiết kiệm" />
           </Box>
         }
       />
 
-      <div className="grid-stats" style={{ marginBottom: 20 }}>
-        <div className="card stat">
+      <div className="grid-stats finora-summary-grid" style={{ marginBottom: 20 }}>
+        <div className="card stat finance-tone-purple">
           <span className="stat-label">Đã dành cho mục tiêu</span>
-          <div className="stat-value">{money(data.goals.reduce((n, g) => n + goalSaved(g), 0))}</div>
+          <div className="stat-value">{<PrivateAmount>{money(data.goals.reduce((n, g) => n + goalSaved(g), 0))}</PrivateAmount>}</div>
         </div>
-        <div className="card stat">
+        <div className="card stat finance-tone-purple">
           <span className="stat-label">Tổng số tiền mục tiêu</span>
-          <div className="stat-value">{money(data.goals.reduce((n, g) => n + g.target, 0))}</div>
+          <div className="stat-value">{<PrivateAmount>{money(data.goals.reduce((n, g) => n + g.target, 0))}</PrivateAmount>}</div>
         </div>
         <div className="card stat">
           <span className="stat-label">Mục tiêu đang thực hiện</span>
@@ -237,9 +238,35 @@ export default function Savings() {
         </div>
       </div>
 
+      {data.goals.length > 0 && (() => {
+        const recentStart = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
+        const behind = data.goals.filter(goal => {
+          const remaining = Math.max(0, goal.target - goalSaved(goal));
+          const daysLeft = Math.max(0, (Date.parse(`${goal.dueDate}T00:00:00Z`) - Date.parse(`${todayKey()}T00:00:00Z`)) / 86400000);
+          const requiredMonthly = Math.ceil(remaining / Math.max(1, Math.ceil(daysLeft / 30.4375)));
+          const recentMonthly = goal.contributions.filter(item => item.date >= recentStart).reduce((sum, item) => sum + item.amount, 0) / 3;
+          return remaining > 0 && recentMonthly < requiredMonthly;
+        }).map(goal => {
+          const remaining = Math.max(0, goal.target - goalSaved(goal));
+          const daysLeft = Math.max(0, (Date.parse(`${goal.dueDate}T00:00:00Z`) - Date.parse(`${todayKey()}T00:00:00Z`)) / 86400000);
+          const requiredMonthly = Math.ceil(remaining / Math.max(1, Math.ceil(daysLeft / 30.4375)));
+          const recentMonthly = goal.contributions.filter(item => item.date >= recentStart).reduce((sum, item) => sum + item.amount, 0) / 3;
+          return { name: goal.name, gap: requiredMonthly - recentMonthly };
+        });
+        const totalGap = behind.reduce((sum, goal) => sum + goal.gap, 0);
+        return <Alert severity={behind.length ? 'warning' : 'success'} icon={false} sx={{ mb: 2.5, py: 0.5, '& .MuiAlert-message': { width: '100%' } }}>
+          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+            {behind.length
+              ? `${behind.length} mục tiêu cần tăng nhịp góp khoảng ${balanceVisible ? money(totalGap) : '••••••'} mỗi tháng để kịp hạn${behind.length === 1 ? ` · ${behind[0].name}` : ''}.`
+              : 'Nhịp góp gần đây đang đáp ứng tiến độ các mục tiêu còn hạn.'}
+          </Typography>
+          <Typography variant="caption" color="text.secondary">So sánh mức cần góp với trung bình 90 ngày; xem tiến độ từng mục tiêu bên dưới.</Typography>
+        </Alert>;
+      })()}
+
       {/* View Mode Toggle Header */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, flexWrap: 'wrap', gap: 1 }}>
-        <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
+        <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
           Danh sách mục tiêu ({data.goals.length})
         </Typography>
 
@@ -261,10 +288,10 @@ export default function Savings() {
                 border: 'none',
                 px: 1.25,
                 py: 0.5,
-                fontWeight: 750,
+                fontWeight: 600,
                 fontSize: '0.78rem',
                 '&.Mui-selected': {
-                  bgcolor: 'primary.main',
+                  bgcolor: '#117554',
                   color: '#FFFFFF'
                 }
               }
@@ -286,10 +313,16 @@ export default function Savings() {
         /* ========================================== */
         <Box id="tour-savings-list">
           {data.goals.length === 0 ? (
-            <Card variant="outlined" sx={{ p: 5, textAlign: 'center', borderRadius: 2, bgcolor: 'action.hover' }}>
-              <Typography variant="body2" sx={{ color: 'text.secondary', fontStyle: 'italic' }}>
-                Không có số liệu / dữ liệu (Chưa có mục tiêu tiết kiệm nào)
+            <Card variant="outlined" sx={{ p: { xs: 2.5, sm: 3 }, textAlign: 'left', border: 0, borderRadius: '8px', bgcolor: 'background.paper', boxShadow: 'var(--card-rest-shadow)' }}>
+              <Typography variant="subtitle2" sx={{ color: 'text.primary', fontWeight: 600, mb: 0.5 }}>
+                Bắt đầu với mục tiêu đầu tiên
               </Typography>
+              <Typography variant="body2" sx={{ color: 'text.secondary', mb: 1.5 }}>
+                Đặt tên, số tiền cần dành và thời hạn để theo dõi tiến độ tiết kiệm.
+              </Typography>
+              <Button size="small" variant="contained" startIcon={<Plus size={14} />} onClick={() => start()}>
+                Tạo mục tiêu
+              </Button>
             </Card>
           ) : (
             <div className="tiles">
@@ -306,7 +339,9 @@ export default function Savings() {
                     key={g.id}
                     sx={{
                       borderRadius: '6px',
-                      p: 2.5,
+                      p: { xs: 1.75, sm: 2.5 },
+                      minWidth: 0,
+                      overflowWrap: 'anywhere',
                       transition: 'all 0.2s ease',
                       '&:hover': {
                         transform: 'translateY(-2px)',
@@ -321,33 +356,33 @@ export default function Savings() {
                         size="small"
                         color={saved >= g.target ? 'success' : 'default'}
                         variant="outlined"
-                        sx={{ height: 22, fontSize: 11, fontWeight: 700 }}
+                        sx={{ height: 22, fontSize: 11, fontWeight: 600 }}
                       />
                     </Box>
 
-                    <Typography variant="h6" sx={{ fontWeight: 800, mb: 0.25 }}>
+                    <Typography variant="h6" sx={{ fontWeight: 600, mb: 0.25 }}>
                       {g.name}
                     </Typography>
                     <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5 }}>
                       Tài khoản: {data.accounts.find(a => a.id === g.accountId)?.name}
                     </Typography>
 
-                    <Typography variant="h5" sx={{ fontWeight: 900, mb: 1 }}>
-                      {money(saved)}{' '}
+                    <Typography variant="h5" sx={{ fontWeight: 600, mb: 1 }}>
+                      {<PrivateAmount>{money(saved)}</PrivateAmount>}{' '}
                       <Typography component="span" variant="caption" sx={{ color: 'text.secondary', fontSize: 12 }}>
-                        / {money(g.target)}
+                        / {<PrivateAmount>{money(g.target)}</PrivateAmount>}
                       </Typography>
                     </Typography>
 
                     <Progress value={(saved / g.target) * 100} />
 
-                    <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1, fontSize: 11, color: 'text.secondary' }}>
-                      <span>Còn thiếu {money(remaining)}</span>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 0.5, mt: 1, fontSize: 11, color: 'text.secondary' }}>
+                      <span>Còn thiếu {<PrivateAmount>{money(remaining)}</PrivateAmount>}</span>
                       <span>{Math.round((saved / g.target) * 100)}%</span>
                     </Box>
 
                     <Typography variant="body2" sx={{ mt: 1.5, fontSize: 12 }}>
-                      Cần dành khoảng <strong>{money(Math.ceil(remaining / months))}</strong> / tháng
+                      Cần dành khoảng <strong>{<PrivateAmount>{money(Math.ceil(remaining / months))}</PrivateAmount>}</strong> / tháng
                     </Typography>
 
                     {/* Action Buttons: 1 Nút chính có màu + Nút More */}
@@ -362,13 +397,13 @@ export default function Savings() {
                           setError('');
                         }}
                         sx={{
-                          fontWeight: 750,
+                          fontWeight: 600,
                           fontSize: '0.78rem',
                           borderRadius: '4px',
-                          bgcolor: '#10B981',
+                          bgcolor: 'var(--accent-income-fill)',
                           color: '#FFFFFF',
                           boxShadow: '0 2px 6px rgba(16, 185, 129, 0.25)',
-                          '&:hover': { bgcolor: '#059669' }
+                          '&:hover': { bgcolor: 'var(--accent-income-fill)' }
                         }}
                       >
                         Thêm tiền
@@ -431,18 +466,18 @@ export default function Savings() {
         /* TABLE VIEW OF SAVINGS GOALS                */
         /* ========================================== */
         <Card sx={{ p: 0, overflow: 'hidden', borderRadius: '6px' }}>
-          <TableContainer>
+          <TableContainer role="region" aria-label="Bảng mục tiêu tiết kiệm" tabIndex={0}>
             <Table>
               <TableHead>
                 <TableRow>
-                  <TableCell sx={{ fontWeight: 700 }}>Mục tiêu tiết kiệm</TableCell>
-                  <TableCell sx={{ fontWeight: 700 }}>Tài khoản giữ tiền</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 700 }}>Đã dành</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 700 }}>Mục tiêu</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 700 }}>Còn thiếu</TableCell>
-                  <TableCell sx={{ fontWeight: 700 }}>Hạn chót</TableCell>
-                  <TableCell sx={{ fontWeight: 700, minWidth: 150 }}>Tiến độ tích lũy</TableCell>
-                  <TableCell align="center" sx={{ fontWeight: 700 }}>Thao tác</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Mục tiêu tiết kiệm</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Tài khoản giữ tiền</TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 600 }}>Đã dành</TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 600 }}>Mục tiêu</TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 600 }}>Còn thiếu</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Hạn chót</TableCell>
+                  <TableCell sx={{ fontWeight: 600, minWidth: 150 }}>Tiến độ tích lũy</TableCell>
+                  <TableCell align="center" sx={{ fontWeight: 600 }}>Thao tác</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -450,7 +485,7 @@ export default function Savings() {
                   <TableRow>
                     <TableCell colSpan={8} align="center" sx={{ py: 5, color: 'text.secondary' }}>
                       <Typography variant="body2" sx={{ color: 'text.secondary', fontStyle: 'italic' }}>
-                        Không có số liệu / dữ liệu (Chưa có mục tiêu tiết kiệm nào)
+                        Chưa có mục tiêu tiết kiệm. Dùng nút “Tạo mục tiêu” ở đầu trang để bắt đầu.
                       </Typography>
                     </TableCell>
                   </TableRow>
@@ -467,7 +502,7 @@ export default function Savings() {
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                             <FundLogoBadge name={g.name} kind={g.icon} size="small" />
                             <Box>
-                              <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
+                              <Typography variant="subtitle2" sx={{ fontWeight: 600, minWidth: { xs: '10ch', sm: 0 }, overflowWrap: 'anywhere' }}>
                                 {g.name}
                               </Typography>
                               <Typography variant="caption" sx={{ color: 'text.secondary' }}>
@@ -481,16 +516,16 @@ export default function Savings() {
                           {data.accounts.find(a => a.id === g.accountId)?.name || 'Mặc định'}
                         </TableCell>
 
-                        <TableCell align="right" sx={{ fontWeight: 800, color: '#10B981' }}>
-                          {money(saved)}
+                        <TableCell align="right" sx={{ fontWeight: 600, color: 'var(--accent-income)' }}>
+                          {<PrivateAmount>{money(saved)}</PrivateAmount>}
                         </TableCell>
 
-                        <TableCell align="right" sx={{ fontWeight: 800 }}>
-                          {money(g.target)}
+                        <TableCell align="right" sx={{ fontWeight: 600 }}>
+                          {<PrivateAmount>{money(g.target)}</PrivateAmount>}
                         </TableCell>
 
-                        <TableCell align="right" sx={{ fontWeight: 700, color: remaining === 0 ? '#10B981' : 'text.secondary' }}>
-                          {money(remaining)}
+                        <TableCell align="right" sx={{ fontWeight: 600, color: remaining === 0 ? 'var(--accent-income)' : 'text.secondary' }}>
+                          {<PrivateAmount>{money(remaining)}</PrivateAmount>}
                         </TableCell>
 
                         <TableCell>
@@ -499,14 +534,14 @@ export default function Savings() {
                             size="small"
                             color={saved >= g.target ? 'success' : 'default'}
                             variant="outlined"
-                            sx={{ height: 22, fontSize: 11, fontWeight: 700 }}
+                            sx={{ height: 22, fontSize: 11, fontWeight: 600 }}
                           />
                         </TableCell>
 
                         <TableCell>
                           <Box sx={{ width: '100%' }}>
                             <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5, fontSize: '0.725rem' }}>
-                              <span style={{ fontWeight: 700 }}>{Math.round(pct)}%</span>
+                              <span style={{ fontWeight: 600 }}>{Math.round(pct)}%</span>
                             </Box>
                             <Progress value={pct} />
                           </Box>
@@ -524,12 +559,12 @@ export default function Savings() {
                                 setError('');
                               }}
                               sx={{
-                                fontWeight: 750,
+                                fontWeight: 600,
                                 fontSize: '0.75rem',
                                 borderRadius: '4px',
-                                bgcolor: '#10B981',
+                                bgcolor: 'var(--accent-income-fill)',
                                 color: '#FFFFFF',
-                                '&:hover': { bgcolor: '#059669' }
+                                '&:hover': { bgcolor: 'var(--accent-income-fill)' }
                               }}
                             >
                               Thêm tiền
@@ -599,7 +634,7 @@ export default function Savings() {
           }
         }}
       >
-        <DialogTitle sx={{ fontWeight: 800 }}>
+        <DialogTitle sx={{ fontWeight: 600 }}>
           {edit ? 'Sửa mục tiêu tiết kiệm' : 'Tạo mục tiêu tiết kiệm mới'}
         </DialogTitle>
         <DialogContent dividers sx={{ display: 'grid', gap: 2, pt: '16px !important' }}>
@@ -625,7 +660,7 @@ export default function Savings() {
             options={data.accounts.map(a => ({
               value: a.id,
               label: a.name,
-              subtitle: `Số dư: ${money(balance(a, data.transactions))}`
+              subtitle: balanceVisible ? `Số dư: ${money(balance(a, data.transactions))}` : 'Số dư: ••••••'
             }))}
           />
           <MuiSelect
@@ -675,7 +710,7 @@ export default function Savings() {
           }
         }}
       >
-        <DialogTitle sx={{ fontWeight: 800 }}>
+        <DialogTitle sx={{ fontWeight: 600 }}>
           Thêm tiền vào · {contribute?.name || ''}
         </DialogTitle>
         <DialogContent dividers sx={{ display: 'grid', gap: 2, pt: '16px !important' }}>
@@ -687,7 +722,7 @@ export default function Savings() {
             options={data.accounts.map(a => ({
               value: a.id,
               label: a.name,
-              subtitle: `Khả dụng: ${money(balance(a, data.transactions))}`
+              subtitle: balanceVisible ? `Khả dụng: ${money(balance(a, data.transactions))}` : 'Khả dụng: ••••••'
             }))}
           />
           <MuiCurrencyInput
@@ -725,7 +760,7 @@ export default function Savings() {
           }
         }}
       >
-        <DialogTitle sx={{ fontWeight: 800 }}>
+        <DialogTitle sx={{ fontWeight: 600 }}>
           Lịch sử đóng góp · {history?.name || ''}
         </DialogTitle>
         <DialogContent dividers>
@@ -734,7 +769,7 @@ export default function Savings() {
               <div className="mini-row" key={c.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span>{dateLabel(c.date)}</span>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <strong style={{ color: '#059669' }}>+{money(c.amount)}</strong>
+                  <strong style={{ color: 'var(--accent-income)' }}>+{<PrivateAmount>{money(c.amount)}</PrivateAmount>}</strong>
                   <IconButton
                     size="small"
                     color="error"

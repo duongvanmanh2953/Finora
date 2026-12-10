@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import { PrivateAmount } from '../common/PrivateAmount';
 import {
   Box,
   Typography,
@@ -557,7 +558,7 @@ Thanh toán thành công qua Thẻ / VietQR`;
               sx={{
                 borderRadius: '6px',
                 textTransform: 'none',
-                fontWeight: 700,
+                fontWeight: 600,
                 fontSize: { xs: 12, sm: 12.5 },
                 py: 0.5,
                 px: { xs: 1.5, sm: 2 }
@@ -578,7 +579,7 @@ Thanh toán thành công qua Thẻ / VietQR`;
               sx={{
                 borderRadius: '6px',
                 textTransform: 'none',
-                fontWeight: 700,
+                fontWeight: 600,
                 fontSize: { xs: 12, sm: 12.5 },
                 py: 0.5,
                 px: { xs: 1.5, sm: 2 }
@@ -596,7 +597,7 @@ Thanh toán thành công qua Thẻ / VietQR`;
               size="small"
               onClick={() => handleLoadSample('vietqr')}
               clickable
-              sx={{ fontWeight: 700, fontSize: 10, height: 24, bgcolor: 'rgba(59, 130, 246, 0.12)', color: '#3B82F6' }}
+              sx={{ fontWeight: 600, fontSize: 10, height: 24, bgcolor: 'rgba(59, 130, 246, 0.12)', color: '#3B82F6' }}
             />
             <Chip
               icon={<Receipt size={12} />}
@@ -604,7 +605,7 @@ Thanh toán thành công qua Thẻ / VietQR`;
               size="small"
               onClick={() => handleLoadSample('receipt')}
               clickable
-              sx={{ fontWeight: 700, fontSize: 10, height: 24, bgcolor: 'rgba(16, 185, 129, 0.12)', color: '#10B981' }}
+              sx={{ fontWeight: 600, fontSize: 10, height: 24, bgcolor: 'rgba(16, 185, 129, 0.12)', color: '#10B981' }}
             />
           </Box>
         </Box>
@@ -618,7 +619,7 @@ Thanh toán thành công qua Thẻ / VietQR`;
             position: 'relative',
             width: '100%',
             height: { xs: 370, sm: 430 },
-            borderRadius: '16px',
+            borderRadius: '8px',
             overflow: 'hidden',
             bgcolor: '#0F172A',
             display: 'flex',
@@ -632,7 +633,7 @@ Thanh toán thành công qua Thẻ / VietQR`;
           {cameraError ? (
             <Box sx={{ p: 2, textAlign: 'center', maxWidth: 320 }}>
               <AlertCircle size={32} color="#EF4444" style={{ margin: '0 auto 8px auto' }} />
-              <Typography variant="caption" sx={{ color: '#F87171', fontWeight: 700, display: 'block', mb: 1 }}>
+              <Typography variant="caption" sx={{ color: '#F87171', fontWeight: 600, display: 'block', mb: 1 }}>
                 {cameraError}
               </Typography>
               <Button
@@ -640,7 +641,7 @@ Thanh toán thành công qua Thẻ / VietQR`;
                 size="small"
                 startIcon={<Upload size={14} />}
                 onClick={() => fileInputRef.current?.click()}
-                sx={{ borderRadius: '6px', textTransform: 'none', fontWeight: 700, fontSize: 11.5 }}
+                sx={{ borderRadius: '6px', textTransform: 'none', fontWeight: 600, fontSize: 11.5 }}
               >
                 Chọn ảnh
               </Button>
@@ -668,7 +669,7 @@ Thanh toán thành công qua Thẻ / VietQR`;
                   width: { xs: 245, sm: 275 },
                   height: { xs: 245, sm: 275 },
                   border: '2px solid rgba(255,255,255,0.85)',
-                  borderRadius: '16px',
+                  borderRadius: '8px',
                   boxShadow: '0 0 0 9999px rgba(15, 23, 42, 0.6)',
                   pointerEvents: 'none',
                   display: 'flex',
@@ -719,8 +720,8 @@ Thanh toán thành công qua Thẻ / VietQR`;
                     bgcolor: 'rgba(0,0,0,0.65)',
                     px: 1.5,
                     py: 0.4,
-                    borderRadius: '14px',
-                    fontWeight: 650,
+                    borderRadius: '8px',
+                    fontWeight: 600,
                     fontSize: 11,
                     backdropFilter: 'blur(6px)'
                   }}
@@ -737,11 +738,11 @@ Thanh toán thành công qua Thẻ / VietQR`;
                   sx={{
                     bgcolor: '#10B981',
                     '&:hover': { bgcolor: '#059669' },
-                    borderRadius: '20px',
+                    borderRadius: '8px',
                     px: 2.75,
                     py: 0.65,
                     fontSize: '0.82rem',
-                    fontWeight: 800,
+                    fontWeight: 600,
                     textTransform: 'none',
                     boxShadow: '0 4px 14px rgba(16, 185, 129, 0.4)'
                   }}
@@ -762,7 +763,7 @@ Thanh toán thành công qua Thẻ / VietQR`;
           sx={{
             p: 3,
             textAlign: 'center',
-            borderRadius: '12px',
+            borderRadius: '8px',
             cursor: 'pointer',
             border: '2px dashed var(--border-subtle)',
             bgcolor: 'action.hover',
@@ -777,7 +778,7 @@ Thanh toán thành công qua Thẻ / VietQR`;
                 alt="Receipt Preview"
                 style={{ maxHeight: 150, maxWidth: '100%', borderRadius: 8, objectFit: 'contain' }}
               />
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650 }}>
+              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                 Nhấn để chọn ảnh khác (JPG, PNG, WEBP)
               </Typography>
             </Box>
@@ -796,7 +797,7 @@ Thanh toán thành công qua Thẻ / VietQR`;
               >
                 <Upload size={24} color="var(--brand-primary)" />
               </Box>
-              <Typography variant="subtitle2" sx={{ fontWeight: 800, fontSize: 13 }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 600, fontSize: 13 }}>
                 Chọn ảnh mã VietQR hoặc Hóa đơn từ thư viện
               </Typography>
               <Typography variant="caption" sx={{ color: 'text.secondary' }}>
@@ -815,7 +816,7 @@ Thanh toán thành công qua Thẻ / VietQR`;
           variant="outlined"
           sx={{
             p: { xs: 1.5, sm: 2 },
-            borderRadius: '12px',
+            borderRadius: '8px',
             bgcolor: 'background.paper',
             borderColor: detectedResult.sourceType === 'vietqr' ? 'rgba(59, 130, 246, 0.4)' : 'rgba(16, 185, 129, 0.4)',
             boxShadow: '0 4px 16px rgba(0, 0, 0, 0.08)',
@@ -832,7 +833,7 @@ Thanh toán thành công qua Thẻ / VietQR`;
               ) : (
                 <Receipt size={18} color="#10B981" />
               )}
-              <Typography variant="subtitle2" sx={{ fontWeight: 800, fontSize: '0.9rem' }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 600, fontSize: '0.9rem' }}>
                 {detectedResult.sourceType === 'vietqr' ? 'Chi Tiết Chuyển Khoản VietQR' : 'Chi Tiết Hóa Đơn / Biên Lai'}
               </Typography>
             </Box>
@@ -840,7 +841,7 @@ Thanh toán thành công qua Thẻ / VietQR`;
               label={detectedResult.sourceType === 'vietqr' ? 'VietQR EMVCo' : 'Hóa đơn'}
               size="small"
               sx={{
-                fontWeight: 800,
+                fontWeight: 600,
                 fontSize: 10,
                 height: 22,
                 bgcolor: detectedResult.sourceType === 'vietqr' ? 'rgba(59, 130, 246, 0.12)' : 'rgba(16, 185, 129, 0.12)',
@@ -863,11 +864,11 @@ Thanh toán thành công qua Thẻ / VietQR`;
             }}
           >
             <Box>
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, display: 'block' }}>
+              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, display: 'block' }}>
                 Số tiền thanh toán:
               </Typography>
-              <Typography variant="h6" sx={{ fontWeight: 900, color: '#DC2626', fontSize: '1.2rem', lineHeight: 1.2 }}>
-                -{money(editAmount ?? detectedResult.amount)}
+              <Typography variant="h6" sx={{ fontWeight: 600, color: '#DC2626', fontSize: '1.2rem', lineHeight: 1.2 }}>
+                -{<PrivateAmount>{money(editAmount ?? detectedResult.amount)}</PrivateAmount>}
               </Typography>
             </Box>
 
@@ -877,24 +878,24 @@ Thanh toán thành công qua Thẻ / VietQR`;
               value={editAmount ?? detectedResult.amount}
               onChange={val => setEditAmount(val)}
               showCurrencySymbol={true}
-              sx={{ width: 170, '& input': { textAlign: 'right', fontWeight: 700, fontSize: '0.88rem' } }}
+              sx={{ width: 170, '& input': { textAlign: 'right', fontWeight: 600, fontSize: '0.88rem' } }}
             />
           </Box>
 
           {/* Beneficiary details (for VietQR) or Merchant details with Bank Logo */}
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.25 }}>
             <Box>
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, display: 'block' }}>
+              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, display: 'block' }}>
                 {detectedResult.sourceType === 'vietqr' ? 'Người nhận / Đơn vị thụ hưởng:' : 'Tên cửa hàng:'}
               </Typography>
-              <Typography variant="body1" sx={{ fontWeight: 800, color: 'text.primary', fontSize: '0.95rem', mt: 0.25 }}>
+              <Typography variant="body1" sx={{ fontWeight: 600, color: 'text.primary', fontSize: '0.95rem', mt: 0.25 }}>
                 {detectedResult.accountName || editName || detectedResult.name}
               </Typography>
             </Box>
 
             {(detectedResult.bankName || recipientBank) && (
               <Box>
-                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, display: 'block' }}>
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, display: 'block' }}>
                   Ngân hàng thụ hưởng:
                 </Typography>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.25, minWidth: 0 }}>
@@ -932,11 +933,11 @@ Thanh toán thành công qua Thẻ / VietQR`;
                     </Box>
                   )}
                   <Box sx={{ minWidth: 0, flex: 1 }}>
-                    <Typography variant="body2" noWrap sx={{ fontWeight: 750, color: 'text.primary', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    <Typography variant="body2" noWrap sx={{ fontWeight: 600, color: 'text.primary', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {detectedResult.bankName || recipientBank?.name}
                     </Typography>
                     {detectedResult.accountNumber && (
-                      <Typography component="span" variant="caption" sx={{ display: 'block', color: 'text.secondary', fontWeight: 700, fontSize: '0.78rem' }}>
+                      <Typography component="span" variant="caption" sx={{ display: 'block', color: 'text.secondary', fontWeight: 600, fontSize: '0.78rem' }}>
                         STK: {detectedResult.accountNumber}
                       </Typography>
                     )}
@@ -948,7 +949,7 @@ Thanh toán thành công qua Thẻ / VietQR`;
 
           {/* Note / Nội dung */}
           <Box>
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, display: 'block' }}>
+            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, display: 'block' }}>
               Nội dung chuyển khoản / Ghi chú:
             </Typography>
             <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.secondary', bgcolor: 'action.hover', p: 0.75, borderRadius: '6px', fontSize: '0.8rem' }}>
@@ -995,7 +996,7 @@ Thanh toán thành công qua Thẻ / VietQR`;
               BANK APP LAUNCHER: Select installed banking app to pay
               ========================================================================= */}
           <Box sx={{ pt: 1, borderTop: '1px solid var(--border-subtle)' }}>
-            <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'flex', alignItems: 'center', gap: 0.5, mb: 1 }}>
+            <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'flex', alignItems: 'center', gap: 0.5, mb: 1 }}>
               <Building2 size={13} /> Chọn App Ngân Hàng Thanh Toán:
             </Typography>
 
@@ -1051,7 +1052,7 @@ Thanh toán thành công qua Thẻ / VietQR`;
                         noWrap
                         sx={{
                           fontSize: 12,
-                          fontWeight: 650,
+                          fontWeight: 600,
                           flex: 1,
                           minWidth: 0,
                           overflow: 'hidden',
@@ -1076,7 +1077,7 @@ Thanh toán thành công qua Thẻ / VietQR`;
                   px: { xs: 1.5, sm: 2 },
                   borderRadius: '8px',
                   textTransform: 'none',
-                  fontWeight: 800,
+                  fontWeight: 600,
                   fontSize: '0.8rem',
                   whiteSpace: 'nowrap',
                   flexShrink: 0,
@@ -1099,7 +1100,7 @@ Thanh toán thành công qua Thẻ / VietQR`;
                 startCamera();
               }}
               startIcon={<RotateCcw size={14} />}
-              sx={{ borderRadius: '6px', textTransform: 'none', fontWeight: 650, color: 'text.secondary', fontSize: '0.78rem' }}
+              sx={{ borderRadius: '6px', textTransform: 'none', fontWeight: 600, color: 'text.secondary', fontSize: '0.78rem' }}
             >
               Quét lại
             </Button>
@@ -1112,7 +1113,7 @@ Thanh toán thành công qua Thẻ / VietQR`;
               sx={{
                 borderRadius: '8px',
                 textTransform: 'none',
-                fontWeight: 800,
+                fontWeight: 600,
                 fontSize: '0.82rem',
                 px: 2.25,
                 py: 0.65,
@@ -1137,7 +1138,7 @@ Thanh toán thành công qua Thẻ / VietQR`;
         slotProps={{
           paper: {
             sx: {
-              borderRadius: '16px',
+              borderRadius: '8px',
               p: 1,
               boxShadow: '0 20px 40px rgba(0,0,0,0.3)'
             }
@@ -1146,7 +1147,7 @@ Thanh toán thành công qua Thẻ / VietQR`;
       >
         <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1, py: 1.5 }}>
           <Sparkles size={20} color="#10B981" />
-          <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>
+          <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
             Xác Nhận Đã Thanh Toán?
           </Typography>
         </DialogTitle>
@@ -1162,7 +1163,7 @@ Thanh toán thành công qua Thẻ / VietQR`;
                 variant="outlined"
                 sx={{
                   p: 1.5,
-                  borderRadius: '10px',
+                  borderRadius: '8px',
                   bgcolor: 'action.hover',
                   display: 'flex',
                   justifyContent: 'space-between',
@@ -1170,15 +1171,15 @@ Thanh toán thành công qua Thẻ / VietQR`;
                 }}
               >
                 <Box>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
                     {pendingConfirmItem.name}
                   </Typography>
                   <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                     {pendingConfirmItem.note || 'Thanh toán hóa đơn'}
                   </Typography>
                 </Box>
-                <Typography variant="h6" sx={{ fontWeight: 900, color: '#DC2626' }}>
-                  -{money(pendingConfirmItem.amount)}
+                <Typography variant="h6" sx={{ fontWeight: 600, color: '#DC2626' }}>
+                  -{<PrivateAmount>{money(pendingConfirmItem.amount)}</PrivateAmount>}
                 </Typography>
               </Paper>
             </Box>
@@ -1192,7 +1193,7 @@ Thanh toán thành công qua Thẻ / VietQR`;
               clearPendingPayment();
               setPendingConfirmItem(null);
             }}
-            sx={{ textTransform: 'none', fontWeight: 650, color: 'text.secondary' }}
+            sx={{ textTransform: 'none', fontWeight: 600, color: 'text.secondary' }}
           >
             Bỏ qua
           </Button>
@@ -1205,7 +1206,7 @@ Thanh toán thành công qua Thẻ / VietQR`;
             sx={{
               borderRadius: '8px',
               textTransform: 'none',
-              fontWeight: 800,
+              fontWeight: 600,
               bgcolor: '#10B981',
               '&:hover': { bgcolor: '#059669' }
             }}

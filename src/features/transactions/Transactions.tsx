@@ -1,4 +1,5 @@
 import { useMemo, useState, useEffect } from 'react';
+import { PrivateAmount } from '../../components/common/PrivateAmount';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useForm, Controller } from 'react-hook-form';
 import { format, subDays, startOfMonth, endOfMonth, subMonths, isMatch } from 'date-fns';
@@ -125,9 +126,11 @@ function matchesTransactionSearch(transaction: Transaction, search: string) {
 
 export default function Transactions() {
   const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
   const data = useFinance(s => s.data)!;
+  const balanceVisible = useFinance(s => s.balanceVisible);
   const update = useFinance(s => s.update);
   const notify = useFinance(s => s.notify);
   const syncNow = useFinance(s => s.syncNow);
@@ -546,7 +549,7 @@ export default function Transactions() {
   return (
     <>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1, mb: 2 }}>
-        <Typography component="h1" variant="h5" sx={{ fontWeight: 750, fontSize: { xs: 20, sm: 24 } }}>
+        <Typography component="h1" variant="h5" sx={{ display: { xs: 'none', md: 'block' }, fontWeight: 600, fontSize: { xs: 18, sm: 24 } }}>
           Giao dịch
         </Typography>
         <Box id="tour-tx-quick-bar" sx={{ display: 'flex', gap: 0.5, alignItems: 'center' }}>
@@ -620,7 +623,7 @@ export default function Transactions() {
         size="small"
         sx={{
           display: { xs: 'flex', sm: 'inline-flex' },
-          mb: 2,
+          mb: 1.25,
           '& .MuiToggleButton-root': {
             flex: { xs: 1, sm: 'initial' },
             px: { xs: 0.5, sm: 1.5 },
@@ -663,38 +666,38 @@ export default function Transactions() {
             }}
           >
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 1.5 }}>
-              <Typography color="text.secondary" variant="subtitle2" sx={{ fontWeight: 750 }}>
+              <Typography color="text.secondary" variant="subtitle2" sx={{ fontWeight: 600 }}>
                 Tổng quan Thu & Chi đã hoàn tất
               </Typography>
               <Typography color="text.secondary" variant="caption" sx={{ fontWeight: 600 }}>
                 {summary.completedCount} hoàn tất{summary.pendingCount > 0 ? ` · ${summary.pendingCount} chờ xử lý` : ''}
               </Typography>
             </Box>
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, minmax(0, 1fr))' }, gap: 1.5, pt: 0.5 }}>
-              <Box sx={{ p: 1.5, borderRadius: '6px', bgcolor: 'rgba(22, 163, 74, 0.06)', border: '1px solid rgba(22, 163, 74, 0.2)' }}>
-                <Typography variant="caption" sx={{ color: '#16A34A', fontWeight: 750, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(3, minmax(0, 1fr))' }, gap: { xs: 0.75, sm: 1.5 }, pt: 0.5 }}>
+              <Box sx={{ p: { xs: 1, sm: 1.5 }, minWidth: 0, borderRadius: '7px', bgcolor: isDark ? 'rgba(52,211,153,0.14)' : '#E4EBD9', boxShadow: isDark ? 'inset 0 1px 0 rgba(255,255,255,0.04)' : '0 1px 0 rgba(255,255,255,0.78) inset, 0 1px 2px rgba(47,48,42,0.10)' }}>
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: { xs: 11, sm: 12 }, textTransform: 'none', letterSpacing: 0 }}>
                   Tổng thu
                 </Typography>
-                <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#16A34A', fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere', mt: 0.25 }}>
-                  +{money(summary.income)}
+                <Typography variant="subtitle1" sx={{ fontWeight: 600, color: 'var(--accent-income)', fontSize: { xs: 14, sm: 16 }, fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere', mt: 0.25 }}>
+                  +{<PrivateAmount>{money(summary.income)}</PrivateAmount>}
                 </Typography>
               </Box>
 
-              <Box sx={{ p: 1.5, borderRadius: '6px', bgcolor: 'rgba(239, 68, 68, 0.06)', border: '1px solid rgba(239, 68, 68, 0.2)' }}>
-                <Typography variant="caption" sx={{ color: '#DC2626', fontWeight: 750, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              <Box sx={{ p: { xs: 1, sm: 1.5 }, minWidth: 0, borderRadius: '7px', bgcolor: isDark ? 'rgba(248,113,113,0.14)' : '#F1DFD8', boxShadow: isDark ? 'inset 0 1px 0 rgba(255,255,255,0.04)' : '0 1px 0 rgba(255,255,255,0.78) inset, 0 1px 2px rgba(47,48,42,0.10)' }}>
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: { xs: 11, sm: 12 }, textTransform: 'none', letterSpacing: 0 }}>
                   Tổng chi
                 </Typography>
-                <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#DC2626', fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere', mt: 0.25 }}>
-                  -{money(summary.expense)}
+                <Typography variant="subtitle1" sx={{ fontWeight: 600, color: 'var(--accent-expense)', fontSize: { xs: 14, sm: 16 }, fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere', mt: 0.25 }}>
+                  -{<PrivateAmount>{money(summary.expense)}</PrivateAmount>}
                 </Typography>
               </Box>
 
-              <Box sx={{ p: 1.5, borderRadius: '6px', bgcolor: 'rgba(37, 99, 235, 0.06)', border: '1px solid rgba(37, 99, 235, 0.2)' }}>
-                <Typography variant="caption" sx={{ color: '#2563EB', fontWeight: 750, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              <Box sx={{ p: { xs: 1, sm: 1.5 }, minWidth: 0, gridColumn: { xs: '1 / -1', sm: 'auto' }, borderRadius: '7px', bgcolor: isDark ? 'rgba(148,163,184,0.14)' : (summary.net >= 0 ? '#E4EBD9' : '#F1DFD8'), boxShadow: isDark ? 'inset 0 1px 0 rgba(255,255,255,0.04)' : '0 1px 0 rgba(255,255,255,0.78) inset, 0 1px 2px rgba(47,48,42,0.10)' }}>
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: { xs: 11, sm: 12 }, textTransform: 'none', letterSpacing: 0 }}>
                   Thu trừ chi (Chênh lệch)
                 </Typography>
-                <Typography variant="subtitle1" sx={{ fontWeight: 800, color: summary.net >= 0 ? '#2563EB' : '#DC2626', fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere', mt: 0.25 }}>
-                  {summary.net >= 0 ? '+' : ''}{money(summary.net)}
+                <Typography variant="subtitle1" sx={{ fontWeight: 600, color: summary.net >= 0 ? 'var(--accent-income)' : 'var(--accent-expense)', fontSize: { xs: 14, sm: 16 }, fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere', mt: 0.25 }}>
+                  {summary.net >= 0 ? '+' : ''}{<PrivateAmount>{money(summary.net)}</PrivateAmount>}
                 </Typography>
               </Box>
             </Box>
@@ -707,7 +710,7 @@ export default function Transactions() {
           sx={{
             p: 1.75,
             mb: 2.5,
-            borderRadius: '12px',
+            borderRadius: '8px',
             bgcolor: 'background.paper',
             borderColor: 'var(--border-subtle)',
             boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
@@ -744,17 +747,19 @@ export default function Transactions() {
           />
 
           {/* Row 2: Type Filter Pills */}
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, overflowX: 'auto', pb: 0.25 }} className="no-scrollbar">
+          <Box role="region" aria-label="Lọc giao dịch theo loại" tabIndex={0} sx={{ display: 'flex', alignItems: 'center', gap: 0.75, overflowX: 'auto', pb: 0.25, WebkitOverflowScrolling: 'touch', scrollPaddingInline: 12, '&:focus-visible': { outline: 'none', outlineOffset: 0 } }} className="no-scrollbar">
             {[
               { val: 'all', label: 'Tất cả', count: typeCounts.all },
               { val: 'expense', label: 'Khoản chi', count: typeCounts.expense, color: '#E5484D', bg: 'rgba(229, 72, 77, 0.12)' },
               { val: 'income', label: 'Thu nhập', count: typeCounts.income, color: '#16A34A', bg: 'rgba(22, 163, 74, 0.12)' },
-              { val: 'transfer', label: 'Chuyển khoản', count: typeCounts.transfer, color: '#2563EB', bg: 'rgba(37, 99, 235, 0.12)' }
+              { val: 'transfer', label: 'Chuyển khoản', count: typeCounts.transfer, color: 'var(--accent-transfer)', bg: 'rgba(181, 138, 42, 0.14)' }
             ].map(t => {
               const active = type === t.val;
               return (
                 <Chip
                   key={t.val}
+                  className="finora-selection-control"
+                  aria-pressed={type === t.val}
                   label={`${t.label} (${t.count})`}
                   size="small"
                   onClick={() => {
@@ -780,7 +785,7 @@ export default function Transactions() {
 
           {/* Row 3: Quick Date Chips + Advanced Filter Button */}
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, overflowX: 'auto', flex: 1, minWidth: 0 }} className="no-scrollbar">
+            <Box role="region" aria-label="Lọc giao dịch theo thời gian" tabIndex={0} sx={{ display: 'flex', alignItems: 'center', gap: 0.75, overflowX: 'auto', flex: 1, minWidth: 0, WebkitOverflowScrolling: 'touch', scrollPaddingInline: 12, '&:focus-visible': { outline: 'none', outlineOffset: 0 } }} className="no-scrollbar">
               {[
                 { val: 'all', label: 'Tất cả' },
                 { val: 'today', label: 'Hôm nay' },
@@ -791,6 +796,8 @@ export default function Transactions() {
                 return (
                   <Chip
                     key={p.val}
+                    className="finora-selection-control"
+                    aria-pressed={datePreset === p.val}
                     label={p.label}
                     size="small"
                     onClick={() => {
@@ -802,8 +809,8 @@ export default function Transactions() {
                       height: 28,
                       fontSize: '0.74rem',
                       fontWeight: active ? 700 : 550,
-                      bgcolor: active ? 'var(--brand-primary, #2041F6)' : 'action.hover',
-                      color: active ? '#FFFFFF' : 'text.primary',
+                      bgcolor: active ? '#F2E3B4' : 'action.hover',
+                      color: active ? '#4A3912' : 'text.primary',
                       border: '1px solid',
                       borderColor: active ? 'transparent' : 'var(--border-subtle)',
                       cursor: 'pointer',
@@ -823,11 +830,11 @@ export default function Transactions() {
                 borderRadius: '8px',
                 height: 28,
                 fontSize: '0.74rem',
-                fontWeight: 700,
-                bgcolor: activeDetailedFiltersCount > 0 ? 'rgba(32, 65, 246, 0.12)' : 'action.hover',
-                color: activeDetailedFiltersCount > 0 ? '#2041F6' : 'text.primary',
+                fontWeight: 600,
+                bgcolor: activeDetailedFiltersCount > 0 ? 'rgba(181, 138, 42, 0.14)' : 'action.hover',
+                color: activeDetailedFiltersCount > 0 ? '#785811' : 'text.primary',
                 border: '1px solid',
-                borderColor: activeDetailedFiltersCount > 0 ? '#2041F6' : 'var(--border-subtle)',
+                borderColor: activeDetailedFiltersCount > 0 ? '#B58A2A' : 'var(--border-subtle)',
                 cursor: 'pointer',
                 flexShrink: 0
               }}
@@ -837,7 +844,7 @@ export default function Transactions() {
           {/* Active Filter Indicators on Mobile */}
           {(search || type !== 'all' || status !== 'all' || category !== 'all' || account !== 'all' || (datePreset !== 'all' && datePreset !== 'today') || from || to || sort !== 'new') && (
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap', pt: 0.75, borderTop: '1px dashed var(--border-subtle)' }}>
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11, fontWeight: 700 }}>
+              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11, fontWeight: 600 }}>
                 Đang lọc:
               </Typography>
               {search && (
@@ -917,7 +924,7 @@ export default function Transactions() {
         sx={{
           p: { xs: 2, sm: 2.25 },
           mb: 3,
-          borderRadius: '10px',
+          borderRadius: '8px',
           bgcolor: 'background.paper',
           borderColor: 'var(--border-subtle)',
           boxShadow: '0 1px 3px rgba(0,0,0,0.04)'
@@ -982,7 +989,7 @@ export default function Transactions() {
               sx={{
                 height: 34,
                 borderRadius: '8px',
-                fontWeight: 700,
+                fontWeight: 600,
                 fontSize: '0.8rem',
                 textTransform: 'none',
                 px: 1.5,
@@ -1030,10 +1037,10 @@ export default function Transactions() {
                 px: 1.5,
                 py: 0.45,
                 fontSize: 12.5,
-                fontWeight: 650,
+                fontWeight: 600,
                 textTransform: 'none',
                 color: 'text.secondary',
-                transition: 'all 0.15s ease',
+                transition: 'color 120ms ease, background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease',
                 '&:hover': {
                   bgcolor: 'action.selected',
                   color: 'text.primary'
@@ -1041,7 +1048,7 @@ export default function Transactions() {
                 '&.Mui-selected': {
                   bgcolor: 'background.paper',
                   color: 'text.primary',
-                  fontWeight: 750,
+                  fontWeight: 600,
                   boxShadow: '0 1px 3px rgba(0,0,0,0.08)'
                 }
               }
@@ -1049,28 +1056,28 @@ export default function Transactions() {
           >
             <ToggleButton value="all">
               Tất cả
-              <Box component="span" sx={{ ml: 0.75, px: 0.75, py: 0.1, borderRadius: 1, fontSize: 11, fontWeight: 700, bgcolor: type === 'all' ? 'action.hover' : 'transparent', color: type === 'all' ? 'text.primary' : 'text.secondary' }}>
+              <Box component="span" sx={{ ml: 0.75, px: 0.75, py: 0.1, borderRadius: 1, fontSize: 11, fontWeight: 600, bgcolor: type === 'all' ? 'action.hover' : 'transparent', color: type === 'all' ? 'text.primary' : 'text.secondary' }}>
                 {typeCounts.all}
               </Box>
             </ToggleButton>
             <ToggleButton value="expense">
               <Box component="span" sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: 'var(--accent-expense)', mr: 0.75 }} />
               Chi tiêu
-              <Box component="span" sx={{ ml: 0.75, px: 0.75, py: 0.1, borderRadius: 1, fontSize: 11, fontWeight: 700, bgcolor: type === 'expense' ? 'rgba(214, 91, 88, 0.12)' : 'transparent', color: type === 'expense' ? 'var(--accent-expense)' : 'text.secondary' }}>
+              <Box component="span" sx={{ ml: 0.75, px: 0.75, py: 0.1, borderRadius: 1, fontSize: 11, fontWeight: 600, bgcolor: type === 'expense' ? 'rgba(214, 91, 88, 0.12)' : 'transparent', color: type === 'expense' ? 'var(--accent-expense)' : 'text.secondary' }}>
                 {typeCounts.expense}
               </Box>
             </ToggleButton>
             <ToggleButton value="income">
               <Box component="span" sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: 'var(--accent-income)', mr: 0.75 }} />
               Thu nhập
-              <Box component="span" sx={{ ml: 0.75, px: 0.75, py: 0.1, borderRadius: 1, fontSize: 11, fontWeight: 700, bgcolor: type === 'income' ? 'rgba(21, 150, 107, 0.12)' : 'transparent', color: type === 'income' ? 'var(--accent-income)' : 'text.secondary' }}>
+              <Box component="span" sx={{ ml: 0.75, px: 0.75, py: 0.1, borderRadius: 1, fontSize: 11, fontWeight: 600, bgcolor: type === 'income' ? 'rgba(21, 150, 107, 0.12)' : 'transparent', color: type === 'income' ? 'var(--accent-income)' : 'text.secondary' }}>
                 {typeCounts.income}
               </Box>
             </ToggleButton>
             <ToggleButton value="transfer">
               <Box component="span" sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: 'var(--accent-transfer)', mr: 0.75 }} />
               Chuyển khoản
-              <Box component="span" sx={{ ml: 0.75, px: 0.75, py: 0.1, borderRadius: 1, fontSize: 11, fontWeight: 700, bgcolor: type === 'transfer' ? 'rgba(78, 123, 197, 0.12)' : 'transparent', color: type === 'transfer' ? 'var(--accent-transfer)' : 'text.secondary' }}>
+              <Box component="span" sx={{ ml: 0.75, px: 0.75, py: 0.1, borderRadius: 1, fontSize: 11, fontWeight: 600, bgcolor: type === 'transfer' ? 'rgba(78, 123, 197, 0.12)' : 'transparent', color: type === 'transfer' ? 'var(--accent-transfer)' : 'text.secondary' }}>
                 {typeCounts.transfer}
               </Box>
             </ToggleButton>
@@ -1090,6 +1097,8 @@ export default function Transactions() {
               return (
                 <Chip
                   key={p.val}
+                  className="finora-selection-control"
+                  aria-pressed={datePreset === p.val}
                   label={p.label}
                   size="small"
                   onClick={() => {
@@ -1101,15 +1110,15 @@ export default function Transactions() {
                     height: 28,
                     fontSize: '0.76rem',
                     fontWeight: active ? 750 : 550,
-                    bgcolor: active ? 'var(--brand-primary, #2041F6)' : 'action.hover',
-                    color: active ? '#FFFFFF' : 'text.secondary',
+                    bgcolor: active ? '#F2E3B4' : 'action.hover',
+                    color: active ? '#4A3912' : 'text.secondary',
                     border: '1px solid',
                     borderColor: active ? 'transparent' : 'var(--border-subtle)',
                     cursor: 'pointer',
-                    transition: 'all 0.15s ease',
+                    transition: 'color 120ms ease, background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease',
                     '&:hover': {
-                      borderColor: 'var(--brand-primary, #2041F6)',
-                      color: active ? '#FFFFFF' : 'text.primary'
+                      borderColor: 'var(--brand-primary, #B58A2A)',
+                      color: active ? '#4A3912' : 'text.primary'
                     }
                   }}
                 />
@@ -1169,7 +1178,7 @@ export default function Transactions() {
                   ...data.accounts.map(a => ({
                     value: a.id,
                     label: a.name,
-                    subtitle: `${money(balance(a, data.transactions))}`
+                    subtitle: balanceVisible ? `${money(balance(a, data.transactions))}` : '••••••'
                   }))
                 ]}
               />
@@ -1223,7 +1232,7 @@ export default function Transactions() {
               >
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'text.secondary' }}>
                   <Calendar size={16} />
-                  <Typography variant="body2" sx={{ fontWeight: 650 }}>Khoảng ngày tùy chọn:</Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 600 }}>Khoảng ngày tùy chọn:</Typography>
                 </Box>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flex: 1, minWidth: 280 }}>
                   <MuiDatePicker
@@ -1264,7 +1273,7 @@ export default function Transactions() {
             }}
           >
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700, fontSize: 11.5 }}>
+              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: 11.5 }}>
                 Đang lọc theo:
               </Typography>
               {search && (
@@ -1337,7 +1346,7 @@ export default function Transactions() {
                 fontSize: 12,
                 textTransform: 'none',
                 color: 'text.secondary',
-                fontWeight: 650,
+                fontWeight: 600,
                 borderRadius: '6px',
                 '&:hover': { color: 'text.primary', bgcolor: 'action.hover' }
               }}
@@ -1382,7 +1391,7 @@ export default function Transactions() {
                 >
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <Calendar size={15} style={{ color: 'var(--brand-primary)' }} />
-                    <Typography variant="subtitle2" sx={{ fontWeight: 800, fontSize: 13.5, color: 'text.primary' }}>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 600, fontSize: 13.5, color: 'text.primary' }}>
                       {dateLabel(dateStr)}
                     </Typography>
                     <Chip
@@ -1391,7 +1400,7 @@ export default function Transactions() {
                       sx={{
                         height: 20,
                         fontSize: 10,
-                        fontWeight: 700,
+                        fontWeight: 600,
                         bgcolor: 'action.hover',
                         color: 'text.secondary'
                       }}
@@ -1401,12 +1410,12 @@ export default function Transactions() {
                   <Box sx={{ flexShrink: 0 }}>
                     {(dayIncome > 0 || dayExpense > 0) && (
                       <Chip
-                        label={`Thu trừ chi: ${dayNet >= 0 ? '+' : ''}${money(dayNet)}`}
+                        label={balanceVisible ? `Thu trừ chi: ${dayNet >= 0 ? '+' : ''}${money(dayNet)}` : 'Thu trừ chi: ••••••'}
                         size="small"
                         sx={{
                           height: 20,
                           fontSize: 10,
-                          fontWeight: 800,
+                          fontWeight: 600,
                           bgcolor: dayNet >= 0 ? 'rgba(21, 150, 107, 0.1)' : 'rgba(214, 91, 88, 0.1)',
                           color: dayNet >= 0 ? 'var(--accent-income)' : 'var(--accent-expense)'
                         }}
@@ -1433,7 +1442,7 @@ export default function Transactions() {
                         }}
                         sx={{
                           p: { xs: 1.5, sm: 2 },
-                          borderRadius: { xs: '14px', sm: '6px' },
+                          borderRadius: { xs: '8px', sm: '6px' },
                           background: 'var(--card-inset-bg)',
                           boxShadow: 'var(--card-inset-shadow)',
                           display: 'flex',
@@ -1441,7 +1450,7 @@ export default function Transactions() {
                           justifyContent: 'space-between',
                           gap: { xs: 1.25, sm: 2 },
                           cursor: isMobile ? 'pointer' : 'default',
-                          transition: 'all 0.15s ease',
+                          transition: 'color 120ms ease, background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease',
                           border: '1px solid var(--border-subtle, #E6E8ED)',
                           '&:hover': {
                             borderColor: 'var(--border-strong)',
@@ -1460,7 +1469,7 @@ export default function Transactions() {
                               <Typography
                                 variant="body2"
                                 sx={{
-                                  fontWeight: 800,
+                                  fontWeight: 600,
                                   fontSize: { xs: 13.5, sm: 14.5 },
                                   color: 'text.primary',
                                   whiteSpace: 'nowrap',
@@ -1477,7 +1486,7 @@ export default function Transactions() {
                                   sx={{
                                     height: 18,
                                     fontSize: 9.5,
-                                    fontWeight: 800,
+                                    fontWeight: 600,
                                     bgcolor: 'rgba(180, 83, 9, 0.12)',
                                     color: '#b45309'
                                   }}
@@ -1490,7 +1499,7 @@ export default function Transactions() {
                                 sx={{
                                   height: 20,
                                   fontSize: 10.5,
-                                  fontWeight: 650,
+                                  fontWeight: 600,
                                   display: { xs: 'none', sm: 'inline-flex' }
                                 }}
                               />
@@ -1539,7 +1548,7 @@ export default function Transactions() {
                             <Typography
                               variant="body1"
                               sx={{
-                                fontWeight: 900,
+                                fontWeight: 600,
                                 fontSize: { xs: 14.5, sm: 16.5 },
                                 letterSpacing: '-0.02em',
                                 fontFeatureSettings: '"tnum"',
@@ -1553,7 +1562,7 @@ export default function Transactions() {
                               }}
                             >
                               {t.type === 'income' ? '+' : t.type === 'expense' ? '-' : ''}
-                              {money(t.amount)}
+                              {<PrivateAmount>{money(t.amount)}</PrivateAmount>}
                             </Typography>
                             <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 0.5, mt: 0.25 }}>
                               <Chip
@@ -1561,8 +1570,9 @@ export default function Transactions() {
                                 size="small"
                                 color={t.status === 'completed' ? 'success' : 'warning'}
                                 variant="outlined"
-                                sx={{ height: 18, fontSize: 9.5, fontWeight: 700 }}
+                                sx={{ height: 18, fontSize: 9.5, fontWeight: 600 }}
                               />
+                              {t.reconciledAt && <Chip label="Đã đối soát" size="small" color="info" variant="outlined" sx={{ height: 18, fontSize: 9.5 }} />}
                             </Box>
                           </Box>
 
@@ -1632,15 +1642,15 @@ export default function Transactions() {
           <Table size="small" sx={{ display: { xs: 'none', md: 'table' } }}>
             <TableHead sx={{ bgcolor: 'action.hover' }}>
               <TableRow>
-                <TableCell sx={{ fontWeight: 800 }}>Giao dịch</TableCell>
-                <TableCell sx={{ fontWeight: 800 }}>Danh mục</TableCell>
-                <TableCell sx={{ fontWeight: 800 }}>Tài khoản</TableCell>
-                <TableCell sx={{ fontWeight: 800 }}>Ngày</TableCell>
-                <TableCell sx={{ fontWeight: 800 }}>Trạng thái</TableCell>
-                <TableCell align="right" sx={{ fontWeight: 800 }}>
+                <TableCell sx={{ fontWeight: 600 }}>Giao dịch</TableCell>
+                <TableCell sx={{ fontWeight: 600 }}>Danh mục</TableCell>
+                <TableCell sx={{ fontWeight: 600 }}>Tài khoản</TableCell>
+                <TableCell sx={{ fontWeight: 600 }}>Ngày</TableCell>
+                <TableCell sx={{ fontWeight: 600 }}>Trạng thái</TableCell>
+                <TableCell align="right" sx={{ fontWeight: 600 }}>
                   Số tiền
                 </TableCell>
-                <TableCell align="center" sx={{ fontWeight: 800 }}>
+                <TableCell align="center" sx={{ fontWeight: 600 }}>
                   Thao tác
                 </TableCell>
               </TableRow>
@@ -1669,7 +1679,7 @@ export default function Transactions() {
                         <CategoryAvatarBadge categoryId={t.categoryId} categoryName={cat?.name} txType={t.type} />
                         <Box>
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                            <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                            <Typography variant="body2" sx={{ fontWeight: 600 }}>
                               {t.name}
                             </Typography>
                             {t.is_synced === false && (
@@ -1679,7 +1689,7 @@ export default function Transactions() {
                                 sx={{
                                   height: 18,
                                   fontSize: 9.5,
-                                  fontWeight: 800,
+                                  fontWeight: 600,
                                   bgcolor: 'rgba(234, 179, 8, 0.12)',
                                   color: '#B45309',
                                   border: '1px solid rgba(234, 179, 8, 0.3)'
@@ -1693,7 +1703,7 @@ export default function Transactions() {
                                 sx={{
                                   height: 18,
                                   fontSize: 9.5,
-                                  fontWeight: 800,
+                                  fontWeight: 600,
                                   bgcolor: 'rgba(180, 83, 9, 0.1)',
                                   color: '#b45309'
                                 }}
@@ -1741,20 +1751,23 @@ export default function Transactions() {
                     </TableCell>
 
                     <TableCell>
-                      <Chip
-                        label={t.status === 'completed' ? 'Hoàn tất' : 'Chờ xử lý'}
-                        size="small"
-                        color={t.status === 'completed' ? 'success' : 'warning'}
-                        variant="outlined"
-                        sx={{ fontSize: 10.5, height: 20, fontWeight: 700 }}
-                      />
+                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                        <Chip
+                          label={t.status === 'completed' ? 'Hoàn tất' : 'Chờ xử lý'}
+                          size="small"
+                          color={t.status === 'completed' ? 'success' : 'warning'}
+                          variant="outlined"
+                          sx={{ fontSize: 10.5, height: 20, fontWeight: 600 }}
+                        />
+                        {t.reconciledAt && <Chip label="Đã đối soát" size="small" color="info" variant="outlined" sx={{ fontSize: 10, height: 20 }} />}
+                      </Box>
                     </TableCell>
 
                     <TableCell align="right">
                       <Typography
                         variant="body2"
                         sx={{
-                          fontWeight: 800,
+                          fontWeight: 600,
                           fontFeatureSettings: '"tnum"',
                           fontVariantNumeric: 'tabular-nums',
                           color:
@@ -1766,7 +1779,7 @@ export default function Transactions() {
                         }}
                       >
                         {t.type === 'income' ? '+' : t.type === 'expense' ? '-' : ''}
-                        {money(t.amount)}
+                        {<PrivateAmount>{money(t.amount)}</PrivateAmount>}
                       </Typography>
                     </TableCell>
 
@@ -1843,7 +1856,7 @@ export default function Transactions() {
                       <CategoryAvatarBadge categoryId={t.categoryId} categoryName={cat?.name} txType={t.type} />
                       <Box>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                          <Typography variant="body2" sx={{ fontWeight: 750 }}>
+                          <Typography variant="body2" sx={{ fontWeight: 600 }}>
                             {t.name}
                           </Typography>
                           {t.is_synced === false && (
@@ -1853,7 +1866,7 @@ export default function Transactions() {
                               sx={{
                                 height: 17,
                                 fontSize: 9,
-                                fontWeight: 800,
+                                fontWeight: 600,
                                 bgcolor: 'rgba(234, 179, 8, 0.12)',
                                 color: '#B45309',
                                 border: '1px solid rgba(234, 179, 8, 0.3)'
@@ -1873,7 +1886,7 @@ export default function Transactions() {
                     <Typography
                       variant="body2"
                       sx={{
-                        fontWeight: 850,
+                        fontWeight: 600,
                         fontSize: 14,
                         fontFeatureSettings: '"tnum"',
                         fontVariantNumeric: 'tabular-nums',
@@ -1886,7 +1899,7 @@ export default function Transactions() {
                       }}
                     >
                       {t.type === 'income' ? '+' : t.type === 'expense' ? '-' : ''}
-                      {money(t.amount)}
+                      {<PrivateAmount>{money(t.amount)}</PrivateAmount>}
                     </Typography>
                   </Box>
 
@@ -1898,7 +1911,7 @@ export default function Transactions() {
                         alignSelf: 'flex-start',
                         height: 20,
                         fontSize: 10,
-                        fontWeight: 750,
+                        fontWeight: 600,
                         bgcolor: 'rgba(180, 83, 9, 0.1)',
                         color: '#b45309'
                       }}
@@ -2025,7 +2038,7 @@ export default function Transactions() {
               borderTopRightRadius: { xs: '20px !important', sm: '12px' },
               borderBottomLeftRadius: { xs: '0 !important', sm: '12px' },
               borderBottomRightRadius: { xs: '0 !important', sm: '12px' },
-              maxHeight: { xs: '90vh', sm: '88vh' },
+              maxHeight: { xs: 'calc(100% - max(12px, env(safe-area-inset-top, 0px)))', sm: '88dvh' },
               pb: { xs: 'calc(env(safe-area-inset-bottom, 12px) + 6px)', sm: 0 },
               display: 'flex',
               flexDirection: 'column',
@@ -2066,7 +2079,7 @@ export default function Transactions() {
           }}
         >
           <Box>
-            <Typography variant="h6" sx={{ fontWeight: 800, fontSize: { xs: '0.96rem', sm: '1.15rem' }, color: 'text.primary', lineHeight: 1.3 }}>
+            <Typography variant="h6" sx={{ fontWeight: 600, fontSize: { xs: '0.96rem', sm: '1.15rem' }, color: 'text.primary', lineHeight: 1.3 }}>
               Chỉnh sửa giao dịch
             </Typography>
             <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: { xs: '0.7rem', sm: '0.76rem' }, display: 'block' }}>
@@ -2189,7 +2202,7 @@ export default function Transactions() {
                         .map(a => ({
                           value: a.id,
                           label: a.name,
-                          subtitle: `Số dư: ${money(balance(a, data.transactions))}`
+                          subtitle: balanceVisible ? `Số dư: ${money(balance(a, data.transactions))}` : 'Số dư: ••••••'
                         }))}
                     />
                   )}
@@ -2210,7 +2223,7 @@ export default function Transactions() {
                       .map(a => ({
                         value: a.id,
                         label: a.name,
-                        subtitle: `Số dư: ${money(balance(a, data.transactions))}`
+                        subtitle: balanceVisible ? `Số dư: ${money(balance(a, data.transactions))}` : 'Số dư: ••••••'
                       }))}
                   />
                 )}
@@ -2285,7 +2298,7 @@ export default function Transactions() {
             {/* Ghi chú đã dùng gần đây */}
             {savedModalNotes.length > 0 && (
               <Box sx={{ mt: -0.5 }}>
-                <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11, fontWeight: 700, mb: 0.5, display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11, fontWeight: 600, mb: 0.5, display: 'flex', alignItems: 'center', gap: 0.5 }}>
                   <HistoryRounded sx={{ fontSize: 14 }} />
                   Ghi chú hay dùng:
                 </Typography>
@@ -2323,12 +2336,12 @@ export default function Transactions() {
           >
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <ReceiptText size={16} color="#059669" />
-                <Typography variant="subtitle2" sx={{ fontWeight: 750, fontSize: '0.85rem' }}>
+                <ReceiptText size={16} color="var(--accent-income)" />
+                <Typography variant="subtitle2" sx={{ fontWeight: 600, fontSize: '0.85rem' }}>
                   Hóa đơn / Biên lai đính kèm
                 </Typography>
                 {receiptUrl && (
-                  <Chip label="Đã đính kèm ảnh" size="small" color="success" sx={{ height: 20, fontSize: 10, fontWeight: 700 }} />
+                  <Chip label="Đã đính kèm ảnh" size="small" color="success" sx={{ height: 20, fontSize: 10, fontWeight: 600 }} />
                 )}
               </Box>
               <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
@@ -2348,7 +2361,7 @@ export default function Transactions() {
                     variant="text"
                     startIcon={receiptExpanded ? <ChevronUp size={14} /> : <Paperclip size={14} />}
                     onClick={() => setReceiptExpanded(v => !v)}
-                    sx={{ fontSize: '0.75rem', py: 0.25, color: 'primary.main', fontWeight: 700 }}
+                    sx={{ fontSize: '0.75rem', py: 0.25, color: 'primary.main', fontWeight: 600 }}
                   >
                     {receiptExpanded ? 'Thu gọn biên lai' : 'Đính kèm biên lai'}
                   </Button>
@@ -2403,7 +2416,7 @@ export default function Transactions() {
                       style={{ width: 50, height: 50, objectFit: 'contain', borderRadius: 4, background: '#fff' }}
                     />
                     <Box sx={{ flex: 1 }}>
-                      <Typography variant="body2" sx={{ fontWeight: 700, fontSize: '0.82rem' }}>
+                      <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.82rem' }}>
                         Ảnh biên lai đã được liên kết
                       </Typography>
                       <Button
@@ -2436,13 +2449,13 @@ export default function Transactions() {
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             {watch('amount') && Number(watch('amount')) > 0 ? (
               <Chip
-                label={`${formType === 'income' ? '+' : formType === 'expense' ? '-' : '⇄'} ${money(Number(watch('amount')) || 0)}`}
+                label={`${formType === 'income' ? '+' : formType === 'expense' ? '-' : '⇄'} ${balanceVisible ? money(Number(watch('amount')) || 0) : '••••••'}`}
                 size="small"
                 sx={{
-                  fontWeight: 800,
+                  fontWeight: 600,
                   fontSize: '0.8rem',
                   bgcolor: formType === 'income' ? 'rgba(16, 185, 129, 0.12)' : formType === 'expense' ? 'rgba(239, 68, 68, 0.12)' : 'rgba(37, 99, 235, 0.12)',
-                  color: formType === 'income' ? '#10B981' : formType === 'expense' ? '#EF4444' : '#2563EB',
+                  color: formType === 'income' ? 'var(--accent-income)' : formType === 'expense' ? 'var(--accent-expense)' : 'var(--accent-transfer)',
                   borderRadius: '4px'
                 }}
               />
@@ -2454,7 +2467,7 @@ export default function Transactions() {
           </Box>
 
           <Box sx={{ display: 'flex', gap: 1 }}>
-            <Button onClick={close} color="inherit" sx={{ fontWeight: 650, borderRadius: '6px' }}>
+            <Button onClick={close} color="inherit" sx={{ fontWeight: 600, borderRadius: '6px' }}>
               Hủy
             </Button>
             <Button
@@ -2463,11 +2476,11 @@ export default function Transactions() {
               onClick={save}
               disabled={isSubmitting}
               sx={{
-                fontWeight: 750,
+                fontWeight: 600,
                 borderRadius: '6px',
                 px: 2.5,
-                bgcolor: '#10B981',
-                '&:hover': { bgcolor: '#059669' }
+                bgcolor: 'var(--accent-income-fill)',
+                '&:hover': { bgcolor: 'var(--accent-income-fill)' }
               }}
             >
               {isSubmitting ? 'Đang lưu...' : 'Cập nhật'}
@@ -2506,10 +2519,10 @@ export default function Transactions() {
                     startEdit(target);
                   }}
                   sx={{
-                    borderRadius: '10px',
+                    borderRadius: '8px',
                     height: 44,
                     textTransform: 'none',
-                    fontWeight: 700,
+                    fontWeight: 600,
                     fontSize: '0.85rem'
                   }}
                 >
@@ -2525,10 +2538,10 @@ export default function Transactions() {
                     setDeleting(target);
                   }}
                   sx={{
-                    borderRadius: '10px',
+                    borderRadius: '8px',
                     height: 44,
                     textTransform: 'none',
-                    fontWeight: 700,
+                    fontWeight: 600,
                     fontSize: '0.85rem',
                     bgcolor: '#E5484D',
                     color: '#FFFFFF',
@@ -2551,29 +2564,29 @@ export default function Transactions() {
                   flexDirection: 'column',
                   alignItems: 'center',
                   py: 1.5,
-                  borderRadius: '14px',
+                  borderRadius: '8px',
                   bgcolor:
                     detail.type === 'income'
                       ? 'rgba(22, 163, 74, 0.08)'
                       : detail.type === 'expense'
                       ? 'rgba(229, 72, 77, 0.08)'
-                      : 'rgba(59, 130, 246, 0.08)',
+                      : 'rgba(181, 138, 42, 0.10)',
                   border: '1px solid',
                   borderColor:
                     detail.type === 'income'
                       ? 'rgba(22, 163, 74, 0.2)'
                       : detail.type === 'expense'
                       ? 'rgba(229, 72, 77, 0.2)'
-                      : 'rgba(59, 130, 246, 0.2)'
+                      : 'rgba(181, 138, 42, 0.26)'
                 }}
               >
-                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, fontSize: 11, textTransform: 'uppercase', mb: 0.25 }}>
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: 11, textTransform: 'uppercase', mb: 0.25 }}>
                   {detail.type === 'income' ? 'Khoản thu' : detail.type === 'expense' ? 'Khoản chi' : 'Chuyển khoản'}
                 </Typography>
                 <Typography
                   variant="h4"
                   sx={{
-                    fontWeight: 850,
+                    fontWeight: 600,
                     fontSize: '1.75rem',
                     fontVariantNumeric: 'tabular-nums',
                     color:
@@ -2581,15 +2594,15 @@ export default function Transactions() {
                         ? '#16A34A'
                         : detail.type === 'expense'
                         ? '#E5484D'
-                        : '#3B82F6',
+                        : 'var(--accent-transfer)',
                     letterSpacing: '-0.02em',
                     lineHeight: 1.2
                   }}
                 >
                   {detail.type === 'income' ? '+' : detail.type === 'expense' ? '-' : ''}
-                  {money(detail.amount)}
+                  {<PrivateAmount>{money(detail.amount)}</PrivateAmount>}
                 </Typography>
-                <Typography variant="body2" sx={{ fontWeight: 700, mt: 0.5, color: 'text.primary', textAlign: 'center', px: 2 }}>
+                <Typography variant="body2" sx={{ fontWeight: 600, mt: 0.5, color: 'text.primary', textAlign: 'center', px: 2 }}>
                   {detail.name}
                 </Typography>
                 <Box sx={{ mt: 0.75 }}>
@@ -2597,7 +2610,7 @@ export default function Transactions() {
                     label={detail.status === 'completed' ? 'Đã hoàn tất' : 'Chờ xử lý'}
                     size="small"
                     color={detail.status === 'completed' ? 'success' : 'warning'}
-                    sx={{ height: 22, fontSize: '0.72rem', fontWeight: 700 }}
+                    sx={{ height: 22, fontSize: '0.72rem', fontWeight: 600 }}
                   />
                 </Box>
               </Box>
@@ -2606,7 +2619,7 @@ export default function Transactions() {
               <Box
                 sx={{
                   p: 1.5,
-                  borderRadius: '14px',
+                  borderRadius: '8px',
                   bgcolor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.03)' : '#F8FAFC',
                   border: '1px solid',
                   borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : '#E6E8ED',
@@ -2627,7 +2640,7 @@ export default function Transactions() {
                     <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.78rem' }}>
                       {k}
                     </Typography>
-                    <Typography variant="body2" sx={{ fontWeight: 650, fontSize: '0.82rem', textAlign: 'right' }}>
+                    <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.82rem', textAlign: 'right' }}>
                       {v}
                     </Typography>
                   </Box>
@@ -2639,7 +2652,7 @@ export default function Transactions() {
                 <Box
                   sx={{
                     p: 1.5,
-                    borderRadius: '14px',
+                    borderRadius: '8px',
                     bgcolor: 'action.hover',
                     border: '1px solid var(--border-subtle)',
                     display: 'flex',
@@ -2648,8 +2661,8 @@ export default function Transactions() {
                   }}
                 >
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <ReceiptText size={18} color="#3B82F6" />
-                    <Typography variant="body2" sx={{ fontWeight: 650, fontSize: '0.82rem' }}>
+                    <ReceiptText size={18} color="var(--accent-brand)" />
+                    <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.82rem' }}>
                       Có hóa đơn đính kèm
                     </Typography>
                   </Box>
@@ -2657,7 +2670,7 @@ export default function Transactions() {
                     size="small"
                     variant="outlined"
                     onClick={() => setViewingReceipt(detail.receiptUrl || null)}
-                    sx={{ textTransform: 'none', fontWeight: 650, borderRadius: '8px', fontSize: '0.78rem' }}
+                    sx={{ textTransform: 'none', fontWeight: 600, borderRadius: '8px', fontSize: '0.78rem' }}
                   >
                     Xem ảnh
                   </Button>
@@ -2682,13 +2695,13 @@ export default function Transactions() {
             }
           }}
         >
-          <DialogTitle sx={{ fontWeight: 800 }}>Chi tiết giao dịch</DialogTitle>
+          <DialogTitle sx={{ fontWeight: 600 }}>Chi tiết giao dịch</DialogTitle>
           <DialogContent dividers>
             {detail && (
               <Box sx={{ display: 'grid', gap: 1.5, fontSize: 13 }}>
                 {[
                   ['Tên giao dịch', detail.name],
-                  ['Số tiền', money(detail.amount)],
+                  ['Số tiền', balanceVisible ? money(detail.amount) : '••••••'],
                   ['Loại', detail.type === 'income' ? 'Thu nhập' : detail.type === 'expense' ? 'Chi tiêu' : 'Chuyển khoản'],
                   ['Danh mục', data.categories.find(c => c.id === detail.categoryId)?.name || 'Chuyển khoản'],
                   ['Tài khoản', data.accounts.find(a => a.id === detail.accountId)?.name || ''],
@@ -2701,7 +2714,7 @@ export default function Transactions() {
                     <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                       {k}
                     </Typography>
-                    <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                    <Typography variant="body2" sx={{ fontWeight: 600 }}>
                       {v}
                     </Typography>
                   </Box>
@@ -2757,11 +2770,11 @@ export default function Transactions() {
             onClick={() => setMobileFilterOpen(false)}
             sx={{
               height: 44,
-              borderRadius: '10px',
-              fontWeight: 700,
+              borderRadius: '8px',
+              fontWeight: 600,
               textTransform: 'none',
-              bgcolor: 'var(--brand-primary, #2041F6)',
-              color: '#FFFFFF'
+              bgcolor: 'var(--brand-primary, #B58A2A)',
+              color: '#30250D'
             }}
           >
             Áp dụng
@@ -2781,7 +2794,7 @@ export default function Transactions() {
               ...data.accounts.map(a => ({
                 value: a.id,
                 label: a.name,
-                subtitle: `${money(balance(a, data.transactions))}`
+                subtitle: balanceVisible ? `${money(balance(a, data.transactions))}` : '••••••'
               }))
             ]}
           />
@@ -2864,7 +2877,7 @@ export default function Transactions() {
               setSort('new');
               setPage(0);
             }}
-            sx={{ textTransform: 'none', fontWeight: 650, borderRadius: '8px', mt: 0.5 }}
+            sx={{ textTransform: 'none', fontWeight: 600, borderRadius: '8px', mt: 0.5 }}
           >
             Đặt lại bộ lọc
           </Button>
@@ -2906,7 +2919,7 @@ export default function Transactions() {
           }
         }}
       >
-        <DialogTitle sx={{ fontWeight: 800, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <DialogTitle sx={{ fontWeight: 600, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span>Hóa đơn / Biên lai đối soát</span>
           <IconButton size="small" onClick={() => setViewingReceipt(null)}>
             <X size={18} />
@@ -2947,17 +2960,17 @@ export default function Transactions() {
       >
         <FullscreenChartContent>
           {({ height }) => (
-            <TableContainer sx={{ width: '100%', height, maxHeight: height, overflow: 'auto', p: { xs: 0.5, sm: 1.5 } }}>
+            <TableContainer role="region" aria-label="Bảng đối soát giao dịch" tabIndex={0} sx={{ width: '100%', height, maxHeight: height, overflow: 'auto' }}>
               <Table size="small" sx={{ minWidth: 700 }}>
                 <TableHead sx={{ bgcolor: 'action.hover' }}>
                   <TableRow>
-                    <TableCell sx={{ fontWeight: 800 }}>Giao dịch</TableCell>
-                    <TableCell sx={{ fontWeight: 800 }}>Danh mục</TableCell>
-                    <TableCell sx={{ fontWeight: 800 }}>Tài khoản</TableCell>
-                    <TableCell sx={{ fontWeight: 800 }}>Ngày</TableCell>
-                    <TableCell sx={{ fontWeight: 800 }}>Trạng thái</TableCell>
-                    <TableCell align="right" sx={{ fontWeight: 800 }}>Số tiền</TableCell>
-                    <TableCell align="center" sx={{ fontWeight: 800 }}>Thao tác</TableCell>
+                    <TableCell sx={{ fontWeight: 600 }}>Giao dịch</TableCell>
+                    <TableCell sx={{ fontWeight: 600 }}>Danh mục</TableCell>
+                    <TableCell sx={{ fontWeight: 600 }}>Tài khoản</TableCell>
+                    <TableCell sx={{ fontWeight: 600 }}>Ngày</TableCell>
+                    <TableCell sx={{ fontWeight: 600 }}>Trạng thái</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 600 }}>Số tiền</TableCell>
+                    <TableCell align="center" sx={{ fontWeight: 600 }}>Thao tác</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -2976,7 +2989,7 @@ export default function Transactions() {
                     return (
                       <TableRow key={`fs-${t.id}`} hover>
                         <TableCell>
-                          <Typography variant="body2" sx={{ fontWeight: 750 }}>{t.name}</Typography>
+                          <Typography variant="body2" sx={{ fontWeight: 600 }}>{t.name}</Typography>
                           {t.note && <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>{t.note}</Typography>}
                         </TableCell>
                         <TableCell>
@@ -3000,14 +3013,14 @@ export default function Transactions() {
                             size="small"
                             color={t.status === 'completed' ? 'success' : 'warning'}
                             variant="outlined"
-                            sx={{ height: 20, fontSize: 10, fontWeight: 700 }}
+                            sx={{ height: 20, fontSize: 10, fontWeight: 600 }}
                           />
                         </TableCell>
                         <TableCell align="right">
                           <Typography
                             variant="body2"
                             sx={{
-                              fontWeight: 800,
+                              fontWeight: 600,
                               fontSize: 13.5,
                               fontFeatureSettings: '"tnum"',
                               fontVariantNumeric: 'tabular-nums',
@@ -3020,7 +3033,7 @@ export default function Transactions() {
                             }}
                           >
                             {t.type === 'income' ? '+' : t.type === 'expense' ? '-' : ''}
-                            {money(t.amount)}
+                            {<PrivateAmount>{money(t.amount)}</PrivateAmount>}
                           </Typography>
                         </TableCell>
                         <TableCell align="center">

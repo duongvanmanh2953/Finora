@@ -12,7 +12,8 @@ import {
   TableHead,
   TableRow,
   Chip,
-  Slider
+  Slider,
+  useMediaQuery
 } from '@mui/material';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import AutoGraphRounded from '@mui/icons-material/AutoGraphRounded';
@@ -46,6 +47,7 @@ export function AssetProjectionSection({
   const [expectedRate, setExpectedRate] = useState<number>(initialExpectedRate);
   const [inflationRate, setInflationRate] = useState<number>(3.5);
   const [fullscreenOpen, setFullscreenOpen] = useState(false);
+  const isCompactViewport = useMediaQuery('(max-width: 599.98px)');
 
   const projections = generateThreeScenarioProjections(
     currentNetWorth,
@@ -113,14 +115,14 @@ export function AssetProjectionSection({
   const renderProjectionChart = (width: number | `${number}%` = '100%', height: number | `${number}%` = 280) => (
     <Box sx={{ width: '100%', height: height, minHeight: typeof height === 'number' ? height : 300, minWidth: 0, overflow: 'hidden' }}>
       <ResponsiveContainer width={width} height={height}>
-        <LineChart data={chartData} margin={{ top: 16, right: 22, left: 14, bottom: 16 }}>
+        <LineChart data={chartData} margin={{ top: 16, right: isCompactViewport ? 8 : 22, left: 0, bottom: 16 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" />
           <XAxis dataKey="name" stroke="var(--text-secondary)" tick={{ fontSize: 12, fill: 'var(--text-secondary)', fontWeight: 600 }} tickMargin={8} />
           <YAxis
             tickFormatter={v => `${(v / 1000000).toFixed(0)}tr`}
             stroke="var(--text-secondary)"
             tick={{ fontSize: 11, fill: 'var(--text-secondary)', fontWeight: 600 }}
-            width={66}
+            width={isCompactViewport ? 48 : 66}
             tickMargin={8}
           />
           <RechartsTooltip content={<CustomTooltip />} />

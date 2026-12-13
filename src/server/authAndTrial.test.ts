@@ -6,7 +6,7 @@ describe('Finora Authentication, 30-Day VIP Gold Trial & Ownership Protection', 
   const testName = 'Lê Văn Kiểm Thử';
 
   it('1. Automatically grants 30-day VIP Gold trial upon user registration', () => {
-    const result = db.register(testName, testEmail);
+    const result = db.register(testName, testEmail, 'TestPassword123!');
 
     expect(result.user).toBeDefined();
     expect(result.user.name).toBe(testName);
@@ -33,7 +33,7 @@ describe('Finora Authentication, 30-Day VIP Gold Trial & Ownership Protection', 
   });
 
   it('2. Authenticates registered user with persistent session and returns matching user profile', () => {
-    const loginResult = db.login(testEmail);
+    const loginResult = db.login(testEmail, 'TestPassword123!');
     expect(loginResult.user.email).toBe(testEmail);
     expect(loginResult.accessToken).toBeDefined();
 
@@ -110,14 +110,14 @@ describe('Finora Authentication, 30-Day VIP Gold Trial & Ownership Protection', 
   });
 
   it('6. Admin operations: toggleSuspend toggles suspension and blocks login for suspended account', () => {
-    const user = db.register('User Suspended', `user_sus_${Date.now()}@finora.vn`).user;
+    const user = db.register('User Suspended', `user_sus_${Date.now()}@finora.vn`, 'TestPassword123!').user;
     db.toggleSuspend(user.id);
 
     expect(() => db.login(user.email)).toThrowError(/tạm khóa/);
 
     // Un-suspend and verify login succeeds
     db.toggleSuspend(user.id);
-    const res = db.login(user.email);
+    const res = db.login(user.email, 'TestPassword123!');
     expect(res.user.email).toBe(user.email);
   });
 

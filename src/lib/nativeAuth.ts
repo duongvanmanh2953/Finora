@@ -7,12 +7,12 @@ export function getNativeAuthSession(url: string) {
 
   const state = callback.searchParams.get('state');
   const session = callback.searchParams.get('session');
-  const token = callback.searchParams.get('token');
-  if (!state || state !== localStorage.getItem(nativeAuthStateKey) || !session || !token) return null;
+  const code = callback.searchParams.get('code');
+  if (!state || state !== localStorage.getItem(nativeAuthStateKey) || !session || !code) return null;
 
   const user = JSON.parse(session);
   if (typeof user?.id !== 'string' || typeof user?.email !== 'string') return null;
 
   localStorage.removeItem(nativeAuthStateKey);
-  return { session, token };
+  return { session, code };
 }

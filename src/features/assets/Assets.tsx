@@ -31,7 +31,6 @@ import { HelpButton } from '../../components/HelpButton';
 import { marketApiClient } from '../../services/marketApiClient';
 import { QuickInvestmentBar } from '../../components/investment/QuickInvestmentBar';
 import { UnifiedPortfolioDashboard } from '../../components/investment/UnifiedPortfolioDashboard';
-import { DataSourceSettingsModal } from '../../components/investment/DataSourceSettingsModal';
 import { AddInvestmentModal } from '../../components/investment/AddInvestmentModal';
 import { NetWorthControlHeader } from '../../components/smartLedger/NetWorthControlHeader';
 import { QuickInvestmentNoteForm } from '../../components/smartLedger/QuickInvestmentNoteForm';
@@ -41,6 +40,7 @@ import {
   calculateComprehensiveNetWorth
 } from '../../lib/investmentProjectionEngine';
 import { VIETNAMESE_ASSET_CATALOG } from '../../lib/investmentEngine';
+import { recordInvestmentSnapshot } from '../../lib/investmentHistory';
 import {
   evaluateInvestmentAndFinances,
   type AdvisoryRecommendation
@@ -53,11 +53,11 @@ import type { InvestmentNote } from '../../types/smartLedger';
 export default function Assets() {
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
-  const { data, update } = useFinance();
-  const [openDataSourceModal, setOpenDataSourceModal] = useState(false);
+  const { data, update, load, notify } = useFinance();
   const [openAddModal, setOpenAddModal] = useState(false);
   const [editingInvestment, setEditingInvestment] = useState<InvestmentAsset | InvestmentNote | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [reloading, setReloading] = useState(false);
   const [activeTab, setActiveTab] = useState<'positions' | 'ledger' | 'transactions' | 'projection'>('positions');
   const [showQuickForm, setShowQuickForm] = useState(false);
   const [txPage, setTxPage] = useState(0);
@@ -87,14 +87,26 @@ export default function Assets() {
 
   const notes = useMemo(() => {
     const rawNotes = data.smartInvestmentNotes || [];
+    const holdings = data.investments || [];
     const hiddenSet = new Set(getHiddenAssetIds());
-    return rawNotes.map(n => ({
+    return rawNotes.filter(n => {
+      // Older versions mirrored bought assets into both the portfolio and capital ledger.
+      // Keep those rows out of the ledger when the matching position already exists.
+      if (!n.quickNote?.includes('Tạo từ Modal Thêm tài sản')) return true;
+      return !holdings.some(asset =>
+        n.symbol
+          ? asset.symbol.toUpperCase() === n.symbol.toUpperCase()
+          : asset.name.trim().toLowerCase() === n.title.trim().toLowerCase()
+      );
+    }).map(n => ({
       ...n,
       include_in_net_worth: hiddenSet.has(n.id) ? false : (n.include_in_net_worth !== false)
     }));
-  }, [data.smartInvestmentNotes]);
+  }, [data.smartInvestmentNotes, data.investments]);
 
   const hideRiskyAssets = Boolean(data.hideRiskyAssetsGlobal);
+  const investments = data.investments || [];
+  const investmentTransactions = data.investmentTransactions || [];
 
   // Tính toán Tổng tài sản, Tài sản ròng & Cơ cấu rủi ro chuẩn Fintech
   const totalCashBalance = useMemo(() => {
@@ -114,12 +126,10 @@ export default function Assets() {
       totalCashBalance,
       notes,
       totalLiabilities,
-      hideRiskyAssets
+      hideRiskyAssets,
+      investments
     );
-  }, [totalCashBalance, notes, totalLiabilities, hideRiskyAssets]);
-
-  const investments = data.investments || [];
-  const investmentTransactions = data.investmentTransactions || [];
+  }, [totalCashBalance, notes, totalLiabilities, hideRiskyAssets, investments]);
 
   // Toggle Safe Mode
   const handleToggleSafeMode = async (hide: boolean) => {
@@ -133,35 +143,43 @@ export default function Assets() {
   const handleRefreshMarketPrices = async () => {
     setRefreshing(true);
     try {
-      const symbols = investments.map(inv => inv.symbol.toUpperCase());
+      // Read the latest store snapshot: this may run immediately after an asset was added.
+      const latestInvestments = useFinance.getState().data?.investments || [];
+      const symbols = latestInvestments.map(inv => inv.symbol.toUpperCase());
       const quotesMap = await marketApiClient.getQuotes(symbols);
-
-      const refreshedInvestments = investments.map(inv => {
-        const symbolKey = inv.symbol.toUpperCase();
-        const quote = quotesMap[symbolKey] || quotesMap[`${symbolKey}.VN`];
-        if (quote && quote.currentPrice > 0) {
-          return {
-            ...inv,
-            currentUnitPrice: quote.currentPrice,
-            freshness: (quote.dataStatus as any) || 'realtime',
-            updatedAt: todayKey()
-          };
-        }
-        const catalogMatch = VIETNAMESE_ASSET_CATALOG.find(c => c.symbol.toUpperCase() === symbolKey);
+      await update(d => {
+        const investments = (d.investments || []).map(inv => {
+          const symbolKey = inv.symbol.toUpperCase();
+          const quote = quotesMap[symbolKey] || quotesMap[`${symbolKey}.VN`];
+          if (quote && quote.currentPrice > 0) {
+            return { ...inv, currentUnitPrice: quote.currentPrice, freshness: (quote.dataStatus as any) || 'realtime', updatedAt: todayKey() };
+          }
+          const catalogMatch = VIETNAMESE_ASSET_CATALOG.find(c => c.symbol.toUpperCase() === symbolKey);
+          return { ...inv, currentUnitPrice: catalogMatch?.referencePrice || inv.currentUnitPrice, freshness: catalogMatch?.freshness || inv.freshness || 'reference', updatedAt: todayKey() };
+        });
         return {
-          ...inv,
-          currentUnitPrice: catalogMatch?.referencePrice || inv.currentUnitPrice,
-          freshness: catalogMatch?.freshness || inv.freshness || 'reference',
-          updatedAt: todayKey()
+          ...d,
+          investments,
+          investmentSnapshots: recordInvestmentSnapshot(investments, d.investmentSnapshots, new Date().toISOString())
         };
-      });
-
-      await update(d => ({
-        ...d,
-        investments: refreshedInvestments
-      }), 'Đã đồng bộ giá thị trường Yahoo Finance & Sổ bộ thành công!');
+      }, 'Đã đồng bộ giá thị trường Yahoo Finance & Sổ bộ thành công!');
+    } catch {
+      notify({ message: 'Không thể đồng bộ giá lúc này. Danh sách tài sản vẫn được giữ nguyên.', severity: 'warning' });
     } finally {
       setRefreshing(false);
+    }
+  };
+
+  const handleReloadList = async () => {
+    setReloading(true);
+    try {
+      await load();
+      if (useFinance.getState().error) throw new Error('Không tải được dữ liệu. Vui lòng thử lại.');
+      notify({ message: 'Đã tải lại dữ liệu danh sách.', severity: 'success' });
+    } catch (error) {
+      notify({ message: error instanceof Error ? error.message : 'Không tải được dữ liệu danh sách.', severity: 'warning' });
+    } finally {
+      setReloading(false);
     }
   };
 
@@ -191,7 +209,7 @@ export default function Assets() {
               size="small"
               sx={{ borderRadius: '6px', textTransform: 'none', fontWeight: 600, whiteSpace: 'nowrap' }}
             >
-              Đồng bộ giá thị trường
+              Đồng bộ giá
             </Button>
             <Button
               id="tour-add-asset-btn"
@@ -260,11 +278,14 @@ export default function Assets() {
             <Card
               variant="outlined"
               sx={{
-                p: { xs: 1.25, sm: 1.5 },
-                borderRadius: '8px',
-                bgcolor: isDark ? 'rgba(16, 185, 129, 0.06)' : '#ECFDF5',
-                borderColor: isDark ? 'rgba(16, 185, 129, 0.3)' : '#A7F3D0',
-                borderLeft: '4px solid var(--accent-income)',
+                p: { xs: 2, sm: 2.5 },
+                borderRadius: 3,
+                background: isDark
+                  ? 'linear-gradient(120deg, rgba(16,185,129,.14), rgba(15,23,42,.72) 68%)'
+                  : 'linear-gradient(120deg, #ECFDF5, #FFFFFF 72%)',
+                borderColor: isDark ? 'rgba(52,211,153,.3)' : '#A7F3D0',
+                borderLeft: '5px solid var(--accent-income)',
+                boxShadow: isDark ? '0 12px 28px rgba(0,0,0,.16)' : '0 10px 28px rgba(16,185,129,.08)',
                 display: 'flex',
                 flexDirection: { xs: 'column', md: 'row' },
                 alignItems: { xs: 'stretch', md: 'center' },
@@ -275,9 +296,9 @@ export default function Assets() {
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                 <Box
                   sx={{
-                    width: 34,
-                    height: 34,
-                    borderRadius: '8px',
+                    width: 42,
+                    height: 42,
+                    borderRadius: 2.5,
                     bgcolor: 'rgba(16, 185, 129, 0.15)',
                     display: 'flex',
                     alignItems: 'center',
@@ -294,21 +315,22 @@ export default function Assets() {
                       label="AI KHUYẾN NGHỊ ĐẦU TƯ"
                       size="small"
                       sx={{
-                        height: 18,
-                        fontSize: 9.5,
+                        height: 22,
+                        fontSize: 10,
                         fontWeight: 600,
                         bgcolor: 'rgba(16, 185, 129, 0.15)',
-                        color: 'var(--accent-income)'
+                        color: 'var(--accent-income)',
+                        letterSpacing: '.04em'
                       }}
                     />
                     <Typography variant="caption" sx={{ fontWeight: 600, color: 'var(--accent-income)' }}>
                       {topInvestmentRec.impactMetric}
                     </Typography>
                   </Box>
-                  <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary', fontSize: 13.5 }}>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 700, color: 'text.primary', fontSize: { xs: 15, sm: 16 } }}>
                     {topInvestmentRec.title}
                   </Typography>
-                  <Typography variant="caption" sx={{ color: 'text.secondary', display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: { xs: 2, md: 1 }, overflow: 'hidden', mt: 0.25 }}>
+                  <Typography variant="body2" sx={{ color: 'text.secondary', lineHeight: 1.6, maxWidth: 760, display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: { xs: 3, md: 2 }, overflow: 'hidden', mt: 0.5 }}>
                     {topInvestmentRec.summary}
                   </Typography>
                 </Box>
@@ -328,7 +350,7 @@ export default function Assets() {
                   fontWeight: 600,
                   fontSize: 12,
                   textTransform: 'none',
-                  borderRadius: '8px',
+                  borderRadius: 2,
                   px: 1.25,
                   whiteSpace: 'nowrap',
                   '&:hover': { borderColor: 'var(--accent-income)', bgcolor: 'action.hover' }
@@ -339,32 +361,30 @@ export default function Assets() {
             </Card>
           )}
 
+          <QuickInvestmentBar onSuccess={handleRefreshMarketPrices} />
+
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
             <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
               Danh mục vị thế nắm giữ
             </Typography>
-            <Button
-              variant="text"
-              size="small"
-              onClick={() => setOpenDataSourceModal(true)}
-              sx={{ minHeight: 36, fontWeight: 600, fontSize: 12, textTransform: 'none', color: 'text.secondary' }}
-            >
-              Nguồn dữ liệu
+            <Button variant="outlined" size="small" startIcon={<RefreshCw size={14} className={reloading ? 'spin' : ''} />} onClick={handleReloadList} disabled={reloading} sx={{ textTransform: 'none', borderRadius: 2 }}>
+              {reloading ? 'Đang tải…' : 'Tải lại danh sách'}
             </Button>
           </Box>
           <UnifiedPortfolioDashboard
-            onOpenSettings={() => setOpenDataSourceModal(true)}
             onOpenAddModal={() => { setEditingInvestment(null); setOpenAddModal(true); }}
             onOpenOrderModal={() => { setEditingInvestment(null); setOpenAddModal(true); }}
             onEditAsset={(asset) => { setEditingInvestment(asset); setOpenAddModal(true); }}
           />
-          <QuickInvestmentBar onSuccess={handleRefreshMarketPrices} />
         </Box>
       )}
 
       {/* TAB 2: SỔ THEO DÕI VỐN & THU HỒI */}
       {activeTab === 'ledger' && (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <Button variant="outlined" size="small" startIcon={<RefreshCw size={14} className={reloading ? 'spin' : ''} />} onClick={handleReloadList} disabled={reloading} sx={{ textTransform: 'none', borderRadius: 2 }}>{reloading ? 'Đang tải…' : 'Tải lại danh sách'}</Button>
+          </Box>
           <UnrecoveredAssetsTable
             notes={notes}
             onOpenAddModal={() => { setEditingInvestment(null); setOpenAddModal(true); }}
@@ -388,6 +408,9 @@ export default function Assets() {
       {/* TAB 3: SỔ CÁI GIAO DỊCH KẾ TOÁN */}
       {activeTab === 'transactions' && (
         <Card sx={{ p: 0, overflow: 'hidden', borderRadius: '6px', border: '1px solid', borderColor: isDark ? 'rgba(255, 255, 255, 0.16)' : '#E2E8F0' }}>
+          <Box sx={{ display: 'flex', justifyContent: 'flex-end', p: 1 }}>
+            <Button variant="outlined" size="small" startIcon={<RefreshCw size={14} className={reloading ? 'spin' : ''} />} onClick={handleReloadList} disabled={reloading} sx={{ textTransform: 'none', borderRadius: 2 }}>{reloading ? 'Đang tải…' : 'Tải lại danh sách'}</Button>
+          </Box>
           <TableContainer sx={{ overflowX: 'auto', width: '100%', WebkitOverflowScrolling: 'touch' }}>
             <Table size="small">
               <TableHead sx={{ bgcolor: isDark ? '#1A222D' : '#F1F5F9' }}>
@@ -479,7 +502,8 @@ export default function Assets() {
       {/* TAB 4: DỰ PHÓNG TÀI SẢN & TỰ DO TÀI CHÍNH (FIRE) */}
       {activeTab === 'projection' && (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
-          <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
+            <Button variant="outlined" size="small" startIcon={<RefreshCw size={14} className={reloading ? 'spin' : ''} />} onClick={handleReloadList} disabled={reloading} sx={{ textTransform: 'none', borderRadius: 2 }}>{reloading ? 'Đang tải…' : 'Tải lại dữ liệu'}</Button>
             <Button
               variant="contained"
               size="small"
@@ -523,21 +547,16 @@ export default function Assets() {
         onClose={() => setDeletingTx(null)}
       />
 
-      {/* Market Data & Finnhub Config Modal */}
-      <DataSourceSettingsModal
-        open={openDataSourceModal}
-        onClose={() => setOpenDataSourceModal(false)}
-      />
-
       {/* Add / Edit Investment Modal */}
       <AddInvestmentModal
         open={openAddModal}
         initialData={editingInvestment}
+        destination={activeTab === 'ledger' ? 'capital' : 'position'}
         onClose={() => {
           setEditingInvestment(null);
           setOpenAddModal(false);
         }}
-        onSuccess={handleRefreshMarketPrices}
+        onSuccess={activeTab === 'ledger' ? undefined : handleRefreshMarketPrices}
       />
 
       {/* AI Advisory Action Modal */}

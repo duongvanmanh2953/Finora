@@ -4,4 +4,9 @@ dist
 .gitignore
 .openai
 *.md
+.data
+.env*
+!.env.example
+!.env.production.example
+*.backup-*
 

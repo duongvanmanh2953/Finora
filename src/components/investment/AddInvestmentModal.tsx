@@ -37,14 +37,16 @@ import { useFinance } from '../../store';
 import { uid, todayKey, money, formatVnDate } from '../../lib/finance';
 import { MuiCurrencyInput, MuiNumberInput, MuiDatePicker } from '../mui/MuiInputs';
 import { VERIFIED_VN_MARKET_CATALOG } from '../../lib/vietnamMarketService';
+import { recordInvestmentSnapshot } from '../../lib/investmentHistory';
 import type { WealthAssetCategory, RiskLevel, InvestmentNote } from '../../types/smartLedger';
-import type { InvestmentAsset, AssetClass } from '../../types';
+import type { InvestmentAsset, AssetClass, InvestmentTransaction } from '../../types';
 
 interface AddInvestmentModalProps {
   open: boolean;
   onClose: () => void;
   onSuccess?: () => void;
   initialData?: InvestmentAsset | InvestmentNote | null;
+  destination?: 'position' | 'capital';
 }
 
 interface CategoryOption {
@@ -128,13 +130,44 @@ const ASSET_CATEGORIES: CategoryOption[] = [
     defaultRisk: 'HIGH',
     defaultReturn: 9.5,
     color: '#DC2626'
+  },
+  {
+    id: 'BUSINESS_EQUITY',
+    assetClass: 'custom',
+    label: 'Góp vốn kinh doanh',
+    sub: 'Theo dõi vốn góp & thu hồi',
+    icon: Building,
+    defaultRisk: 'HIGH',
+    defaultReturn: 10,
+    color: '#0D9488'
+  },
+  {
+    id: 'P2P_LENDING',
+    assetClass: 'custom',
+    label: 'Cho vay / P2P',
+    sub: 'Theo dõi khoản phải thu',
+    icon: Coins,
+    defaultRisk: 'HIGH',
+    defaultReturn: 10,
+    color: '#B96F64'
+  },
+  {
+    id: 'OTHER',
+    assetClass: 'custom',
+    label: 'Khoản vốn khác',
+    sub: 'Khoản cần theo dõi thu hồi',
+    icon: FileText,
+    defaultRisk: 'MEDIUM',
+    defaultReturn: 0,
+    color: '#6E8790'
   }
 ];
 
-export function AddInvestmentModal({ open, onClose, onSuccess, initialData }: AddInvestmentModalProps) {
+export function AddInvestmentModal({ open, onClose, onSuccess, initialData, destination = 'position' }: AddInvestmentModalProps) {
   const { data, update, notify, balanceVisible } = useFinance();
 
   const isEdit = Boolean(initialData);
+  const isEditingCapitalNote = Boolean(initialData && 'category' in initialData);
 
   // Selected Category
   const [selectedCategory, setSelectedCategory] = useState<WealthAssetCategory>('STOCK_VN');
@@ -191,14 +224,15 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData }: Ad
       if (anyData.maturityDate) setMaturityDate(anyData.maturityDate);
       setSourceAccountId('none');
     } else {
-      setSelectedCategory('STOCK_VN');
+      const defaultCategory = destination === 'capital' ? 'BUSINESS_EQUITY' : 'STOCK_VN';
+      setSelectedCategory(defaultCategory);
       setSymbol('');
       setName('');
       setAmountStr('20000000');
       setQuantity('100');
       setUnitPrice('200000');
-      setExpectedReturn(12);
-      setRiskLevel('MEDIUM');
+      setExpectedReturn(destination === 'capital' ? ASSET_CATEGORIES.find(c => c.id === defaultCategory)?.defaultReturn || 10 : 12);
+      setRiskLevel(destination === 'capital' ? 'HIGH' : 'MEDIUM');
       setSourceAccountId('none');
       setNote('');
       setStartDate(todayKey());
@@ -207,7 +241,7 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData }: Ad
       d.setMonth(d.getMonth() + 6);
       setMaturityDate(d.toISOString().slice(0, 10));
     }
-  }, [open, initialData]);
+  }, [open, initialData, destination]);
 
   const handleTermChange = (months: number) => {
     setTermMonths(months);
@@ -289,16 +323,16 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData }: Ad
     const finalTitle = name.trim() || symbol.trim() || `Khoản ${currentCat.label}`;
     const cleanQty = parseFloat(quantity) || 1;
     const cleanUnitPrice = parseFloat(unitPrice) || (numericAmount / cleanQty);
+    const isTermAsset = ['SAVINGS_TERM', 'CERTIFICATE_OF_DEPOSIT', 'BOND'].includes(selectedCategory);
+    const saveAsCapitalNote = isEditingCapitalNote || (!isEdit && destination === 'capital' && !['STOCK_VN', 'FUND_OPEN', 'GOLD_PHYSICAL'].includes(selectedCategory));
 
     // Handle Edit Mode Update
     if (isEdit && initialData) {
-      await update(d => {
+      const saved = await update(d => {
         const idToMatch = initialData.id;
-        const symToMatch = (initialData as any).symbol;
-        const titleToMatch = (initialData as any).title || (initialData as any).name;
 
-        const updatedInvestments = (d.investments || []).map(inv => {
-          if (inv.id === idToMatch || (symToMatch && inv.symbol === symToMatch)) {
+        const updatedInvestments = isEditingCapitalNote ? (d.investments || []) : (d.investments || []).map(inv => {
+          if (inv.id === idToMatch) {
             return {
               ...inv,
               symbol: (symbol.trim() || finalTitle).toUpperCase(),
@@ -307,11 +341,11 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData }: Ad
               quantity: cleanQty,
               totalCostBasis: numericAmount,
               currentUnitPrice: cleanUnitPrice,
-              annualYieldRate: expectedReturn,
+              annualYieldRate: isTermAsset ? expectedReturn : undefined,
               updatedAt: today,
               startDate: startDate || inv.startDate || today,
-              maturityDate: isTermAsset ? maturityDate : inv.maturityDate,
-              termMonths: isTermAsset ? termMonths : inv.termMonths,
+              maturityDate: isTermAsset ? maturityDate : undefined,
+              termMonths: isTermAsset ? termMonths : undefined,
               trade_note: note || inv.trade_note,
               quick_note: note || inv.quick_note
             };
@@ -319,8 +353,8 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData }: Ad
           return inv;
         });
 
-        const updatedNotes = (d.smartInvestmentNotes || []).map(n => {
-          if (n.id === idToMatch || (titleToMatch && n.title === titleToMatch) || (symToMatch && n.symbol === symToMatch)) {
+        const updatedNotes = !isEditingCapitalNote ? (d.smartInvestmentNotes || []) : (d.smartInvestmentNotes || []).map(n => {
+          if (n.id === idToMatch) {
             return {
               ...n,
               title: finalTitle,
@@ -342,63 +376,85 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData }: Ad
         return {
           ...d,
           investments: updatedInvestments,
-          smartInvestmentNotes: updatedNotes
+          smartInvestmentNotes: updatedNotes,
+          ...(isEditingCapitalNote ? {} : { investmentSnapshots: recordInvestmentSnapshot(updatedInvestments, d.investmentSnapshots, new Date().toISOString()) })
         };
       }, `Đã cập nhật khoản đầu tư "${finalTitle}" (${balanceVisible ? money(numericAmount) : '••••••'}) thành công!`);
+
+      if (!saved) return;
 
       onClose();
       onSuccess?.();
       return;
     }
 
-    // 1. Create Smart Investment Note for Wealth Management & Risk Engine
-    const isTermAsset = ['SAVINGS_TERM', 'CERTIFICATE_OF_DEPOSIT', 'BOND'].includes(selectedCategory);
-    const newNote: InvestmentNote = {
+    if (saveAsCapitalNote) {
+      const category = selectedCategory;
+      const newNote: InvestmentNote = {
+        id: uid(), title: finalTitle, category,
+        symbol: symbol.trim() ? symbol.trim().toUpperCase() : undefined,
+        initialCapital: numericAmount, recoveredAmount: 0, currentEstimatedValue: numericAmount,
+        risk_level: riskLevel, include_in_net_worth: true,
+        liquidity_level: category === 'STOCK_VN' ? 'T_PLUS_2' : isTermAsset ? 'TERM' : 'ILLIQUID',
+        status: 'UNRECOVERED', startDate: startDate || today,
+        expectedAnnualReturnPct: expectedReturn, quickNote: note.trim() || `Ghi nhận trong sổ vốn: ${finalTitle}`,
+        sourceAccountId: sourceAccountId !== 'none' ? sourceAccountId : undefined,
+        updatedAt: today
+      };
+      const saved = await update(d => {
+        let transactions = d.transactions || [];
+        if (sourceAccountId !== 'none') transactions = [{
+          id: uid(), name: `Đầu tư: ${finalTitle}`, amount: numericAmount,
+          type: 'expense' as const, categoryId: 'invest', accountId: sourceAccountId,
+          date: today, method: 'Chuyển dịch tài sản', note: `[Sổ vốn] ${finalTitle}`,
+          status: 'completed' as const
+        }, ...transactions];
+        return { ...d, smartInvestmentNotes: [newNote, ...(d.smartInvestmentNotes || [])], transactions };
+      }, `Đã ghi nhận “${finalTitle}” vào Sổ vốn (${balanceVisible ? money(numericAmount) : '••••••'}).`);
+      if (!saved) return;
+      onClose();
+      onSuccess?.();
+      return;
+    }
+
+    // Only fixed income products accrue a contractual yield over time.
+    // Purchases belong in portfolio positions. Capital waiting to be recovered is
+    // recorded separately from the quick capital ledger, so don't create a ledger note here.
+    const newAsset: InvestmentAsset = {
       id: uid(),
-      title: finalTitle,
-      category: selectedCategory,
-      symbol: symbol.trim() ? symbol.trim().toUpperCase() : undefined,
-      initialCapital: numericAmount,
-      recoveredAmount: 0,
-      currentEstimatedValue: numericAmount,
-      expectedAnnualReturnPct: expectedReturn,
-      risk_level: riskLevel,
-      include_in_net_worth: true,
-      status: 'UNRECOVERED',
+      symbol: (symbol.trim() || finalTitle).toUpperCase(),
+      name: finalTitle,
+      assetClass: currentCat.assetClass,
+      quantity: cleanQty,
+      totalCostBasis: numericAmount,
+      currentUnitPrice: cleanUnitPrice,
+      annualYieldRate: isTermAsset ? expectedReturn : undefined,
+      updatedAt: today,
       startDate: startDate || today,
       maturityDate: isTermAsset ? maturityDate : undefined,
       termMonths: isTermAsset ? termMonths : undefined,
-      quickNote: note ? `${note} (Tạo từ Modal Thêm tài sản)` : 'Tạo từ Modal Thêm tài sản'
+      freshness: 'manual',
+      notes: note || undefined
+    };
+    const newInvestmentTransaction: InvestmentTransaction = {
+      id: uid(),
+      assetId: newAsset.id,
+      symbol: newAsset.symbol,
+      type: 'BUY',
+      date: startDate || today,
+      quantity: cleanQty,
+      unitPrice: cleanUnitPrice,
+      totalAmount: numericAmount,
+      fee: 0,
+      tax: 0,
+      note: note || 'Ghi nhận vị thế ban đầu',
+      accountId: sourceAccountId !== 'none' ? sourceAccountId : undefined
     };
 
-    // 2. If it is Stock/Fund/Gold/Bond, also register in portfolio holdings
-    const isMarketable = ['STOCK_VN', 'FUND_OPEN', 'GOLD_PHYSICAL', 'BOND', 'CERTIFICATE_OF_DEPOSIT'].includes(selectedCategory);
-    let newAsset: InvestmentAsset | null = null;
-
-    if (isMarketable) {
-      newAsset = {
-        id: uid(),
-        symbol: (symbol.trim() || finalTitle).toUpperCase(),
-        name: finalTitle,
-        assetClass: currentCat.assetClass,
-        quantity: cleanQty,
-        totalCostBasis: numericAmount,
-        currentUnitPrice: cleanUnitPrice,
-        annualYieldRate: expectedReturn,
-        updatedAt: today,
-        startDate: startDate || today,
-        maturityDate: isTermAsset ? maturityDate : undefined,
-        termMonths: isTermAsset ? termMonths : undefined,
-        freshness: 'realtime'
-      };
-    }
-
     // 3. Update Store
-    await update(d => {
-      const existingNotes = d.smartInvestmentNotes || [];
+    const saved = await update(d => {
       const existingInvestments = d.investments || [];
-      const updatedNotes = [newNote, ...existingNotes];
-      const updatedInvestments = newAsset ? [newAsset, ...existingInvestments] : existingInvestments;
+      const updatedInvestments = [newAsset, ...existingInvestments];
 
       // Handle cash deduction if source account selected
       let updatedTransactions = d.transactions || [];
@@ -420,11 +476,14 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData }: Ad
 
       return {
         ...d,
-        smartInvestmentNotes: updatedNotes,
         investments: updatedInvestments,
-        transactions: updatedTransactions
+        transactions: updatedTransactions,
+        investmentTransactions: [newInvestmentTransaction, ...(d.investmentTransactions || [])],
+        investmentSnapshots: recordInvestmentSnapshot(updatedInvestments, d.investmentSnapshots, new Date().toISOString())
       };
-    }, `Đã ghi nhận tài sản "${finalTitle}" (${balanceVisible ? money(numericAmount) : '••••••'}) thành công!`);
+    }, `Đã thêm ${finalTitle} vào Vị thế danh mục (${balanceVisible ? money(numericAmount) : '••••••'})!`);
+
+    if (!saved) return;
 
     onClose();
     onSuccess?.();
@@ -444,7 +503,7 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData }: Ad
       >
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           {isEdit ? <Pencil size={20} color="var(--brand-primary, #355E52)" /> : <Sparkles size={20} color="var(--brand-primary, #355E52)" />}
-          <span>{isEdit ? 'Chỉnh Sửa Khoản Đầu Tư' : 'Thêm Mục Đầu Tư Mới'}</span>
+          <span>{isEdit ? 'Chỉnh Sửa Khoản Đầu Tư' : destination === 'capital' ? 'Ghi nhận khoản vốn' : 'Thêm Mục Đầu Tư Mới'}</span>
         </Box>
         <IconButton size="small" onClick={onClose} sx={{ color: 'text.secondary' }}>
           <X size={18} />
@@ -453,6 +512,11 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData }: Ad
 
       <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', flex: '1 1 auto', overflow: 'hidden', minHeight: 0 }}>
         <DialogContent dividers sx={{ display: 'flex', flexDirection: 'column', gap: 2.5, py: 2.5 }}>
+          <Typography variant="body2" color="text.secondary">
+            {isEditingCapitalNote || (!isEdit && destination === 'capital')
+              ? 'Khoản này được theo dõi trong Sổ vốn để ghi nhận vốn góp, cho vay hoặc khoản cần thu hồi.'
+              : 'Cổ phiếu, quỹ và tài sản đang nắm giữ được ghi vào Vị thế danh mục.'}
+          </Typography>
           {/* STEP 1: Select Asset Class Cards */}
           <Box>
             <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', display: 'block', mb: 1, textTransform: 'uppercase' }}>
@@ -465,7 +529,7 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData }: Ad
                 gap: 1.25
               }}
             >
-              {ASSET_CATEGORIES.map(cat => {
+              {ASSET_CATEGORIES.filter(cat => destination !== 'capital' || isEdit || !['STOCK_VN', 'FUND_OPEN', 'GOLD_PHYSICAL', 'REAL_ESTATE', 'BOND', 'SAVINGS_TERM', 'CERTIFICATE_OF_DEPOSIT'].includes(cat.id)).map(cat => {
                 const IconComponent = cat.icon;
                 const isSelected = selectedCategory === cat.id;
                 return (
@@ -780,7 +844,7 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData }: Ad
               px: 2.5
             }}
           >
-            {isEdit ? 'Lưu Thay Đổi' : 'Lưu Mục Đầu Tư'}
+              {isEdit ? 'Lưu Thay Đổi' : destination === 'capital' ? 'Ghi vào Sổ vốn' : 'Thêm vào Vị thế'}
           </Button>
         </DialogActions>
       </form>

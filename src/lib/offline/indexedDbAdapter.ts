@@ -1,4 +1,5 @@
 import type { FinanceData } from '../../types';
+import { decryptNativeRecord, encryptNativeRecord, isEncryptedRecord, isNativeSecureStorageAvailable } from '../nativeSecureStorage';
 
 export type EntityType = 'transaction' | 'account' | 'budget' | 'goal' | 'recurring' | 'user' | 'bulk_sync';
 export type OperationType = 'CREATE' | 'UPDATE' | 'DELETE';
@@ -184,10 +185,20 @@ class IndexedDbAdapter implements StorageAdapter {
         const tx = db.transaction(STORE_USER_DATA, 'readonly');
         const store = tx.objectStore(STORE_USER_DATA);
         const req = store.get(userId);
-        req.onsuccess = () => resolve(req.result || null);
+        req.onsuccess = () => {
+          const stored = req.result;
+          if (!stored) return resolve(null);
+          void decryptNativeRecord<FinanceData>(stored).then(async data => {
+            if (isNativeSecureStorageAvailable() && !isEncryptedRecord(stored)) {
+              await this.setUserData(userId, data);
+            }
+            resolve(data);
+          }).catch(reject);
+        };
         req.onerror = () => reject(req.error);
       });
-    } catch {
+    } catch (err) {
+      if (isNativeSecureStorageAvailable()) throw err;
       return this.memoryFallback.getUserData(userId);
     }
   }
@@ -197,14 +208,16 @@ class IndexedDbAdapter implements StorageAdapter {
     if (!this.isIndexedDbAvailable) return;
     try {
       const db = await this.getDB();
+      const encrypted = await encryptNativeRecord(data);
       return new Promise((resolve, reject) => {
         const tx = db.transaction(STORE_USER_DATA, 'readwrite');
         const store = tx.objectStore(STORE_USER_DATA);
-        const req = store.put(data, userId);
+        const req = store.put(encrypted, userId);
         req.onsuccess = () => resolve();
         req.onerror = () => reject(req.error);
       });
-    } catch {
+    } catch (err) {
+      if (isNativeSecureStorageAvailable()) throw err;
       // Memory fallback already updated
     }
   }
@@ -219,13 +232,23 @@ class IndexedDbAdapter implements StorageAdapter {
         const index = store.index('user_id');
         const req = index.getAll(IDBKeyRange.only(userId));
         req.onsuccess = () => {
-          const ops: OutboxOperation[] = req.result || [];
-          ops.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
-          resolve(status ? ops.filter(o => o.sync_status === status) : ops);
+          const storedOps: OutboxOperation[] = req.result || [];
+          void Promise.all(storedOps.map(async stored => ({
+            ...stored,
+            payload: await decryptNativeRecord(stored.payload)
+          }))).then(ops => {
+            ops.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+            return Promise.all(storedOps.map((stored, index) =>
+              isNativeSecureStorageAvailable() && !isEncryptedRecord(stored.payload)
+                ? this.addOutboxOperation(ops[index])
+                : Promise.resolve()
+            )).then(() => resolve(status ? ops.filter(o => o.sync_status === status) : ops));
+          }).catch(reject);
         };
         req.onerror = () => reject(req.error);
       });
-    } catch {
+    } catch (err) {
+      if (isNativeSecureStorageAvailable()) throw err;
       return this.memoryFallback.getOutboxOperations(userId, status);
     }
   }
@@ -235,14 +258,16 @@ class IndexedDbAdapter implements StorageAdapter {
     if (!this.isIndexedDbAvailable) return;
     try {
       const db = await this.getDB();
+      const encryptedPayload = await encryptNativeRecord(op.payload);
       return new Promise((resolve, reject) => {
         const tx = db.transaction(STORE_OUTBOX, 'readwrite');
         const store = tx.objectStore(STORE_OUTBOX);
-        const req = store.put(op);
+        const req = store.put({ ...op, payload: encryptedPayload });
         req.onsuccess = () => resolve();
         req.onerror = () => reject(req.error);
       });
-    } catch {
+    } catch (err) {
+      if (isNativeSecureStorageAvailable()) throw err;
       // Memory fallback updated
     }
   }
@@ -252,6 +277,10 @@ class IndexedDbAdapter implements StorageAdapter {
     if (!this.isIndexedDbAvailable) return;
     try {
       const db = await this.getDB();
+      const safeUpdates = { ...updates };
+      if (Object.prototype.hasOwnProperty.call(safeUpdates, 'payload')) {
+        safeUpdates.payload = await encryptNativeRecord(safeUpdates.payload);
+      }
       return new Promise((resolve, reject) => {
         const tx = db.transaction(STORE_OUTBOX, 'readwrite');
         const store = tx.objectStore(STORE_OUTBOX);
@@ -261,7 +290,7 @@ class IndexedDbAdapter implements StorageAdapter {
           if (!current) return resolve();
           const updated = {
             ...current,
-            ...updates,
+            ...safeUpdates,
             updated_at: new Date().toISOString()
           };
           const putReq = store.put(updated);

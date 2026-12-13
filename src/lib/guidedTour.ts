@@ -20,8 +20,8 @@ const TOUR_CONFIGS: Record<TourPageKey, Config['steps']> = {
     {
       element: '#tour-privacy-toggle',
       popover: {
-        title: 'Mắt Bảo Mật (Ẩn/Hiện Số Dư)',
-        description: 'Nhấp biểu tượng này để che giấu toàn bộ số tiền trên màn hình khi bạn làm việc ở nơi công cộng.',
+        title: 'Ẩn hoặc hiện số tiền',
+        description: 'Chạm biểu tượng con mắt trên thanh đầu trang để ẩn hoặc hiện số dư trên các màn hình tài chính.',
         side: 'bottom',
         align: 'end'
       }
@@ -29,8 +29,8 @@ const TOUR_CONFIGS: Record<TourPageKey, Config['steps']> = {
     {
       element: '#tour-net-worth-card',
       popover: {
-        title: '7 Thẻ Chỉ Số Tài Chính Tổng Quan',
-        description: 'Xem tức thì: Tổng tài sản ròng, Tổng thu nhập, Chi tiêu, Dòng tiền ròng, Tỷ lệ tiết kiệm, Tiến độ ngân sách và Nghĩa vụ nợ đến hạn.',
+        title: '7 chỉ số tài chính tổng quan',
+        description: 'Theo dõi tài sản ròng, thu nhập, chi tiêu, dòng tiền, tỷ lệ tiết kiệm, mức sử dụng ngân sách và nghĩa vụ nợ. Các số liệu được cập nhật theo tháng đang chọn.',
         side: 'bottom',
         align: 'start'
       }
@@ -38,8 +38,8 @@ const TOUR_CONFIGS: Record<TourPageKey, Config['steps']> = {
     {
       element: '#tour-gauges-cluster',
       popover: {
-        title: 'Bộ 5 Tốc Kế Rủi Ro (Speedometer Gauges)',
-        description: 'Đánh giá sức khỏe tài chính đa chiều: Rủi ro tổng thể, Áp lực nợ, Đòn bẩy, Khả năng trả nợ và Khả năng thanh toán tức thời.',
+        title: 'Các chỉ số sức khỏe tài chính',
+        description: 'Xem các chỉ số đánh giá sức khỏe tài chính và mức độ rủi ro dựa trên dữ liệu hiện có trong sổ.',
         side: 'top',
         align: 'center'
       }
@@ -47,8 +47,8 @@ const TOUR_CONFIGS: Record<TourPageKey, Config['steps']> = {
     {
       element: '#tour-quick-bar',
       popover: {
-        title: 'Nhập Liệu Tự Nhiên & 1-Chạm (NLP)',
-        description: 'Gõ tự nhiên như "ăn trưa 45k ví tiền mặt" hoặc bấm nhanh các chip số tiền để lưu giao dịch chỉ trong 3 giây.',
+        title: 'Nhập giao dịch nhanh',
+        description: 'Nhập nội dung giao dịch bằng câu tự nhiên hoặc mở biểu mẫu để kiểm tra, chọn danh mục và tài khoản trước khi lưu.',
         side: 'bottom',
         align: 'start'
       }
@@ -77,8 +77,8 @@ const TOUR_CONFIGS: Record<TourPageKey, Config['steps']> = {
     {
       element: '#tour-market-sync-btn',
       popover: {
-        title: 'Đồng Bộ Giá Thị Trường Tự Động',
-        description: 'Cập nhật giá khớp lệnh thời gian thực của cổ phiếu và chứng chỉ quỹ qua kết nối Finnhub / WebMCP.',
+        title: 'Cập nhật giá thị trường',
+        description: 'Dùng thao tác này để làm mới dữ liệu giá thị trường cho các tài sản được hỗ trợ. Giá có thể trễ hoặc không có sẵn tùy mã và nguồn dữ liệu.',
         side: 'bottom',
         align: 'center'
       }
@@ -206,8 +206,8 @@ const TOUR_CONFIGS: Record<TourPageKey, Config['steps']> = {
     {
       element: '#tour-reports-kpi',
       popover: {
-        title: 'Chỉ Số Dòng Tiền & Tỷ Lệ Tiết Kiệm',
-        description: 'Đối chiếu tổng thu thực nhận, tổng chi thực tế và số tiền tích lũy ròng kèm tỷ lệ tiết kiệm (Savings Rate).',
+        title: 'Các chỉ số trong kỳ báo cáo',
+        description: 'Xem tổng thu, tổng chi, dòng tiền ròng và tỷ lệ tiết kiệm trong khoảng thời gian đã chọn.',
         side: 'bottom',
         align: 'center'
       }
@@ -215,8 +215,8 @@ const TOUR_CONFIGS: Record<TourPageKey, Config['steps']> = {
     {
       element: '#tour-reports-charts',
       popover: {
-        title: 'Biểu Đồ Thác Dòng Tiền & Cơ Cấu Chi Phí',
-        description: 'Trực quan hóa dòng tiền chuyển dịch và cơ cấu các danh mục chiếm tỷ trọng chi lớn nhất.',
+        title: 'Biểu đồ dòng tiền và chi tiêu',
+        description: 'So sánh thu, chi và dòng tiền ròng theo thời gian; xem thêm phân bổ chi tiêu theo danh mục.',
         side: 'top',
         align: 'center'
       }
@@ -236,8 +236,8 @@ const TOUR_CONFIGS: Record<TourPageKey, Config['steps']> = {
     {
       element: '#tour-payroll-net',
       popover: {
-        title: 'Lương Thực Nhận (Net Take-Home)',
-        description: 'Xem số tiền thực lĩnh sau khi đã trích nộp bảo hiểm bắt buộc (BHXH, BHYT, BHTN) và Thuế TNCN từng bậc lũy tiến.',
+        title: 'Lương thực nhận ước tính',
+        description: 'Xem khoản lương sau các khoản khấu trừ được khai báo trong biểu mẫu. Kết quả phụ thuộc thông tin và thiết lập bạn nhập.',
         side: 'bottom',
         align: 'center'
       }
@@ -245,8 +245,8 @@ const TOUR_CONFIGS: Record<TourPageKey, Config['steps']> = {
     {
       element: '#tour-payroll-sync-btn',
       popover: {
-        title: 'Ghi Nhận Thành Giao Dịch Thu Nhập',
-        description: 'Bấm nút này để tự động tạo một giao dịch thu nhập lương vào ví mặc định mà không cần nhập tay lại.',
+        title: 'Ghi nhận khoản lương',
+        description: 'Dùng thao tác ghi nhận để tạo giao dịch thu nhập từ phiếu lương; kiểm tra ngày và tài khoản nhận trước khi xác nhận.',
         side: 'top',
         align: 'end'
       }
@@ -308,8 +308,8 @@ const TOUR_CONFIGS: Record<TourPageKey, Config['steps']> = {
     {
       element: '#tour-recurring-table',
       popover: {
-        title: 'Lịch Trình Tự Động Hóa',
-        description: 'Theo dõi chu kỳ (hàng tuần/tháng) và trạng thái tự động thực thi khi khởi chạy ứng dụng.',
+        title: 'Danh sách giao dịch định kỳ',
+        description: 'Theo dõi số tiền, chu kỳ và ngày đến kỳ tiếp theo. Bạn có thể ghi nhận kỳ này hoặc thêm giao dịch chờ xử lý.',
         side: 'top',
         align: 'center'
       }

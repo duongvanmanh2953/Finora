@@ -15,6 +15,61 @@ function sendJson(res: ServerResponse, statusCode: number, data: any) {
   res.end(JSON.stringify(data));
 }
 
+function authCookies(req: IncomingMessage, accessToken: string, refreshToken: string): string[] {
+  const hostname = (req.headers.host || '').split(':')[0].toLowerCase();
+  const domain = hostname === 'tichsan.site' || hostname.endsWith('.tichsan.site')
+    ? '; Domain=.tichsan.site'
+    : '';
+  const secure = process.env.NODE_ENV === 'production' || req.headers['x-forwarded-proto'] === 'https'
+    ? '; Secure'
+    : '';
+  return [
+    `tichsan_token=${encodeURIComponent(accessToken)}; Path=/; Max-Age=900; SameSite=Lax; HttpOnly${secure}${domain}`,
+    `tichsan_refresh_token=${encodeURIComponent(refreshToken)}; Path=/api/auth; Max-Age=${120 * 86400}; HttpOnly; SameSite=Lax${secure}${domain}`
+  ];
+}
+
+function isNativeWebView(req: IncomingMessage): boolean {
+  const origin = req.headers.origin;
+  return origin === 'capacitor://localhost' || origin === 'https://localhost';
+}
+
+function nativeHandoffRequested(req: IncomingMessage): boolean {
+  return req.headers['x-native-handoff'] === '1';
+}
+
+function authDelivery(req: IncomingMessage, userId: string, tokens: { accessToken: string; refreshToken: string }) {
+  if (isNativeWebView(req)) return tokens;
+  if (nativeHandoffRequested(req)) return { nativeHandoffCode: db.createNativeHandoff(userId) };
+  return {};
+}
+
+async function verifyFirebaseIdentityToken(idToken: string, expectedProvider: 'google' | 'facebook') {
+  const apiKey = process.env.VITE_FIREBASE_API_KEY?.trim();
+  if (!apiKey || !idToken || idToken.length > 12_000) {
+    throw new Error('Không thể xác minh thông tin đăng nhập từ nhà cung cấp.');
+  }
+  const response = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(apiKey)}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ idToken }),
+    signal: AbortSignal.timeout(5000)
+  });
+  if (!response.ok) throw new Error('Phiên đăng nhập OAuth không hợp lệ hoặc đã hết hạn.');
+  const payload = await response.json() as { users?: Array<{
+    email?: string;
+    emailVerified?: boolean;
+    displayName?: string;
+    providerUserInfo?: Array<{ providerId?: string }>;
+  }> };
+  const account = payload.users?.[0];
+  const providerId = expectedProvider === 'google' ? 'google.com' : 'facebook.com';
+  if (!account?.email || !account.emailVerified || !account.providerUserInfo?.some(info => info.providerId === providerId)) {
+    throw new Error('Tài khoản OAuth chưa xác minh email hoặc không đúng nhà cung cấp.');
+  }
+  return { email: account.email.trim().toLowerCase(), name: account.displayName?.trim() || account.email.split('@')[0] };
+}
+
 function adminUserRecord(user: DbUser) {
   const {
     id, name, email, role, plan, subscription_status, trial_started_at, trial_ends_at,
@@ -24,6 +79,14 @@ function adminUserRecord(user: DbUser) {
     id, name, email, role, plan, subscription_status, trial_started_at, trial_ends_at,
     proExpiresAt, current_plan_id, createdAt, lastActive, isSuspended, streakCount, type_method_login
   };
+}
+
+function publicUserRecord(user: DbUser) {
+  const {
+    passwordHash, verificationCode, verificationExpiresAt, lastAdminResetTimestamp,
+    ...publicUser
+  } = user;
+  return publicUser;
 }
 
 async function parseBody(req: IncomingMessage): Promise<any> {
@@ -83,6 +146,15 @@ const PAYMENTS_ENABLED = process.env.PAYMENTS_ENABLED === 'true';
 const LEGAL_COMPLIANCE_APPROVED = process.env.LEGAL_COMPLIANCE_APPROVED === 'true';
 const PAYOS_ENABLED = process.env.PAYOS_ENABLED === 'true';
 const PAYOS_CHECKSUM_KEY = process.env.PAYOS_CHECKSUM_KEY || '';
+const authAttemptWindows = new Map<string, { count: number; resetAt: number }>();
+const AUTH_RATE_LIMITS: Record<string, { max: number; windowMs: number }> = {
+  '/api/auth/check-email': { max: 20, windowMs: 15 * 60_000 },
+  '/api/auth/login': { max: 10, windowMs: 15 * 60_000 },
+  '/api/auth/oauth': { max: 20, windowMs: 15 * 60_000 },
+  '/api/auth/register': { max: 5, windowMs: 60 * 60_000 },
+  '/api/auth/verify-email': { max: 8, windowMs: 15 * 60_000 },
+  '/api/auth/resend-code': { max: 3, windowMs: 60 * 60_000 }
+};
 
 export async function handleUnifiedApiRequest(req: IncomingMessage, res: ServerResponse): Promise<boolean> {
   const parsedUrl = new URL(req.url || '/', 'http://localhost');
@@ -98,8 +170,30 @@ export async function handleUnifiedApiRequest(req: IncomingMessage, res: ServerR
     return false;
   }
 
-  const clientIp = (req.headers['x-forwarded-for'] as string) || req.socket.remoteAddress || '127.0.0.1';
+  const clientIp = (req.headers['x-real-ip'] as string) || req.socket.remoteAddress || '127.0.0.1';
   const userAgent = (req.headers['user-agent'] as string) || 'Unknown Browser';
+
+  const rateLimit = AUTH_RATE_LIMITS[pathname];
+  if (rateLimit) {
+    const now = Date.now();
+    const key = `${pathname}:${clientIp}`;
+    let window = authAttemptWindows.get(key);
+    if (!window || window.resetAt <= now) {
+      window = { count: 0, resetAt: now + rateLimit.windowMs };
+      authAttemptWindows.set(key, window);
+    }
+    window.count += 1;
+    if (window.count > rateLimit.max) {
+      res.setHeader('Retry-After', String(Math.max(1, Math.ceil((window.resetAt - now) / 1000))));
+      sendJson(res, 429, { success: false, error: 'Quá nhiều lần thử. Vui lòng chờ trước khi thử lại.' });
+      return true;
+    }
+    if (authAttemptWindows.size > 10_000) {
+      for (const [attemptKey, attemptWindow] of authAttemptWindows) {
+        if (attemptWindow.resetAt <= now) authAttemptWindows.delete(attemptKey);
+      }
+    }
+  }
 
   try {
     // =========================================================================
@@ -128,11 +222,16 @@ export async function handleUnifiedApiRequest(req: IncomingMessage, res: ServerR
     // POST /api/auth/register
     if (pathname === '/api/auth/register' && req.method === 'POST') {
       const body = await parseBody(req);
-      const { name, email, password } = body;
-      if (!name || !email) {
-        sendJson(res, 400, { success: false, error: 'Họ tên và email là bắt buộc' });
+      const credentials = z.object({
+        name: z.string().trim().min(2).max(100),
+        email: z.email().max(254),
+        password: z.string().min(12).max(128)
+      }).safeParse(body);
+      if (!credentials.success) {
+        sendJson(res, 400, { success: false, error: 'Họ tên, email hợp lệ và mật khẩu tối thiểu 12 ký tự là bắt buộc.' });
         return true;
       }
+      const { name, email, password } = credentials.data;
 
       const trimmedEmail = email.trim().toLowerCase();
       if (db.isEmailRegistered(trimmedEmail)) {
@@ -147,11 +246,9 @@ export async function handleUnifiedApiRequest(req: IncomingMessage, res: ServerR
         const result = db.register(name, email, password, clientIp, userAgent);
         
         // Generate 6-digit OTP verification code
-        const code = Math.floor(100000 + Math.random() * 900000).toString();
+        const code = crypto.randomInt(100_000, 1_000_000).toString();
         const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
         db.setVerificationCode(result.user.id, code, expiresAt);
-        result.user.verificationCode = code;
-        result.user.verificationExpiresAt = expiresAt;
 
         // Dispatch verification email via Resend
         let emailSent = false;
@@ -167,18 +264,17 @@ export async function handleUnifiedApiRequest(req: IncomingMessage, res: ServerR
         }
 
         // Set 120-day refresh token cookie (HttpOnly, Secure, SameSite=Lax)
-        const maxAge120Days = 120 * 86400;
-        res.setHeader('Set-Cookie', [
-          `tichsan_token=${encodeURIComponent(result.accessToken)}; Path=/; Max-Age=900; SameSite=Lax`,
-          `tichsan_refresh_token=${encodeURIComponent(result.refreshToken)}; Path=/; Max-Age=${maxAge120Days}; HttpOnly; SameSite=Lax`
-        ]);
+        res.setHeader('Set-Cookie', authCookies(req, result.accessToken, result.refreshToken));
+
+        const safeUser = { ...result.user };
+        delete safeUser.verificationCode;
+        delete safeUser.verificationExpiresAt;
 
         sendJson(res, 201, {
           success: true,
           data: {
-            user: result.user,
-            accessToken: result.accessToken,
-            refreshToken: result.refreshToken,
+            user: publicUserRecord(safeUser),
+            ...authDelivery(req, result.user.id, result),
             emailSent,
             emailError,
             message: emailSent
@@ -236,7 +332,7 @@ export async function handleUnifiedApiRequest(req: IncomingMessage, res: ServerR
         return true;
       }
 
-      const code = Math.floor(100000 + Math.random() * 900000).toString();
+      const code = crypto.randomInt(100_000, 1_000_000).toString();
       const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
       db.setVerificationCode(user.id, code, expiresAt);
 
@@ -255,33 +351,31 @@ export async function handleUnifiedApiRequest(req: IncomingMessage, res: ServerR
     // POST /api/auth/oauth
     if (pathname === '/api/auth/oauth' && req.method === 'POST') {
       const body = await parseBody(req);
-      const { name, email, provider, type_method_login } = body;
-      if (!email) {
-        sendJson(res, 400, { success: false, error: 'Email OAuth là bắt buộc' });
+      const input = z.object({
+        idToken: z.string().min(20).max(12_000),
+        provider: z.enum(['google', 'facebook'])
+      }).safeParse(body);
+      if (!input.success) {
+        sendJson(res, 400, { success: false, error: 'Thông tin xác thực OAuth không hợp lệ.' });
         return true;
       }
 
       try {
-        const loginProvider = provider || type_method_login || 'google';
-        const result = db.oauthLogin(name || email.split('@')[0], email, loginProvider, clientIp, userAgent);
-        const maxAge120Days = 120 * 86400;
-        res.setHeader('Set-Cookie', [
-          `tichsan_token=${encodeURIComponent(result.accessToken)}; Path=/; Max-Age=900; SameSite=Lax`,
-          `tichsan_refresh_token=${encodeURIComponent(result.refreshToken)}; Path=/; Max-Age=${maxAge120Days}; HttpOnly; SameSite=Lax`
-        ]);
+        const identity = await verifyFirebaseIdentityToken(input.data.idToken, input.data.provider);
+        const result = db.oauthLogin(identity.name, identity.email, input.data.provider, clientIp, userAgent);
+        res.setHeader('Set-Cookie', authCookies(req, result.accessToken, result.refreshToken));
 
         sendJson(res, 200, {
           success: true,
           data: {
-            user: result.user,
-            accessToken: result.accessToken,
-            refreshToken: result.refreshToken,
+            user: publicUserRecord(result.user),
+            ...authDelivery(req, result.user.id, result),
             isNewUser: result.isNewUser
           }
         });
         return true;
       } catch (err: any) {
-        sendJson(res, 400, { success: false, error: err?.message || 'Xác thực OAuth không thành công' });
+        sendJson(res, 401, { success: false, error: err?.message || 'Xác thực OAuth không thành công' });
         return true;
       }
     }
@@ -297,39 +391,23 @@ export async function handleUnifiedApiRequest(req: IncomingMessage, res: ServerR
 
       try {
         if (isOAuth || type_method_login || (provider && !password)) {
-          const loginProvider = provider || type_method_login || 'google';
-          const result = db.oauthLogin(body.name || email.split('@')[0], email, loginProvider, clientIp, userAgent);
-          const maxAge120Days = 120 * 86400;
-          res.setHeader('Set-Cookie', [
-            `tichsan_token=${encodeURIComponent(result.accessToken)}; Path=/; Max-Age=900; SameSite=Lax`,
-            `tichsan_refresh_token=${encodeURIComponent(result.refreshToken)}; Path=/; Max-Age=${maxAge120Days}; HttpOnly; SameSite=Lax`
-          ]);
+          sendJson(res, 400, { success: false, error: 'Hãy đăng nhập OAuth qua luồng xác thực đã xác minh.' });
+          return true;
+        }
 
-          sendJson(res, 200, {
-            success: true,
-            data: {
-              user: result.user,
-              accessToken: result.accessToken,
-              refreshToken: result.refreshToken,
-              isNewUser: result.isNewUser
-            }
-          });
+        if (typeof email !== 'string' || email.length > 254 || typeof password !== 'string' || password.length > 128) {
+          sendJson(res, 400, { success: false, error: 'Email hoặc mật khẩu không hợp lệ.' });
           return true;
         }
 
         const result = db.login(email, password, clientIp, userAgent);
-        const maxAge120Days = 120 * 86400;
-        res.setHeader('Set-Cookie', [
-          `tichsan_token=${encodeURIComponent(result.accessToken)}; Path=/; Max-Age=900; SameSite=Lax`,
-          `tichsan_refresh_token=${encodeURIComponent(result.refreshToken)}; Path=/; Max-Age=${maxAge120Days}; HttpOnly; SameSite=Lax`
-        ]);
+        res.setHeader('Set-Cookie', authCookies(req, result.accessToken, result.refreshToken));
 
         sendJson(res, 200, {
           success: true,
           data: {
-            user: result.user,
-            accessToken: result.accessToken,
-            refreshToken: result.refreshToken
+            user: publicUserRecord(result.user),
+            ...authDelivery(req, result.user.id, result)
           }
         });
         return true;
@@ -337,6 +415,34 @@ export async function handleUnifiedApiRequest(req: IncomingMessage, res: ServerR
         sendJson(res, 401, { success: false, error: err?.message || 'Đăng nhập không thành công' });
         return true;
       }
+    }
+
+    // POST /api/auth/native-exchange — redeem a short-lived, one-use app handoff code.
+    if (pathname === '/api/auth/native-exchange' && req.method === 'POST') {
+      if (!isNativeWebView(req)) {
+        sendJson(res, 403, { success: false, error: 'Luồng này chỉ dành cho ứng dụng di động.' });
+        return true;
+      }
+      const input = z.object({ code: z.string().min(40).max(128) }).safeParse(await parseBody(req));
+      if (!input.success) {
+        sendJson(res, 400, { success: false, error: 'Mã chuyển phiên không hợp lệ.' });
+        return true;
+      }
+      try {
+        const result = db.exchangeNativeHandoff(input.data.code, clientIp, userAgent);
+        res.setHeader('Set-Cookie', authCookies(req, result.accessToken, result.refreshToken));
+        sendJson(res, 200, {
+          success: true,
+          data: {
+            user: publicUserRecord(result.user),
+            accessToken: result.accessToken,
+            refreshToken: result.refreshToken
+          }
+        });
+      } catch (err: any) {
+        sendJson(res, 401, { success: false, error: err?.message || 'Không thể mở phiên ứng dụng.' });
+      }
+      return true;
     }
 
     // POST /api/auth/refresh
@@ -348,18 +454,13 @@ export async function handleUnifiedApiRequest(req: IncomingMessage, res: ServerR
       }
 
       const result = db.rotateRefreshToken(refreshToken, clientIp, userAgent);
-      const maxAge120Days = 120 * 86400;
-      res.setHeader('Set-Cookie', [
-        `tichsan_token=${encodeURIComponent(result.accessToken)}; Path=/; Max-Age=900; SameSite=Lax`,
-        `tichsan_refresh_token=${encodeURIComponent(result.refreshToken)}; Path=/; Max-Age=${maxAge120Days}; HttpOnly; SameSite=Lax`
-      ]);
+      res.setHeader('Set-Cookie', authCookies(req, result.accessToken, result.refreshToken));
 
       sendJson(res, 200, {
         success: true,
         data: {
-          user: result.user,
-          accessToken: result.accessToken,
-          refreshToken: result.refreshToken
+          user: publicUserRecord(result.user),
+          ...authDelivery(req, result.user.id, result)
         }
       });
       return true;
@@ -379,7 +480,7 @@ export async function handleUnifiedApiRequest(req: IncomingMessage, res: ServerR
         return true;
       }
 
-      sendJson(res, 200, { success: true, data: { user, isDemo: false } });
+      sendJson(res, 200, { success: true, data: { user: publicUserRecord(user), isDemo: false } });
       return true;
     }
 
@@ -387,26 +488,25 @@ export async function handleUnifiedApiRequest(req: IncomingMessage, res: ServerR
     if (pathname === '/api/auth/logout' && req.method === 'POST') {
       let token = extractToken(req);
       let refreshToken = extractRefreshToken(req);
-      let userId: string | undefined;
 
       try {
         const body = await parseBody(req);
         if (body?.token && !token) token = body.token;
         if (body?.refreshToken && !refreshToken) refreshToken = body.refreshToken;
-        if (body?.userId) userId = body.userId;
       } catch {}
 
-      if (token || refreshToken || userId) {
-        db.logout(token || undefined, refreshToken || undefined, userId);
+      if (token || refreshToken) {
+        db.logout(token || undefined, refreshToken || undefined);
       }
 
       const host = req.headers.host || '';
       const isTichSan = host.includes('tichsan.site');
       const domainAttr = isTichSan ? '; Domain=.tichsan.site' : '';
 
+      const secure = process.env.NODE_ENV === 'production' || req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
       res.setHeader('Set-Cookie', [
-        `tichsan_token=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax${domainAttr}`,
-        `tichsan_refresh_token=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; SameSite=Lax${domainAttr}`,
+        `tichsan_token=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; SameSite=Lax${secure}${domainAttr}`,
+        `tichsan_refresh_token=; Path=/api/auth; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; SameSite=Lax${secure}${domainAttr}`,
         `tichsan_session_user=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax${domainAttr}`,
         `tichsan_session_token=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax${domainAttr}`,
         `tichsan_token=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax`,
@@ -621,6 +721,7 @@ export async function handleUnifiedApiRequest(req: IncomingMessage, res: ServerR
       }
 
       const data = db.getFinanceData(user.id);
+      data.user = publicUserRecord(data.user as DbUser) as typeof data.user;
       sendJson(res, 200, { success: true, data });
       return true;
     }
@@ -738,6 +839,18 @@ export async function handleUnifiedApiRequest(req: IncomingMessage, res: ServerR
     // 6. ADMIN OPERATIONS & SYSTEM HEALTH (Requires Admin Role)
     // =========================================================================
 
+    if (pathname === '/api/announcements' && req.method === 'GET') {
+      db.reloadFromDiskIfNeeded();
+      const token = extractToken(req);
+      const user = token ? db.getUserByToken(token) : null;
+      if (!user || user.isSuspended) {
+        sendJson(res, user ? 403 : 401, { success: false, error: 'Hãy đăng nhập để xem thông báo.' });
+        return true;
+      }
+      sendJson(res, 200, { success: true, data: db.getAnnouncements().filter(item => item.active) });
+      return true;
+    }
+
     if (pathname.startsWith('/api/admin/')) {
       db.reloadFromDiskIfNeeded();
       const token = extractToken(req);
@@ -750,6 +863,30 @@ export async function handleUnifiedApiRequest(req: IncomingMessage, res: ServerR
       }
       if (pathname === '/api/admin/session' && req.method === 'GET') {
         sendJson(res, 200, { success: true, data: { name: user.name, email: user.email } });
+        return true;
+      }
+      if (pathname === '/api/admin/announcements' && req.method === 'GET') {
+        sendJson(res, 200, { success: true, data: db.getAnnouncements() });
+        return true;
+      }
+      if (pathname === '/api/admin/announcements' && req.method === 'POST') {
+        const parsed = z.object({
+          id: z.string().optional(),
+          title: z.string().trim().min(1).max(100),
+          message: z.string().trim().min(1).max(1200),
+          category: z.enum(['feature', 'update', 'maintenance', 'general']),
+          active: z.boolean()
+        }).safeParse(await parseBody(req));
+        if (!parsed.success) {
+          sendJson(res, 400, { success: false, error: 'Tiêu đề tối đa 100 ký tự, nội dung tối đa 1.200 ký tự.' });
+          return true;
+        }
+        sendJson(res, 200, { success: true, data: db.saveAnnouncement(parsed.data) });
+        return true;
+      }
+      if (pathname.startsWith('/api/admin/announcements/') && req.method === 'DELETE') {
+        db.deleteAnnouncement(decodeURIComponent(pathname.split('/').pop() || ''));
+        sendJson(res, 200, { success: true, data: true });
         return true;
       }
     }

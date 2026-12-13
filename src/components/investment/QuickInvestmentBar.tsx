@@ -34,6 +34,8 @@ import type {
   StrategyType
 } from '../../types/unifiedInvestment';
 import type { InvestmentAsset } from '../../types';
+import type { InvestmentTransaction } from '../../types';
+import { recordInvestmentSnapshot } from '../../lib/investmentHistory';
 
 interface QuickInvestmentBarProps {
   onSuccess?: () => void;
@@ -129,12 +131,31 @@ export function QuickInvestmentBar({ onSuccess }: QuickInvestmentBarProps) {
       note: `[${parsed.strategy_type}] ${parsed.quick_note || ''}`.trim(),
       status: 'completed' as const
     };
+    const investmentTx: InvestmentTransaction = {
+      id: uid(),
+      assetId: newAsset.id,
+      symbol: newAsset.symbol,
+      type: 'BUY',
+      date: today,
+      quantity: parsed.quantity,
+      unitPrice: parsed.unitPrice,
+      totalAmount: parsed.totalAmount,
+      fee: 0,
+      tax: 0,
+      note: parsed.quick_note,
+      accountId: defaultAccId
+    };
 
-    await update(d => ({
-      ...d,
-      investments: [newAsset, ...(d.investments || [])],
-      transactions: [newTx, ...d.transactions]
-    }), `Đã thêm tài sản ${parsed.symbol} vào danh mục [${parsed.strategy_type}] (${balanceVisible ? money(parsed.totalAmount) : '••••••'})!`);
+    await update(d => {
+      const investments = [newAsset, ...(d.investments || [])];
+      return {
+        ...d,
+        investments,
+        transactions: [newTx, ...d.transactions],
+        investmentTransactions: [investmentTx, ...(d.investmentTransactions || [])],
+        investmentSnapshots: recordInvestmentSnapshot(investments, d.investmentSnapshots, new Date().toISOString())
+      };
+    }, `Đã thêm tài sản ${parsed.symbol} vào danh mục [${parsed.strategy_type}] (${balanceVisible ? money(parsed.totalAmount) : '••••••'})!`);
 
     setInputText('');
     setSelectedAssetType(null);

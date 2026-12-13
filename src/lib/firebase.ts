@@ -75,9 +75,10 @@ export interface SocialAuthUser {
   displayName: string;
   photoURL?: string | null;
   providerId: 'google.com' | 'facebook.com';
+  idToken: string;
 }
 
-function socialProfile(user: User, provider: 'google' | 'facebook'): SocialAuthUser {
+async function socialProfile(user: User, provider: 'google' | 'facebook'): Promise<SocialAuthUser> {
   const email = user.email || (provider === 'facebook' ? `${user.uid}@facebook.user` : '');
   if (!email) throw new Error('Tài khoản Google của bạn không cung cấp địa chỉ email hợp lệ.');
   return {
@@ -85,7 +86,8 @@ function socialProfile(user: User, provider: 'google' | 'facebook'): SocialAuthU
     email,
     displayName: user.displayName || email.split('@')[0],
     photoURL: user.photoURL,
-    providerId: provider === 'google' ? 'google.com' : 'facebook.com'
+    providerId: provider === 'google' ? 'google.com' : 'facebook.com',
+    idToken: await user.getIdToken()
   };
 }
 
@@ -108,7 +110,7 @@ export async function readSocialAuthRedirect() {
   if (!result) return null;
   const provider = result.providerId === 'facebook.com' ? 'facebook' :
     result.providerId === 'google.com' ? 'google' : null;
-  return provider ? { provider, user: socialProfile(result.user, provider) } : null;
+  return provider ? { provider, user: await socialProfile(result.user, provider) } : null;
 }
 
 /**
@@ -145,21 +147,15 @@ export async function signInWithGoogle(): Promise<SocialAuthUser> {
             email: u.email || googleUser.email,
             displayName: u.displayName || googleUser.name || 'Người dùng Google',
             photoURL: u.photoURL || googleUser.imageUrl,
-            providerId: 'google.com'
+            providerId: 'google.com',
+            idToken: await u.getIdToken()
           };
         } catch (fbErr) {
           console.warn('Firebase signInWithCredential cảnh báo:', fbErr);
         }
       }
 
-      // Trả về trực tiếp thông tin từ Google Play Services
-      return {
-        uid: googleUser.id,
-        email: googleUser.email,
-        displayName: googleUser.name || googleUser.email?.split('@')[0] || 'Người dùng Google',
-        photoURL: googleUser.imageUrl,
-        providerId: 'google.com'
-      };
+      throw new Error('Không thể xác minh phiên Firebase cho tài khoản Google. Vui lòng thử lại.');
     } catch (nativeErr: any) {
       console.error('Lỗi Google Native Sign-In:', nativeErr);
       const msg = String(nativeErr?.message || nativeErr || '');
@@ -185,7 +181,7 @@ export async function signInWithGoogle(): Promise<SocialAuthUser> {
 
   try {
     const credential: UserCredential = await signInWithPopup(firebaseAuth, googleProvider);
-    return socialProfile(credential.user, 'google');
+    return await socialProfile(credential.user, 'google');
   } catch (err: any) {
     handleFirebaseError(err, 'Google');
     throw err;
@@ -205,7 +201,7 @@ export async function signInWithFacebook(): Promise<SocialAuthUser> {
 
   try {
     const credential: UserCredential = await signInWithPopup(firebaseAuth, facebookProvider);
-    return socialProfile(credential.user, 'facebook');
+    return await socialProfile(credential.user, 'facebook');
   } catch (err: any) {
     handleFirebaseError(err, 'Facebook');
     throw err;

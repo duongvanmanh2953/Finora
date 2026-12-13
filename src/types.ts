@@ -91,6 +91,10 @@ export interface GoalContribution {
   amount: Money;
   date: string;
   accountId: string;
+  annualInterestRate?: number;
+  termMonths?: number;
+  maturityDate?: string;
+  scheduled?: boolean;
 }
 
 export interface SavingsGoal {
@@ -102,6 +106,12 @@ export interface SavingsGoal {
   accountId: string;
   icon: string;
   contributions: GoalContribution[];
+  planType?: 'lump_sum' | 'monthly';
+  monthlyContribution?: Money;
+  sourceAccountId?: string;
+  contributionDay?: number;
+  annualInterestRate?: number;
+  depositTermMonths?: number;
 }
 
 export interface DebtPayment {
@@ -179,6 +189,15 @@ export interface InvestmentTransaction {
   realizedPnL?: Money;
   note?: string;
   accountId?: string;
+}
+
+export interface InvestmentSnapshot {
+  capturedAt: string;
+  totalValue: Money;
+  totalCostBasis: Money;
+  /** Per asset class valuation captured alongside the portfolio total. */
+  assetClassValues?: Partial<Record<AssetClass, Money>>;
+  assetClassCostBasis?: Partial<Record<AssetClass, Money>>;
 }
 
 export interface InvestmentAsset {
@@ -383,6 +402,7 @@ export interface FinanceData {
   quickTemplates: QuickTemplate[];
   investments?: InvestmentAsset[];
   investmentTransactions?: InvestmentTransaction[];
+  investmentSnapshots?: InvestmentSnapshot[];
   investmentAllocationTargets?: Partial<Record<AssetClass, number>>;
   netWorthSnapshots?: Array<{ month: string; value: Money; capturedAt: string }>;
   payrolls?: PayrollRecord[];

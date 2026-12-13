@@ -1,5 +1,5 @@
 import { defaultFavorites, readFavorites } from '../../lib/navigationFavorites';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Download,
@@ -15,8 +15,10 @@ import {
   Moon,
   Sun,
   Bell,
-  Database
+  Database,
+  Fingerprint
 } from 'lucide-react';
+import { Capacitor } from '@capacitor/core';
 import {
   Box,
   Button,
@@ -36,6 +38,7 @@ import { Confirm, PageHead } from '../../components/ui';
 import { HelpButton } from '../../components/HelpButton';
 import { MuiTextField, MuiSelect } from '../../components/mui/MuiInputs';
 import { isProUser } from '../../lib/subscription';
+import { APP_LOCK_CHANGED_EVENT, appLockKey, authenticateWithDevice } from '../../components/AppLockGuard';
 
 export default function Settings() {
   const data = useFinance(s => s.data)!;
@@ -49,6 +52,40 @@ export default function Settings() {
   const [alerts, setAlerts] = useState(localStorage.getItem('finora:alerts') !== 'off');
   const [resetOpen, setResetOpen] = useState(false);
   const [showFavGuide, setShowFavGuide] = useState(false);
+  const [appLockEnabled, setAppLockEnabled] = useState(() =>
+    localStorage.getItem(appLockKey(data.user.id)) === 'true'
+  );
+
+  useEffect(() => {
+    setAppLockEnabled(localStorage.getItem(appLockKey(data.user.id)) === 'true');
+  }, [data.user.id]);
+
+  const toggleAppLock = async (_event: React.ChangeEvent<HTMLInputElement>, enabled: boolean) => {
+    if (!Capacitor.isNativePlatform()) {
+      notify('Khóa sinh trắc học chỉ khả dụng trong ứng dụng iOS/Android.');
+      return;
+    }
+    if (enabled) {
+      try {
+        await authenticateWithDevice();
+        localStorage.setItem(appLockKey(data.user.id), 'true');
+        setAppLockEnabled(true);
+        window.dispatchEvent(new CustomEvent(APP_LOCK_CHANGED_EVENT, {
+          detail: { userId: data.user.id, enabled: true }
+        }));
+        notify('Đã bật khóa ứng dụng bằng bảo mật của thiết bị.');
+      } catch (error) {
+        notify(error instanceof Error ? error.message : 'Không thể bật khóa ứng dụng trên thiết bị này.');
+      }
+      return;
+    }
+    localStorage.removeItem(appLockKey(data.user.id));
+    setAppLockEnabled(false);
+    window.dispatchEvent(new CustomEvent(APP_LOCK_CHANGED_EVENT, {
+      detail: { userId: data.user.id, enabled: false }
+    }));
+    notify('Đã tắt khóa ứng dụng.');
+  };
 
   // Favorites Navigation Customization
   const [favorites, setFavorites] = useState<string[]>(readFavorites);
@@ -223,6 +260,37 @@ export default function Settings() {
                 Lưu thay đổi
               </Button>
             </Box>
+          </Card>
+
+          <Card variant="outlined" className="card pad" sx={{ borderRadius: '8px', p: 2.5 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, mb: 1.5 }}>
+              <Box sx={{ width: 36, height: 36, borderRadius: '8px', bgcolor: 'rgba(32, 65, 246, 0.1)', color: 'var(--brand-primary, #2041F6)', display: 'grid', placeItems: 'center' }}>
+                <Fingerprint size={18} />
+              </Box>
+              <Box sx={{ flex: 1 }}>
+                <Typography variant="h6" sx={{ fontWeight: 600, fontSize: '1.05rem', lineHeight: 1.2 }}>
+                  Khóa ứng dụng
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  Yêu cầu Face ID, vân tay hoặc mã khóa màn hình khi mở lại ứng dụng.
+                </Typography>
+              </Box>
+              {appLockEnabled && (
+                <Button
+                  size="small"
+                  variant="outlined"
+                  onClick={() => window.dispatchEvent(new CustomEvent(APP_LOCK_CHANGED_EVENT, {
+                    detail: { userId: data.user.id, enabled: true, lockNow: true }
+                  }))}
+                >
+                  Khóa ngay
+                </Button>
+              )}
+              <Switch checked={appLockEnabled} onChange={toggleAppLock} slotProps={{ input: { 'aria-label': 'Bật khóa ứng dụng' } }} />
+            </Box>
+            <Typography variant="caption" color="text.secondary">
+              Tùy chọn này dùng xác thực của iOS/Android, không lưu ảnh khuôn mặt, vân tay, PIN hay hình vẽ trong Tích Sản. Chỉ bật được trong ứng dụng di động.
+            </Typography>
           </Card>
 
           {/* Card 2: Appearance & Preferences */}

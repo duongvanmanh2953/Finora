@@ -25,7 +25,7 @@ interface State {
   pendingCount: number;
   syncNow: () => Promise<void>;
   load: () => Promise<void>;
-  update: (fn: (data: FinanceData) => FinanceData, toastMessage?: string) => Promise<void>;
+  update: (fn: (data: FinanceData) => FinanceData, toastMessage?: string) => Promise<boolean>;
   undo: () => Promise<void>;
   setTheme: (theme: 'light' | 'dark') => void;
   setBalanceVisible: (visible: boolean) => void;
@@ -36,7 +36,7 @@ interface State {
   closePricing: () => void;
   register: (name: string, email: string, password?: string) => Promise<void>;
   login: (email: string, password?: string) => Promise<void>;
-  oauthLogin: (name: string, email: string, provider?: string) => Promise<void>;
+  oauthLogin: (name: string, email: string, provider: string, idToken: string) => Promise<void>;
   startGuest: () => Promise<void>;
   logout: () => Promise<void>;
 }
@@ -114,7 +114,7 @@ export const useFinance = create<State>((set, get) => {
 
   update: async (fn, toastMessage) => {
     const previous = get().data;
-    if (!previous) return;
+    if (!previous) return false;
     const clonedPrev = structuredClone(previous);
     const next = fn(structuredClone(previous));
     try {
@@ -143,11 +143,13 @@ export const useFinance = create<State>((set, get) => {
           set({ toast: null });
         }
       }, 5000);
+      return true;
     } catch {
       set({
         error: 'Không thể lưu thay đổi',
         toast: { message: 'Không thể lưu thay đổi', severity: 'error' }
       });
+      return false;
     }
   },
 
@@ -214,9 +216,9 @@ export const useFinance = create<State>((set, get) => {
     }
   },
 
-  oauthLogin: async (name: string, email: string, provider = 'google') => {
+  oauthLogin: async (name: string, email: string, provider = 'google', idToken = '') => {
     try {
-      const nextData = await mockFinanceService.oauthLoginUser(name, email, provider);
+      const nextData = await mockFinanceService.oauthLoginUser(name, email, provider, idToken);
       set({ data: nextData, error: null });
     } catch (err: any) {
       throw err;

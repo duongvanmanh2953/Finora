@@ -1,6 +1,5 @@
 import type { Plugin } from 'vite';
 import './envLoader';
-import { handleUnifiedApiRequest } from './unifiedApiHandler';
 
 export function viteMarketApiPlugin(): Plugin {
   return {
@@ -8,6 +7,7 @@ export function viteMarketApiPlugin(): Plugin {
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
         try {
+          const { handleUnifiedApiRequest } = await import('./unifiedApiHandler');
           const handled = await handleUnifiedApiRequest(req, res);
           if (!handled) {
             next();
@@ -20,6 +20,7 @@ export function viteMarketApiPlugin(): Plugin {
     configurePreviewServer(server) {
       server.middlewares.use(async (req, res, next) => {
         try {
+          const { handleUnifiedApiRequest } = await import('./unifiedApiHandler');
           const handled = await handleUnifiedApiRequest(req, res);
           if (!handled) {
             next();

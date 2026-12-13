@@ -24,6 +24,7 @@ import {
   TextField,
   InputAdornment,
   MenuItem,
+  Menu,
   Select,
   FormControl,
   InputLabel,
@@ -38,6 +39,7 @@ import EditRounded from '@mui/icons-material/EditRounded';
 import SearchRounded from '@mui/icons-material/SearchRounded';
 import AddCircleRounded from '@mui/icons-material/AddCircleRounded';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
+import MoreHorizRounded from '@mui/icons-material/MoreHorizRounded';
 
 import { useFinance } from '../../store';
 import { money, todayKey, uid, formatVnDate } from '../../lib/finance';
@@ -87,6 +89,7 @@ export function UnrecoveredAssetsTable({ notes, onOpenAddModal, onEditNote }: Un
 
   // Detailed Term & Return Evaluation Modal State
   const [evaluatingNote, setEvaluatingNote] = useState<InvestmentNote | null>(null);
+  const [actionMenu, setActionMenu] = useState<{ anchor: HTMLElement; note: InvestmentNote } | null>(null);
 
   // Toggle include_in_net_worth and sync with localStorage
   const handleToggleIncludeInNetWorth = async (note: InvestmentNote) => {
@@ -466,45 +469,9 @@ export function UnrecoveredAssetsTable({ notes, onOpenAddModal, onEditNote }: Un
                             </Button>
                           </Tooltip>
 
-                          <Tooltip title="Xem chi tiết kỳ hạn & đánh giá sinh lời">
-                            <IconButton
-                              size="small"
-                              onClick={() => setEvaluatingNote(note)}
-                              sx={{ color: 'text.secondary', p: 0.4 }}
-                            >
-                              <InfoOutlined sx={{ fontSize: 16 }} />
-                            </IconButton>
-                          </Tooltip>
-
-                          <Tooltip title={note.status === 'AT_RISK_LOSS' ? 'Gỡ cảnh báo rủi ro' : 'Đánh dấu có nguy cơ mất vốn'}>
-                            <IconButton
-                              size="small"
-                              onClick={() => handleToggleRiskOfLoss(note)}
-                              sx={{ color: note.status === 'AT_RISK_LOSS' ? '#EF4444' : 'text.disabled', p: 0.4 }}
-                            >
-                              <WarningAmberRounded sx={{ fontSize: 15 }} />
-                            </IconButton>
-                          </Tooltip>
-
-                          {onEditNote && (
-                            <Tooltip title="Chỉnh sửa khoản đầu tư">
-                              <IconButton
-                                size="small"
-                                onClick={() => onEditNote(note)}
-                                sx={{ color: 'primary.main', p: 0.4 }}
-                              >
-                                <EditRounded sx={{ fontSize: 15 }} />
-                              </IconButton>
-                            </Tooltip>
-                          )}
-
-                          <Tooltip title="Xóa khoản đầu tư">
-                            <IconButton
-                              size="small"
-                              onClick={() => handleDeleteNote(note.id)}
-                              sx={{ color: 'text.disabled', '&:hover': { color: '#EF4444' }, p: 0.4 }}
-                            >
-                              <DeleteOutlineRounded sx={{ fontSize: 15 }} />
+                          <Tooltip title="Thao tác khác">
+                            <IconButton aria-label={`Thao tác khác: ${note.title}`} size="small" onClick={event => setActionMenu({ anchor: event.currentTarget, note })} sx={{ color: 'text.secondary', p: 0.5 }}>
+                              <MoreHorizRounded sx={{ fontSize: 18 }} />
                             </IconButton>
                           </Tooltip>
                         </Box>
@@ -524,6 +491,13 @@ export function UnrecoveredAssetsTable({ notes, onOpenAddModal, onEditNote }: Un
           </TableBody>
         </Table>
       </TableContainer>
+
+      <Menu anchorEl={actionMenu?.anchor} open={Boolean(actionMenu)} onClose={() => setActionMenu(null)}>
+        <MenuItem onClick={() => { if (actionMenu) setEvaluatingNote(actionMenu.note); setActionMenu(null); }}><InfoOutlined fontSize="small" sx={{ mr: 1 }} />Chi tiết khoản đầu tư</MenuItem>
+        <MenuItem onClick={() => { if (actionMenu) void handleToggleRiskOfLoss(actionMenu.note); setActionMenu(null); }}><WarningAmberRounded fontSize="small" sx={{ mr: 1, color: 'warning.main' }} />{actionMenu?.note.status === 'AT_RISK_LOSS' ? 'Gỡ cảnh báo rủi ro' : 'Đánh dấu rủi ro'}</MenuItem>
+        {onEditNote && <MenuItem onClick={() => { if (actionMenu) onEditNote(actionMenu.note); setActionMenu(null); }}><EditRounded fontSize="small" sx={{ mr: 1 }} />Chỉnh sửa</MenuItem>}
+        <MenuItem onClick={() => { if (actionMenu) void handleDeleteNote(actionMenu.note.id); setActionMenu(null); }} sx={{ color: 'error.main' }}><DeleteOutlineRounded fontSize="small" sx={{ mr: 1 }} />Xóa khoản đầu tư</MenuItem>
+      </Menu>
 
       {/* 3. Pagination */}
       <TablePagination

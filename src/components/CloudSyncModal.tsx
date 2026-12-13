@@ -43,14 +43,10 @@ export function CloudSyncModal({ open, onClose }: CloudSyncModalProps) {
 
   const handleRedirectToAuth = (authMode: 'register' | 'login') => {
     stashGuestMigrationData(data);
-    const dataStr = JSON.stringify(data);
     const params: Record<string, string> = {
       migrate_guest: '1',
       sync: '1'
     };
-    if (dataStr.length < 3000) {
-      params.guest_payload = encodeURIComponent(dataStr);
-    }
     onClose();
     navigateToAuth(authMode, (path) => navigate(path), params);
   };

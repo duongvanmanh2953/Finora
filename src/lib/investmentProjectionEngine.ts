@@ -5,6 +5,7 @@ import type {
   WealthAssetCategory,
   RiskLevel
 } from '../types/smartLedger';
+import type { InvestmentAsset } from '../types';
 import { todayKey, uid } from './finance';
 
 export const ASSET_CATEGORY_METADATA: Record<
@@ -41,7 +42,8 @@ export function calculateComprehensiveNetWorth(
   cashBalance: number,
   notes: InvestmentNote[] = [],
   totalLiabilities: number = 0,
-  forceConservativeMode: boolean = false
+  forceConservativeMode: boolean = false,
+  holdings: InvestmentAsset[] = []
 ): NetWorthSummary {
   let totalInvestedCapital = 0;
   let totalRecoveredCapital = 0;
@@ -56,6 +58,24 @@ export function calculateComprehensiveNetWorth(
   let highAmount = 0;
 
   let highLiquidityAmount = cashBalance; // Cash is 100% immediate
+
+  // Listed portfolio positions are part of the same balance sheet as capital-ledger notes.
+  // Legacy mirrored notes are filtered by the Assets screen before reaching this function.
+  for (const holding of holdings) {
+    const value = (holding.quantity || 0) * (holding.currentUnitPrice || 0);
+    if (value <= 0) continue;
+    const risk = holding.assetClass === 'crypto' || holding.assetClass === 'real_estate' ? 'high'
+      : holding.assetClass === 'stock' || holding.assetClass === 'fund' || holding.assetClass === 'etf' ? 'medium'
+      : holding.assetClass === 'bond' || holding.assetClass === 'gold' ? 'low' : 'safe';
+    if (risk === 'safe') safeAmount += value;
+    else if (risk === 'low') lowAmount += value;
+    else if (risk === 'medium') mediumAmount += value;
+    else highAmount += value;
+    fullInvestmentValue += value;
+    unrecoveredCapital += holding.totalCostBasis || 0;
+    totalInvestedCapital += holding.totalCostBasis || 0;
+    if (risk !== 'high') conservativeInvestmentValue += value;
+  }
 
   let activeCount = 0;
   let hiddenCount = 0;

@@ -11,11 +11,47 @@ import {
   getCrossSubdomainUserSession,
   clearCrossSubdomainUserSession
 } from '../lib/domainRouting';
+import { Capacitor } from '@capacitor/core';
+import { getNativeSecret, setNativeSecret, removeNativeSecret } from '../lib/nativeSecureStorage';
 
 const AUTH_USER_KEY = 'finora:auth-user';
 const AUTH_TOKEN_KEY = 'finora:auth-token';
 const FRESH_INSTALL_KEY = 'finora:app_initialized_v2';
 export const COOKIE_CONSENT_KEY = 'finora:cookies_terms_accepted_v1';
+const NATIVE_ACCESS_TOKEN_KEY = 'access-token';
+const NATIVE_REFRESH_TOKEN_KEY = 'refresh-token';
+let nativeAccessToken: string | null = null;
+let nativeRefreshToken: string | null = null;
+let handoffAccessToken: string | null = null;
+let nativeHandoffCode: string | null = null;
+let nativeHandoffMode = false;
+let refreshInFlight: Promise<boolean> | null = null;
+
+function authRequestHeaders(): Record<string, string> {
+  return {
+    'Content-Type': 'application/json',
+    ...(nativeHandoffMode ? { 'X-Native-Handoff': '1' } : {})
+  };
+}
+
+export async function initializeAuthTokenStorage(): Promise<void> {
+  let legacyToken: string | null = null;
+  try { legacyToken = localStorage.getItem(AUTH_TOKEN_KEY); } catch {}
+  try { localStorage.removeItem(AUTH_TOKEN_KEY); } catch {}
+  if (!Capacitor.isNativePlatform()) {
+    handoffAccessToken = null;
+    return;
+  }
+  try {
+    const storedToken = await getNativeSecret(NATIVE_ACCESS_TOKEN_KEY);
+    nativeAccessToken = storedToken || legacyToken;
+    nativeRefreshToken = await getNativeSecret(NATIVE_REFRESH_TOKEN_KEY);
+    if (!storedToken && nativeAccessToken) await setNativeSecret(NATIVE_ACCESS_TOKEN_KEY, nativeAccessToken);
+  } catch {
+    nativeAccessToken = null;
+    throw new Error('Không thể mở kho lưu trữ bảo mật trên thiết bị. Hãy đăng nhập lại.');
+  }
+}
 
 const PRESERVED_DEVICE_KEYS = new Set([
   FRESH_INSTALL_KEY,
@@ -55,6 +91,13 @@ export async function clearAllLocalUserData(): Promise<void> {
   try {
     clearCrossSubdomainUserSession();
   } catch {}
+
+  nativeAccessToken = null;
+  nativeRefreshToken = null;
+  handoffAccessToken = null;
+  nativeHandoffCode = null;
+  try { await removeNativeSecret(NATIVE_ACCESS_TOKEN_KEY); } catch {}
+  try { await removeNativeSecret(NATIVE_REFRESH_TOKEN_KEY); } catch {}
 
   try {
     await offlineStorage.clearAllStores();
@@ -101,21 +144,84 @@ export async function checkEmailAvailability(email: string): Promise<{ exists: b
 }
 
 export function getAuthToken(): string | null {
-  try {
-    return localStorage.getItem(AUTH_TOKEN_KEY);
-  } catch {
-    return null;
-  }
+  return Capacitor.isNativePlatform() ? nativeAccessToken : handoffAccessToken;
 }
 
-export function setAuthToken(token: string | null) {
-  try {
-    if (token) {
-      localStorage.setItem(AUTH_TOKEN_KEY, token);
-    } else {
-      localStorage.removeItem(AUTH_TOKEN_KEY);
+export async function setAuthToken(token: string | null, refreshToken?: string | null): Promise<void> {
+  try { localStorage.removeItem(AUTH_TOKEN_KEY); } catch {}
+  if (Capacitor.isNativePlatform()) {
+    nativeAccessToken = token;
+    if (refreshToken !== undefined) nativeRefreshToken = refreshToken;
+    if (token) await setNativeSecret(NATIVE_ACCESS_TOKEN_KEY, token);
+    else await removeNativeSecret(NATIVE_ACCESS_TOKEN_KEY);
+    if (refreshToken) await setNativeSecret(NATIVE_REFRESH_TOKEN_KEY, refreshToken);
+    else if (refreshToken === null || !token) await removeNativeSecret(NATIVE_REFRESH_TOKEN_KEY);
+    return;
+  }
+  // Short-lived in-memory token is used only to complete native deep-link handoff.
+  handoffAccessToken = token;
+}
+
+export function setNativeHandoffMode(enabled: boolean): void { nativeHandoffMode = enabled; }
+export function getNativeHandoffCode(): string | null { return nativeHandoffCode; }
+export function getRefreshTokenForHandoff(): string | null { return null; }
+
+async function refreshAuthSession(): Promise<boolean> {
+  if (refreshInFlight) return refreshInFlight;
+  refreshInFlight = (async () => {
+    try {
+      const headers = new Headers({ 'Content-Type': 'application/json' });
+      if (Capacitor.isNativePlatform()) {
+        if (!nativeRefreshToken) return false;
+        headers.set('X-Refresh-Token', nativeRefreshToken);
+      }
+      const response = await fetch(apiUrl('/api/auth/refresh'), {
+        method: 'POST', headers, credentials: 'same-origin'
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok || !result?.success) return false;
+      if (Capacitor.isNativePlatform()) {
+        await setAuthToken(result.data?.accessToken || null, result.data?.refreshToken || null);
+      } else {
+        handoffAccessToken = null;
+      }
+      return true;
+    } catch {
+      return false;
+    } finally {
+      refreshInFlight = null;
     }
-  } catch {}
+  })();
+  return refreshInFlight;
+}
+
+export async function authenticatedFetch(path: string, init?: RequestInit): Promise<Response> {
+  const makeRequest = () => {
+    const headers = new Headers(init?.headers);
+    const token = getAuthToken();
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+    return fetch(apiUrl(path), { ...init, headers, credentials: 'same-origin' });
+  };
+  let response = await makeRequest();
+  if (response.status === 401 && !path.startsWith('/api/auth/') && await refreshAuthSession()) {
+    response = await makeRequest();
+  }
+  return response;
+}
+
+export function setNativeHandoffCode(code: string | null): void { nativeHandoffCode = code; }
+
+export async function exchangeNativeHandoff(code: string): Promise<void> {
+  const response = await fetch(apiUrl('/api/auth/native-exchange'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code })
+  });
+  const result = await response.json().catch(() => null);
+  if (!response.ok || !result?.success || !result.data?.accessToken || !result.data?.refreshToken) {
+    throw new Error(result?.error || 'Không thể mở phiên đăng nhập an toàn trên thiết bị.');
+  }
+  await setAuthToken(result.data.accessToken, result.data.refreshToken);
 }
 
 export function getActiveStorageKey(): string {
@@ -175,7 +281,7 @@ export interface FinanceService {
   startGuestSession(): Promise<FinanceData>;
   registerUser(name: string, email: string, password?: string): Promise<FinanceData>;
   loginUser(email: string, password?: string): Promise<FinanceData>;
-  oauthLoginUser(name: string, email: string, provider?: string): Promise<FinanceData>;
+  oauthLoginUser(name: string, email: string, provider: string, idToken: string): Promise<FinanceData>;
   logoutUser(): Promise<void>;
 }
 
@@ -199,6 +305,7 @@ export const GUEST_COOKIE_NAME = 'tichsan_guest_migration';
 
 export function stashGuestMigrationData(data?: FinanceData | null): void {
   if (typeof window === 'undefined') return;
+  if (Capacitor.isNativePlatform()) return;
   try {
     let toStash = data;
     if (!toStash) {
@@ -224,15 +331,13 @@ export function stashGuestMigrationData(data?: FinanceData | null): void {
   }
 }
 
-export function getGuestMigrationData(): FinanceData | null {
+export async function getGuestMigrationData(): Promise<FinanceData | null> {
   if (typeof window === 'undefined') return null;
   try {
-    // 1. Check URL query params first (if passed via query redirect)
-    const urlParams = new URLSearchParams(window.location.search);
-    const queryPayload = urlParams.get('guest_payload');
-    if (queryPayload) {
-      const decoded = decodeURIComponent(queryPayload);
-      return JSON.parse(decoded) as FinanceData;
+    if (Capacitor.isNativePlatform()) {
+      const storedUser = JSON.parse(localStorage.getItem(AUTH_USER_KEY) || 'null') as User | null;
+      const guestId = storedUser?.isGuest ? storedUser.id : GUEST_USER.id;
+      return await offlineStorage.getUserData(guestId);
     }
 
     // 2. Check localStorage
@@ -310,7 +415,7 @@ export async function migrateGuestDataToUser(newUser: User, guestData: FinanceDa
 
   await offlineStorage.setUserData(newUser.id, migratedData);
   const storageKey = `finora:user:${newUser.id}:v1`;
-  localStorage.setItem(storageKey, JSON.stringify(migratedData));
+  localStorage.removeItem(storageKey);
 
   // Queue bulk mutation to sync to server
   await outboxManager.enqueue(
@@ -437,6 +542,21 @@ export const mockFinanceService: FinanceService = {
     // 1. Check local IndexedDB storage first
     let localData = await offlineStorage.getUserData(currentUserId);
 
+    // Do not replace newer local edits with an older server copy while offline writes are queued.
+    if (token && networkManager.getState() !== 'OFFLINE') {
+      const queued = await offlineStorage.getOutboxOperations(currentUserId);
+      const hasUnresolvedWrites = queued.some(op => ['PENDING', 'FAILED', 'SYNCING', 'CONFLICT', 'REQUIRES_PLAN'].includes(op.sync_status));
+      if (hasUnresolvedWrites) {
+        await outboxManager.syncOutbox(currentUserId, token);
+        const remaining = await offlineStorage.getOutboxOperations(currentUserId);
+        if (remaining.some(op => ['PENDING', 'FAILED', 'SYNCING', 'CONFLICT', 'REQUIRES_PLAN'].includes(op.sync_status)) && localData) {
+          void outboxManager.refreshPendingCount(currentUserId);
+          return migrateData(localData);
+        }
+        localData = await offlineStorage.getUserData(currentUserId);
+      }
+    }
+
     // 2. Anti-Abuse: Validate Signed Offline Lease & Clock Rollback Protection
     const lease = await offlineStorage.getLease(currentUserId);
     if (lease) {
@@ -453,17 +573,14 @@ export const mockFinanceService: FinanceService = {
     if (networkManager.getState() !== 'OFFLINE') {
       try {
         const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-        if (token) {
-          headers['Authorization'] = `Bearer ${token}`;
-        }
-
-        const res = await fetch(apiUrl('/api/finance'), { headers });
+        if (token) headers.Authorization = `Bearer ${token}`;
+        const res = await authenticatedFetch('/api/finance', { headers });
         if (res.ok) {
           const json = await res.json();
           if (json.success && json.data) {
             const migrated = migrateData(json.data);
             await offlineStorage.setUserData(currentUserId, migrated);
-            localStorage.setItem(storageKey, JSON.stringify(migrated));
+            localStorage.removeItem(storageKey);
             if (migrated.user && (token || currentUser)) {
               localStorage.setItem(AUTH_USER_KEY, JSON.stringify(migrated.user));
             }
@@ -479,6 +596,7 @@ export const mockFinanceService: FinanceService = {
     // 4. Fallback to Local-First IndexedDB database
     if (localData) {
       const migrated = migrateData(localData);
+      try { localStorage.removeItem(storageKey); } catch {}
       if (currentUser && migrated.user.id === currentUser.id) {
         localStorage.setItem(AUTH_USER_KEY, JSON.stringify(migrated.user));
       }
@@ -493,6 +611,7 @@ export const mockFinanceService: FinanceService = {
         const parsed = JSON.parse(raw);
         const migrated = migrateData(parsed);
         await offlineStorage.setUserData(currentUserId, migrated);
+        localStorage.removeItem(storageKey);
         void outboxManager.refreshPendingCount(currentUserId);
         return migrated;
       }
@@ -526,9 +645,9 @@ export const mockFinanceService: FinanceService = {
     // 1. Immediately persist to IndexedDB (Optimistic Local UI)
     await offlineStorage.setUserData(currentUserId, data);
 
-    // Mirror to localStorage for secondary sync
+    // Do not duplicate financial data into script-readable localStorage.
     try {
-      localStorage.setItem(storageKey, JSON.stringify(data));
+      localStorage.removeItem(storageKey);
       const authUser = this.getCurrentUser();
       if (authUser && data.user.id === authUser.id) {
         localStorage.setItem(AUTH_USER_KEY, JSON.stringify(data.user));
@@ -563,7 +682,7 @@ export const mockFinanceService: FinanceService = {
           if (paramSession) {
             localStorage.setItem(AUTH_USER_KEY, decodeURIComponent(paramSession));
             if (paramToken) {
-              setAuthToken(decodeURIComponent(paramToken));
+              void setAuthToken(decodeURIComponent(paramToken));
             }
             urlParams.delete('session');
             urlParams.delete('token');
@@ -582,9 +701,6 @@ export const mockFinanceService: FinanceService = {
             try {
               const parsed = JSON.parse(cross.user) as User;
               localStorage.setItem(AUTH_USER_KEY, cross.user);
-              if (cross.token && !getAuthToken()) {
-                setAuthToken(cross.token);
-              }
               return parsed;
             } catch {}
           }
@@ -598,9 +714,6 @@ export const mockFinanceService: FinanceService = {
         if (cross.user) {
           raw = cross.user;
           localStorage.setItem(AUTH_USER_KEY, raw);
-          if (cross.token && !getAuthToken()) {
-            setAuthToken(cross.token);
-          }
         }
       }
       if (!raw) return null;
@@ -619,19 +732,19 @@ export const mockFinanceService: FinanceService = {
     const existing = await offlineStorage.getUserData(guestUser.id);
     if (existing) {
       const migrated = migrateData(existing);
-      localStorage.setItem(`finora:user:${guestUser.id}:v1`, JSON.stringify(migrated));
+      localStorage.removeItem(`finora:user:${guestUser.id}:v1`);
       return migrated;
     }
 
     const cleanData = getCleanEmptyFinanceData(guestUser);
     await offlineStorage.setUserData(guestUser.id, cleanData);
-    localStorage.setItem(`finora:user:${guestUser.id}:v1`, JSON.stringify(cleanData));
+    localStorage.removeItem(`finora:user:${guestUser.id}:v1`);
     return cleanData;
   },
 
   async registerUser(name: string, email: string, password?: string): Promise<FinanceData> {
     const trimmedEmail = email.trim().toLowerCase();
-    const guestMigration = getGuestMigrationData();
+    const guestMigration = await getGuestMigrationData();
 
     const now = new Date();
     const trialEnds = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
@@ -656,7 +769,7 @@ export const mockFinanceService: FinanceService = {
     try {
       const res = await fetch(apiUrl('/api/auth/register'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authRequestHeaders(),
         body: JSON.stringify({
           name: name.trim(),
           email: trimmedEmail,
@@ -677,14 +790,15 @@ export const mockFinanceService: FinanceService = {
         throw new Error(errorMsg);
       }
 
-      const token = json.data?.token || json.data?.accessToken;
-      if (token && json.data.user) {
+      const token = json.data?.token || json.data?.accessToken || null;
+      if (json.data?.user && (token || json.data?.nativeHandoffCode || !Capacitor.isNativePlatform())) {
         await clearAllLocalUserData();
-        setAuthToken(token);
+        await setAuthToken(token, json.data?.refreshToken || null);
+        setNativeHandoffCode(json.data?.nativeHandoffCode || null);
         const registeredUser = json.data.user;
         const userJson = JSON.stringify(registeredUser);
         localStorage.setItem(AUTH_USER_KEY, userJson);
-        setCrossSubdomainUserSession(userJson, token);
+        setCrossSubdomainUserSession(userJson);
 
         if (guestMigration && (guestMigration.transactions?.length > 0 || guestMigration.accounts?.length > 0)) {
           return await migrateGuestDataToUser(registeredUser, guestMigration);
@@ -721,20 +835,20 @@ export const mockFinanceService: FinanceService = {
     const freshData = getCleanEmptyFinanceData(newUser);
     await offlineStorage.setUserData(newUser.id, freshData);
     const storageKey = `finora:user:${newUser.id}:v1`;
-    localStorage.setItem(storageKey, JSON.stringify(freshData));
+    localStorage.removeItem(storageKey);
     return freshData;
   },
 
   async loginUser(email: string, password?: string): Promise<FinanceData> {
     const trimmedEmail = email.trim().toLowerCase();
-    const guestMigration = getGuestMigrationData();
+    const guestMigration = await getGuestMigrationData();
 
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 4000);
       const res = await fetch(apiUrl('/api/auth/login'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authRequestHeaders(),
         body: JSON.stringify({ email: trimmedEmail, password }),
         signal: controller.signal
       });
@@ -743,18 +857,22 @@ export const mockFinanceService: FinanceService = {
       const json = await res.json().catch(() => null);
 
       if (res.ok && json?.success && json.data) {
-        const token = json.data.token || json.data.accessToken;
-        await clearAllLocalUserData();
-        setAuthToken(token);
-        const loggedUser = json.data.user;
-        const userJson = JSON.stringify(loggedUser);
-        localStorage.setItem(AUTH_USER_KEY, userJson);
-        setCrossSubdomainUserSession(userJson, token);
+        const token = json.data.token || json.data.accessToken || null;
+        const handoffCode = json.data.nativeHandoffCode;
+        if (json.data.user && (token || handoffCode || !Capacitor.isNativePlatform())) {
+          await clearAllLocalUserData();
+          await setAuthToken(token, json.data.refreshToken || null);
+          setNativeHandoffCode(handoffCode || null);
+          const loggedUser = json.data.user;
+          const userJson = JSON.stringify(loggedUser);
+          localStorage.setItem(AUTH_USER_KEY, userJson);
+          setCrossSubdomainUserSession(userJson);
 
-        if (guestMigration && (guestMigration.transactions?.length > 0 || guestMigration.accounts?.length > 0)) {
-          return await migrateGuestDataToUser(loggedUser, guestMigration);
+          if (guestMigration && (guestMigration.transactions?.length > 0 || guestMigration.accounts?.length > 0)) {
+            return await migrateGuestDataToUser(loggedUser, guestMigration);
+          }
+          return this.load();
         }
-        return this.load();
       }
 
       const errorMsg = json?.error || 'Email hoặc mật khẩu không chính xác';
@@ -767,10 +885,10 @@ export const mockFinanceService: FinanceService = {
     }
   },
 
-  async oauthLoginUser(name: string, email: string, provider = 'google'): Promise<FinanceData> {
+  async oauthLoginUser(name: string, email: string, provider = 'google', idToken = ''): Promise<FinanceData> {
     const trimmedEmail = email.trim().toLowerCase();
     const cleanName = (name || trimmedEmail.split('@')[0]).trim();
-    const guestMigration = getGuestMigrationData();
+    const guestMigration = await getGuestMigrationData();
 
     const now = new Date();
     const trialEnds = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
@@ -797,12 +915,12 @@ export const mockFinanceService: FinanceService = {
       const timeoutId = setTimeout(() => controller.abort(), 4000);
       const res = await fetch(apiUrl('/api/auth/oauth'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authRequestHeaders(),
         body: JSON.stringify({
           name: cleanName,
           email: trimmedEmail,
           provider,
-          type_method_login: provider
+          idToken
         }),
         signal: controller.signal
       });
@@ -810,14 +928,16 @@ export const mockFinanceService: FinanceService = {
 
       const json = await res.json().catch(() => null);
 
-      const token = json?.data?.token || json?.data?.accessToken;
-      if (res.ok && json?.success && token && json.data.user) {
+      const token = json?.data?.token || json?.data?.accessToken || null;
+      const handoffCode = json?.data?.nativeHandoffCode;
+      if (res.ok && json?.success && json.data.user && (token || handoffCode || !Capacitor.isNativePlatform())) {
         await clearAllLocalUserData();
-        setAuthToken(token);
+        await setAuthToken(token, json.data.refreshToken || null);
+        setNativeHandoffCode(handoffCode || null);
         const authedUser = json.data.user;
         const userJson = JSON.stringify(authedUser);
         localStorage.setItem(AUTH_USER_KEY, userJson);
-        setCrossSubdomainUserSession(userJson, token);
+        setCrossSubdomainUserSession(userJson);
 
         if (guestMigration && (guestMigration.transactions?.length > 0 || guestMigration.accounts?.length > 0)) {
           return await migrateGuestDataToUser(authedUser, guestMigration);
@@ -845,7 +965,7 @@ export const mockFinanceService: FinanceService = {
     const freshData = getCleanEmptyFinanceData(newUser);
     await offlineStorage.setUserData(newUser.id, freshData);
     const storageKey = `finora:user:${newUser.id}:v1`;
-    localStorage.setItem(storageKey, JSON.stringify(freshData));
+    localStorage.removeItem(storageKey);
     return freshData;
   },
 
@@ -865,7 +985,8 @@ export const mockFinanceService: FinanceService = {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            ...(token ? { Authorization: `Bearer ${token}` } : {})
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            ...(Capacitor.isNativePlatform() && nativeRefreshToken ? { 'X-Refresh-Token': nativeRefreshToken } : {})
           },
           body: JSON.stringify({ token, userId: currentUserId }),
           keepalive: true

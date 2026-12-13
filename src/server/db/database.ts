@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import crypto from 'crypto';
 import type { FinanceData, User } from '../../types';
 import { seed } from '../../mocks/data';
 import { todayKey, uid } from '../../lib/finance';
@@ -29,6 +30,16 @@ export interface RefreshTokenSession {
   expiresAt: number; // Max 120 days
   isRevoked: boolean;
   replacedByTokenHash?: string; // For reuse detection
+}
+
+export interface AccessTokenSession {
+  userId: string;
+  expiresAt: number;
+}
+
+export interface NativeHandoffRecord {
+  userId: string;
+  expiresAt: number;
 }
 
 export interface SubscriptionPlan {
@@ -103,23 +114,90 @@ export interface AuditLogEntry {
   timestamp: number;
 }
 
+export interface Announcement {
+  id: string;
+  title: string;
+  message: string;
+  category: 'feature' | 'update' | 'maintenance' | 'general';
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface DatabaseSchema {
   users: Record<string, DbUser>;
   financeData: Record<string, FinanceData>;
-  sessions: Record<string, string>; // accessToken -> userId
+  sessions: Record<string, AccessTokenSession>; // HMAC token hash -> short-lived session
   refreshTokens: Record<string, RefreshTokenSession>; // tokenHash -> session
+  nativeHandoffs: Record<string, NativeHandoffRecord>; // one-time code hash -> user
   plans: Record<string, SubscriptionPlan>;
   orders: Record<string, PaymentOrder>;
   idempotency: Record<string, IdempotencyRecord>;
   thirdPartyCosts: ThirdPartyCost[];
   auditLogs: AuditLogEntry[];
   planPermissions?: Record<string, string[]>;
+  announcements?: Announcement[];
 }
 
 const isTestEnv = process.env.NODE_ENV === 'test' || Boolean(process.env.VITEST);
 const DATA_DIR = path.resolve(process.cwd(), '.data');
 const DB_FILE = isTestEnv ? path.join(DATA_DIR, 'finora_test_db.json') : path.join(DATA_DIR, 'finora_db.json');
 const MAX_SESSION_DAYS = 120;
+const ACCESS_TOKEN_TTL_MS = 15 * 60 * 1000;
+
+function databaseEncryptionKey(): Buffer | null {
+  const configured = process.env.DB_ENCRYPTION_KEY?.trim();
+  if (!configured) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('DB_ENCRYPTION_KEY is required in production (32-byte hex key).');
+    }
+    return null;
+  }
+  if (!/^[a-f0-9]{64}$/i.test(configured)) {
+    throw new Error('DB_ENCRYPTION_KEY must be exactly 64 hexadecimal characters.');
+  }
+  return Buffer.from(configured, 'hex');
+}
+
+function decodeDatabase(raw: string): DatabaseSchema {
+  let parsed: any;
+  try { parsed = JSON.parse(raw); } catch { throw new Error('Database file is not valid JSON/encrypted data.'); }
+  if (parsed?._encryption !== 'aes-256-gcm' || parsed?.version !== 1) return parsed as DatabaseSchema;
+  const key = databaseEncryptionKey();
+  if (!key) throw new Error('DB_ENCRYPTION_KEY is required to decrypt the database.');
+  const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(parsed.iv, 'base64'));
+  decipher.setAuthTag(Buffer.from(parsed.tag, 'base64'));
+  const plaintext = Buffer.concat([
+    decipher.update(Buffer.from(parsed.ciphertext, 'base64')),
+    decipher.final()
+  ]).toString('utf8');
+  return JSON.parse(plaintext) as DatabaseSchema;
+}
+
+function encodeDatabase(schema: DatabaseSchema): string {
+  const key = databaseEncryptionKey();
+  const plaintext = JSON.stringify(schema, null, 2);
+  if (!key) return plaintext;
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const ciphertext = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
+  return JSON.stringify({
+    _encryption: 'aes-256-gcm',
+    version: 1,
+    iv: iv.toString('base64'),
+    tag: cipher.getAuthTag().toString('base64'),
+    ciphertext: ciphertext.toString('base64')
+  });
+}
+
+function accessTokenKey(token: string): string {
+  return hashToken(`access:${token}`);
+}
+
+function createAccessToken(userId: string): { token: string; session: AccessTokenSession } {
+  const token = `atk_${generateSecureToken(32)}`;
+  return { token, session: { userId, expiresAt: Date.now() + ACCESS_TOKEN_TTL_MS } };
+}
 
 class TichSanDatabase {
   private schema: DatabaseSchema;
@@ -127,16 +205,20 @@ class TichSanDatabase {
   private lastMtime = 0;
 
   constructor() {
+    // Fail closed in production before touching the database if encryption is misconfigured.
+    if (process.env.NODE_ENV === 'production') databaseEncryptionKey();
     this.schema = {
       users: {},
       financeData: {},
       sessions: {},
       refreshTokens: {},
+      nativeHandoffs: {},
       plans: {},
       orders: {},
       idempotency: {},
       thirdPartyCosts: [],
-      auditLogs: []
+      auditLogs: [],
+      announcements: []
     };
     this.init();
   }
@@ -147,7 +229,7 @@ class TichSanDatabase {
       const stats = fs.statSync(DB_FILE);
       if (stats.mtimeMs > this.lastMtime) {
         const raw = fs.readFileSync(DB_FILE, 'utf-8');
-        const loaded = JSON.parse(raw);
+        const loaded = decodeDatabase(raw);
         this.schema = {
           ...this.schema,
           ...loaded,
@@ -155,12 +237,18 @@ class TichSanDatabase {
           financeData: loaded.financeData || {},
           sessions: loaded.sessions || {},
           refreshTokens: loaded.refreshTokens || {},
+          nativeHandoffs: loaded.nativeHandoffs || {},
           plans: loaded.plans || {},
           orders: loaded.orders || {},
           idempotency: loaded.idempotency || {},
           thirdPartyCosts: loaded.thirdPartyCosts || [],
-          auditLogs: loaded.auditLogs || []
+          auditLogs: loaded.auditLogs || [],
+          announcements: loaded.announcements || []
         };
+        // Raw-token sessions from older database formats are intentionally invalidated.
+        this.schema.sessions = Object.fromEntries(Object.entries(loaded.sessions || {}).filter(([, value]) =>
+          value && typeof value === 'object' && typeof (value as AccessTokenSession).expiresAt === 'number'
+        )) as Record<string, AccessTokenSession>;
         this.lastMtime = stats.mtimeMs;
       }
     } catch (err) {
@@ -172,24 +260,30 @@ class TichSanDatabase {
     if (this.initialized) return;
     try {
       if (!fs.existsSync(DATA_DIR)) {
-        fs.mkdirSync(DATA_DIR, { recursive: true });
+        fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
       }
+      fs.chmodSync(DATA_DIR, 0o700);
 
       if (fs.existsSync(DB_FILE)) {
         const stats = fs.statSync(DB_FILE);
         this.lastMtime = stats.mtimeMs;
         const raw = fs.readFileSync(DB_FILE, 'utf-8');
-        const loaded = JSON.parse(raw);
+        const loaded = decodeDatabase(raw);
         this.schema = {
           ...this.schema,
           ...loaded,
           refreshTokens: loaded.refreshTokens || {},
+          nativeHandoffs: loaded.nativeHandoffs || {},
           plans: loaded.plans || {},
           orders: loaded.orders || {},
           idempotency: loaded.idempotency || {},
           thirdPartyCosts: loaded.thirdPartyCosts || [],
           auditLogs: loaded.auditLogs || []
         };
+        // Force a fresh login after migrating legacy raw access-token records.
+        this.schema.sessions = Object.fromEntries(Object.entries(loaded.sessions || {}).filter(([, value]) =>
+          value && typeof value === 'object' && typeof (value as AccessTokenSession).expiresAt === 'number'
+        )) as Record<string, AccessTokenSession>;
         // Purge legacy demo accounts and old demo state
         delete this.schema.users['usr_demo_vip'];
         delete this.schema.users['usr_free_user'];
@@ -219,7 +313,8 @@ class TichSanDatabase {
         this.persist();
       }
 
-    } catch {
+    } catch (error) {
+      if (process.env.NODE_ENV === 'production') throw error;
       this.seedInitialData();
     }
     this.initialized = true;
@@ -228,15 +323,20 @@ class TichSanDatabase {
   private persist() {
     try {
       if (!fs.existsSync(DATA_DIR)) {
-        fs.mkdirSync(DATA_DIR, { recursive: true });
+        fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
       }
-      fs.writeFileSync(DB_FILE, JSON.stringify(this.schema, null, 2), 'utf-8');
+      fs.chmodSync(DATA_DIR, 0o700);
+      const tmpFile = `${DB_FILE}.tmp`;
+      fs.writeFileSync(tmpFile, encodeDatabase(this.schema), { encoding: 'utf-8', mode: 0o600 });
+      fs.renameSync(tmpFile, DB_FILE);
+      fs.chmodSync(DB_FILE, 0o600);
       try {
         const stats = fs.statSync(DB_FILE);
         this.lastMtime = stats.mtimeMs;
       } catch {}
     } catch (err) {
       console.error('[TichSanDatabase] Error persisting database:', err);
+      if (process.env.NODE_ENV === 'production') throw err;
     }
   }
 
@@ -329,6 +429,7 @@ class TichSanDatabase {
     this.schema.financeData = {};
     this.schema.sessions = {};
     this.schema.refreshTokens = {};
+    this.schema.nativeHandoffs = {};
     this.schema.orders = {};
     this.schema.idempotency = {};
 
@@ -561,12 +662,9 @@ class TichSanDatabase {
       throw new Error('Tài khoản đã bị tạm khóa do vi phạm chính sách bảo mật');
     }
 
-    if (user.passwordHash && password) {
-      const match = verifyPassword(password, user.passwordHash);
-      if (!match) {
-        this.addAuditLog(user.email, 'LOGIN_FAILED_WRONG_PASSWORD', `/api/auth/login`, 'BLOCKED', ip);
-        throw new Error('Mật khẩu không chính xác');
-      }
+    if (!user.passwordHash || !password || !verifyPassword(password, user.passwordHash)) {
+      this.addAuditLog(user.email, 'LOGIN_FAILED_WRONG_PASSWORD', `/api/auth/login`, 'BLOCKED', ip);
+      throw new Error('Thông tin đăng nhập không chính xác');
     }
 
     user.lastActive = todayKey();
@@ -583,14 +681,14 @@ class TichSanDatabase {
    * 120-Day Session Management with Rotating Refresh Tokens
    */
   public createSession(userId: string, ip: string, userAgent: string): { accessToken: string; refreshToken: string } {
-    const accessToken = `atk_${generateSecureToken(24)}_${Date.now()}`;
+    const { token: accessToken, session: accessSession } = createAccessToken(userId);
     const refreshToken = `rtk_${generateSecureToken(32)}_${Date.now()}`;
     const tokenHash = hashToken(refreshToken);
 
     const now = Date.now();
     const expiresAt = now + MAX_SESSION_DAYS * 86400 * 1000; // 120 days
 
-    this.schema.sessions[accessToken] = userId;
+    this.schema.sessions[accessTokenKey(accessToken)] = accessSession;
     this.schema.refreshTokens[tokenHash] = {
       id: `ses_${uid()}`,
       userId,
@@ -603,6 +701,39 @@ class TichSanDatabase {
     };
 
     return { accessToken, refreshToken };
+  }
+
+  public createNativeHandoff(userId: string): string {
+    const user = this.schema.users[userId];
+    if (!user || user.isSuspended) throw new Error('Tài khoản không hợp lệ hoặc đã bị khóa');
+    for (const [key, handoff] of Object.entries(this.schema.nativeHandoffs)) {
+      if (Date.now() >= handoff.expiresAt) delete this.schema.nativeHandoffs[key];
+    }
+    const code = generateSecureToken(32);
+    this.schema.nativeHandoffs[hashToken(`native-handoff:${code}`)] = {
+      userId,
+      expiresAt: Date.now() + 2 * 60 * 1000
+    };
+    this.persist();
+    return code;
+  }
+
+  public exchangeNativeHandoff(code: string, ip: string, userAgent: string): { user: DbUser; accessToken: string; refreshToken: string } {
+    const codeHash = hashToken(`native-handoff:${code}`);
+    const handoff = this.schema.nativeHandoffs[codeHash];
+    delete this.schema.nativeHandoffs[codeHash];
+    if (!handoff || Date.now() >= handoff.expiresAt) {
+      this.persist();
+      throw new Error('Liên kết đăng nhập ứng dụng đã hết hạn hoặc đã được sử dụng.');
+    }
+    const user = this.schema.users[handoff.userId];
+    if (!user || user.isSuspended) {
+      this.persist();
+      throw new Error('Tài khoản không hợp lệ hoặc đã bị khóa');
+    }
+    const tokens = this.createSession(user.id, ip, userAgent);
+    this.persist();
+    return { user, ...tokens };
   }
 
   /**
@@ -637,7 +768,7 @@ class TichSanDatabase {
     }
 
     // Issue new pair and rotate
-    const newAccessToken = `atk_${generateSecureToken(24)}_${Date.now()}`;
+    const { token: newAccessToken, session: accessSession } = createAccessToken(user.id);
     const newRefreshToken = `rtk_${generateSecureToken(32)}_${Date.now()}`;
     const newHash = hashToken(newRefreshToken);
 
@@ -649,7 +780,7 @@ class TichSanDatabase {
     session.isRevoked = true;
     session.replacedByTokenHash = newHash;
 
-    this.schema.sessions[newAccessToken] = user.id;
+    this.schema.sessions[accessTokenKey(newAccessToken)] = accessSession;
     this.schema.refreshTokens[newHash] = {
       id: `ses_${uid()}`,
       userId: user.id,
@@ -668,8 +799,15 @@ class TichSanDatabase {
   }
 
   public getUserByToken(accessToken: string): DbUser | null {
-    const userId = this.schema.sessions[accessToken];
-    if (!userId) return null;
+    const tokenKey = accessTokenKey(accessToken);
+    const session = this.schema.sessions[tokenKey];
+    if (!session) return null;
+    if (Date.now() >= session.expiresAt) {
+      delete this.schema.sessions[tokenKey];
+      this.persist();
+      return null;
+    }
+    const userId = session.userId;
     const user = this.schema.users[userId];
     if (user) {
       this.checkTrialExpiry(user);
@@ -680,7 +818,7 @@ class TichSanDatabase {
   public logout(accessToken?: string, refreshToken?: string, userId?: string) {
     let targetUserId = userId;
     if (accessToken && !targetUserId) {
-      targetUserId = this.schema.sessions[accessToken];
+      targetUserId = this.schema.sessions[accessTokenKey(accessToken)]?.userId;
     }
     if (refreshToken && !targetUserId) {
       const hash = hashToken(refreshToken);
@@ -691,7 +829,7 @@ class TichSanDatabase {
     }
 
     if (accessToken) {
-      delete this.schema.sessions[accessToken];
+      delete this.schema.sessions[accessTokenKey(accessToken)];
     }
     if (refreshToken) {
       const hash = hashToken(refreshToken);
@@ -703,8 +841,8 @@ class TichSanDatabase {
 
     // Revoke all active sessions and refresh tokens for this user in DB
     if (targetUserId) {
-      for (const [token, uidVal] of Object.entries(this.schema.sessions)) {
-        if (uidVal === targetUserId) {
+      for (const [token, session] of Object.entries(this.schema.sessions)) {
+        if (session.userId === targetUserId) {
           delete this.schema.sessions[token];
         }
       }
@@ -713,14 +851,17 @@ class TichSanDatabase {
           session.isRevoked = true;
         }
       }
+      for (const [codeHash, handoff] of Object.entries(this.schema.nativeHandoffs)) {
+        if (handoff.userId === targetUserId) delete this.schema.nativeHandoffs[codeHash];
+      }
     }
     this.persist();
   }
 
   public revokeAllUserSessions(userId: string) {
     // Revoke all access tokens
-    for (const [token, uidVal] of Object.entries(this.schema.sessions)) {
-      if (uidVal === userId) {
+    for (const [token, session] of Object.entries(this.schema.sessions)) {
+      if (session.userId === userId) {
         delete this.schema.sessions[token];
       }
     }
@@ -729,6 +870,9 @@ class TichSanDatabase {
       if (session.userId === userId) {
         session.isRevoked = true;
       }
+    }
+    for (const [codeHash, handoff] of Object.entries(this.schema.nativeHandoffs)) {
+      if (handoff.userId === userId) delete this.schema.nativeHandoffs[codeHash];
     }
     this.persist();
   }
@@ -825,7 +969,7 @@ class TichSanDatabase {
     user?: DbUser | null
   ): Array<{ operation_id: string; status: string; error?: string; server_version?: number }> {
     const results: Array<{ operation_id: string; status: string; error?: string; server_version?: number }> = [];
-    const currentData = this.getFinanceData(userId);
+    let currentData = this.getFinanceData(userId);
     let currentVersion = currentData.server_version || 1;
 
     // Check if user's trial is expired
@@ -872,6 +1016,7 @@ class TichSanDatabase {
       try {
         if (op.entity_type === 'bulk_sync' && op.payload) {
           this.saveFinanceData(userId, op.payload);
+          currentData = this.schema.financeData[userId];
         } else if (op.entity_type === 'transaction' && op.payload) {
           if (op.operation_type === 'CREATE') {
             currentData.transactions = currentData.transactions || [];
@@ -888,6 +1033,7 @@ class TichSanDatabase {
 
         currentVersion++;
         currentData.server_version = currentVersion;
+        this.schema.financeData[userId].server_version = currentVersion;
 
         // Record idempotency
         this.schema.idempotency[idempotencyKey] = {
@@ -1244,6 +1390,7 @@ class TichSanDatabase {
     this.schema.financeData = {};
     this.schema.sessions = {};
     this.schema.refreshTokens = {};
+    this.schema.nativeHandoffs = {};
     this.schema.orders = {};
     this.schema.idempotency = {};
     this.addAuditLog('system', 'CLEARED_ALL_DATA_FOR_PRODUCTION', '/system/db', 'SUCCESS');
@@ -1252,6 +1399,33 @@ class TichSanDatabase {
 
   public getAuditLogs(): AuditLogEntry[] {
     return [...this.schema.auditLogs].sort((a, b) => b.timestamp - a.timestamp);
+  }
+
+  public getAnnouncements(): Announcement[] {
+    return [...(this.schema.announcements || [])].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  }
+
+  public saveAnnouncement(input: Omit<Announcement, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }): Announcement {
+    const now = new Date().toISOString();
+    const list = this.schema.announcements || (this.schema.announcements = []);
+    const existing = input.id ? list.find(item => item.id === input.id) : undefined;
+    const next: Announcement = {
+      id: existing?.id || input.id || `ann-${crypto.randomUUID()}`,
+      title: input.title,
+      message: input.message,
+      category: input.category,
+      active: input.active,
+      createdAt: existing?.createdAt || now,
+      updatedAt: now
+    };
+    this.schema.announcements = [next, ...list.filter(item => item.id !== next.id)];
+    this.persist();
+    return next;
+  }
+
+  public deleteAnnouncement(id: string): void {
+    this.schema.announcements = (this.schema.announcements || []).filter(item => item.id !== id);
+    this.persist();
   }
 
   public addAuditLog(admin: string, action: string, resource: string, status: 'SUCCESS' | 'BLOCKED', ip = '127.0.0.1') {

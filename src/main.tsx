@@ -37,11 +37,12 @@ import {
   AdminReportsView,
   AdminSystemHealthView,
   AdminAuditLogsView,
-  AdminSettingsView
+  AdminSettingsView,
+  AdminAnnouncementsView
 } from './features/admin/Admin';
 import Auth from './features/auth/Auth';
 import { useFinance } from './store';
-import { mockFinanceService, checkAndHandleFreshInstall } from './services/financeService';
+import { mockFinanceService, checkAndHandleFreshInstall, initializeAuthTokenStorage, exchangeNativeHandoff } from './services/financeService';
 import { registerFinanceTools } from './lib/webmcp';
 import { getFinoraTheme } from './theme/muiTheme';
 import { fetchVietQRBanks } from './lib/bankService';
@@ -49,16 +50,19 @@ import { getAppEnvironmentMode, navigateToApp } from './lib/domainRouting';
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import { getNativeAuthSession } from './lib/nativeAuth';
+import { AppLockGuard } from './components/AppLockGuard';
+import { AnnouncementModal } from './components/AnnouncementModal';
 import './styles.css';
 
 // Listen to Capacitor Deep Links on Native Mobile
 if (typeof window !== 'undefined' && Capacitor.isNativePlatform()) {
-  const completeNativeAuth = (url: string) => {
+  const completeNativeAuth = async (url: string) => {
     try {
       const result = getNativeAuthSession(url);
       if (!result) return;
       localStorage.setItem('finora:auth-user', result.session);
-      localStorage.setItem('finora:auth-token', result.token);
+      await exchangeNativeHandoff(result.code);
+      localStorage.setItem('finora:auth-user', result.session);
       window.location.replace('/');
     } catch (err) {
       console.warn('[Capacitor] Không thể mở phiên đăng nhập:', err);
@@ -286,7 +290,9 @@ function App() {
   });
 
   useEffect(() => {
-    void checkAndHandleFreshInstall()
+    void initializeAuthTokenStorage()
+      .catch(err => console.warn('[Auth] Secure token storage unavailable:', err))
+      .then(() => checkAndHandleFreshInstall())
       .then(() => load())
       .finally(() => {
         setInitialReady(true);
@@ -328,6 +334,7 @@ function App() {
           <ScrollToTop />
           <GlobalModalAutoFocus />
           <GlobalNotificationToast />
+        <AnnouncementModal />
 
           {/* 1. CHẾ ĐỘ PHÂN HỆ LANDING (tichsan.site HOẶC CỔNG 5175 / 7001) */}
           {envMode === 'landing' && (
@@ -389,7 +396,7 @@ function App() {
               <Route path="pay" element={<SmartBankGatewayView />} />
 
               {/* SEPARATE INDEPENDENT ADMIN CONSOLE ENVIRONMENT */}
-              <Route path="admin" element={<AdminLayout />}>
+              <Route path="admin" element={<AppLockGuard><AdminLayout /></AppLockGuard>}>
                 <Route index element={<AdminDashboardView />} />
                 <Route path="dashboard" element={<AdminDashboardView />} />
                 <Route path="users" element={<AdminUsersView />} />
@@ -401,10 +408,11 @@ function App() {
                 <Route path="audit-logs" element={<AdminAuditLogsView />} />
                 <Route path="legal" element={<AdminLegalView />} />
                 <Route path="settings" element={<AdminSettingsView />} />
+                <Route path="announcements" element={<AdminAnnouncementsView />} />
               </Route>
 
               {/* CONSUMER PERSONAL FINANCE APPLICATION SHELL (PROTECTED) */}
-              <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
+              <Route element={<ProtectedRoute><AppLockGuard><Layout /></AppLockGuard></ProtectedRoute>}>
                 <Route index element={<Dashboard />} />
                 <Route path="transactions" element={<Transactions />} />
                 <Route path="calendar" element={<RedirectToTransactions view="calendar" />} />

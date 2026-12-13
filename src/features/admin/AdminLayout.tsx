@@ -21,7 +21,8 @@ import {
   Settings,
   Scale,
   Menu as MenuIcon,
-  ArrowLeft
+  ArrowLeft,
+  Megaphone
 } from 'lucide-react';
 import { useAdminData } from './adminData';
 
@@ -60,6 +61,7 @@ const ADMIN_NAVIGATION: AdminNavGroup[] = [
   {
     title: 'CONTENT & SETTINGS',
     items: [
+      { label: 'Announcements', path: '/admin/announcements', icon: <Megaphone size={17} /> },
       { label: 'Legal & Policies', path: '/admin/legal', icon: <Scale size={17} /> },
       { label: 'Settings', path: '/admin/settings', icon: <Settings size={17} /> }
     ]

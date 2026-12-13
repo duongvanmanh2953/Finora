@@ -53,7 +53,6 @@ import {
   ResponsiveContainer,
   ComposedChart,
   Bar,
-  Line,
   XAxis,
   YAxis,
   Tooltip as RechartsTooltip,
@@ -1065,7 +1064,7 @@ export default function Dashboard() {
             >
               {cashflowDataset.length ? (
                 <ResponsiveContainer width="100%" height="100%">
-                  <ComposedChart data={cashflowDataset} margin={{ top: 12, right: 18, left: 12, bottom: 22 }}>
+                  <ComposedChart data={cashflowDataset} margin={{ top: 12, right: 8, left: 0, bottom: 22 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--chart-grid)" />
                     <XAxis
                       dataKey="displayDate"
@@ -1085,10 +1084,11 @@ export default function Dashboard() {
                       axisLine={false}
                       tickFormatter={val => mask(shortMoney(val))}
                       tickMargin={8}
-                      width={64}
+                      width={48}
                     />
                     <ReferenceLine y={0} stroke="var(--border-subtle)" strokeWidth={1} />
                     <RechartsTooltip
+                      cursor={false}
                       content={({ active, payload, label }: any) => {
                         if (!active || !payload || !payload.length) return null;
                         const d = payload[0]?.payload;
@@ -1131,15 +1131,9 @@ export default function Dashboard() {
                     />
                     <Bar dataKey="income" name="Thu nhập" fill="var(--chart-income)" radius={[4, 4, 0, 0]} maxBarSize={24} />
                     <Bar dataKey="expense" name="Chi tiêu" fill="var(--chart-expense)" radius={[4, 4, 0, 0]} maxBarSize={24} />
-                    <Line
-                      type="monotone"
-                      dataKey="net"
-                      name="Thặng dư ròng"
-                      stroke="var(--chart-net)"
-                      strokeWidth={3}
-                      dot={{ r: 2.5, fill: 'var(--chart-net)', strokeWidth: 1.5, stroke: 'var(--bg-surface)' }}
-                      activeDot={{ r: 5 }}
-                    />
+                    <Bar dataKey="net" name="Thặng dư ròng" radius={[4, 4, 0, 0]} maxBarSize={16}>
+                      {cashflowDataset.map((entry, index) => <Cell key={`net-${index}`} fill={entry.net >= 0 ? 'var(--accent-income)' : 'var(--accent-expense)'} />)}
+                    </Bar>
                   </ComposedChart>
                 </ResponsiveContainer>
               ) : (
@@ -1223,6 +1217,7 @@ export default function Dashboard() {
                       ))}
                     </Pie>
                     <RechartsTooltip
+                      cursor={false}
                       formatter={(val: any) => [mask(money(Number(val))), 'Chi tiêu']}
                       contentStyle={{
                         backgroundColor: 'var(--bg-surface)',
@@ -1871,14 +1866,16 @@ export default function Dashboard() {
               >
                 <Box sx={{ width: '100%', minWidth: minCashflowWidth, height: '100%', flex: 1 }}>
                   <ResponsiveContainer width="100%" height="100%">
-                    <ComposedChart data={cashflowDataset} margin={{ top: 20, right: 30, left: 15, bottom: 25 }}>
+                    <ComposedChart data={cashflowDataset} margin={{ top: 20, right: 16, left: 0, bottom: 25 }}>
                       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border-subtle)" />
                       <XAxis dataKey="displayDate" stroke="var(--text-secondary)" fontSize={11} tick={{ fill: 'var(--text-secondary)', fontWeight: 600 }} tickLine={false} />
                       <YAxis stroke="var(--text-secondary)" fontSize={11} tick={{ fill: 'var(--text-secondary)', fontWeight: 600 }} tickLine={false} axisLine={false} tickFormatter={val => mask(shortMoney(val))} width={62} />
                       <ReferenceLine y={0} stroke="var(--border-subtle)" strokeWidth={1} />
                       <Bar dataKey="income" name="Thu nhập" fill="var(--accent-income)" radius={[6, 6, 0, 0]} maxBarSize={48} />
                       <Bar dataKey="expense" name="Chi tiêu" fill="var(--accent-expense)" radius={[6, 6, 0, 0]} maxBarSize={48} />
-                      <Line type="monotone" dataKey="net" name="Thặng dư ròng" stroke="var(--brand-primary)" strokeWidth={3} dot={{ r: 4 }} activeDot={{ r: 7 }} />
+                      <Bar dataKey="net" name="Thặng dư ròng" radius={[6, 6, 0, 0]} maxBarSize={32}>
+                        {cashflowDataset.map((entry, index) => <Cell key={`net-full-${index}`} fill={entry.net >= 0 ? 'var(--accent-income)' : 'var(--accent-expense)'} />)}
+                      </Bar>
                     </ComposedChart>
                   </ResponsiveContainer>
                 </Box>

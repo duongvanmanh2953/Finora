@@ -25,6 +25,7 @@ import {
   ToggleButton,
   Tooltip
 } from '@mui/material';
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from 'recharts';
 
 import { useFinance } from '../../store';
 import { budgetSpent, money, monthKey, uid } from '../../lib/finance';
@@ -238,6 +239,25 @@ export default function Budgets() {
           </Box>
         )}
       </Box>
+
+      {activeTab === 'categories' && budgets.length > 0 && (
+        <Card variant="outlined" sx={{ p: { xs: 1.5, sm: 2 }, mb: 2.5, borderRadius: '10px' }}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>Hạn mức và số đã chi</Typography>
+          <Typography variant="caption" color="text.secondary">So sánh số tiền thực chi với hạn mức theo từng ngân sách trong tháng đã chọn.</Typography>
+          <Box role="img" aria-label="Biểu đồ cột so sánh số tiền đã chi với hạn mức từng ngân sách" sx={{ width: '100%', height: Math.max(220, budgets.length * 48), mt: 1.5 }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={budgets.map(budget => ({ name: budget.name, limit: budget.limit, spent: budgetSpent(budget, data.transactions) }))} layout="vertical" margin={{ top: 4, right: 20, bottom: 4, left: 8 }}>
+                <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                <XAxis type="number" tickFormatter={value => new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(Number(value))} />
+                <YAxis type="category" dataKey="name" width={110} tick={{ fontSize: 11 }} />
+                <ChartTooltip cursor={false} formatter={value => money(Number(value))} />
+                <Bar dataKey="limit" name="Hạn mức" fill="var(--chart-grid, #9AA8A3)" radius={[0, 4, 4, 0]} />
+                <Bar dataKey="spent" name="Đã chi" fill="var(--accent-expense, #D65B58)" radius={[0, 4, 4, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </Box>
+        </Card>
+      )}
 
       {activeTab === 'jars' ? (
         <SixJarsView />

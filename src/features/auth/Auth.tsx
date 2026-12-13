@@ -35,7 +35,7 @@ import { Browser } from '@capacitor/browser';
 import { nativeAuthScheme, nativeAuthStateKey } from '../../lib/nativeAuth';
 import { MuiTextField } from '../../components/mui/MuiInputs';
 import { useFinance } from '../../store';
-import { checkEmailAvailability } from '../../services/financeService';
+import { checkEmailAvailability, getNativeHandoffCode, setNativeHandoffMode } from '../../services/financeService';
 import { GOLD_COLOR_TOKENS } from '../../lib/subscription';
 import { getLandingUrl, navigateToApp } from '../../lib/domainRouting';
 import { signInWithGoogle, signInWithFacebook, isFirebaseConfigured, canRedirectSocialAuth,
@@ -84,6 +84,11 @@ export default function Auth() {
   const { register, login, oauthLogin, startGuest, notify } = useFinance();
 
   const fromApp = searchParams.get('source') === 'android_app' || searchParams.get('from_app') === '1';
+
+  useEffect(() => {
+    setNativeHandoffMode(fromApp);
+    return () => setNativeHandoffMode(false);
+  }, [fromApp]);
   const migrateGuest = searchParams.get('migrate_guest') === '1' || searchParams.get('sync') === '1';
   const isNativeAndroid = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
 
@@ -180,7 +185,7 @@ export default function Auth() {
   };
 
   const finishSocialAuth = async (provider: 'google' | 'facebook', user: SocialAuthUser) => {
-    await oauthLogin(user.displayName, user.email, provider);
+    await oauthLogin(user.displayName, user.email, provider, user.idToken);
     handleAuthSuccessRedirect();
   };
 
@@ -262,8 +267,10 @@ export default function Auth() {
       newFieldErrors.email = 'Email không đúng định dạng (ví dụ: tenban@domain.com).';
     }
 
-    if ((mode === 'login' || mode === 'register' || mode === 'reset') && password.length < 6) {
-      newFieldErrors.password = 'Mật khẩu cần tối thiểu 6 ký tự.';
+    if ((mode === 'login' || mode === 'register' || mode === 'reset') && password.length < (mode === 'register' ? 12 : 6)) {
+      newFieldErrors.password = mode === 'register'
+        ? 'Mật khẩu đăng ký cần tối thiểu 12 ký tự.'
+        : 'Mật khẩu cần tối thiểu 6 ký tự.';
     }
 
     if (mode === 'register') {
@@ -337,13 +344,13 @@ export default function Auth() {
 
       if (fromApp) {
         const rawUser = localStorage.getItem('finora:auth-user');
-        const token = localStorage.getItem('finora:auth-token');
+        const code = getNativeHandoffCode();
         const state = searchParams.get('state');
-        if (!rawUser || !token || !state) {
+        if (!rawUser || !code || !state) {
           setError('Phiên đăng nhập Android đã hết hạn. Mở lại trang đăng nhập từ ứng dụng.');
           return;
         }
-        const params = new URLSearchParams({ session: rawUser, token, state });
+        const params = new URLSearchParams({ session: rawUser, code, state });
         setNativeReturnUrl(`${nativeAuthScheme}://auth?${params}`);
         return;
       }
@@ -963,7 +970,7 @@ export default function Auth() {
                   }}
                   error={Boolean(fieldErrors.password)}
                   helperText={fieldErrors.password}
-                  placeholder="Tối thiểu 6 ký tự"
+                  placeholder={mode === 'register' ? 'Tối thiểu 12 ký tự' : 'Tối thiểu 6 ký tự'}
                   required
                   fullWidth
                   autoComplete={mode === 'register' ? 'new-password' : 'current-password'}

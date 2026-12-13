@@ -182,7 +182,7 @@ export function navigateToApp(path = '/', navigateFallback?: (path: string) => v
 /**
  * Lưu thông tin phiên đăng nhập dùng chung cho tất cả các subdomain (.tichsan.site)
  */
-export function setCrossSubdomainUserSession(userJson: string, token?: string | null): void {
+export function setCrossSubdomainUserSession(userJson: string): void {
   if (typeof window === 'undefined') return;
 
   try {
@@ -194,9 +194,10 @@ export function setCrossSubdomainUserSession(userJson: string, token?: string | 
     // Cookie lưu trữ tối đa 120 ngày, SameSite=Lax cho phép chuyển hướng giữa các subdomain
     const maxAge = 120 * 24 * 60 * 60;
     document.cookie = `${SESSION_COOKIE_NAME}=${encodeURIComponent(userJson)}; path=/; max-age=${maxAge}; SameSite=Lax${domainAttribute}${secureAttribute}`;
-    if (token) {
-      document.cookie = `${TOKEN_COOKIE_NAME}=${encodeURIComponent(token)}; path=/; max-age=${maxAge}; SameSite=Lax${domainAttribute}${secureAttribute}`;
-    }
+    // Access tokens must never be readable from JavaScript cookies. Keep removing
+    // the legacy cookie written by older app versions while retaining the user cookie.
+    const expired = 'expires=Thu, 01 Jan 1970 00:00:00 GMT';
+    document.cookie = `${TOKEN_COOKIE_NAME}=; path=/; ${expired}; SameSite=Lax${domainAttribute}${secureAttribute}`;
   } catch (err) {
     console.warn('[DomainRouting] Không thể ghi cookie cross-subdomain:', err);
   }
@@ -205,25 +206,26 @@ export function setCrossSubdomainUserSession(userJson: string, token?: string | 
 /**
  * Đọc thông tin phiên đăng nhập dùng chung từ cookie .tichsan.site (nếu có)
  */
-export function getCrossSubdomainUserSession(): { user: string | null; token: string | null } {
-  if (typeof window === 'undefined') return { user: null, token: null };
+export function getCrossSubdomainUserSession(): { user: string | null } {
+  if (typeof window === 'undefined') return { user: null };
 
   let user: string | null = null;
-  let token: string | null = null;
 
   try {
     const userMatch = document.cookie.match(new RegExp(`(?:^|; )${SESSION_COOKIE_NAME}=([^;]*)`));
     if (userMatch && userMatch[1]) {
       user = decodeURIComponent(userMatch[1]);
     }
-    const tokenMatch = document.cookie.match(new RegExp(`(?:^|; )${TOKEN_COOKIE_NAME}=([^;]*)`));
-    if (tokenMatch && tokenMatch[1]) {
-      token = decodeURIComponent(tokenMatch[1]);
-    }
+    // Ignore legacy JavaScript-readable access-token cookies. The API's HttpOnly
+    // cookie is used on web; native apps use Keychain/Android Keystore storage.
+    const { hostname } = window.location;
+    const domainAttribute = hostname.endsWith('tichsan.site') ? '; domain=.tichsan.site' : '';
+    const secureAttribute = window.location.protocol === 'https:' ? '; Secure' : '';
+    document.cookie = `${TOKEN_COOKIE_NAME}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax${domainAttribute}${secureAttribute}`;
   } catch (err) {
     console.warn('[DomainRouting] Không thể đọc cookie cross-subdomain:', err);
   }
-  return { user, token };
+  return { user };
 }
 
 /**

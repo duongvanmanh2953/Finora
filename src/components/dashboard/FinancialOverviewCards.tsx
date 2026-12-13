@@ -1,4 +1,4 @@
-import { Box, Paper, Typography, Tooltip, useTheme } from '@mui/material';
+import { Box, Paper, Typography, Tooltip, IconButton, useTheme } from '@mui/material';
 import {
   Landmark,
   TrendingUp,
@@ -37,6 +37,27 @@ interface FinancialOverviewCardsProps {
   nextDueDebtDate?: string;
   showBalance: boolean;
   hideRiskyAssets: boolean;
+}
+
+function MetricInfo({ title, color }: { title: string; color: string }) {
+  return (
+    <Tooltip title={title} enterTouchDelay={0} leaveTouchDelay={3000}>
+      <IconButton
+        size="small"
+        aria-label={`Thông tin: ${title}`}
+        sx={{
+          width: { xs: 28, sm: 22 },
+          height: { xs: 28, sm: 22 },
+          p: 0,
+          flexShrink: 0,
+          color,
+          '& svg': { width: 14, height: 14 }
+        }}
+      >
+        <Info aria-hidden="true" />
+      </IconButton>
+    </Tooltip>
+  );
 }
 
 export function FinancialOverviewCards({
@@ -113,9 +134,7 @@ export function FinancialOverviewCards({
               <Typography variant="caption" sx={{ fontWeight: 600, color: tokens.assets[modeKey].text, fontSize: '0.78rem', letterSpacing: 0 }}>
                 Tổng tài sản & số dư
               </Typography>
-              <Tooltip title="Tổng hợp từ số dư tiền mặt, tài khoản ngân hàng và các danh mục đầu tư đã phân loại.">
-                <Info size={13} style={{ color: isDark ? tokens.assets[modeKey].accent : 'var(--text-secondary)', opacity: 1, cursor: 'pointer' }} />
-              </Tooltip>
+              <MetricInfo title="Tổng giá trị tài sản ròng đang theo dõi, gồm tiền trong tài khoản và tài sản được tính vào tổng tài sản." color={isDark ? tokens.assets[modeKey].accent : 'var(--text-secondary)'} />
             </Box>
             <Box sx={{ width: 28, height: 28, borderRadius: '7px', bgcolor: tokens.assets[modeKey].iconBg, display: 'flex', alignItems: 'center', justifyContent: 'center', color: tokens.assets[modeKey].accent }}>
               <Landmark size={15} />
@@ -178,9 +197,7 @@ export function FinancialOverviewCards({
               <Typography variant="caption" sx={{ fontWeight: 600, color: tokens.income[modeKey].text, fontSize: '0.78rem', letterSpacing: 0 }}>
                 Tổng thu nhập
               </Typography>
-              <Tooltip title="Tổng số tiền thu nhập thực nhận trong tháng hiện tại.">
-                <Info size={13} style={{ color: isDark ? tokens.income[modeKey].accent : 'var(--text-secondary)', opacity: 1, cursor: 'pointer' }} />
-              </Tooltip>
+              <MetricInfo title="Tổng thu nhập đã ghi nhận trong tháng đang chọn trên bảng điều khiển." color={isDark ? tokens.income[modeKey].accent : 'var(--text-secondary)'} />
             </Box>
             <Box sx={{ width: 28, height: 28, borderRadius: '7px', bgcolor: tokens.income[modeKey].iconBg, display: 'flex', alignItems: 'center', justifyContent: 'center', color: tokens.income[modeKey].accent }}>
               <TrendingUp size={15} />
@@ -262,9 +279,7 @@ export function FinancialOverviewCards({
               <Typography variant="caption" sx={{ fontWeight: 600, color: tokens.expense[modeKey].text, fontSize: '0.78rem', letterSpacing: 0 }}>
                 Tổng chi tiêu
               </Typography>
-              <Tooltip title="Tổng số tiền đã chi tiêu hoàn tất trong tháng hiện tại.">
-                <Info size={13} style={{ color: isDark ? tokens.expense[modeKey].accent : 'var(--text-secondary)', opacity: 1, cursor: 'pointer' }} />
-              </Tooltip>
+              <MetricInfo title="Tổng chi tiêu đã ghi nhận trong tháng đang chọn trên bảng điều khiển." color={isDark ? tokens.expense[modeKey].accent : 'var(--text-secondary)'} />
             </Box>
             <Box sx={{ width: 28, height: 28, borderRadius: '7px', bgcolor: tokens.expense[modeKey].iconBg, display: 'flex', alignItems: 'center', justifyContent: 'center', color: tokens.expense[modeKey].accent }}>
               <TrendingDown size={15} />
@@ -353,9 +368,7 @@ export function FinancialOverviewCards({
               <Typography variant="caption" sx={{ fontWeight: 600, color: tokens.cashflow[modeKey].text, fontSize: '0.78rem', letterSpacing: 0 }}>
                 Dòng tiền ròng
               </Typography>
-              <Tooltip title="Chênh lệch dòng tiền trong tháng: Thu nhập trừ Chi tiêu. Dương là thặng dư, âm là thâm hụt.">
-                <Info size={13} style={{ color: isDark ? tokens.cashflow[modeKey].accent : 'var(--text-secondary)', opacity: 1, cursor: 'pointer' }} />
-              </Tooltip>
+              <MetricInfo title="Dòng tiền ròng = thu nhập − chi tiêu trong tháng đang chọn. Số dương là thặng dư; số âm là thâm hụt." color={isDark ? tokens.cashflow[modeKey].accent : 'var(--text-secondary)'} />
             </Box>
             <Box sx={{ width: 28, height: 28, borderRadius: '7px', bgcolor: tokens.cashflow[modeKey].iconBg, display: 'flex', alignItems: 'center', justifyContent: 'center', color: tokens.cashflow[modeKey].accent }}>
               <ArrowRightLeft size={15} />
@@ -433,9 +446,7 @@ export function FinancialOverviewCards({
               <Typography variant="caption" sx={{ fontWeight: 600, color: tokens.savings[modeKey].text, fontSize: '0.78rem', letterSpacing: 0 }}>
                 Tỷ lệ tiết kiệm
               </Typography>
-              <Tooltip title="Tỷ lệ phần trăm số tiền dôi dư hoặc chuyển vào hũ tích lũy so với tổng thu nhập. Chuẩn khuyến nghị: >= 20%.">
-                <Info size={13} style={{ color: isDark ? tokens.savings[modeKey].accent : 'var(--text-secondary)', opacity: 1, cursor: 'pointer' }} />
-              </Tooltip>
+              <MetricInfo title="Tỷ lệ tiết kiệm = (thu nhập − chi tiêu) ÷ thu nhập trong tháng đang chọn. Mốc 20% chỉ mang tính tham khảo." color={isDark ? tokens.savings[modeKey].accent : 'var(--text-secondary)'} />
             </Box>
             <Box sx={{ width: 28, height: 28, borderRadius: '7px', bgcolor: tokens.savings[modeKey].iconBg, display: 'flex', alignItems: 'center', justifyContent: 'center', color: tokens.savings[modeKey].accent }}>
               <PiggyBank size={15} />
@@ -496,9 +507,7 @@ export function FinancialOverviewCards({
               <Typography variant="caption" sx={{ fontWeight: 600, color: tokens.budget[modeKey].text, fontSize: '0.78rem', letterSpacing: 0 }}>
                 Tiến độ ngân sách
               </Typography>
-              <Tooltip title="Tỷ lệ chi tiêu thực tế so với tổng hạn mức ngân sách tháng đã phân bổ.">
-                <Info size={13} style={{ color: isDark ? tokens.budget[modeKey].accent : 'var(--text-secondary)', opacity: 1, cursor: 'pointer' }} />
-              </Tooltip>
+              <MetricInfo title="Tỷ lệ ngân sách đã dùng = chi tiêu được tính vào ngân sách ÷ tổng hạn mức ngân sách." color={isDark ? tokens.budget[modeKey].accent : 'var(--text-secondary)'} />
             </Box>
             <Box sx={{ width: 28, height: 28, borderRadius: '7px', bgcolor: tokens.budget[modeKey].iconBg, display: 'flex', alignItems: 'center', justifyContent: 'center', color: tokens.budget[modeKey].accent }}>
               <PieChart size={15} />
@@ -570,9 +579,7 @@ export function FinancialOverviewCards({
               <Typography variant="caption" sx={{ fontWeight: 600, color: tokens.debt[modeKey].text, fontSize: '0.78rem', letterSpacing: 0 }}>
                 Nghĩa vụ nợ & trả góp
               </Typography>
-              <Tooltip title="Tổng các khoản vay mượn, thẻ tín dụng hoặc trả góp cần thanh toán.">
-                <Info size={13} style={{ color: isDark ? tokens.debt[modeKey].accent : 'var(--text-secondary)', opacity: 1, cursor: 'pointer' }} />
-              </Tooltip>
+              <MetricInfo title="Tổng dư nợ còn phải trả; các khoản cho vay người khác không được tính vào đây." color={isDark ? tokens.debt[modeKey].accent : 'var(--text-secondary)'} />
             </Box>
             <Box sx={{ width: 28, height: 28, borderRadius: '7px', bgcolor: tokens.debt[modeKey].iconBg, display: 'flex', alignItems: 'center', justifyContent: 'center', color: tokens.debt[modeKey].accent }}>
               <ShieldAlert size={15} />

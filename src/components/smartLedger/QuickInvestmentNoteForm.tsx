@@ -17,12 +17,7 @@ import {
   InputLabel
 } from '@mui/material';
 import AddCircleRounded from '@mui/icons-material/AddCircleRounded';
-import ShieldRounded from '@mui/icons-material/ShieldRounded';
 import NoteAltRounded from '@mui/icons-material/NoteAltRounded';
-import LandmarkIcon from '@mui/icons-material/AccountBalanceRounded';
-import TrendingUpIcon from '@mui/icons-material/TrendingUpRounded';
-import CoinsIcon from '@mui/icons-material/MonetizationOnRounded';
-import LayersIcon from '@mui/icons-material/LayersRounded';
 import BusinessIcon from '@mui/icons-material/BusinessCenterRounded';
 
 import { useFinance } from '../../store';
@@ -37,11 +32,11 @@ interface QuickInvestmentNoteFormProps {
 export function QuickInvestmentNoteForm({ onAdded }: QuickInvestmentNoteFormProps) {
   const { data, update, notify, balanceVisible } = useFinance();
 
-  const [category, setCategory] = useState<WealthAssetCategory>('SAVINGS_TERM');
+  const [category, setCategory] = useState<WealthAssetCategory>('BUSINESS_EQUITY');
   const [title, setTitle] = useState('');
   const [amountStr, setAmountStr] = useState('');
-  const [expectedRateStr, setExpectedRateStr] = useState(String(ASSET_CATEGORY_METADATA.SAVINGS_TERM.defaultReturn));
-  const [riskLevel, setRiskLevel] = useState<RiskLevel>(ASSET_CATEGORY_METADATA.SAVINGS_TERM.defaultRisk);
+  const [expectedRateStr, setExpectedRateStr] = useState(String(ASSET_CATEGORY_METADATA.BUSINESS_EQUITY.defaultReturn));
+  const [riskLevel, setRiskLevel] = useState<RiskLevel>(ASSET_CATEGORY_METADATA.BUSINESS_EQUITY.defaultRisk);
   const [quickNote, setQuickNote] = useState('');
   const [deductFromCash, setDeductFromCash] = useState(true);
 
@@ -149,7 +144,7 @@ export function QuickInvestmentNoteForm({ onAdded }: QuickInvestmentNoteFormProp
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <NoteAltRounded sx={{ color: 'primary.main', fontSize: 20 }} />
           <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary', fontSize: '0.92rem' }}>
-            Ghi Sổ Nhanh Khoản Đầu Tư & Tài Sản
+            Ghi nhanh vốn góp & khoản chờ thu hồi
           </Typography>
         </Box>
 
@@ -182,6 +177,10 @@ export function QuickInvestmentNoteForm({ onAdded }: QuickInvestmentNoteFormProp
           />
         </Box>
       </Box>
+
+      <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.5 }}>
+        Dùng cho vốn góp, cho vay hoặc khoản cần theo dõi thu hồi. Cổ phiếu, quỹ, vàng và tài sản đã mua được ghi trong tab Vị thế danh mục.
+      </Typography>
 
       {/* 2. Fast Asset Class Selector (No Emoji) */}
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
@@ -217,24 +216,6 @@ export function QuickInvestmentNoteForm({ onAdded }: QuickInvestmentNoteFormProp
             }
           }}
         >
-          <ToggleButton value="SAVINGS_TERM">
-            <LandmarkIcon sx={{ fontSize: 16 }} /> Tiết kiệm (5.5%)
-          </ToggleButton>
-          <ToggleButton value="BOND">
-            <ShieldRounded sx={{ fontSize: 16 }} /> Trái phiếu (7.5%)
-          </ToggleButton>
-          <ToggleButton value="GOLD_PHYSICAL">
-            <CoinsIcon sx={{ fontSize: 16 }} /> Vàng vật chất (8.0%)
-          </ToggleButton>
-          <ToggleButton value="STOCK_VN">
-            <TrendingUpIcon sx={{ fontSize: 16 }} /> Cổ phiếu VN (12%)
-          </ToggleButton>
-          <ToggleButton value="FUND_OPEN">
-            <LayersIcon sx={{ fontSize: 16 }} /> Quỹ đầu tư (9.5%)
-          </ToggleButton>
-          <ToggleButton value="REAL_ESTATE">
-            Bất động sản (9.0%)
-          </ToggleButton>
           <ToggleButton value="BUSINESS_EQUITY">
             <BusinessIcon sx={{ fontSize: 16 }} /> Góp vốn (15%)
           </ToggleButton>

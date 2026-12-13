@@ -146,8 +146,8 @@ const initialPayrolls: PayrollRecord[] = [
 export const seed: FinanceData = {
   user: {
     id: 'demo',
-    name: 'Minh Anh',
-    email: 'minhanh@finora.vn',
+    name: 'Người dùng mẫu',
+    email: 'demo@example.invalid',
     currency: 'VND',
     financialMonthStart: 1,
     plan: 'free',

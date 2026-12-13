@@ -2185,7 +2185,7 @@ export function SmartQuickEntryModal({
                     maxWidth: '100% !important',
                     borderRadius: '26px 26px 0 0 !important',
                     height: 'auto',
-                    minHeight: '72dvh',
+                    minHeight: 0,
                     maxHeight: 'calc(100% - max(12px, env(safe-area-inset-top, 0px)))',
                     pb: 'calc(env(safe-area-inset-bottom, 12px) + 6px)'
                   }
@@ -2256,7 +2256,7 @@ export function SmartQuickEntryModal({
               <Typography component="h2" sx={{ fontSize: { xs: '1rem', sm: '1.08rem' }, fontWeight: 600, color: 'text.primary', lineHeight: 1.2 }}>
                 {mainMode === 'camera' ? 'Quét giao dịch' : mainMode === 'ai' ? 'Trợ lý tài chính' : mainMode === 'manual' ? 'Giao dịch chi tiết' : 'Thêm giao dịch'}
               </Typography>
-              <Typography sx={{ mt: 0.3, fontSize: 11.5, color: 'text.secondary', lineHeight: 1.2 }}>
+              <Typography sx={{ mt: 0.3, display: { xs: 'none', sm: 'block' }, fontSize: 11.5, color: 'text.secondary', lineHeight: 1.2 }}>
                 Ghi lại dòng tiền của bạn
               </Typography>
             </Box>
@@ -2270,9 +2270,9 @@ export function SmartQuickEntryModal({
               <IconButton onClick={onClose} aria-label="Đóng ghi giao dịch" size="small" sx={{ color: 'text.secondary', borderRadius: '6px', '&:hover': { color: 'text.primary', bgcolor: 'action.hover' } }}><X size={18} /></IconButton>
             </Box>
           </Box>
-          <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { xs: 'stretch', sm: 'center' }, gap: 0.75 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 0.75 }}>
             {mainMode === 'daily' && (
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11.5, flexShrink: 0, pr: { sm: 0.5 } }}>
+              <Typography variant="caption" sx={{ color: 'text.secondary', display: { xs: 'none', sm: 'block' }, fontSize: 11.5, flexShrink: 0, pr: { sm: 0.5 } }}>
                 Hoặc dùng
               </Typography>
             )}
@@ -2368,7 +2368,7 @@ export function SmartQuickEntryModal({
                         py: { xs: 1, sm: 1.1 },
                         px: { xs: 0.8, sm: 1.25 },
                         minWidth: 0,
-                        minHeight: { xs: 64, sm: 62 },
+                        minHeight: { xs: 52, sm: 62 },
                         justifyContent: 'flex-start',
                         gap: { xs: 0.6, sm: 1 },
                         whiteSpace: 'normal',
@@ -2393,7 +2393,7 @@ export function SmartQuickEntryModal({
                     >
                       <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', minWidth: 0, lineHeight: 1.2 }}>
                         <Box component="span">{tab.label}</Box>
-                        <Box component="span" sx={{ mt: 0.35, fontSize: { xs: 10.5, sm: 11.5 }, fontWeight: 600, color: 'text.secondary', whiteSpace: 'normal' }}>{tab.detail}</Box>
+                        <Box component="span" sx={{ mt: 0.35, display: { xs: 'none', sm: 'block' }, fontSize: { xs: 10.5, sm: 11.5 }, fontWeight: 600, color: 'text.secondary', whiteSpace: 'normal' }}>{tab.detail}</Box>
                       </Box>
                     </Button>
                   );
@@ -3179,8 +3179,8 @@ export function SmartQuickEntryModal({
               TAB: NHẬP CHI TIẾT THỦ CÔNG (ĐẦY ĐỦ TRƯỜNG, RỘNG RÃI THOÁNG ĐÃNG)
               ========================================================================= */}
           {mainMode === 'manual' && (
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 0.5 }}>
-              <Box sx={{ p: 1.5, borderRadius: '8px', border: '1px solid var(--border-subtle)', bgcolor: manualForm.type === 'income' ? 'var(--finance-green-surface)' : manualForm.type === 'expense' ? 'var(--finance-expense-surface)' : 'var(--finance-cash-surface)' }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1, sm: 2 }, pt: { xs: 0, sm: 0.5 }, minWidth: 0 }}>
+              <Box sx={{ p: { xs: 1, sm: 1.5 }, borderRadius: { xs: '12px', sm: '8px' }, border: '1px solid var(--border-subtle)', bgcolor: manualForm.type === 'income' ? 'var(--finance-green-surface)' : manualForm.type === 'expense' ? 'var(--finance-expense-surface)' : 'var(--finance-cash-surface)' }}>
                 <MuiCurrencyInput
                   label="Số tiền giao dịch (₫)"
                   value={manualForm.amount}
@@ -3195,7 +3195,7 @@ export function SmartQuickEntryModal({
                 onChange={e => setManualForm({ ...manualForm, name: e.target.value })}
                 fullWidth
               />
-              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5 }}>
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: { xs: 1, sm: 1.5 }, minWidth: 0, '& > *': { minWidth: 0 } }}>
                 <MuiSelect
                   label="Loại giao dịch"
                   value={manualForm.type}
@@ -3220,7 +3220,7 @@ export function SmartQuickEntryModal({
                 )}
               </Box>
 
-              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5 }}>
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: { xs: 1, sm: 1.5 }, minWidth: 0, '& > *': { minWidth: 0 } }}>
                 <MuiSelect
                   label={manualForm.type === 'transfer' ? 'Tài khoản gửi' : 'Tài khoản'}
                   value={manualForm.accountId}
@@ -3641,6 +3641,7 @@ export function SmartQuickEntryModal({
             borderTop: '1px solid var(--border-subtle)',
             bgcolor: 'background.paper',
             display: 'flex',
+            flexShrink: 0,
             alignItems: 'center',
             justifyContent: 'space-between'
           }}

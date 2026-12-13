@@ -115,6 +115,7 @@ export default function Reports() {
   const [showExpense, setShowExpense] = useState(true);
   const [showNet, setShowNet] = useState(true);
   const [showNetWorth, setShowNetWorth] = useState(false);
+  const [showSavingsRate, setShowSavingsRate] = useState(false);
   const [fullscreenChartOpen, setFullscreenChartOpen] = useState(false);
   const [timelineViewMode, setTimelineViewMode] = useState<'cards' | 'table'>('cards');
   const [activeReportTab, setActiveReportTab] = useState<'all' | 'overview' | 'rollover' | 'savings' | 'health' | 'planning'>('overview');
@@ -412,7 +413,7 @@ export default function Reports() {
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart
                 data={unifiedTrend}
-                margin={{ top: 16, right: showNetWorth ? 42 : 22, left: 16, bottom: 24 }}
+                margin={{ top: 16, right: isCompactViewport ? 8 : (showNetWorth && showSavingsRate ? 88 : showNetWorth ? 42 : showSavingsRate ? 58 : 22), left: 0, bottom: 24 }}
               >
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--chart-grid)" />
               <XAxis
@@ -432,7 +433,7 @@ export default function Reports() {
                 axisLine={false}
                 tickFormatter={val => balanceVisible ? shortMoney(val) : '•••'}
                 tickMargin={8}
-                width={66}
+                width={isCompactViewport ? 48 : 66}
               />
               {showNetWorth && (
                 <YAxis
@@ -447,8 +448,11 @@ export default function Reports() {
                   width={52}
                 />
               )}
+              {showSavingsRate && (
+                <YAxis yAxisId="rate" orientation="right" stroke="var(--chart-net)" fontSize={11} tickLine={false} axisLine={false} tickFormatter={value => `${value}%`} domain={['dataMin - 10', 'dataMax + 10']} width={46} />
+              )}
               <ReferenceLine yAxisId="cashflow" y={0} stroke="var(--border-subtle)" strokeWidth={1.5} />
-              <RechartsTooltip content={<CustomComposedTooltip />} />
+              <RechartsTooltip cursor={false} content={<CustomComposedTooltip />} />
 
               {showIncome && (
                 <Bar
@@ -471,16 +475,15 @@ export default function Reports() {
                 />
               )}
               {showNet && (
-                <Line
+                <Bar
                   yAxisId="cashflow"
-                  type="monotone"
                   dataKey="net"
                   name="Dòng tiền ròng"
-                  stroke="var(--chart-net)"
-                  strokeWidth={2.75}
-                  dot={{ r: 3, fill: 'var(--chart-net)', strokeWidth: 1.5, stroke: 'var(--bg-surface)' }}
-                  activeDot={{ r: 6, fill: 'var(--chart-net)', stroke: '#fff', strokeWidth: 2 }}
-                />
+                  radius={[6, 6, 0, 0]}
+                  maxBarSize={20}
+                >
+                  {unifiedTrend.map((item, index) => <Cell key={`net-${index}`} fill={item.net >= 0 ? 'var(--accent-income)' : 'var(--accent-expense)'} />)}
+                </Bar>
               )}
               {showNetWorth && (
                 <Line
@@ -493,6 +496,9 @@ export default function Reports() {
                   dot={{ r: 2.5, fill: 'var(--chart-income)', strokeWidth: 1.5, stroke: 'var(--bg-surface)' }}
                   activeDot={{ r: 5 }}
                 />
+              )}
+              {showSavingsRate && (
+                <Line yAxisId="rate" type="monotone" dataKey="savingsRate" name="Tỷ lệ tiết kiệm" stroke="var(--chart-net)" strokeWidth={2.5} strokeDasharray="5 3" dot={false} activeDot={{ r: 5 }} />
               )}
             </ComposedChart>
           </ResponsiveContainer>
@@ -979,6 +985,16 @@ export default function Reports() {
                   flexShrink: 0
                 }}
               />
+              <Chip
+                label="Tỷ lệ tiết kiệm (%)"
+                size="small"
+                clickable
+                data-active={showSavingsRate}
+                aria-pressed={showSavingsRate}
+                variant={showSavingsRate ? 'filled' : 'outlined'}
+                onClick={() => setShowSavingsRate(prev => !prev)}
+                sx={{ fontSize: { xs: 11, sm: 12 }, fontWeight: 550, height: { xs: 28, sm: 30 }, bgcolor: showSavingsRate ? 'var(--chart-net)' : 'transparent', color: showSavingsRate ? '#FFFFFF' : 'text.secondary', border: 0, flexShrink: 0 }}
+              />
             </HorizontalScrollBox>
 
             {/* Expanded fullscreen button positioned at top-right of chart */}
@@ -1147,6 +1163,7 @@ export default function Reports() {
                     ))}
                   </Pie>
                   <RechartsTooltip
+                    cursor={false}
                     formatter={(val: any) => [balanceVisible ? money(Number(val)) : '••••••', 'Số tiền chi']}
                     contentStyle={{
                       backgroundColor: 'var(--bg-surface)',

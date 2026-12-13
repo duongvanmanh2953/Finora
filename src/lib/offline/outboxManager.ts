@@ -1,5 +1,5 @@
-import { apiUrl } from '../apiUrl';
 import { uid } from '../finance';
+import { authenticatedFetch } from '../../services/financeService';
 import {
   offlineStorage,
   type OutboxOperation,
@@ -63,8 +63,8 @@ class OutboxManager {
    * Update pending operation count for UI badges
    */
   async refreshPendingCount(userId: string): Promise<number> {
-    const pendingOps = await offlineStorage.getOutboxOperations(userId, 'PENDING');
-    const count = pendingOps.length;
+    const allOps = await offlineStorage.getOutboxOperations(userId);
+    const count = allOps.filter(op => ['PENDING', 'FAILED', 'SYNCING'].includes(op.sync_status)).length;
     networkManager.setPendingCount(count);
     return count;
   }
@@ -103,6 +103,13 @@ class OutboxManager {
       return { synced: 0, failed: 0, conflicts: 0, requiresPlan: 0 };
     }
 
+    // Recover operations interrupted by a page close and retry prior transient failures.
+    const allOps = await offlineStorage.getOutboxOperations(userId);
+    for (const op of allOps) {
+      if (op.sync_status === 'FAILED' || op.sync_status === 'SYNCING') {
+        await offlineStorage.updateOutboxOperation(op.operation_id, { sync_status: 'PENDING' });
+      }
+    }
     const pending = await offlineStorage.getOutboxOperations(userId, 'PENDING');
     if (pending.length === 0) {
       await this.refreshPendingCount(userId);
@@ -132,7 +139,7 @@ class OutboxManager {
         const headers: Record<string, string> = { 'Content-Type': 'application/json' };
         if (token) headers['Authorization'] = `Bearer ${token}`;
 
-        const res = await fetch(apiUrl('/api/sync/batch'), {
+        const res = await authenticatedFetch('/api/sync/batch', {
           method: 'POST',
           headers,
           body: JSON.stringify({ operations: batch, user_id: userId })

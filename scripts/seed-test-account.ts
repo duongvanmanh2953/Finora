@@ -4,7 +4,7 @@ import { hashPassword } from '../src/server/auth/security';
 import { seed } from '../src/mocks/data';
 import type { FinanceData, Transaction, Account, Budget, SavingsGoal, Debt, InvestmentAsset, InvestmentTransaction, PayrollRecord, IncomeContract } from '../src/types';
 
-const DB_PATH = path.resolve(process.cwd(), '.data/finora_db.json');
+const DB_PATH = path.resolve(process.env.FINORA_TEST_DB_PATH || '.data/finora_db.json');
 
 function pad(n: number): string {
   return n < 10 ? `0${n}` : `${n}`;
@@ -564,21 +564,43 @@ export function buildCompleteFinanceData(userObj: any): FinanceData {
 }
 
 async function run() {
+  if (process.env.NODE_ENV === 'production') {
+    console.error('Test seeding is disabled in production.');
+    process.exit(1);
+  }
+  if (process.env.FINORA_ALLOW_TEST_SEED !== 'true') {
+    console.error('Set FINORA_ALLOW_TEST_SEED=true to confirm this local test-data operation.');
+    process.exit(1);
+  }
+  const testEmail = process.env.FINORA_TEST_EMAIL?.trim().toLowerCase() || 'test@example.invalid';
+  const testPassword = process.env.FINORA_TEST_PASSWORD || '';
+  if (testPassword.length < 12) {
+    console.error('Set FINORA_TEST_PASSWORD to a test-only password of at least 12 characters.');
+    process.exit(1);
+  }
   if (!fs.existsSync(DB_PATH)) {
     console.error('Database file not found at:', DB_PATH);
     process.exit(1);
   }
 
   const db = JSON.parse(fs.readFileSync(DB_PATH, 'utf-8'));
+  if (db?._encryption === 'aes-256-gcm') {
+    console.error('Refusing to edit an encrypted database with this plaintext-only test seeder.');
+    process.exit(1);
+  }
+  if (!db?.users || !db?.financeData) {
+    console.error('Database shape is invalid; refusing to seed.');
+    process.exit(1);
+  }
   const nowIso = new Date().toISOString();
   const farFutureIso = new Date('2035-12-31T23:59:59.999Z').toISOString();
 
-  // 1. Create Dedicated Test Account: test@tichsan.vn
+  // Create one isolated synthetic test account; never modify a real user.
   const testUserId = 'usr_test_finora_full_7m';
   const testUser = {
     id: testUserId,
     name: 'Người Dùng Thử Nghiệm (Test Finora)',
-    email: 'test@tichsan.vn',
+    email: testEmail,
     role: 'user',
     currency: 'VND',
     financialMonthStart: 1,
@@ -596,26 +618,13 @@ async function run() {
     lastActive: '2026-11-28',
     nlpUsageToday: { date: '2026-11-28', count: 0 },
     emailVerified: true,
-    passwordHash: hashPassword('Test@123456'),
+    passwordHash: hashPassword(testPassword),
     type_method_login: 'password'
   };
 
   db.users[testUserId] = testUser;
   db.financeData[testUserId] = buildCompleteFinanceData(testUser);
-  console.log(`✓ Created test account: ${testUser.email} (Password: Test@123456) with ${db.financeData[testUserId].transactions.length} transactions across 7 months`);
-
-  // 2. Also populate duongvanmanh2953@gmail.com with the same rich 7-month data and mark verified!
-  const userManh = Object.values(db.users).find((u: any) => u.email.toLowerCase() === 'duongvanmanh2953@gmail.com') as any;
-  if (userManh) {
-    userManh.emailVerified = true;
-    userManh.plan = 'gold';
-    userManh.subscription_status = 'active';
-    userManh.trial_ends_at = farFutureIso;
-    userManh.subscriptionExpiresAt = farFutureIso;
-    db.users[userManh.id] = userManh;
-    db.financeData[userManh.id] = buildCompleteFinanceData(userManh);
-    console.log(`✓ Updated user: ${userManh.email} (Email Verified: true, VIP Gold, ${db.financeData[userManh.id].transactions.length} transactions across 7 months)`);
-  }
+  console.log(`Created synthetic test account ${testUser.email} with ${db.financeData[testUserId].transactions.length} transactions across 7 months.`);
 
   fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2), 'utf-8');
   console.log('🎉 Successfully saved database to disk!');

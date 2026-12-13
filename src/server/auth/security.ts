@@ -1,6 +1,8 @@
 import crypto from 'crypto';
 
-const PEPPER = process.env.REFRESH_TOKEN_PEPPER || 'TichSan_Pepper_2026_Secure_Enclave';
+const PEPPER = process.env.REFRESH_TOKEN_PEPPER || (
+  process.env.NODE_ENV === 'production' ? '' : 'finora-development-only-refresh-token-pepper'
+);
 
 /**
  * Memory-hard password hashing using Node.js native scrypt
@@ -34,6 +36,9 @@ export function generateSecureToken(bytes = 32): string {
  * Hash refresh token before saving into DB to prevent plain token leak
  */
 export function hashToken(token: string, pepper = PEPPER): string {
+  if (!pepper || (process.env.NODE_ENV === 'production' && pepper.length < 32)) {
+    throw new Error('REFRESH_TOKEN_PEPPER must be configured with at least 32 characters in production.');
+  }
   return crypto.createHash('sha256').update(`${token}:${pepper}`).digest('hex');
 }
 

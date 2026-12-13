@@ -25,7 +25,6 @@ import SavingsRounded from '@mui/icons-material/SavingsRounded';
 import DeleteOutlineRounded from '@mui/icons-material/DeleteOutlineRounded';
 import EditRounded from '@mui/icons-material/EditRounded';
 import ShieldRounded from '@mui/icons-material/ShieldRounded';
-import SyncRounded from '@mui/icons-material/SyncRounded';
 
 import { useFinance } from '../../store';
 import { money, todayKey } from '../../lib/finance';
@@ -39,14 +38,12 @@ import type { InvestmentAsset } from '../../types';
 import { InvestmentAllocationPanel } from './InvestmentAllocationPanel';
 
 interface UnifiedPortfolioDashboardProps {
-  onOpenSettings?: () => void;
   onOpenAddModal?: () => void;
   onOpenOrderModal?: (asset: InvestmentAsset) => void;
   onEditAsset?: (asset: InvestmentAsset) => void;
 }
 
 export function UnifiedPortfolioDashboard({
-  onOpenSettings,
   onOpenOrderModal,
   onEditAsset
 }: UnifiedPortfolioDashboardProps) {
@@ -78,7 +75,11 @@ export function UnifiedPortfolioDashboard({
       let accrued = asset.accruedInterest || 0;
 
       // Auto Accrued Interest for Bank Savings or Bonds
-      if (asset.annualYieldRate && asset.startDate) {
+      const accruesContractualYield =
+        asset.assetClass === 'savings' ||
+        asset.assetClass === 'bond' ||
+        (asset.assetClass === 'custom' && Boolean(asset.termMonths));
+      if (accruesContractualYield && asset.annualYieldRate && asset.startDate) {
         const accruedObj = calculateAccruedInterest(
           asset.totalCostBasis || 0,
           asset.annualYieldRate,
@@ -91,6 +92,7 @@ export function UnifiedPortfolioDashboard({
 
       // Valuation for Gold based on shop BUY price (tiệm mua vào)
       const isGold =
+        asset.assetClass === 'gold' ||
         asset.name.toLowerCase().includes('vàng') ||
         asset.symbol.toLowerCase().includes('sjc') ||
         asset.symbol.toLowerCase().includes('9999');
@@ -139,9 +141,13 @@ export function UnifiedPortfolioDashboard({
       if (assetClassFilter !== 'ALL') {
         if (assetClassFilter === 'STOCK' && asset.assetClass !== 'stock') return false;
         if (assetClassFilter === 'FUND' && asset.assetClass !== 'fund') return false;
+        if (assetClassFilter === 'ETF' && asset.assetClass !== 'etf') return false;
         if (assetClassFilter === 'BOND' && asset.assetClass !== 'bond') return false;
         if (assetClassFilter === 'GOLD' && !asset.isGold) return false;
-        if (assetClassFilter === 'SAVINGS' && !asset.annualYieldRate) return false;
+        if (assetClassFilter === 'SAVINGS' && asset.assetClass !== 'savings' && !asset.annualYieldRate) return false;
+        if (assetClassFilter === 'REAL_ESTATE' && asset.assetClass !== 'real_estate') return false;
+        if (assetClassFilter === 'CRYPTO' && asset.assetClass !== 'crypto') return false;
+        if (assetClassFilter === 'OTHER' && asset.assetClass !== 'custom') return false;
       }
 
       return true;
@@ -344,8 +350,6 @@ export function UnifiedPortfolioDashboard({
         </Paper>
       </Box>
 
-      <InvestmentAllocationPanel assets={enrichedAssets} transactions={data?.investmentTransactions || []} />
-
       {/* 2. Control Toolbar: Strategy Filter Tabs, Asset Filter Pills & View Switcher */}
       <Paper
         elevation={0}
@@ -501,25 +505,6 @@ export function UnifiedPortfolioDashboard({
               </Tooltip>
             </Box>
 
-            {onOpenSettings && (
-              <Button
-                variant="outlined"
-                size="small"
-                startIcon={<SyncRounded sx={{ fontSize: 16 }} />}
-                onClick={onOpenSettings}
-                sx={{
-                  borderRadius: '6px',
-                  textTransform: 'none',
-                  fontWeight: 600,
-                  fontSize: '0.78rem',
-                  py: 0.5,
-                  px: 1.25,
-                  whiteSpace: 'nowrap'
-                }}
-              >
-                Nguồn MCP / Broker
-              </Button>
-            )}
           </Box>
         </Box>
 
@@ -544,9 +529,13 @@ export function UnifiedPortfolioDashboard({
             { id: 'ALL', label: 'Tất cả' },
             { id: 'STOCK', label: 'Cổ phiếu VN' },
             { id: 'FUND', label: 'Chứng chỉ quỹ' },
+            { id: 'ETF', label: 'ETF' },
             { id: 'GOLD', label: 'Vàng SJC/9999' },
             { id: 'SAVINGS', label: 'Tiết kiệm Bank' },
-            { id: 'BOND', label: 'Trái phiếu' }
+            { id: 'BOND', label: 'Trái phiếu' },
+            { id: 'REAL_ESTATE', label: 'Bất động sản' },
+            { id: 'CRYPTO', label: 'Crypto' },
+            { id: 'OTHER', label: 'Tài sản khác' }
           ].map(c => (
             <Chip
               key={c.id}
@@ -571,6 +560,8 @@ export function UnifiedPortfolioDashboard({
           ))}
         </Box>
       </Paper>
+
+      <InvestmentAllocationPanel assets={filteredAssets} transactions={data?.investmentTransactions || []} />
 
       {/* 3. Main Content: Bento Grid View or Detailed Table View */}
       {filteredAssets.length === 0 ? (

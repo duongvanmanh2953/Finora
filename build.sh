@@ -14,6 +14,18 @@ set -e
 ROOT_DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$ROOT_DIR"
 
+# Nạp cấu hình deploy cục bộ (không commit .env); giữ giá trị đã có từ shell/CI.
+if [ -f ".env" ]; then
+  CLOUDFLARE_TUNNEL_TOKEN_FROM_ENV="${CLOUDFLARE_TUNNEL_TOKEN-}"
+  set -a
+  # shellcheck disable=SC1091
+  . ".env"
+  set +a
+  if [ -n "$CLOUDFLARE_TUNNEL_TOKEN_FROM_ENV" ]; then
+    CLOUDFLARE_TUNNEL_TOKEN="$CLOUDFLARE_TUNNEL_TOKEN_FROM_ENV"
+  fi
+fi
+
 # Màu sắc hiển thị
 C_RESET='\033[0m'
 C_BOLD='\033[1m'
@@ -261,6 +273,80 @@ build_and_run_docker() {
     docker build --no-cache -t finora-app .
     echo "    Đang chạy container finora-app trên 3 cổng riêng biệt: 7000 (App), 7001 (Landing), 7002 (Auth)..."
     docker run -d --name finora-app -p 7000:7000 -p 7001:7001 -p 7002:7002 --restart unless-stopped finora-app
+  fi
+
+  # Tìm và giữ tunnel có sẵn trên mạng Finora, kể cả container do Compose tự đặt tên.
+  TUNNEL_CONTAINER=""
+  if docker container inspect cloudflared >/dev/null 2>&1; then
+    TUNNEL_IMAGE=$(docker inspect -f '{{.Config.Image}}' cloudflared 2>/dev/null || true)
+    case "$TUNNEL_IMAGE" in cloudflare/cloudflared*) TUNNEL_CONTAINER="cloudflared" ;; esac
+  fi
+  if [ -z "$TUNNEL_CONTAINER" ]; then
+    while IFS= read -r candidate; do
+      [ -n "$candidate" ] || continue
+      candidate_image=$(docker inspect -f '{{.Config.Image}}' "$candidate" 2>/dev/null || true)
+      case "$candidate_image" in
+        cloudflare/cloudflared*) TUNNEL_CONTAINER="$candidate"; break ;;
+      esac
+    done < <(docker ps -a --format '{{.Names}}' 2>/dev/null || true)
+  fi
+
+  if [ -n "$TUNNEL_CONTAINER" ]; then
+    echo -e "${C_BLUE}>>> Kiểm tra Cloudflare Tunnel...${C_RESET}"
+    if ! docker inspect -f '{{.State.Running}}' "$TUNNEL_CONTAINER" | grep -q true; then
+      docker start "$TUNNEL_CONTAINER" >/dev/null
+    fi
+    if ! docker inspect -f '{{json .NetworkSettings.Networks}}' "$TUNNEL_CONTAINER" | grep -q 'finora_default'; then
+      docker network connect finora_default "$TUNNEL_CONTAINER"
+    fi
+    echo -e "${C_GREEN}✓ Tunnel $TUNNEL_CONTAINER đang chạy và đã nối vào mạng finora_default.${C_RESET}"
+  elif [ -n "${CLOUDFLARE_TUNNEL_TOKEN:-}" ]; then
+    echo -e "${C_BLUE}>>> Chưa có Cloudflare Tunnel trên mạng Finora, đang tạo tunnel...${C_RESET}"
+    docker run -d --name cloudflared --network finora_default --restart unless-stopped \
+      cloudflare/cloudflared:latest tunnel --no-autoupdate run --token "$CLOUDFLARE_TUNNEL_TOKEN" >/dev/null
+    TUNNEL_CONTAINER="cloudflared"
+  else
+    echo -e "${C_YELLOW}[Thông tin] Chưa có tunnel trên mạng Finora và chưa cấu hình CLOUDFLARE_TUNNEL_TOKEN; bỏ qua tunnel.${C_RESET}"
+  fi
+
+  if [ -n "$TUNNEL_CONTAINER" ]; then
+    TUNNEL_LOGS=$(docker logs --tail 300 "$TUNNEL_CONTAINER" 2>&1 || true)
+    LAST_REGISTERED_LINE=$(printf '%s\n' "$TUNNEL_LOGS" | grep -n 'Registered tunnel connection' | tail -1 | cut -d: -f1 || true)
+    LAST_INVALID_LINE=$(printf '%s\n' "$TUNNEL_LOGS" | grep -n 'Unauthorized: Invalid tunnel secret' | tail -1 | cut -d: -f1 || true)
+    if [ -n "$LAST_INVALID_LINE" ] && { [ -z "$LAST_REGISTERED_LINE" ] || [ "$LAST_INVALID_LINE" -gt "$LAST_REGISTERED_LINE" ]; }; then
+      if [ -z "${CLOUDFLARE_TUNNEL_TOKEN:-}" ]; then
+        echo -e "${C_RED}[LỖI] Tunnel hiện tại bị Cloudflare từ chối (Invalid tunnel secret) và CLOUDFLARE_TUNNEL_TOKEN chưa cấu hình.${C_RESET}"
+        exit 1
+      fi
+      echo -e "${C_YELLOW}[Cảnh báo] Cloudflare từ chối secret của tunnel hiện tại; đang tạo lại bằng token trong môi trường deploy.${C_RESET}"
+      docker rm -f "$TUNNEL_CONTAINER" >/dev/null
+      TUNNEL_CONTAINER="finora-cloudflared"
+      docker rm -f "$TUNNEL_CONTAINER" >/dev/null 2>&1 || true
+      docker run -d --name "$TUNNEL_CONTAINER" --network finora_default --restart unless-stopped \
+        cloudflare/cloudflared:latest tunnel --no-autoupdate run --token "$CLOUDFLARE_TUNNEL_TOKEN" >/dev/null
+    fi
+
+    # Chờ cloudflared xác nhận đã đăng ký ít nhất một kết nối edge trước khi báo deploy xong.
+    TUNNEL_CONNECTED=false
+    for attempt in $(seq 1 20); do
+      if docker logs --tail 200 "$TUNNEL_CONTAINER" 2>&1 | grep -q 'Registered tunnel connection'; then
+        TUNNEL_CONNECTED=true
+        break
+      fi
+      if ! docker inspect -f '{{.State.Running}}' "$TUNNEL_CONTAINER" 2>/dev/null | grep -q true; then
+        break
+      fi
+      sleep 1
+    done
+    if [ "$TUNNEL_CONNECTED" = true ]; then
+      echo -e "${C_GREEN}✓ Cloudflare Tunnel đã đăng ký kết nối tới edge.${C_RESET}"
+    else
+      echo -e "${C_RED}[LỖI] Container cloudflared chưa xác nhận kết nối Cloudflare. Nhật ký gần nhất:${C_RESET}"
+      docker logs --tail 30 "$TUNNEL_CONTAINER" 2>&1 || true
+      exit 1
+    fi
+  else
+    echo -e "${C_YELLOW}[Thông tin] Chưa cấu hình CLOUDFLARE_TUNNEL_TOKEN; bỏ qua kết nối tunnel.${C_RESET}"
   fi
 
   echo ""

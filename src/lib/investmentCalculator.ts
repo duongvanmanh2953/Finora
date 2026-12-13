@@ -127,6 +127,23 @@ export function calculateAccruedInterest(
   };
 }
 
+/** Simple interest estimate for one savings deposit lot, paid at its own maturity date. */
+export function calculateDepositLotInterest(
+  principal: number,
+  annualInterestRate: number,
+  startDateStr: string,
+  maturityDateStr: string
+): { days: number; interest: number; maturityValue: number } {
+  if (principal <= 0 || annualInterestRate <= 0 || !startDateStr || !maturityDateStr) {
+    return { days: 0, interest: 0, maturityValue: Math.max(0, Math.round(principal)) };
+  }
+  const start = new Date(`${startDateStr}T00:00:00`);
+  const maturity = new Date(`${maturityDateStr}T00:00:00`);
+  const days = Math.max(0, Math.floor((maturity.getTime() - start.getTime()) / 86400000));
+  const interest = Math.round(principal * annualInterestRate / 100 * days / 365);
+  return { days, interest, maturityValue: Math.round(principal) + interest };
+}
+
 /**
  * 2. Suggest average VN Bank Deposit Rate based on term & bank
  */

@@ -1,80 +1,116 @@
 import { useMemo, useState } from 'react';
-import { Alert, Box, Card, Divider, Typography } from '@mui/material';
-import { ArrowDownWideNarrow, TrendingDown } from 'lucide-react';
+import { Alert, Box, Card, Chip, Divider, MenuItem, Select, Typography } from '@mui/material';
+import { ArrowDownWideNarrow, CalendarClock, CircleDollarSign, TrendingDown } from 'lucide-react';
 import type { Debt } from '../../types';
-import { money } from '../../lib/finance';
+import { debtRemaining, money } from '../../lib/finance';
 import { calculateDebtPayoffPlan } from '../../lib/debtPayoffPlanner';
 import { MuiCurrencyInput } from '../../components/mui/MuiInputs';
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+
+type Period = 'month' | 'year';
 
 export function DebtPayoffPlanner({ debts }: { debts: Debt[] }) {
   const owed = debts.filter(debt => debt.kind === 'owed');
+  const outstanding = owed.reduce((sum, debt) => sum + debtRemaining(debt), 0);
   const minimumRequired = owed.reduce((sum, debt) => sum + Math.max(0, debt.minimumPayment || 0), 0);
   const [budget, setBudget] = useState(String(Math.max(minimumRequired, 500000)));
+  const [period, setPeriod] = useState<Period>('month');
   const amount = Math.floor(Number(budget)) || 0;
   const avalanche = useMemo(() => calculateDebtPayoffPlan(owed, amount, 'avalanche'), [owed, amount]);
   const snowball = useMemo(() => calculateDebtPayoffPlan(owed, amount, 'snowball'), [owed, amount]);
   const error = avalanche.error;
   const avalancheSaves = avalanche.totalInterest < snowball.totalInterest;
   const snowballSaves = snowball.totalInterest < avalanche.totalInterest;
-  const avalancheFaster = avalanche.months < snowball.months;
-  const snowballFaster = snowball.months < avalanche.months;
+  const chartData = useMemo(() => {
+    const step = period === 'month' ? 1 : 12;
+    const rows = avalanche.schedule.filter((point, index) => index === 0 || point.month % step === 0 || index === avalanche.schedule.length - 1);
+    return rows.map(point => ({
+      month: point.month,
+      label: period === 'year' ? `Năm ${Math.ceil(point.month / 12)}` : `Tháng ${point.month}`,
+      avalanche: point.totalBalance,
+      snowball: snowball.schedule[point.month - 1]?.totalBalance ?? 0
+    }));
+  }, [avalanche.schedule, snowball.schedule, period]);
+
   return (
-    <Card variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, mb: 2.5, borderRadius: '8px' }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
-        <TrendingDown size={18} />
-        <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>Kế hoạch trả nợ</Typography>
-      </Box>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        Xem khoản ngân sách cố định mỗi tháng sẽ trả hết nợ trong bao lâu và tốn khoảng bao nhiêu tiền lãi.
-      </Typography>
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'minmax(250px, 340px) 1fr' }, gap: 1.5, alignItems: 'center', mb: 2, p: 1.5, border: '1px solid', borderColor: 'divider', borderRadius: '6px' }}>
-        <MuiCurrencyInput label="Ngân sách trả nợ mỗi tháng" value={budget} onChange={setBudget} showCalculator={false} showDenominations={false} />
-        <Typography variant="caption" color="text.secondary">Tổng khoản trả tối thiểu đã khai báo: {money(minimumRequired)}</Typography>
-      </Box>
-      {error === 'no_debt' ? (
-        <Alert severity="info">Thêm khoản vay vào sổ để lập kế hoạch trả nợ.</Alert>
-      ) : error === 'below_minimum' ? (
-        <Alert severity="warning">Ngân sách cần ít nhất {money(minimumRequired)} để đáp ứng tổng khoản trả tối thiểu đã khai báo.</Alert>
-      ) : error === 'not_amortizing' ? (
-        <Alert severity="error">Khoản trả hiện tại không đủ bù lãi phát sinh. Hãy tăng ngân sách trả nợ hoặc kiểm tra lãi suất và khoản trả tối thiểu.</Alert>
-      ) : error ? (
-        <Alert severity="warning">Thời gian trả nợ vượt quá giới hạn mô phỏng 50 năm.</Alert>
-      ) : (
-        <>
-          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5 }}>
-            <PlanCard title="Avalanche" subtitle="Ưu tiên lãi suất cao" months={avalanche.months} interest={avalanche.totalInterest} badges={[avalancheSaves && 'Ít tiền lãi', avalancheFaster && 'Trả hết sớm hơn'].filter(Boolean) as string[]} />
-            <PlanCard title="Snowball" subtitle="Ưu tiên dư nợ nhỏ" months={snowball.months} interest={snowball.totalInterest} badges={[snowballSaves && 'Ít tiền lãi', snowballFaster && 'Trả hết sớm hơn'].filter(Boolean) as string[]} />
+    <Card variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, mb: 2.5, borderRadius: '12px', boxShadow: 'none', backgroundImage: 'none' }}>
+      <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2, mb: 2 }}>
+        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.25 }}>
+          <Box sx={{ width: 38, height: 38, borderRadius: '10px', display: 'grid', placeItems: 'center', color: '#174C3B', bgcolor: '#DBEFE7' }}><TrendingDown size={19} /></Box>
+          <Box>
+            <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Kế hoạch trả nợ</Typography>
+            <Typography variant="body2" color="text.secondary">So sánh cách phân bổ khoản trả hàng tháng và xem dư nợ dự kiến giảm theo thời gian.</Typography>
           </Box>
-          {avalanche.totalInterest === snowball.totalInterest && avalanche.months === snowball.months ? <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>Với các khoản vay hiện có, hai cách trả cho kết quả tương đương.</Typography> : null}
-        </>
-      )}
-      {owed.some(debt => !debt.minimumPayment) && (
-        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5 }}>
-          <ArrowDownWideNarrow size={13} style={{ verticalAlign: 'middle', marginRight: 4 }} />
-          Chưa khai báo khoản trả tối thiểu cho một số khoản vay; kết quả chỉ phân bổ theo ngân sách bạn nhập.
-        </Typography>
-      )}
-      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.25 }}>
-        Ước tính lãi theo lãi suất tháng đã khai báo; chưa gồm phí và cách tính lãi riêng của bên cho vay.
-      </Typography>
+        </Box>
+        <Chip size="small" variant="outlined" label={`${owed.length} khoản vay`} sx={{ display: { xs: 'none', sm: 'flex' } }} />
+      </Box>
+
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(3, 1fr)' }, border: '1px solid', borderColor: 'divider', borderRadius: '10px', mb: 2, overflow: 'hidden' }}>
+        <Metric icon={<CircleDollarSign size={16} />} label="Dư nợ còn lại" value={money(outstanding)} />
+        <Metric icon={<CalendarClock size={16} />} label="Khoản tối thiểu đã khai báo" value={money(minimumRequired)} />
+        <Box sx={{ gridColumn: { xs: 'span 2', md: 'auto' }, p: 1.5, bgcolor: 'action.hover' }}>
+          <MuiCurrencyInput label="Ngân sách trả mỗi tháng" value={budget} onChange={setBudget} showCalculator={false} showDenominations={false} />
+        </Box>
+      </Box>
+
+      {error === 'no_debt' ? <Alert severity="info">Thêm khoản vay vào sổ để lập kế hoạch trả nợ.</Alert>
+        : error === 'below_minimum' ? <Alert severity="warning">Ngân sách cần ít nhất {money(minimumRequired)} để đáp ứng tổng khoản trả tối thiểu đã khai báo.</Alert>
+          : error === 'not_amortizing' ? <Alert severity="error">Khoản trả hiện tại không đủ bù lãi phát sinh. Hãy tăng ngân sách hoặc kiểm tra lãi suất và khoản trả tối thiểu.</Alert>
+            : error ? <Alert severity="warning">Thời gian trả nợ vượt quá giới hạn mô phỏng 50 năm.</Alert> : (
+              <>
+                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.25, mb: 2 }}>
+                  <PlanCard title="Avalanche" subtitle="Dồn thêm tiền vào khoản lãi cao trước" months={avalanche.months} interest={avalanche.totalInterest} totalPaid={avalanche.totalPaid} active={avalancheSaves} />
+                  <PlanCard title="Snowball" subtitle="Dồn thêm tiền vào dư nợ nhỏ trước" months={snowball.months} interest={snowball.totalInterest} totalPaid={snowball.totalPaid} active={snowballSaves} />
+                </Box>
+                <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: '10px', p: { xs: 1.5, sm: 2 } }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, mb: 1 }}>
+                    <Box><Typography variant="body2" sx={{ fontWeight: 700 }}>Dư nợ dự kiến</Typography><Typography variant="caption" color="text.secondary">Ước tính theo tháng, cho đến khi trả hết</Typography></Box>
+                    <Select size="small" value={period} onChange={event => setPeriod(event.target.value as Period)} inputProps={{ 'aria-label': 'Khoảng thời gian biểu đồ trả nợ' }} sx={{ minWidth: 118 }}>
+                      <MenuItem value="month">Theo tháng</MenuItem><MenuItem value="year">Theo năm</MenuItem>
+                    </Select>
+                  </Box>
+                  <Box sx={{ height: 190, width: '100%' }}>
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart data={chartData} margin={{ top: 8, right: 12, left: 4, bottom: 2 }}>
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border-subtle, #e2e8f0)" />
+                        <XAxis dataKey="label" tick={{ fontSize: 10 }} interval="preserveStartEnd" />
+                        <YAxis tick={{ fontSize: 10 }} width={55} tickFormatter={value => value >= 1_000_000 ? `${Math.round(value / 1_000_000)}tr` : `${Math.round(value / 1000)}k`} />
+                        <Tooltip formatter={value => money(Number(value))} />
+                        <Line name="Avalanche" dataKey="avalanche" type="monotone" stroke="#397866" strokeWidth={2.5} dot={false} />
+                        <Line name="Snowball" dataKey="snowball" type="monotone" stroke="#D49A45" strokeWidth={2} dot={false} />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </Box>
+                  {avalanche.totalInterest === snowball.totalInterest && avalanche.months === snowball.months && <Typography variant="caption" color="text.secondary">Với các khoản vay hiện có, hai cách trả cho kết quả tương đương.</Typography>}
+                </Box>
+              </>
+            )}
+      {owed.some(debt => !debt.minimumPayment) && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5 }}><ArrowDownWideNarrow size={13} style={{ verticalAlign: 'middle', marginRight: 4 }} />Một số khoản vay chưa có khoản trả tối thiểu; mô phỏng phân bổ phần ngân sách còn lại theo phương pháp đã chọn.</Typography>}
+      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.25 }}>Ước tính dùng lãi suất tháng đã khai báo; chưa gồm phí và cách tính lãi riêng của bên cho vay. Số dư thực tế chỉ đổi khi bạn ghi nhận thanh toán.</Typography>
     </Card>
   );
 }
 
-function PlanCard({ title, subtitle, months, interest, badges }: { title: string; subtitle: string; months: number; interest: number; badges: string[] }) {
+function Metric({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
+  return <Box sx={{ p: 1.5, minWidth: 0, borderRight: { xs: 'none', md: '1px solid' }, borderBottom: { xs: '1px solid', md: 'none' }, borderColor: 'divider' }}>
+    <Box sx={{ display: 'flex', gap: 0.75, alignItems: 'center', color: 'text.secondary', mb: 0.5 }}>{icon}<Typography variant="caption">{label}</Typography></Box>
+    <Typography variant="body1" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{value}</Typography>
+  </Box>;
+}
+
+function PlanCard({ title, subtitle, months, interest, totalPaid, active }: { title: string; subtitle: string; months: number; interest: number; totalPaid: number; active: boolean }) {
   const years = Math.floor(months / 12);
   const duration = years ? `${years} năm ${months % 12} tháng` : `${months} tháng`;
-  return (
-    <Box sx={{ p: 1.75, borderRadius: '6px', bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider' }}>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, alignItems: 'flex-start' }}>
-        <Box><Typography variant="body2" sx={{ fontWeight: 600 }}>{title}</Typography><Typography variant="caption" color="text.secondary">{subtitle}</Typography></Box>
-        <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap', justifyContent: 'flex-end' }}>{badges.map(badge => <Typography key={badge} component="span" variant="caption" sx={{ px: 0.75, py: 0.25, borderRadius: '4px', bgcolor: 'action.selected', color: 'text.primary' }}>{badge}</Typography>)}</Box>
-      </Box>
-      <Divider sx={{ my: 1 }} />
-      <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1 }}>
-        <Box><Typography variant="caption" color="text.secondary">Trả hết sau</Typography><Typography variant="h6" sx={{ fontWeight: 600 }}>{duration}</Typography></Box>
-        <Box><Typography variant="caption" color="text.secondary">Tổng lãi ước tính</Typography><Typography variant="h6" sx={{ fontWeight: 600 }}>{money(interest)}</Typography></Box>
-      </Box>
+  return <Box sx={{ p: 1.75, borderRadius: '10px', border: '1px solid', borderColor: active ? 'success.main' : 'divider', bgcolor: active ? 'success.light' : 'background.paper' }}>
+    <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, alignItems: 'flex-start' }}>
+      <Box><Typography variant="body2" sx={{ fontWeight: 700 }}>{title}</Typography><Typography variant="caption" color="text.secondary">{subtitle}</Typography></Box>
+      {active && <Chip size="small" color="success" label="Ít lãi hơn" />}
     </Box>
-  );
+    <Divider sx={{ my: 1.25 }} />
+    <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1 }}>
+      <Box><Typography variant="caption" color="text.secondary">Dự kiến tất toán</Typography><Typography variant="h6" sx={{ fontWeight: 700 }}>{duration}</Typography></Box>
+      <Box><Typography variant="caption" color="text.secondary">Tổng lãi ước tính</Typography><Typography variant="h6" sx={{ fontWeight: 700, color: 'warning.dark' }}>{money(interest)}</Typography></Box>
+    </Box>
+    <Typography variant="caption" color="text.secondary">Tổng tiền dự kiến thanh toán: {money(totalPaid)}</Typography>
+  </Box>;
 }

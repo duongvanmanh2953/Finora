@@ -82,6 +82,7 @@ import {
 import { useFinance } from '../store';
 import { money, todayKey, uid, formatVnMonth, formatVnDate, goalSaved } from '../lib/finance';
 import { syncSalaryToPayroll } from '../lib/payrollEngine';
+import { recordInvestmentSnapshot } from '../lib/investmentHistory';
 import { parseVietnameseCommand, type ParsedCommand } from '../lib/nlpParser';
 import { detectDuplicateTransaction } from '../lib/transactionParser';
 import { voiceManager, type VoiceStatus } from '../lib/voiceInput';
@@ -1557,9 +1558,11 @@ export function SmartQuickEntryModal({
           note: parsed.note,
           status: 'completed'
         };
+        const investments = [...(d.investments || []), inv];
         return {
           ...d,
-          investments: [...(d.investments || []), inv],
+          investments,
+          investmentSnapshots: recordInvestmentSnapshot(investments, d.investmentSnapshots, new Date().toISOString()),
           transactions: [newTx, ...d.transactions]
         };
       });
@@ -1975,9 +1978,11 @@ export function SmartQuickEntryModal({
           note: `Đầu tư AI: ${aiText}`,
           status: 'completed'
         };
+        const investments = [...(d.investments || []), newAsset];
         return {
           ...d,
-          investments: [...(d.investments || []), newAsset],
+          investments,
+          investmentSnapshots: recordInvestmentSnapshot(investments, d.investmentSnapshots, new Date().toISOString()),
           transactions: [newTx, ...d.transactions],
           user: {
             ...d.user,

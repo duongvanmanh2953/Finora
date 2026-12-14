@@ -25,7 +25,7 @@ import {
   ToggleButton,
   Tooltip
 } from '@mui/material';
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from 'recharts';
 
 import { useFinance } from '../../store';
 import { budgetSpent, money, monthKey, uid } from '../../lib/finance';
@@ -80,6 +80,23 @@ export default function Budgets() {
   const [error, setError] = useState('');
 
   const budgets = data.budgets.filter(b => b.month === month);
+  const budgetHistory = Array.from({ length: 6 }, (_, index) => {
+    const date = new Date(`${month}-01T12:00:00`);
+    date.setMonth(date.getMonth() - (5 - index));
+    const monthId = monthKey(date);
+    const rows = data.budgets.filter(item => item.month === monthId);
+    const totalBudget = rows.find(item => !item.categoryId);
+    const limit = totalBudget?.limit ?? rows.filter(item => item.categoryId).reduce((sum, item) => sum + item.limit, 0);
+    const spent = totalBudget
+      ? budgetSpent(totalBudget, data.transactions)
+      : rows.filter(item => item.categoryId).reduce((sum, item) => sum + budgetSpent(item, data.transactions), 0);
+    return {
+      month: monthId,
+      label: new Intl.DateTimeFormat('vi-VN', { month: 'short' }).format(date),
+      limit: limit > 0 ? limit : undefined,
+      spent: limit > 0 ? spent : undefined
+    };
+  });
 
   const start = (b?: Budget) => {
     if (!b && !canAddBudget(data)) {
@@ -251,11 +268,34 @@ export default function Budgets() {
                 <XAxis type="number" tickFormatter={value => new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(Number(value))} />
                 <YAxis type="category" dataKey="name" width={110} tick={{ fontSize: 11 }} />
                 <ChartTooltip cursor={false} formatter={value => money(Number(value))} />
+                <Legend />
                 <Bar dataKey="limit" name="Hạn mức" fill="var(--chart-grid, #9AA8A3)" radius={[0, 4, 4, 0]} />
                 <Bar dataKey="spent" name="Đã chi" fill="var(--accent-expense, #D65B58)" radius={[0, 4, 4, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </Box>
+        </Card>
+      )}
+
+      {activeTab === 'categories' && (
+        <Card variant="outlined" sx={{ p: { xs: 1.5, sm: 2 }, mb: 2.5, borderRadius: '10px' }}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>Ngân sách và chi tiêu qua 6 tháng</Typography>
+          <Typography variant="caption" color="text.secondary">So sánh hạn mức với chi tiêu trong các ngân sách đã lập; tháng thiếu ngân sách không được ước lượng.</Typography>
+          {budgetHistory.filter(item => item.limit !== undefined && item.limit > 0).length < 2 ? (
+            <Alert severity="info" sx={{ mt: 1.5 }}>Lưu ngân sách ở ít nhất hai tháng để xem xu hướng đối chiếu.</Alert>
+          ) : <Box role="img" aria-label="Biểu đồ cột so sánh hạn mức và chi tiêu theo tháng" sx={{ width: '100%', height: 250, mt: 1.5 }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={budgetHistory} margin={{ top: 8, right: 16, bottom: 4, left: 8 }}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                <XAxis dataKey="label" />
+                <YAxis width={66} tickFormatter={value => new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(Number(value))} />
+                <ChartTooltip cursor={false} formatter={value => money(Number(value))} />
+                <Legend />
+                <Bar dataKey="limit" name="Hạn mức" fill="var(--chart-net)" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="spent" name="Đã chi" fill="var(--accent-expense)" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </Box>}
         </Card>
       )}
 

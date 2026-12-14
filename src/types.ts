@@ -95,6 +95,10 @@ export interface GoalContribution {
   termMonths?: number;
   maturityDate?: string;
   scheduled?: boolean;
+  /** Interest actually credited by the financial institution, entered by the user. */
+  creditedInterest?: Money;
+  interestReceivedDate?: string;
+  interestTransactionId?: string;
 }
 
 export interface SavingsGoal {
@@ -195,6 +199,8 @@ export interface InvestmentSnapshot {
   capturedAt: string;
   totalValue: Money;
   totalCostBasis: Money;
+  /** Number of tracked investment positions at this checkpoint (not units/shares). */
+  assetCount?: number;
   /** Per asset class valuation captured alongside the portfolio total. */
   assetClassValues?: Partial<Record<AssetClass, Money>>;
   assetClassCostBasis?: Partial<Record<AssetClass, Money>>;
@@ -209,6 +215,9 @@ export interface InvestmentAsset {
   totalCostBasis: Money;
   currentUnitPrice: Money;
   annualYieldRate?: number;
+  /** Planned contribution amount and interval for forward projections. */
+  recurringContributionAmount?: Money;
+  recurringContributionIntervalMonths?: number;
   accountId?: string;
   updatedAt: string;
   targetTakeProfit?: Money;

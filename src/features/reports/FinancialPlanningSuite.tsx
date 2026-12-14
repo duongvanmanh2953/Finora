@@ -5,7 +5,7 @@ import {
 } from '@mui/material';
 import { CalendarClock, ChartNoAxesCombined, HeartPulse, Landmark } from 'lucide-react';
 import {
-  CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip as RechartsTooltip, XAxis, YAxis
+  Bar, CartesianGrid, ComposedChart, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip as RechartsTooltip, XAxis, YAxis
 } from 'recharts';
 import { useFinance } from '../../store';
 import { balance, goalSaved, money, netWorth, todayKey } from '../../lib/finance';
@@ -85,7 +85,11 @@ function NetWorthHistoryPanel() {
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" />
                 <XAxis dataKey="label" tick={{ fontSize: 11, fill: 'var(--text-secondary)' }} />
                 <YAxis tickFormatter={value => balanceVisible ? `${(Number(value) / 1e6).toFixed(0)}tr` : '••'} tick={{ fontSize: 10, fill: 'var(--text-secondary)' }} width={48} />
-                <RechartsTooltip formatter={(value: any) => [balanceVisible ? `${money(Number(value))}₫` : '••••••', 'Tài sản ròng']} />
+                <RechartsTooltip
+                  formatter={(value: any) => [balanceVisible ? `${money(Number(value))}₫` : '••••••', 'Tài sản ròng']}
+                  contentStyle={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', borderRadius: 8, color: 'var(--text-primary)', boxShadow: '0 8px 24px rgba(20, 24, 22, 0.18)' }}
+                  labelStyle={{ color: 'var(--text-secondary)' }}
+                />
                 <Line dataKey="value" name="Tài sản ròng" type="monotone" stroke="var(--brand-primary)" strokeWidth={2.5} dot={{ r: 3 }} />
               </LineChart>
             </ResponsiveContainer>
@@ -122,7 +126,7 @@ function CashflowForecastPanel() {
     return Array.from({ length: 6 }, (_, index) => {
       const monthDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + index + 1, 1));
       const month = monthDate.toISOString().slice(0, 7);
-      return { month, label: monthLabel(month), balance: Math.round(cash + netMonthly * (index + 1) - (index === 0 ? Number(oneOffExpense) || 0 : 0)) };
+      return { month, label: monthLabel(month), balance: Math.round(cash + netMonthly * (index + 1) - (index === 0 ? Number(oneOffExpense) || 0 : 0)), income: Math.round(baseIncome * (1 + incomeChange / 100)), expense: Math.round(baseExpense + (index === 0 ? Number(oneOffExpense) || 0 : 0)), net: Math.round(netMonthly - (index === 0 ? Number(oneOffExpense) || 0 : 0)) };
     });
   }, [data, incomeChange, oneOffExpense]);
   if (!data || !forecast) return null;
@@ -141,16 +145,24 @@ function CashflowForecastPanel() {
       {firstNegative && <Alert severity="warning" sx={{ mt: 1 }}>Kịch bản này cho thấy số dư có thể âm từ {firstNegative.label}. Hãy điều chỉnh thu nhập, chi phí hoặc khoản dự phòng.</Alert>}
       <Box sx={{ width: '100%', height: 220, mt: 1.5, minWidth: 0 }}>
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={forecast} margin={{ left: 4, right: 12, top: 8, bottom: 4 }}>
+        <ComposedChart data={forecast} margin={{ left: 4, right: 12, top: 8, bottom: 4 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" />
             <XAxis dataKey="label" tick={{ fontSize: 11, fill: 'var(--text-secondary)' }} />
-            <YAxis tickFormatter={value => balanceVisible ? `${(Number(value) / 1e6).toFixed(0)}tr` : '••'} tick={{ fontSize: 10, fill: 'var(--text-secondary)' }} width={48} />
-            <RechartsTooltip formatter={(value: any) => [balanceVisible ? `${money(Number(value))}₫` : '••••••', 'Số dư ước tính']} />
-            <Line dataKey="balance" name="Số dư ước tính" type="monotone" stroke="var(--accent-income-fill)" strokeWidth={2.5} dot={{ r: 3 }} />
-          </LineChart>
+          <YAxis yAxisId="cash" tickFormatter={value => balanceVisible ? `${(Number(value) / 1e6).toFixed(0)}tr` : '••'} tick={{ fontSize: 10, fill: 'var(--text-secondary)' }} width={48} />
+            <RechartsTooltip
+            formatter={(value: any, name: string | number | undefined) => [balanceVisible ? `${money(Number(value))}₫` : '••••••', String(name || '')]}
+              contentStyle={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', borderRadius: 8, color: 'var(--text-primary)', boxShadow: '0 8px 24px rgba(20, 24, 22, 0.18)' }}
+              labelStyle={{ color: 'var(--text-secondary)' }}
+            />
+          <ReferenceLine yAxisId="cash" y={0} stroke="var(--text-secondary)" strokeDasharray="4 3" />
+          <Bar yAxisId="cash" dataKey="income" name="Thu nhập dự kiến" fill="#3977C5" radius={[3, 3, 0, 0]} />
+          <Bar yAxisId="cash" dataKey="expense" name="Chi phí dự kiến" fill="#D85A54" radius={[3, 3, 0, 0]} />
+          <Line yAxisId="cash" dataKey="net" name="Dòng tiền ròng dự kiến" type="monotone" stroke="#8656C7" strokeWidth={2.5} strokeDasharray="5 3" dot={{ r: 3 }} />
+          <Line yAxisId="cash" dataKey="balance" name="Số dư cuối tháng dự kiến" type="monotone" stroke="#2F9B67" strokeWidth={2.5} dot={{ r: 3 }} />
+        </ComposedChart>
         </ResponsiveContainer>
       </Box>
-      <Typography variant="caption" color="text.secondary">Dự báo dùng số dư tiền mặt/tài khoản hiện tại; chưa tính biến động thị trường hoặc khoản chưa ghi nhận.</Typography>
+      <Typography variant="caption" color="text.secondary">Cột xanh là thu, cột đỏ là chi; đường tím nét đứt là dòng tiền ròng, đường xanh là số dư cuối tháng. Các chuỗi dùng chung thang tiền để dễ so sánh. Dự báo dùng số dư hiện tại, chưa tính biến động thị trường hoặc khoản chưa ghi nhận.</Typography>
     </Card>
   );
 }

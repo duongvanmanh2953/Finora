@@ -18,6 +18,6 @@ export function recordInvestmentSnapshot(
   }, {} as NonNullable<InvestmentSnapshot['assetClassCostBasis']>);
   const day = capturedAt.slice(0, 10);
   const next = history.filter(point => point.capturedAt.slice(0, 10) !== day);
-  next.push({ capturedAt, totalValue, totalCostBasis, assetClassValues, assetClassCostBasis });
+  next.push({ capturedAt, totalValue, totalCostBasis, assetCount: investments.length, assetClassValues, assetClassCostBasis });
   return next.sort((a, b) => a.capturedAt.localeCompare(b.capturedAt)).slice(-1000);
 }

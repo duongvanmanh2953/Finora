@@ -28,6 +28,7 @@ import ShieldRounded from '@mui/icons-material/ShieldRounded';
 
 import { useFinance } from '../../store';
 import { money, todayKey } from '../../lib/finance';
+import { recordInvestmentSnapshot } from '../../lib/investmentHistory';
 import { AssetLogoBadge } from '../../lib/brandBadges';
 import {
   calculateAccruedInterest,
@@ -188,10 +189,14 @@ export function UnifiedPortfolioDashboard({
   // Delete an asset holding
   const handleDeleteAsset = async (id: string, name: string) => {
     if (!window.confirm(`Bạn có chắc chắn muốn xóa tài sản "${name}" khỏi danh mục?`)) return;
-    await update(d => ({
-      ...d,
-      investments: (d.investments || []).filter(item => item.id !== id)
-    }), `Đã xóa tài sản ${name}`);
+    await update(d => {
+      const investments = (d.investments || []).filter(item => item.id !== id);
+      return {
+        ...d,
+        investments,
+        investmentSnapshots: recordInvestmentSnapshot(investments, d.investmentSnapshots, new Date().toISOString())
+      };
+    }, `Đã xóa tài sản ${name}`);
   };
 
   return (
@@ -561,7 +566,7 @@ export function UnifiedPortfolioDashboard({
         </Box>
       </Paper>
 
-      <InvestmentAllocationPanel assets={filteredAssets} transactions={data?.investmentTransactions || []} />
+      <InvestmentAllocationPanel assets={enrichedAssets} transactions={data?.investmentTransactions || []} />
 
       {/* 3. Main Content: Bento Grid View or Detailed Table View */}
       {filteredAssets.length === 0 ? (

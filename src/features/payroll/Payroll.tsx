@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import { PrivateAmount } from '../../components/common/PrivateAmount';
+import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from 'recharts';
 import {
   Box,
   Button,
@@ -366,6 +367,11 @@ export default function Payroll() {
       avgNet
     };
   }, [payrolls]);
+  const payrollTrend = useMemo(() => payrolls
+    .filter(record => record.status === 'paid')
+    .sort((a, b) => a.month.localeCompare(b.month))
+    .slice(-12)
+    .map(record => ({ month: formatVnMonth(record.month), gross: record.grossIncome, net: record.netSalary })), [payrolls]);
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -871,6 +877,28 @@ export default function Payroll() {
               </Typography>
             </Paper>
           </Box>
+
+          <Card variant="outlined" sx={{ p: { xs: 1.5, sm: 2 }, borderRadius: '10px' }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>Lương Gross và thực nhận Net theo tháng</Typography>
+            <Typography variant="caption" color="text.secondary">Tối đa 12 kỳ đã thanh toán; phiếu đang chờ nhận không tính vào lịch sử thực nhận.</Typography>
+            {payrollTrend.length < 2 ? (
+              <Alert severity="info" sx={{ mt: 1.5 }}>Cần ít nhất hai kỳ lương đã thanh toán để so sánh xu hướng.</Alert>
+            ) : (
+              <Box role="img" aria-label="Biểu đồ lương Gross và Net theo tháng đã thanh toán" sx={{ width: '100%', height: 260, mt: 1.25 }}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={payrollTrend} margin={{ top: 8, right: 12, bottom: 4, left: 8 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--chart-grid)" />
+                    <XAxis dataKey="month" tick={{ fontSize: 10 }} />
+                    <YAxis width={70} tickFormatter={value => new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(Number(value))} />
+                    <ChartTooltip cursor={false} formatter={value => money(Number(value))} />
+                    <Legend />
+                    <Bar dataKey="gross" name="Gross" fill="var(--chart-net)" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="net" name="Thực nhận Net" fill="var(--accent-income)" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </Box>
+            )}
+          </Card>
 
           {/* History Records Table */}
           <Card sx={{ p: 0, overflow: 'hidden' }}>

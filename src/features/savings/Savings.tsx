@@ -24,7 +24,8 @@ import {
   ToggleButtonGroup,
   ToggleButton,
   IconButton,
-  Tooltip
+  Tooltip,
+  TextField
 } from '@mui/material';
 import { CartesianGrid, Line, LineChart, Bar, BarChart, Legend, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from 'recharts';
 
@@ -75,6 +76,9 @@ export default function Savings() {
   const [deleting, setDeleting] = useState<SavingsGoal | null>(null);
   const [contribute, setContribute] = useState<SavingsGoal | null>(null);
   const [history, setHistory] = useState<SavingsGoal | null>(null);
+  const [interestEntry, setInterestEntry] = useState<{ goalId: string; contributionId: string } | null>(null);
+  const [interestAmount, setInterestAmount] = useState('');
+  const [interestDate, setInterestDate] = useState(todayKey());
   const [amount, setAmount] = useState('');
   const [source, setSource] = useState(data.accounts[0]?.id || '');
   const [error, setError] = useState('');
@@ -135,7 +139,7 @@ export default function Savings() {
   const maturitySeries = useMemo(() => {
     const grouped = new Map<string, { label: string; interest: number }>();
     data.goals.flatMap(goal => goal.contributions || []).forEach(contribution => {
-      if (!contribution.maturityDate || !contribution.annualInterestRate || !contribution.termMonths) return;
+      if (!contribution.maturityDate || !contribution.annualInterestRate || !contribution.termMonths || contribution.creditedInterest !== undefined) return;
       const date = new Date(`${contribution.maturityDate}T00:00:00`);
       const key = insightPeriod === 'year' ? String(date.getFullYear())
         : insightPeriod === 'month' ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
@@ -153,13 +157,15 @@ export default function Savings() {
   const savingsProjection = useMemo(() => {
     const today = new Date(`${todayKey()}T00:00:00`);
     const lots: Array<{ principal: number; annualRate: number; startDate: string; maturityDate: string }> = [];
-    let principal = data.goals.reduce((sum, goal) => sum + goalSaved(goal), 0);
-    data.goals.flatMap(goal => goal.contributions || []).forEach(contribution => {
-      if (contribution.maturityDate && contribution.annualInterestRate && contribution.termMonths) {
+    const allContributions = data.goals.flatMap(goal => goal.contributions || []);
+    let principal = allContributions.reduce((sum, contribution) => sum + contribution.amount, 0);
+    const creditedInterest = allContributions.reduce((sum, contribution) => sum + (contribution.creditedInterest || 0), 0);
+    allContributions.forEach(contribution => {
+      if (contribution.maturityDate && contribution.annualInterestRate && contribution.termMonths && contribution.creditedInterest === undefined) {
         lots.push({ principal: contribution.amount, annualRate: contribution.annualInterestRate, startDate: contribution.date, maturityDate: contribution.maturityDate });
       }
     });
-    const rows = [{ month: 0, label: 'Hiện tại', principal, maturedValue: principal }];
+    const rows = [{ month: 0, label: 'Hiện tại', principal, maturedValue: principal + creditedInterest }];
     let maturedInterest = lots.filter(lot => lot.maturityDate <= todayKey()).reduce((sum, lot) => sum + calculateDepositLotInterest(lot.principal, lot.annualRate, lot.startDate, lot.maturityDate).interest, 0);
     for (let month = 1; month <= 60; month++) {
       const monthDate = addMonths(new Date(today.getFullYear(), today.getMonth(), 1), month);
@@ -176,14 +182,23 @@ export default function Savings() {
       lots.filter(lot => lot.maturityDate.slice(0, 7) === key).forEach(lot => {
         maturedInterest += calculateDepositLotInterest(lot.principal, lot.annualRate, lot.startDate, lot.maturityDate).interest;
       });
-      rows.push({ month, label: format(monthDate, 'MM/yy'), principal, maturedValue: principal + maturedInterest });
+      rows.push({ month, label: format(monthDate, 'MM/yy'), principal, maturedValue: principal + creditedInterest + maturedInterest });
     }
     return rows;
   }, [data.goals]);
   const expectedMaturityInterest = data.goals.flatMap(goal => goal.contributions || []).reduce((sum, contribution) => {
-    if (!contribution.maturityDate || !contribution.annualInterestRate) return sum;
+    if (!contribution.maturityDate || !contribution.annualInterestRate || contribution.creditedInterest !== undefined) return sum;
     return sum + calculateDepositLotInterest(contribution.amount, contribution.annualInterestRate, contribution.date, contribution.maturityDate).interest;
   }, 0);
+  const recordedInterestByGoal = useMemo(() => data.goals.flatMap(goal => {
+    const recordedLots = (goal.contributions || []).filter(item => item.creditedInterest !== undefined && item.maturityDate && item.annualInterestRate !== undefined);
+    if (!recordedLots.length) return [];
+    return [{
+      name: goal.name,
+      actual: recordedLots.reduce((sum, item) => sum + (item.creditedInterest || 0), 0),
+      expected: recordedLots.reduce((sum, item) => sum + calculateDepositLotInterest(item.amount, item.annualInterestRate || 0, item.date, item.maturityDate!).interest, 0)
+    }];
+  }), [data.goals]);
   const monthlyPlanGoals = data.goals.filter(goal => goal.planType === 'monthly' && (goal.monthlyContribution || 0) > 0);
 
   const start = (g?: SavingsGoal) => {
@@ -329,15 +344,71 @@ export default function Savings() {
   };
 
   const handleDeleteContribution = (goalId: string, contribId: string) => {
+    const linkedTransactionId = data.goals.find(goal => goal.id === goalId)?.contributions.find(item => item.id === contribId)?.interestTransactionId;
     update(d => ({
       ...d,
       goals: d.goals.map(g =>
         g.id === goalId
           ? { ...g, contributions: g.contributions.filter(c => c.id !== contribId) }
           : g
-      )
+      ),
+      transactions: linkedTransactionId ? d.transactions.filter(transaction => transaction.id !== linkedTransactionId) : d.transactions
     }), 'Đã xóa bản ghi đóng góp tiết kiệm!');
     setHistory(prev => (prev ? { ...prev, contributions: prev.contributions.filter(c => c.id !== contribId) } : null));
+  };
+
+  const saveActualInterest = () => {
+    if (!interestEntry) return;
+    const value = Number(interestAmount);
+    if (!interestAmount.trim() || !Number.isInteger(value) || value < 0 || !interestDate || interestDate > todayKey()) {
+      setError('Nhập tiền lãi thực nhận không âm và ngày nhận hợp lệ trong quá khứ.');
+      return;
+    }
+    const existingContribution = data.goals.find(goal => goal.id === interestEntry.goalId)?.contributions.find(item => item.id === interestEntry.contributionId);
+    if (!existingContribution) return;
+    const transactionId = existingContribution.interestTransactionId || uid();
+    const goalAccountId = data.goals.find(goal => goal.id === interestEntry.goalId)?.accountId || existingContribution.accountId;
+    const interestTransaction: Transaction = {
+      id: transactionId,
+      name: 'Lãi tiết kiệm thực nhận',
+      amount: value,
+      type: 'income',
+      accountId: goalAccountId,
+      date: interestDate,
+      method: 'Lãi tiền gửi',
+      note: `Lãi thực nhận cho khoản góp ${existingContribution.date}`,
+      status: 'completed',
+      incomeSourceType: 'investment_yield'
+    };
+    update(current => ({
+      ...current,
+      goals: current.goals.map(goal => goal.id !== interestEntry.goalId ? goal : {
+        ...goal,
+        contributions: goal.contributions.map(item => item.id !== interestEntry.contributionId ? item : {
+          ...item,
+          creditedInterest: value,
+          interestReceivedDate: interestDate,
+          interestTransactionId: value > 0 ? transactionId : undefined
+        })
+      }),
+      transactions: value > 0
+        ? current.transactions.some(transaction => transaction.id === transactionId)
+          ? current.transactions.map(transaction => transaction.id === transactionId ? interestTransaction : transaction)
+          : [interestTransaction, ...current.transactions]
+        : current.transactions.filter(transaction => transaction.id !== existingContribution.interestTransactionId)
+    }), 'Đã lưu lãi tiết kiệm thực nhận.');
+    setHistory(current => current ? {
+      ...current,
+      contributions: current.contributions.map(item => item.id !== interestEntry.contributionId ? item : {
+        ...item,
+        creditedInterest: value,
+        interestReceivedDate: interestDate,
+        interestTransactionId: value > 0 ? transactionId : undefined
+      })
+    } : current);
+    setInterestEntry(null);
+    setInterestAmount('');
+    setError('');
   };
 
   return (
@@ -448,7 +519,26 @@ export default function Savings() {
           {savingsInsight === 'saved' && <Box sx={{ mt: 2.5, pt: 2, borderTop: '1px solid', borderColor: 'divider' }}>
             <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>Tăng trưởng dự kiến của kế hoạch góp</Typography>
             <Typography variant="caption" color="text.secondary">Bao gồm khoản góp hàng tháng đã cài và phần lãi dự kiến khi từng khoản tiền gửi đến hạn.</Typography>
-            <Box sx={{ width: '100%', height: 280, mt: 1 }}><ResponsiveContainer width="100%" height="100%"><LineChart data={savingsProjection} margin={{ top: 8, right: 12, bottom: 4, left: 8 }}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="label" interval={5} /><YAxis width={76} tickFormatter={value => new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(value)} /><ChartTooltip cursor={false} formatter={value => money(Number(value))} /><Line type="monotone" dataKey="principal" name="Tổng vốn góp dự kiến" stroke="#6D83A8" strokeWidth={2} dot={false} /><Line type="stepAfter" dataKey="maturedValue" name="Vốn + lãi đã tới hạn (ước tính)" stroke="#D89B45" strokeWidth={2.5} dot={false} /></LineChart></ResponsiveContainer></Box>
+            <Box sx={{ width: '100%', height: 280, mt: 1 }}><ResponsiveContainer width="100%" height="100%"><LineChart data={savingsProjection} margin={{ top: 8, right: 12, bottom: 4, left: 8 }}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="label" interval={5} /><YAxis width={76} tickFormatter={value => new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(value)} /><ChartTooltip cursor={false} formatter={value => money(Number(value))} /><Line type="monotone" dataKey="principal" name="Vốn đã góp + kế hoạch góp" stroke="#6D83A8" strokeWidth={2} dot={false} /><Line type="stepAfter" dataKey="maturedValue" name="Vốn + lãi thực nhận và ước tính" stroke="#D89B45" strokeWidth={2.5} dot={false} /></LineChart></ResponsiveContainer></Box>
+          </Box>}
+          {savingsInsight === 'saved' && <Box sx={{ mt: 2.5, pt: 2, borderTop: '1px solid', borderColor: 'divider' }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>Lãi thực nhận so với ước tính</Typography>
+            <Typography variant="caption" color="text.secondary">Chỉ gồm các khoản đã nhập lãi ngân hàng thực trả; ước tính được tính lại cho đúng các khoản đó.</Typography>
+            {recordedInterestByGoal.length ? (
+              <Box sx={{ width: '100%', height: Math.max(220, recordedInterestByGoal.length * 48), mt: 1 }}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={recordedInterestByGoal} layout="vertical" margin={{ top: 4, right: 16, bottom: 4, left: 8 }}>
+                    <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                    <XAxis type="number" tickFormatter={value => new Intl.NumberFormat('vi-VN', { notation: 'compact' }).format(Number(value))} />
+                    <YAxis type="category" dataKey="name" width={112} tick={{ fontSize: 10 }} />
+                    <ChartTooltip cursor={false} formatter={value => money(Number(value))} />
+                    <Legend />
+                    <Bar dataKey="expected" name="Ước tính" fill="#6D83A8" />
+                    <Bar dataKey="actual" name="Thực nhận" fill="#4F8A78" />
+                  </BarChart>
+                </ResponsiveContainer>
+              </Box>
+            ) : <Alert severity="info" sx={{ mt: 1.5 }}>Khi khoản gửi đến hạn, mở lịch sử đóng góp để nhập lãi ngân hàng thực trả. Finora không suy ra lãi đã nhận từ lãi suất dự kiến.</Alert>}
           </Box>}
           {savingsInsight === 'saved' && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>Lãi là ước tính lãi đơn theo số ngày giữ từng khoản tới ngày đáo hạn; chưa gồm thuế/phí và cách tính riêng của ngân hàng. Đây không phải lãi đã nhận, và lịch góp tương lai chỉ là kế hoạch.</Typography>}
         </DialogContent>
@@ -1007,8 +1097,14 @@ export default function Savings() {
                   <span>{dateLabel(c.date)} · {data.accounts.find(account => account.id === c.accountId)?.name || 'Tài khoản nguồn'}</span>
                   {c.maturityDate && <Typography variant="caption" color="text.secondary">Đáo hạn {dateLabel(c.maturityDate)} · lãi dự kiến {money(calculateDepositLotInterest(c.amount, c.annualInterestRate || 0, c.date, c.maturityDate).interest)}</Typography>}
                 </Box>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                   <strong style={{ color: 'var(--accent-income)' }}>+{<PrivateAmount>{money(c.amount)}</PrivateAmount>}</strong>
+                  {c.maturityDate && c.maturityDate <= todayKey() && <Button size="small" variant="outlined" onClick={() => {
+                    setInterestEntry({ goalId: history!.id, contributionId: c.id });
+                    setInterestAmount(c.creditedInterest === undefined ? '' : String(c.creditedInterest));
+                    setInterestDate(c.interestReceivedDate || todayKey());
+                    setError('');
+                  }}>{c.creditedInterest === undefined ? 'Ghi lãi nhận' : 'Sửa lãi nhận'}</Button>}
                   <IconButton
                     size="small"
                     color="error"
@@ -1030,6 +1126,20 @@ export default function Savings() {
         </DialogContent>
         <DialogActions sx={{ p: 2 }}>
           <Button onClick={() => setHistory(null)}>Đóng</Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={Boolean(interestEntry)} onClose={() => setInterestEntry(null)} fullWidth maxWidth="xs">
+        <DialogTitle>Ghi nhận lãi tiết kiệm thực nhận</DialogTitle>
+        <DialogContent dividers sx={{ display: 'grid', gap: 1.5 }}>
+          <Typography variant="body2" color="text.secondary">Nhập số lãi ngân hàng thực trả. Số tiền sẽ được cộng vào tài khoản của mục tiêu và lưu riêng với lãi ước tính.</Typography>
+          <TextField label="Lãi thực nhận (₫)" type="number" value={interestAmount} onChange={event => setInterestAmount(event.target.value)} slotProps={{ htmlInput: { min: 0, step: 1 } }} autoFocus />
+          <TextField label="Ngày nhận lãi" type="date" value={interestDate} onChange={event => setInterestDate(event.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
+          {error && <Alert severity="error">{error}</Alert>}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setInterestEntry(null)}>Hủy</Button>
+          <Button variant="contained" onClick={saveActualInterest}>Lưu lãi nhận</Button>
         </DialogActions>
       </Dialog>
 

@@ -5,7 +5,7 @@ import type { Debt } from '../../types';
 import { debtRemaining, money } from '../../lib/finance';
 import { calculateDebtPayoffPlan } from '../../lib/debtPayoffPlanner';
 import { MuiCurrencyInput } from '../../components/mui/MuiInputs';
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
 type Period = 'month' | 'year';
 
@@ -22,15 +22,27 @@ export function DebtPayoffPlanner({ debts }: { debts: Debt[] }) {
   const avalancheSaves = avalanche.totalInterest < snowball.totalInterest;
   const snowballSaves = snowball.totalInterest < avalanche.totalInterest;
   const chartData = useMemo(() => {
-    const step = period === 'month' ? 1 : 12;
-    const rows = avalanche.schedule.filter((point, index) => index === 0 || point.month % step === 0 || index === avalanche.schedule.length - 1);
-    return rows.map(point => ({
+    if (period === 'month') return avalanche.schedule.map(point => ({
       month: point.month,
-      label: period === 'year' ? `Năm ${Math.ceil(point.month / 12)}` : `Tháng ${point.month}`,
+      label: `Tháng ${point.month}`,
       avalanche: point.totalBalance,
-      snowball: snowball.schedule[point.month - 1]?.totalBalance ?? 0
+      payment: point.payment,
+      interest: point.interest,
+      monthsRemaining: Math.max(0, avalanche.months - point.month)
     }));
-  }, [avalanche.schedule, snowball.schedule, period]);
+    const grouped = new Map<number, { month: number; label: string; avalanche: number; payment: number; interest: number; monthsRemaining: number }>();
+    avalanche.schedule.forEach(point => {
+      const year = Math.ceil(point.month / 12);
+      const row = grouped.get(year) || { month: point.month, label: `Năm ${year}`, avalanche: point.totalBalance, payment: 0, interest: 0, monthsRemaining: Math.max(0, avalanche.months - point.month) };
+      row.month = point.month;
+      row.avalanche = point.totalBalance;
+      row.payment += point.payment;
+      row.interest += point.interest;
+      row.monthsRemaining = Math.max(0, avalanche.months - point.month);
+      grouped.set(year, row);
+    });
+    return [...grouped.values()];
+  }, [avalanche.schedule, avalanche.months, period]);
 
   return (
     <Card variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, mb: 2.5, borderRadius: '12px', boxShadow: 'none', backgroundImage: 'none' }}>
@@ -64,21 +76,24 @@ export function DebtPayoffPlanner({ debts }: { debts: Debt[] }) {
                 </Box>
                 <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: '10px', p: { xs: 1.5, sm: 2 } }}>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, mb: 1 }}>
-                    <Box><Typography variant="body2" sx={{ fontWeight: 700 }}>Dư nợ dự kiến</Typography><Typography variant="caption" color="text.secondary">Ước tính theo tháng, cho đến khi trả hết</Typography></Box>
+                    <Box><Typography variant="body2" sx={{ fontWeight: 700 }}>Khoản trả & dư nợ dự kiến</Typography><Typography variant="caption" color="text.secondary">Cột thể hiện tiền trả, lãi và dư nợ; đường thể hiện thời gian còn lại</Typography></Box>
                     <Select size="small" value={period} onChange={event => setPeriod(event.target.value as Period)} inputProps={{ 'aria-label': 'Khoảng thời gian biểu đồ trả nợ' }} sx={{ minWidth: 118 }}>
                       <MenuItem value="month">Theo tháng</MenuItem><MenuItem value="year">Theo năm</MenuItem>
                     </Select>
                   </Box>
                   <Box sx={{ height: 190, width: '100%' }}>
                     <ResponsiveContainer width="100%" height="100%">
-                      <LineChart data={chartData} margin={{ top: 8, right: 12, left: 4, bottom: 2 }}>
+                      <ComposedChart data={chartData} margin={{ top: 8, right: 12, left: 4, bottom: 2 }}>
                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border-subtle, #e2e8f0)" />
                         <XAxis dataKey="label" tick={{ fontSize: 10 }} interval="preserveStartEnd" />
-                        <YAxis tick={{ fontSize: 10 }} width={55} tickFormatter={value => value >= 1_000_000 ? `${Math.round(value / 1_000_000)}tr` : `${Math.round(value / 1000)}k`} />
-                        <Tooltip formatter={value => money(Number(value))} />
-                        <Line name="Avalanche" dataKey="avalanche" type="monotone" stroke="#397866" strokeWidth={2.5} dot={false} />
-                        <Line name="Snowball" dataKey="snowball" type="monotone" stroke="#D49A45" strokeWidth={2} dot={false} />
-                      </LineChart>
+                        <YAxis yAxisId="balance" tick={{ fontSize: 10 }} width={55} tickFormatter={value => value >= 1_000_000 ? `${Math.round(value / 1_000_000)}tr` : `${Math.round(value / 1000)}k`} />
+                        <YAxis yAxisId="months" orientation="right" tick={{ fontSize: 10 }} width={40} tickFormatter={value => `${value}th`} />
+                        <Tooltip formatter={(value, name) => [name === 'Thời gian còn lại' ? `${value} tháng` : money(Number(value)), name]} />
+                        <Bar yAxisId="balance" name="Dư nợ còn lại" dataKey="avalanche" fill="#D49A45" radius={[3, 3, 0, 0]} />
+                        <Bar yAxisId="balance" name="Khoản trả tháng này" dataKey="payment" fill="#397866" radius={[3, 3, 0, 0]} />
+                        <Bar yAxisId="balance" name="Lãi phát sinh" dataKey="interest" fill="#C94C4C" radius={[3, 3, 0, 0]} />
+                        <Line yAxisId="months" name="Thời gian còn lại" dataKey="monthsRemaining" type="monotone" stroke="#6D83A8" strokeWidth={2.5} dot={false} />
+                      </ComposedChart>
                     </ResponsiveContainer>
                   </Box>
                   {avalanche.totalInterest === snowball.totalInterest && avalanche.months === snowball.months && <Typography variant="caption" color="text.secondary">Với các khoản vay hiện có, hai cách trả cho kết quả tương đương.</Typography>}

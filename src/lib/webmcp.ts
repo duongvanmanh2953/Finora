@@ -3,6 +3,7 @@ import { useFinance } from '../store';
 import { totals, uid, todayKey, netWorth } from './finance';
 import { parseVietnameseCommand } from './nlpParser';
 import { createReconciliationTransaction, updateStreak } from './habit';
+import { recordInvestmentSnapshot } from './investmentHistory';
 import {
   calculateTrueSpendableBalance,
   analyzeFinancialRisks,
@@ -296,6 +297,7 @@ export function registerFinanceTools() {
           return {
             ...d,
             investments: nextInv,
+            investmentSnapshots: recordInvestmentSnapshot(nextInv, d.investmentSnapshots, new Date().toISOString()),
             transactions: [investTx, ...d.transactions]
           };
         }, `WebMCP: Đầu tư ${inv.quantity} ${inv.symbol}`);
@@ -395,7 +397,11 @@ export function registerFinanceTools() {
         } else {
           next = [newAsset, ...list];
         }
-        return { ...d, investments: next };
+        return {
+          ...d,
+          investments: next,
+          investmentSnapshots: recordInvestmentSnapshot(next, d.investmentSnapshots, new Date().toISOString())
+        };
       }, `WebMCP: Đã cập nhật tài sản đầu tư ${newAsset.symbol}`);
 
       return { status: 'success', asset: newAsset };

@@ -1600,6 +1600,19 @@ div[class*="MuiPopover"] .MuiBackdrop-root {
   min-width: 0 !important;
 }
 
+/* Keep chart hover cards readable in both themes instead of Recharts' default grey. */
+.recharts-default-tooltip {
+  background-color: var(--bg-surface) !important;
+  border: 1px solid var(--border-subtle) !important;
+  border-radius: 8px !important;
+  color: var(--text-primary) !important;
+  box-shadow: 0 8px 24px rgba(20, 24, 22, 0.18);
+}
+.recharts-tooltip-label { color: var(--text-secondary) !important; }
+.recharts-tooltip-item,
+.recharts-tooltip-item-name,
+.recharts-tooltip-item-separator { color: var(--text-primary) !important; }
+
 /* Global Ultra-thin Scrollbar */
 * {
   scrollbar-width: thin;

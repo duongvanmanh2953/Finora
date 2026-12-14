@@ -185,10 +185,14 @@ export default function Assets() {
 
   const handleDeleteAsset = async () => {
     if (!deleting) return;
-    await update(d => ({
-      ...d,
-      investments: (d.investments || []).filter(inv => inv.id !== deleting.id)
-    }), `Đã xóa tài sản ${deleting.symbol}`);
+    await update(d => {
+      const investments = (d.investments || []).filter(inv => inv.id !== deleting.id);
+      return {
+        ...d,
+        investments,
+        investmentSnapshots: recordInvestmentSnapshot(investments, d.investmentSnapshots, new Date().toISOString())
+      };
+    }, `Đã xóa tài sản ${deleting.symbol}`);
     setDeleting(null);
   };
 

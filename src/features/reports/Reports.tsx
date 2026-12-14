@@ -21,6 +21,7 @@ import {
 import {
   ResponsiveContainer,
   ComposedChart,
+  BarChart,
   Bar,
   Line,
   XAxis,
@@ -28,8 +29,6 @@ import {
   Tooltip as RechartsTooltip,
   CartesianGrid,
   ReferenceLine,
-  PieChart as RechartsPieChart,
-  Pie,
   Cell
 } from 'recharts';
 import {
@@ -77,6 +76,12 @@ import { FinancialPlanningSuite } from './FinancialPlanningSuite';
 
 type Period = '7days' | '30days' | 'month' | 'year' | 'custom';
 
+const zeroAwareBarShape = (props: any) => {
+  const { x, y, width, height, value } = props;
+  if (Number(value) === 0 && width > 0) return <rect x={x} y={y - 1} width={width} height={2} fill="var(--text-muted)" />;
+  return <rect x={x} y={y} width={width} height={height} fill={props.fill} rx={3} />;
+};
+
 // Helpers to format Vietnamese dd/MM/yyyy standard dates
 const formatVnDate = (isoStr: string) => {
   try {
@@ -114,7 +119,6 @@ export default function Reports() {
   const [showIncome, setShowIncome] = useState(true);
   const [showExpense, setShowExpense] = useState(true);
   const [showNet, setShowNet] = useState(true);
-  const [showNetWorth, setShowNetWorth] = useState(false);
   const [showSavingsRate, setShowSavingsRate] = useState(false);
   const [fullscreenChartOpen, setFullscreenChartOpen] = useState(false);
   const [timelineViewMode, setTimelineViewMode] = useState<'cards' | 'table'>('cards');
@@ -235,7 +239,7 @@ export default function Reports() {
       const groupKey = isDayAggregate ? t.date : t.date.slice(0, 7);
       const existing = map.get(groupKey) || {
         key: groupKey,
-        fullDate: t.date,
+        fullDate: isDayAggregate ? groupKey : `${groupKey}-01`,
         displayDate: isDayAggregate ? formatVnDate(t.date) : `Tháng ${formatVnMonth(t.date)}`,
         shortLabel: isDayAggregate ? format(parseISO(t.date), 'dd/MM') : formatVnMonth(t.date),
         income: 0,
@@ -253,13 +257,30 @@ export default function Reports() {
 
     const sorted = [...map.values()].sort((a, b) => a.key.localeCompare(b.key));
 
+    // Keep every day/month in the selected range so bars stay on a regular grid.
+    const complete: typeof sorted = [];
+    const cursor = parseISO(isDayAggregate ? bounds.from : `${bounds.from.slice(0, 7)}-01`);
+    const end = parseISO(isDayAggregate ? bounds.to : `${bounds.to.slice(0, 7)}-01`);
+    while (cursor <= end) {
+      const key = isDayAggregate ? format(cursor, 'yyyy-MM-dd') : format(cursor, 'yyyy-MM');
+      complete.push(map.get(key) || {
+        key,
+        fullDate: isDayAggregate ? key : `${key}-01`,
+        displayDate: isDayAggregate ? formatVnDate(key) : `Tháng ${formatVnMonth(key)}`,
+        shortLabel: isDayAggregate ? format(cursor, 'dd/MM') : formatVnMonth(key),
+        income: 0, expense: 0, net: 0, netWorth: 0, savingsRate: 0
+      });
+      if (isDayAggregate) cursor.setDate(cursor.getDate() + 1);
+      else cursor.setMonth(cursor.getMonth() + 1);
+    }
+
     // Calculate actual net worth at each milestone
-    for (const row of sorted) {
+    for (const row of complete) {
       row.netWorth = netWorthAt(data, row.fullDate);
     }
 
-    return sorted;
-  }, [filtered, duration, data]);
+    return complete;
+  }, [filtered, duration, data, bounds.from, bounds.to]);
 
   // Cashflow Waterfall Reconciliation Data
   const startNetWorth = useMemo(() => netWorthAt(data, bounds.from), [data, bounds.from]);
@@ -294,11 +315,12 @@ export default function Reports() {
     return (
       <Box
         sx={{
-          bgcolor: 'background.paper',
+          bgcolor: 'var(--bg-surface)',
+          color: 'var(--text-primary)',
           border: '1px solid var(--border-subtle)',
           borderRadius: '8px',
-          p: 1.75,
-          boxShadow: '0 12px 28px rgba(0,0,0,0.28)',
+          p: 1.5,
+          boxShadow: '0 8px 24px rgba(20, 24, 22, 0.18)',
           minWidth: 230
         }}
       >
@@ -336,7 +358,7 @@ export default function Reports() {
         {showNet && (
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.75, pt: 0.5, borderTop: '1px dashed var(--border-subtle)' }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-              <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: 'var(--chart-net)' }} />
+              <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: '#2F855A' }} />
               <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 12, fontWeight: 600 }}>Dòng tiền ròng:</Typography>
             </Box>
             <Typography variant="caption" sx={{ fontWeight: 600, color: item.net >= 0 ? 'var(--accent-income)' : 'var(--accent-expense)', fontVariantNumeric: 'tabular-nums' }}>
@@ -345,20 +367,18 @@ export default function Reports() {
           </Box>
         )}
 
-        {showNetWorth && (
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 0.5, pt: 0.5, borderTop: '1px dashed var(--border-subtle)' }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-              <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: 'var(--chart-income)' }} />
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 12, fontWeight: 600 }}>Tài sản ròng:</Typography>
-            </Box>
-            <Typography variant="caption" sx={{ fontWeight: 600, color: 'var(--brand-primary)', fontVariantNumeric: 'tabular-nums' }}>
-              {<PrivateAmount>{money(item.netWorth)}</PrivateAmount>}
-            </Typography>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.75 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+            <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: '#168AAD' }} />
+            <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 12 }}>Tài sản ròng:</Typography>
           </Box>
-        )}
+          <Typography variant="caption" sx={{ fontWeight: 600, color: '#168AAD', fontVariantNumeric: 'tabular-nums' }}>
+            {<PrivateAmount>{money(item.netWorth)}</PrivateAmount>}
+          </Typography>
+        </Box>
 
         {item.income > 0 && (
-          <Box sx={{ mt: 1, pt: 0.75, display: 'flex', justifyContent: 'space-between', alignItems: 'center', bgcolor: 'action.hover', px: 1, py: 0.4, borderRadius: 1.5 }}>
+          <Box sx={{ mt: 1, pt: 0.75, display: 'flex', justifyContent: 'space-between', alignItems: 'center', bgcolor: 'var(--bg-surface-secondary)', px: 1, py: 0.4, borderRadius: 1.5 }}>
             <Typography variant="caption" sx={{ fontSize: 11, color: 'text.secondary' }}>Tỷ lệ tiết kiệm:</Typography>
             <Typography variant="caption" sx={{ fontWeight: 600, fontSize: 11, color: item.savingsRate >= 20 ? 'var(--accent-income)' : 'var(--accent-warning)' }}>
               {item.savingsRate}%
@@ -413,7 +433,7 @@ export default function Reports() {
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart
                 data={unifiedTrend}
-                margin={{ top: 16, right: isCompactViewport ? 8 : (showNetWorth && showSavingsRate ? 88 : showNetWorth ? 42 : showSavingsRate ? 58 : 22), left: 0, bottom: 24 }}
+                margin={{ top: 16, right: showSavingsRate ? 112 : 58, left: 0, bottom: 24 }}
               >
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--chart-grid)" />
               <XAxis
@@ -435,22 +455,11 @@ export default function Reports() {
                 tickMargin={8}
                 width={isCompactViewport ? 48 : 66}
               />
-              {showNetWorth && (
-                <YAxis
-                  yAxisId="wealth"
-                  orientation="right"
-                  stroke="var(--chart-income)"
-                  fontSize={11.5}
-                  tickLine={false}
-                  axisLine={false}
-                  tickFormatter={val => balanceVisible ? shortMoney(val) : '•••'}
-                  tickMargin={8}
-                  width={52}
-                />
-              )}
+              <YAxis yAxisId="netWorth" orientation="right" stroke="#168AAD" fontSize={10} tickLine={false} axisLine={false} tickFormatter={val => balanceVisible ? shortMoney(val) : '•••'} width={56} />
               {showSavingsRate && (
-                <YAxis yAxisId="rate" orientation="right" stroke="var(--chart-net)" fontSize={11} tickLine={false} axisLine={false} tickFormatter={value => `${value}%`} domain={['dataMin - 10', 'dataMax + 10']} width={46} />
+                <YAxis yAxisId="rate" orientation="right" offset={56} stroke="var(--chart-net)" fontSize={11} tickLine={false} axisLine={false} tickFormatter={value => `${value}%`} domain={['dataMin - 5', 'dataMax + 5']} width={46} />
               )}
+              <Line yAxisId="netWorth" type="monotone" dataKey="netWorth" name="Tài sản ròng" stroke="#168AAD" strokeWidth={2.5} dot={false} activeDot={{ r: 4 }} />
               <ReferenceLine yAxisId="cashflow" y={0} stroke="var(--border-subtle)" strokeWidth={1.5} />
               <RechartsTooltip cursor={false} content={<CustomComposedTooltip />} />
 
@@ -459,7 +468,8 @@ export default function Reports() {
                   yAxisId="cashflow"
                   dataKey="income"
                   name="Thu nhập"
-                  fill="var(--chart-income)"
+                  fill="#168AAD"
+                  shape={zeroAwareBarShape}
                   radius={[6, 6, 0, 0]}
                   maxBarSize={28}
                 />
@@ -469,7 +479,8 @@ export default function Reports() {
                   yAxisId="cashflow"
                   dataKey="expense"
                   name="Chi tiêu"
-                  fill="var(--chart-expense)"
+                  fill="#E07A1F"
+                  shape={zeroAwareBarShape}
                   radius={[6, 6, 0, 0]}
                   maxBarSize={28}
                 />
@@ -479,23 +490,12 @@ export default function Reports() {
                   yAxisId="cashflow"
                   dataKey="net"
                   name="Dòng tiền ròng"
+                  shape={zeroAwareBarShape}
                   radius={[6, 6, 0, 0]}
                   maxBarSize={20}
                 >
-                  {unifiedTrend.map((item, index) => <Cell key={`net-${index}`} fill={item.net >= 0 ? 'var(--accent-income)' : 'var(--accent-expense)'} />)}
+                  {unifiedTrend.map((item, index) => <Cell key={`net-${index}`} fill={item.net >= 0 ? '#2F855A' : '#C53030'} />)}
                 </Bar>
-              )}
-              {showNetWorth && (
-                <Line
-                  yAxisId="wealth"
-                  type="monotone"
-                  dataKey="netWorth"
-                  name="Tài sản ròng"
-                  stroke="var(--chart-income)"
-                  strokeWidth={2.75}
-                  dot={{ r: 2.5, fill: 'var(--chart-income)', strokeWidth: 1.5, stroke: 'var(--bg-surface)' }}
-                  activeDot={{ r: 5 }}
-                />
               )}
               {showSavingsRate && (
                 <Line yAxisId="rate" type="monotone" dataKey="savingsRate" name="Tỷ lệ tiết kiệm" stroke="var(--chart-net)" strokeWidth={2.5} strokeDasharray="5 3" dot={false} activeDot={{ r: 5 }} />
@@ -968,24 +968,6 @@ export default function Reports() {
                 }}
               />
               <Chip
-                label="Tài sản ròng"
-                size="small"
-                clickable
-                data-active={showNetWorth}
-                aria-pressed={showNetWorth}
-                variant={showNetWorth ? 'filled' : 'outlined'}
-                onClick={() => setShowNetWorth(prev => !prev)}
-                sx={{
-                  fontSize: { xs: 11, sm: 12 },
-                  fontWeight: 550,
-                  height: { xs: 28, sm: 30 },
-                  bgcolor: showNetWorth ? 'var(--chart-income)' : 'transparent',
-                  color: showNetWorth ? '#FFFFFF' : 'text.secondary',
-                  border: 0,
-                  flexShrink: 0
-                }}
-              />
-              <Chip
                 label="Tỷ lệ tiết kiệm (%)"
                 size="small"
                 clickable
@@ -1143,37 +1125,19 @@ export default function Reports() {
             </Typography>
           </Box>
 
-          {/* Donut Canvas */}
-          <Box sx={{ width: '100%', height: 175, minHeight: 175, minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          {/* Ranked comparison is easier to scan than slice angles. */}
+          <Box sx={{ width: '100%', height: 210, minHeight: 210, minWidth: 0 }}>
             {expenseCategories.length ? (
               <ResponsiveContainer width="100%" height="100%">
-                <RechartsPieChart>
-                  <Pie
-                    data={expenseCategories}
-                    dataKey="value"
-                    nameKey="name"
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={42}
-                    outerRadius={70}
-                    paddingAngle={3}
-                  >
-                    {expenseCategories.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color || '#27866A'} />
-                    ))}
-                  </Pie>
-                  <RechartsTooltip
-                    cursor={false}
-                    formatter={(val: any) => [balanceVisible ? money(Number(val)) : '••••••', 'Số tiền chi']}
-                    contentStyle={{
-                      backgroundColor: 'var(--bg-surface)',
-                      borderColor: 'var(--border-subtle)',
-                      borderRadius: '8px',
-                      fontSize: 12,
-                      fontWeight: 600
-                    }}
-                  />
-                </RechartsPieChart>
+                <BarChart data={expenseCategories.slice(0, 5)} layout="vertical" margin={{ top: 4, right: 16, bottom: 4, left: 4 }}>
+                  <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--chart-grid)" />
+                  <XAxis type="number" tickFormatter={value => balanceVisible ? shortMoney(Number(value)) : '•••'} tick={{ fontSize: 10 }} />
+                  <YAxis type="category" dataKey="name" width={112} tick={{ fontSize: 10 }} />
+                  <RechartsTooltip cursor={false} formatter={(value: any) => [balanceVisible ? money(Number(value)) : '••••••', 'Số tiền chi']} contentStyle={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', borderRadius: 8, color: 'var(--text-primary)' }} />
+                  <Bar dataKey="value" name="Số tiền chi" radius={[0, 4, 4, 0]}>
+                    {expenseCategories.slice(0, 5).map((entry, index) => <Cell key={`cell-${index}`} fill={entry.color || '#27866A'} />)}
+                  </Bar>
+                </BarChart>
               </ResponsiveContainer>
             ) : (
               <Empty text="Không có dữ liệu chi tiêu" />

@@ -53,6 +53,7 @@ import {
   ResponsiveContainer,
   ComposedChart,
   Bar,
+  Line,
   XAxis,
   YAxis,
   Tooltip as RechartsTooltip,
@@ -309,7 +310,25 @@ export default function Dashboard() {
       row.net = row.income - row.expense;
       map.set(groupKey, row);
     }
-    return [...map.values()].sort((a, b) => a.key.localeCompare(b.key));
+    const cursor = parseISO(isDayAggregate ? cashflowBounds.from : `${cashflowBounds.from.slice(0, 7)}-01`);
+    const end = parseISO(isDayAggregate ? cashflowBounds.to : `${cashflowBounds.to.slice(0, 7)}-01`);
+    const complete = [];
+    while (cursor <= end) {
+      const key = isDayAggregate ? format(cursor, 'yyyy-MM-dd') : format(cursor, 'yyyy-MM');
+      const row = map.get(key) || {
+        key,
+        date: key,
+        displayDate: isDayAggregate ? format(cursor, 'dd/MM') : format(cursor, 'MM/yyyy'),
+        fullDate: isDayAggregate ? format(cursor, 'dd/MM/yyyy') : `Tháng ${format(cursor, 'MM/yyyy')}`,
+        income: 0,
+        expense: 0,
+        net: 0
+      };
+      complete.push(row);
+      if (isDayAggregate) cursor.setDate(cursor.getDate() + 1);
+      else cursor.setMonth(cursor.getMonth() + 1);
+    }
+    return complete;
   }, [data.transactions, cashflowBounds]);
 
   // Deterministic Cashflow Insight
@@ -1131,9 +1150,7 @@ export default function Dashboard() {
                     />
                     <Bar dataKey="income" name="Thu nhập" fill="var(--chart-income)" radius={[4, 4, 0, 0]} maxBarSize={24} />
                     <Bar dataKey="expense" name="Chi tiêu" fill="var(--chart-expense)" radius={[4, 4, 0, 0]} maxBarSize={24} />
-                    <Bar dataKey="net" name="Thặng dư ròng" radius={[4, 4, 0, 0]} maxBarSize={16}>
-                      {cashflowDataset.map((entry, index) => <Cell key={`net-${index}`} fill={entry.net >= 0 ? 'var(--accent-income)' : 'var(--accent-expense)'} />)}
-                    </Bar>
+                    <Line dataKey="net" name="Thặng dư ròng" type="monotone" stroke="var(--chart-net)" strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} />
                   </ComposedChart>
                 </ResponsiveContainer>
               ) : (
@@ -1873,9 +1890,7 @@ export default function Dashboard() {
                       <ReferenceLine y={0} stroke="var(--border-subtle)" strokeWidth={1} />
                       <Bar dataKey="income" name="Thu nhập" fill="var(--accent-income)" radius={[6, 6, 0, 0]} maxBarSize={48} />
                       <Bar dataKey="expense" name="Chi tiêu" fill="var(--accent-expense)" radius={[6, 6, 0, 0]} maxBarSize={48} />
-                      <Bar dataKey="net" name="Thặng dư ròng" radius={[6, 6, 0, 0]} maxBarSize={32}>
-                        {cashflowDataset.map((entry, index) => <Cell key={`net-full-${index}`} fill={entry.net >= 0 ? 'var(--accent-income)' : 'var(--accent-expense)'} />)}
-                      </Bar>
+                      <Line dataKey="net" name="Thặng dư ròng" type="monotone" stroke="var(--chart-net)" strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} />
                     </ComposedChart>
                   </ResponsiveContainer>
                 </Box>

@@ -179,6 +179,8 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData, dest
   const [quantity, setQuantity] = useState<string>('100');
   const [unitPrice, setUnitPrice] = useState<string>('200000');
   const [expectedReturn, setExpectedReturn] = useState<number>(12);
+  const [recurringAmount, setRecurringAmount] = useState('');
+  const [recurringInterval, setRecurringInterval] = useState(1);
   const [riskLevel, setRiskLevel] = useState<RiskLevel>('MEDIUM');
   const [sourceAccountId, setSourceAccountId] = useState<string>('none');
   const [note, setNote] = useState<string>('');
@@ -217,6 +219,8 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData, dest
       setQuantity(String(anyData.quantity ?? 1));
       setUnitPrice(String(anyData.currentUnitPrice ?? (anyData.quantity ? Math.round(amt / anyData.quantity) : amt)));
       setExpectedReturn(anyData.annualYieldRate ?? anyData.expectedAnnualReturnPct ?? 10);
+      setRecurringAmount(anyData.recurringContributionAmount ? String(anyData.recurringContributionAmount) : '');
+      setRecurringInterval(anyData.recurringContributionIntervalMonths || 1);
       setRiskLevel(anyData.risk_level ?? 'MEDIUM');
       setNote(anyData.quick_note ?? anyData.quickNote ?? anyData.trade_note ?? anyData.notes ?? '');
       if (anyData.startDate) setStartDate(anyData.startDate);
@@ -232,6 +236,8 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData, dest
       setQuantity('100');
       setUnitPrice('200000');
       setExpectedReturn(destination === 'capital' ? ASSET_CATEGORIES.find(c => c.id === defaultCategory)?.defaultReturn || 10 : 12);
+      setRecurringAmount('');
+      setRecurringInterval(1);
       setRiskLevel(destination === 'capital' ? 'HIGH' : 'MEDIUM');
       setSourceAccountId('none');
       setNote('');
@@ -342,6 +348,8 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData, dest
               totalCostBasis: numericAmount,
               currentUnitPrice: cleanUnitPrice,
               annualYieldRate: isTermAsset ? expectedReturn : undefined,
+              recurringContributionAmount: Number(recurringAmount) || 0,
+              recurringContributionIntervalMonths: Number(recurringInterval) || 1,
               updatedAt: today,
               startDate: startDate || inv.startDate || today,
               maturityDate: isTermAsset ? maturityDate : undefined,
@@ -377,6 +385,13 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData, dest
           ...d,
           investments: updatedInvestments,
           smartInvestmentNotes: updatedNotes,
+          ...(!isEditingCapitalNote ? {
+            investmentTransactions: (d.investmentTransactions || []).map(tx =>
+              tx.assetId === idToMatch && tx.type === 'BUY'
+                ? { ...tx, symbol: (symbol.trim() || finalTitle).toUpperCase(), quantity: cleanQty, unitPrice: cleanUnitPrice, totalAmount: numericAmount, date: startDate || tx.date, note: note || tx.note }
+                : tx
+            )
+          } : {}),
           ...(isEditingCapitalNote ? {} : { investmentSnapshots: recordInvestmentSnapshot(updatedInvestments, d.investmentSnapshots, new Date().toISOString()) })
         };
       }, `Đã cập nhật khoản đầu tư "${finalTitle}" (${balanceVisible ? money(numericAmount) : '••••••'}) thành công!`);
@@ -429,6 +444,8 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData, dest
       totalCostBasis: numericAmount,
       currentUnitPrice: cleanUnitPrice,
       annualYieldRate: isTermAsset ? expectedReturn : undefined,
+      recurringContributionAmount: Number(recurringAmount) || 0,
+      recurringContributionIntervalMonths: Number(recurringInterval) || 1,
       updatedAt: today,
       startDate: startDate || today,
       maturityDate: isTermAsset ? maturityDate : undefined,
@@ -759,6 +776,21 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData, dest
                     if (q > 0 && val > 0) setAmountStr(String(Math.round(q * val)));
                   }}
                 />
+              </Box>
+            )}
+
+            {!isEditingCapitalNote && destination !== 'capital' && (
+              <Box sx={{ p: 1.5, border: '1px solid', borderColor: 'divider', borderRadius: 1.5 }}>
+                <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>Kế hoạch góp thêm (tùy chọn)</Typography>
+                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5 }}>
+                  <MuiCurrencyInput label="Số tiền mỗi kỳ (₫)" value={recurringAmount} onChange={setRecurringAmount} />
+                  <FormControl size="small">
+                    <InputLabel id="investment-contribution-interval">Chu kỳ góp</InputLabel>
+                    <Select labelId="investment-contribution-interval" label="Chu kỳ góp" value={recurringInterval} onChange={event => setRecurringInterval(Number(event.target.value))}>
+                      {[1, 2, 3, 6, 12].map(months => <MenuItem key={months} value={months}>{months === 1 ? 'Mỗi tháng' : `Mỗi ${months} tháng`}</MenuItem>)}
+                    </Select>
+                  </FormControl>
+                </Box>
               </Box>
             )}
 

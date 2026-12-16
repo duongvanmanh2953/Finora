@@ -1,15 +1,18 @@
 import { useMemo, useState } from 'react';
-import { Alert, Box, Card, Chip, Divider, MenuItem, Select, Typography } from '@mui/material';
-import { ArrowDownWideNarrow, CalendarClock, CircleDollarSign, TrendingDown } from 'lucide-react';
+import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Card, Chip, Divider, Typography, useTheme } from '@mui/material';
+import { Info, CalendarClock, CircleDollarSign, TrendingDown } from 'lucide-react';
 import type { Debt } from '../../types';
 import { debtRemaining, money } from '../../lib/finance';
 import { calculateDebtPayoffPlan } from '../../lib/debtPayoffPlanner';
-import { MuiCurrencyInput } from '../../components/mui/MuiInputs';
-import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { MuiCurrencyInput, MuiSelect } from '../../components/mui/MuiInputs';
+import ReactECharts from 'echarts-for-react';
+import type { EChartsOption } from 'echarts';
+import { ChevronDown } from 'lucide-react';
 
 type Period = 'month' | 'year';
 
 export function DebtPayoffPlanner({ debts }: { debts: Debt[] }) {
+  const theme = useTheme();
   const owed = debts.filter(debt => debt.kind === 'owed');
   const outstanding = owed.reduce((sum, debt) => sum + debtRemaining(debt), 0);
   const minimumRequired = owed.reduce((sum, debt) => sum + Math.max(0, debt.minimumPayment || 0), 0);
@@ -74,33 +77,43 @@ export function DebtPayoffPlanner({ debts }: { debts: Debt[] }) {
                   <PlanCard title="Avalanche" subtitle="Dồn thêm tiền vào khoản lãi cao trước" months={avalanche.months} interest={avalanche.totalInterest} totalPaid={avalanche.totalPaid} active={avalancheSaves} />
                   <PlanCard title="Snowball" subtitle="Dồn thêm tiền vào dư nợ nhỏ trước" months={snowball.months} interest={snowball.totalInterest} totalPaid={snowball.totalPaid} active={snowballSaves} />
                 </Box>
-                <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: '10px', p: { xs: 1.5, sm: 2 } }}>
+                <Accordion disableGutters elevation={0} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: '10px !important', '&:before': { display: 'none' } }}>
+                  <AccordionSummary expandIcon={<ChevronDown size={18} />}><Box><Typography variant="body2" sx={{ fontWeight: 700 }}>Biểu đồ mô phỏng trả nợ</Typography><Typography variant="caption" color="text.secondary">Mở để xem khoản trả, lãi và dư nợ theo thời gian</Typography></Box></AccordionSummary>
+                  <AccordionDetails>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, mb: 1 }}>
                     <Box><Typography variant="body2" sx={{ fontWeight: 700 }}>Khoản trả & dư nợ dự kiến</Typography><Typography variant="caption" color="text.secondary">Cột thể hiện tiền trả, lãi và dư nợ; đường thể hiện thời gian còn lại</Typography></Box>
-                    <Select size="small" value={period} onChange={event => setPeriod(event.target.value as Period)} inputProps={{ 'aria-label': 'Khoảng thời gian biểu đồ trả nợ' }} sx={{ minWidth: 118 }}>
-                      <MenuItem value="month">Theo tháng</MenuItem><MenuItem value="year">Theo năm</MenuItem>
-                    </Select>
+                    <Box sx={{ width: 150 }}><MuiSelect label="Gộp dữ liệu" value={period} onChange={value => setPeriod(value as Period)} options={[
+                      { value: 'month', label: 'Theo tháng' }, { value: 'year', label: 'Theo năm' }
+                    ]} /></Box>
                   </Box>
-                  <Box sx={{ height: 190, width: '100%' }}>
-                    <ResponsiveContainer width="100%" height="100%">
-                      <ComposedChart data={chartData} margin={{ top: 8, right: 12, left: 4, bottom: 2 }}>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border-subtle, #e2e8f0)" />
-                        <XAxis dataKey="label" tick={{ fontSize: 10 }} interval="preserveStartEnd" />
-                        <YAxis yAxisId="balance" tick={{ fontSize: 10 }} width={55} tickFormatter={value => value >= 1_000_000 ? `${Math.round(value / 1_000_000)}tr` : `${Math.round(value / 1000)}k`} />
-                        <YAxis yAxisId="months" orientation="right" tick={{ fontSize: 10 }} width={40} tickFormatter={value => `${value}th`} />
-                        <Tooltip formatter={(value, name) => [name === 'Thời gian còn lại' ? `${value} tháng` : money(Number(value)), name]} />
-                        <Bar yAxisId="balance" name="Dư nợ còn lại" dataKey="avalanche" fill="#D49A45" radius={[3, 3, 0, 0]} />
-                        <Bar yAxisId="balance" name="Khoản trả tháng này" dataKey="payment" fill="#397866" radius={[3, 3, 0, 0]} />
-                        <Bar yAxisId="balance" name="Lãi phát sinh" dataKey="interest" fill="#C94C4C" radius={[3, 3, 0, 0]} />
-                        <Line yAxisId="months" name="Thời gian còn lại" dataKey="monthsRemaining" type="monotone" stroke="#6D83A8" strokeWidth={2.5} dot={false} />
-                      </ComposedChart>
-                    </ResponsiveContainer>
+                  <Box sx={{ height: 240, width: '100%' }}>
+                    <ReactECharts style={{ height: '100%', width: '100%' }} notMerge lazyUpdate option={{
+                      aria: { enabled: true, description: 'Dự báo dư nợ, khoản trả, lãi phát sinh và thời gian còn lại.' },
+                      // Keep the x-axis labels and legend in separate bands. The previous
+                      // 38px bottom grid let the legend sit on top of the axis (Ox).
+                      grid: { top: 24, right: 52, bottom: 64, left: 64, containLabel: true },
+                      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: (items: any) => {
+                        const rows = Array.isArray(items) ? items : [items];
+                        const point = chartData[rows[0]?.dataIndex];
+                        return `${point?.label ?? ''}<br/>${rows.map(row => `${row.marker}${row.seriesName}: ${row.seriesName === 'Thời gian còn lại' ? `${row.value} tháng` : money(Number(row.value))}`).join('<br/>')}`;
+                      } },
+                      legend: { bottom: 0, height: 18, textStyle: { color: theme.palette.text.secondary, fontSize: 10 }, itemGap: 10 },
+                      xAxis: { type: 'category', data: chartData.map(point => point.label), axisLabel: { color: theme.palette.text.secondary, hideOverlap: true, margin: 10 }, axisLine: { lineStyle: { color: theme.palette.divider } } },
+                      yAxis: [{ type: 'value', axisLabel: { color: theme.palette.text.secondary, formatter: (value: number) => value >= 1_000_000 ? `${Math.round(value / 1_000_000)}tr` : `${Math.round(value / 1000)}k` }, axisLine: { show: true, lineStyle: { color: theme.palette.divider } }, splitLine: { lineStyle: { color: theme.palette.divider, opacity: 0.55, type: 'dashed' } } }, { type: 'value', min: 0, axisLabel: { color: theme.palette.text.secondary, formatter: '{value}th' }, axisLine: { show: true, lineStyle: { color: theme.palette.divider } }, splitLine: { show: false } }],
+                      series: [
+                        { name: 'Dư nợ còn lại', type: 'line', smooth: true, data: chartData.map(point => point.avalanche), itemStyle: { color: '#D49A45' }, lineStyle: { width: 3 } },
+                        { name: 'Khoản trả', type: 'bar', data: chartData.map(point => point.payment), itemStyle: { color: '#397866', borderRadius: [3, 3, 3, 3] } },
+                        { name: 'Lãi phát sinh', type: 'bar', data: chartData.map(point => point.interest), itemStyle: { color: '#C94C4C', borderRadius: [3, 3, 3, 3] } },
+                        { name: 'Thời gian còn lại', type: 'line', yAxisIndex: 1, data: chartData.map(point => point.monthsRemaining), itemStyle: { color: '#6D83A8' }, lineStyle: { width: 2, type: 'dashed' } }
+                      ]
+                    } as EChartsOption} />
                   </Box>
                   {avalanche.totalInterest === snowball.totalInterest && avalanche.months === snowball.months && <Typography variant="caption" color="text.secondary">Với các khoản vay hiện có, hai cách trả cho kết quả tương đương.</Typography>}
-                </Box>
+                  </AccordionDetails>
+                </Accordion>
               </>
             )}
-      {owed.some(debt => !debt.minimumPayment) && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5 }}><ArrowDownWideNarrow size={13} style={{ verticalAlign: 'middle', marginRight: 4 }} />Một số khoản vay chưa có khoản trả tối thiểu; mô phỏng phân bổ phần ngân sách còn lại theo phương pháp đã chọn.</Typography>}
+      {owed.some(debt => !debt.minimumPayment) && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5 }}><Info size={13} style={{ verticalAlign: 'middle', marginRight: 4 }} />Một số khoản vay chưa có khoản trả tối thiểu; mô phỏng phân bổ phần ngân sách còn lại theo phương pháp đã chọn.</Typography>}
       <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.25 }}>Ước tính dùng lãi suất tháng đã khai báo; chưa gồm phí và cách tính lãi riêng của bên cho vay. Số dư thực tế chỉ đổi khi bạn ghi nhận thanh toán.</Typography>
     </Card>
   );

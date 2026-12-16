@@ -82,12 +82,19 @@ export function calculateExpenseSplits(
       result[m.id].share = expense.customSplits[m.id] || 0;
     }
   } else if (expense.splitMethod === 'ratio') {
-    // Ratio split based on income share or equal default if sum ratio != 1
-    const totalRatio = members.reduce((sum, m) => sum + (m.incomeShareRatio || 1 / memberCount), 0);
-    for (const m of members) {
-      const ratio = (m.incomeShareRatio || 1 / memberCount) / totalRatio;
-      result[m.id].share = Math.round(expense.totalAmount * ratio);
-    }
+    // A zero ratio is intentional; only missing/invalid ratios use the equal-share default.
+    let ratios = members.map(m => Number.isFinite(m.incomeShareRatio) && (m.incomeShareRatio as number) >= 0 ? m.incomeShareRatio as number : 1 / memberCount);
+    if (ratios.reduce((sum, ratio) => sum + ratio, 0) === 0) ratios = members.map(() => 1 / memberCount);
+    const totalRatio = ratios.reduce((sum, ratio) => sum + ratio, 0);
+    let assigned = 0;
+    ratios.forEach((ratio, index) => {
+      const share = Math.round(expense.totalAmount * ratio / totalRatio);
+      result[members[index].id].share = share;
+      assigned += share;
+    });
+    let remainderOwner = -1;
+    for (let i = ratios.length - 1; i >= 0; i--) if (ratios[i] > 0) { remainderOwner = i; break; }
+    if (remainderOwner >= 0) result[members[remainderOwner].id].share += expense.totalAmount - assigned;
   } else {
     // Equal split
     const equalShare = Math.floor(expense.totalAmount / memberCount);

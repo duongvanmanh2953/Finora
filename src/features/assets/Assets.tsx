@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { PrivateAmount } from '../../components/common/PrivateAmount';
 import {
   Box,
@@ -30,6 +30,7 @@ import { PageHead, Confirm } from '../../components/ui';
 import { HelpButton } from '../../components/HelpButton';
 import { marketApiClient } from '../../services/marketApiClient';
 import { QuickInvestmentBar } from '../../components/investment/QuickInvestmentBar';
+import { InvestmentAllocationPanel } from '../../components/investment/InvestmentAllocationPanel';
 import { UnifiedPortfolioDashboard } from '../../components/investment/UnifiedPortfolioDashboard';
 import { AddInvestmentModal } from '../../components/investment/AddInvestmentModal';
 import { NetWorthControlHeader } from '../../components/smartLedger/NetWorthControlHeader';
@@ -50,6 +51,13 @@ import { Sparkles, ArrowRight } from 'lucide-react';
 import type { InvestmentAsset } from '../../types';
 import type { InvestmentNote } from '../../types/smartLedger';
 
+function catalogPriceForUnit(referencePrice: number | undefined, referenceUnit: string | undefined, holdingUnit: string | undefined, isGold: boolean) {
+  if (!referencePrice || !isGold || !referenceUnit || !holdingUnit) return referencePrice;
+  if (referenceUnit.toLowerCase().includes('lượng') && holdingUnit.toLowerCase().includes('chỉ')) return Math.round(referencePrice / 10);
+  if (referenceUnit.toLowerCase().includes('chỉ') && holdingUnit.toLowerCase().includes('lượng')) return referencePrice * 10;
+  return referencePrice;
+}
+
 export default function Assets() {
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
@@ -58,13 +66,44 @@ export default function Assets() {
   const [editingInvestment, setEditingInvestment] = useState<InvestmentAsset | InvestmentNote | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [reloading, setReloading] = useState(false);
-  const [activeTab, setActiveTab] = useState<'positions' | 'ledger' | 'transactions' | 'projection'>('positions');
+  const [activeTab, setActiveTab] = useState<'positions' | 'ledger' | 'transactions' | 'performance' | 'projection'>('positions');
   const [showQuickForm, setShowQuickForm] = useState(false);
   const [txPage, setTxPage] = useState(0);
   const [txRowsPerPage, setTxRowsPerPage] = useState(10);
   const [deleting, setDeleting] = useState<InvestmentAsset | null>(null);
   const [deletingTx, setDeletingTx] = useState<any | null>(null);
   const [selectedRec, setSelectedRec] = useState<AdvisoryRecommendation | null>(null);
+  const autoSyncStarted = useRef(false);
+
+  useEffect(() => {
+    if (!data || autoSyncStarted.current) return;
+    autoSyncStarted.current = true;
+    const latestInvestments = useFinance.getState().data?.investments || [];
+    if (latestInvestments.length === 0) return;
+    setRefreshing(true);
+    void (async () => {
+      try {
+        const symbols = latestInvestments.filter(inv => inv.assetClass === 'stock').map(inv => inv.symbol.toUpperCase());
+        const quotesMap = await marketApiClient.getQuotes(symbols);
+        await update(d => {
+          const investments = (d.investments || []).map(inv => {
+            const symbolKey = inv.symbol.toUpperCase();
+            const quote = inv.assetClass === 'stock' ? (quotesMap[symbolKey] || quotesMap[`${symbolKey}.VN`]) : undefined;
+            if (quote && quote.currentPrice > 0) {
+              return { ...inv, currentUnitPrice: quote.currentPrice, freshness: (quote.dataStatus as any) || 'realtime', updatedAt: todayKey() };
+            }
+            const catalogMatch = VIETNAMESE_ASSET_CATALOG.find(c => c.symbol.toUpperCase() === symbolKey);
+            return { ...inv, currentUnitPrice: catalogPriceForUnit(catalogMatch?.referencePrice, catalogMatch?.unit, inv.unit, inv.assetClass === 'gold') || inv.currentUnitPrice, freshness: catalogMatch ? 'reference' : inv.freshness === 'manual' ? 'manual' : 'unavailable' };
+          });
+          return { ...d, investments, investmentSnapshots: recordInvestmentSnapshot(investments, d.investmentSnapshots, new Date().toISOString()) };
+        });
+      } catch {
+        notify({ message: 'Không thể đồng bộ giá lúc này. Danh sách tài sản vẫn được giữ nguyên.', severity: 'warning' });
+      } finally {
+        setRefreshing(false);
+      }
+    })();
+  }, [Boolean(data)]);
 
   const { recommendations: advisoryRecs } = useMemo(() => {
     return evaluateInvestmentAndFinances(data || ({} as any));
@@ -145,17 +184,17 @@ export default function Assets() {
     try {
       // Read the latest store snapshot: this may run immediately after an asset was added.
       const latestInvestments = useFinance.getState().data?.investments || [];
-      const symbols = latestInvestments.map(inv => inv.symbol.toUpperCase());
+      const symbols = latestInvestments.filter(inv => inv.assetClass === 'stock').map(inv => inv.symbol.toUpperCase());
       const quotesMap = await marketApiClient.getQuotes(symbols);
       await update(d => {
         const investments = (d.investments || []).map(inv => {
           const symbolKey = inv.symbol.toUpperCase();
-          const quote = quotesMap[symbolKey] || quotesMap[`${symbolKey}.VN`];
+          const quote = inv.assetClass === 'stock' ? (quotesMap[symbolKey] || quotesMap[`${symbolKey}.VN`]) : undefined;
           if (quote && quote.currentPrice > 0) {
             return { ...inv, currentUnitPrice: quote.currentPrice, freshness: (quote.dataStatus as any) || 'realtime', updatedAt: todayKey() };
           }
           const catalogMatch = VIETNAMESE_ASSET_CATALOG.find(c => c.symbol.toUpperCase() === symbolKey);
-          return { ...inv, currentUnitPrice: catalogMatch?.referencePrice || inv.currentUnitPrice, freshness: catalogMatch?.freshness || inv.freshness || 'reference', updatedAt: todayKey() };
+          return { ...inv, currentUnitPrice: catalogPriceForUnit(catalogMatch?.referencePrice, catalogMatch?.unit, inv.unit, inv.assetClass === 'gold') || inv.currentUnitPrice, freshness: catalogMatch ? 'reference' : inv.freshness === 'manual' ? 'manual' : 'unavailable' };
         });
         return {
           ...d,
@@ -200,8 +239,8 @@ export default function Assets() {
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
       {/* 1. Page Header */}
       <PageHead
-        title="Quản Lý Tài Sản & Vốn Đầu Tư"
-        subtitle="Theo dõi tổng tài sản, vốn chưa thu hồi và cơ cấu rủi ro danh mục"
+        title="Tài sản & đầu tư"
+        subtitle="Xem tổng tài sản, vị thế đầu tư và sổ vốn riêng. Giá từng đơn vị hiển thị kèm nguồn dữ liệu."
         actions={
           <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
             <HelpButton pageKey="assets" />
@@ -267,10 +306,11 @@ export default function Assets() {
             }
           }}
         >
-          <Tab value="positions" label={`Vị thế danh mục (${investments.length})`} />
-          <Tab value="ledger" label={`Sổ vốn & Thu hồi (${notes.length})`} />
-          <Tab value="transactions" label={`Sổ cái giao dịch (${investmentTransactions.length})`} />
-          <Tab value="projection" label="Dự phóng tài sản & FIRE" />
+          <Tab value="positions" label={`Đầu tư · Vị thế (${investments.length})`} />
+          <Tab value="ledger" label={`Tài sản khác · Vốn & thu hồi (${notes.length})`} />
+          <Tab value="transactions" label={`Lệnh đầu tư (${investmentTransactions.length})`} />
+          <Tab value="performance" label="Hiệu quả danh mục" />
+          <Tab value="projection" label="Dự báo tài sản" />
         </Tabs>
       </Box>
 
@@ -503,9 +543,18 @@ export default function Assets() {
         </Card>
       )}
 
+      {activeTab === 'performance' && (
+        <InvestmentAllocationPanel assets={data?.investments || []} transactions={investmentTransactions} />
+      )}
+
       {/* TAB 4: DỰ PHÓNG TÀI SẢN & TỰ DO TÀI CHÍNH (FIRE) */}
       {activeTab === 'projection' && (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+          <AssetProjectionSection
+            currentNetWorth={netWorthSummary.headlineNetWorth}
+            initialMonthlySavings={5000000}
+            initialExpectedRate={8.5}
+          />
           <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
             <Button variant="outlined" size="small" startIcon={<RefreshCw size={14} className={reloading ? 'spin' : ''} />} onClick={handleReloadList} disabled={reloading} sx={{ textTransform: 'none', borderRadius: 2 }}>{reloading ? 'Đang tải…' : 'Tải lại dữ liệu'}</Button>
             <Button
@@ -525,11 +574,6 @@ export default function Assets() {
               Thêm mục đầu tư mới
             </Button>
           </Box>
-          <AssetProjectionSection
-            currentNetWorth={netWorthSummary.headlineNetWorth}
-            initialMonthlySavings={5000000}
-            initialExpectedRate={8.5}
-          />
         </Box>
       )}
 

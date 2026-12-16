@@ -31,12 +31,15 @@ import { money, todayKey } from '../../lib/finance';
 import { recordInvestmentSnapshot } from '../../lib/investmentHistory';
 import { AssetLogoBadge } from '../../lib/brandBadges';
 import {
-  calculateAccruedInterest,
-  VN_GOLD_PRICES
+  calculateAccruedInterest
 } from '../../lib/investmentCalculator';
 
 import type { InvestmentAsset } from '../../types';
-import { InvestmentAllocationPanel } from './InvestmentAllocationPanel';
+
+const freshnessLabel = (value?: string) => ({
+  realtime: 'Giá thị trường', delayed: 'Giá trễ', eod: 'Giá cuối phiên', nav_published: 'NAV công bố',
+  manual: 'Bạn nhập', reference: 'Giá tham khảo', unavailable: 'Chưa có giá'
+}[value || 'unavailable'] || 'Chưa rõ nguồn');
 
 interface UnifiedPortfolioDashboardProps {
   onOpenAddModal?: () => void;
@@ -91,19 +94,11 @@ export function UnifiedPortfolioDashboard({
         currentVal = (asset.totalCostBasis || 0) + accrued;
       }
 
-      // Valuation for Gold based on shop BUY price (tiệm mua vào)
       const isGold =
         asset.assetClass === 'gold' ||
         asset.name.toLowerCase().includes('vàng') ||
         asset.symbol.toLowerCase().includes('sjc') ||
         asset.symbol.toLowerCase().includes('9999');
-      if (isGold) {
-        const isSjc = asset.symbol.toLowerCase().includes('sjc') || asset.name.toLowerCase().includes('sjc');
-        const goldInfo = isSjc ? VN_GOLD_PRICES[0] : VN_GOLD_PRICES[1];
-        const unitIsChi = asset.unit?.toLowerCase().includes('chỉ');
-        const buyPricePerUnit = unitIsChi ? Math.round(goldInfo.buyPrice / 10) : goldInfo.buyPrice;
-        currentVal = (asset.quantity || 0) * buyPricePerUnit;
-      }
 
       const pnl = currentVal - (asset.totalCostBasis || 0);
       const pnlPercent =
@@ -112,6 +107,9 @@ export function UnifiedPortfolioDashboard({
       return {
         ...asset,
         calculatedCurrentValue: currentVal,
+        calculatedCurrentUnitPrice: asset.quantity > 0 ? currentVal / asset.quantity : asset.currentUnitPrice || 0,
+        calculatedCostPerUnit: asset.quantity > 0 ? (asset.totalCostBasis || 0) / asset.quantity : 0,
+        freshnessLabel: freshnessLabel(asset.freshness),
         calculatedPnL: pnl,
         calculatedPnLPercent: pnlPercent,
         calculatedAccruedInterest: accrued,
@@ -566,8 +564,6 @@ export function UnifiedPortfolioDashboard({
         </Box>
       </Paper>
 
-      <InvestmentAllocationPanel assets={enrichedAssets} transactions={data?.investmentTransactions || []} />
-
       {/* 3. Main Content: Bento Grid View or Detailed Table View */}
       {filteredAssets.length === 0 ? (
         <Paper
@@ -665,6 +661,22 @@ export function UnifiedPortfolioDashboard({
                       {asset.quantity.toLocaleString('vi-VN')} {asset.unit || 'đơn vị'}
                     </Typography>
                   </Box>
+
+                  {['stock', 'fund', 'etf', 'gold', 'crypto'].includes(asset.assetClass) && <Box sx={{ p: 1, borderRadius: 1, bgcolor: 'action.hover' }}>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, alignItems: 'baseline' }}>
+                      <Typography variant="caption" color="text.secondary">Giá vốn / {asset.unit || 'đơn vị'}</Typography>
+                      <Typography variant="caption" sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}><PrivateAmount>{money(asset.calculatedCostPerUnit)}</PrivateAmount></Typography>
+                    </Box>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, alignItems: 'baseline', mt: .5 }}>
+                      <Typography variant="caption" color="text.secondary">Giá hiện tại / {asset.unit || 'đơn vị'}</Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: asset.calculatedCurrentUnitPrice > 0 ? 'text.primary' : 'text.disabled' }}>
+                        {asset.calculatedCurrentUnitPrice > 0 ? <PrivateAmount>{money(asset.calculatedCurrentUnitPrice)}</PrivateAmount> : 'Chưa có giá'}
+                      </Typography>
+                    </Box>
+                    <Tooltip title={asset.freshness === 'reference' ? 'Giá trong danh mục chỉ để tham khảo, không phải báo giá trực tiếp.' : `Nguồn giá: ${asset.freshnessLabel}`}>
+                      <Chip size="small" variant="outlined" label={`${asset.freshnessLabel}${asset.freshness === 'reference' ? ' · không live' : asset.updatedAt ? ` · ${asset.updatedAt}` : ''}`} sx={{ mt: .75, height: 22, fontSize: 10 }} />
+                    </Tooltip>
+                  </Box>}
 
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
                     <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
@@ -876,9 +888,12 @@ export function UnifiedPortfolioDashboard({
                     </TableCell>
 
                     <TableCell align="right">
-                      <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.78rem', fontFeatureSettings: '"tnum"', color: 'text.secondary' }}>
-                        {<PrivateAmount>{money(asset.currentUnitPrice || 0)}</PrivateAmount>}
-                      </Typography>
+                      <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+                        <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.78rem', fontFeatureSettings: '"tnum"', color: asset.calculatedCurrentUnitPrice > 0 ? 'text.primary' : 'text.disabled' }}>
+                          {asset.calculatedCurrentUnitPrice > 0 ? <PrivateAmount>{money(asset.calculatedCurrentUnitPrice)}</PrivateAmount> : 'Chưa có giá'}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.64rem' }}>{asset.freshnessLabel}</Typography>
+                      </Box>
                     </TableCell>
 
                     <TableCell align="right">

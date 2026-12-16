@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { formatVnDate } from '../../lib/dateUtils';
 import {
   Box,
@@ -37,11 +37,36 @@ import {
 import { PaymentCheckoutModal } from '../../components/subscription/PaymentCheckoutModal';
 import { TierBadgeIcon } from '../../components/subscription/TierBadgeIcon';
 import { money } from '../../lib/finance';
+import { authenticatedApi } from '../../services/authenticatedApi';
+import type { SubscriptionPlan } from '../../server/db/database';
 
 export default function PricingPage() {
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
   const { data, update } = useFinance();
+  const [configuredPlans, setConfiguredPlans] = useState<SubscriptionPlan[]>([]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void authenticatedApi<SubscriptionPlan[]>('/api/plans', { signal: controller.signal })
+      .then(plans => { if (!controller.signal.aborted) setConfiguredPlans(plans); })
+      .catch(() => { /* Keep the bundled prices available when offline. */ });
+    return () => controller.abort();
+  }, []);
+
+  const displayPlans = useMemo(() => SYSTEM_PLANS.map(plan => {
+    const configured = configuredPlans.find(item => item.tier === plan.tier && item.billingCycle === 'annual' && item.id !== 'plan-trial' && item.isActive);
+    return configured ? {
+      ...plan,
+      id: configured.id,
+      name: configured.name,
+      price: configured.price,
+      originalPrice: configured.originalPrice,
+      billingPeriod: configured.billingPeriod,
+      badge: configured.badge,
+      features: configured.features
+    } : plan;
+  }), [configuredPlans]);
 
   const user = data?.user;
   const trialActive = isTrialActive(user);
@@ -66,7 +91,8 @@ export default function PricingPage() {
   const handleSelectPlan = async (planId: string, planName: string) => {
     if (!data) return;
 
-    if (planId === 'plan-gold' && !isGold && !trialActive) {
+    const selectedPlan = displayPlans.find(plan => plan.id === planId);
+    if (selectedPlan?.tier === 'gold' && !isGold && !trialActive) {
       const now = new Date();
       const endsAt = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString();
       await update(d => ({
@@ -97,7 +123,7 @@ export default function PricingPage() {
     }
 
     // For paid plans, trigger checkout
-    const targetPlan = SYSTEM_PLANS.find(p => p.id === planId);
+    const targetPlan = displayPlans.find(p => p.id === planId);
     const price = targetPlan ? (billingCycle === 'annual' ? targetPlan.price : Math.round(targetPlan.price * 1.5 / 12)) : 999000;
     setCheckoutModal({
       open: true,
@@ -298,7 +324,7 @@ export default function PricingPage() {
           gap: 2.5
         }}
       >
-        {SYSTEM_PLANS.map(plan => {
+        {displayPlans.map(plan => {
           const isCurrent = (plan.id === 'plan-free' && !isPro && !isGold && !trialActive) ||
             (plan.tier === 'pro' && isPro && !trialActive) ||
             (plan.tier === 'gold' && isGold && !trialActive);

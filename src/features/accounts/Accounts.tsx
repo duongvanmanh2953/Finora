@@ -37,6 +37,7 @@ import { MuiTextField, MuiSelect, MuiCurrencyInput } from '../../components/mui/
 import { BankLogoBadge } from '../../lib/brandBadges';
 import { ItemActionMenu } from '../../components/ItemActionMenu';
 import { MonthlyBalanceRolloverSection } from './MonthlyBalanceRolloverSection';
+import { BANK_APP_REGISTRY } from '../../lib/banking/bankAppRegistry';
 import { FamilySettlementModal } from '../../components/family/FamilySettlementModal';
 import { TaxAndCurrencyModal } from '../../components/tax/TaxAndCurrencyModal';
 import type { Account, Transaction } from '../../types';
@@ -61,7 +62,10 @@ const blank = {
   interestRate: '28',
   isShared: false,
   sharedMembers: 'Bạn, Vợ/Chồng',
-  sharedGoalName: 'Quỹ chi tiêu gia đình'
+  sharedGoalName: 'Quỹ chi tiêu gia đình',
+  bankCode: '',
+  accountNumber: '',
+  accountHolderName: ''
 };
 
 export default function Accounts() {
@@ -107,7 +111,10 @@ export default function Accounts() {
             interestRate: String(a.interestRate || '28'),
             isShared: !!a.isShared,
             sharedMembers: a.sharedMembers?.join(', ') || 'Bạn, Vợ/Chồng',
-            sharedGoalName: a.sharedGoalName || ''
+            sharedGoalName: a.sharedGoalName || '',
+            bankCode: a.bankCode || '',
+            accountNumber: a.accountNumber || '',
+            accountHolderName: a.accountHolderName || ''
           }
         : blank
     );
@@ -143,7 +150,11 @@ export default function Accounts() {
                     sharedMembers: form.isShared
                       ? form.sharedMembers.split(',').map((s: string) => s.trim()).filter(Boolean)
                       : undefined,
-                    sharedGoalName: form.isShared ? form.sharedGoalName.trim() : undefined
+                    sharedGoalName: form.isShared ? form.sharedGoalName.trim() : undefined,
+                    bankCode: form.bankCode || undefined,
+                    bankBin: BANK_APP_REGISTRY.find(bank => bank.id === form.bankCode)?.bin,
+                    accountNumber: form.accountNumber.trim() || undefined,
+                    accountHolderName: form.accountHolderName.trim() || undefined
                   }
                 : a
             )
@@ -165,7 +176,11 @@ export default function Accounts() {
                 sharedMembers: form.isShared
                   ? form.sharedMembers.split(',').map((s: string) => s.trim()).filter(Boolean)
                   : undefined,
-                sharedGoalName: form.isShared ? form.sharedGoalName.trim() : undefined
+                sharedGoalName: form.isShared ? form.sharedGoalName.trim() : undefined,
+                bankCode: form.bankCode || undefined,
+                bankBin: BANK_APP_REGISTRY.find(bank => bank.id === form.bankCode)?.bin,
+                accountNumber: form.accountNumber.trim() || undefined,
+                accountHolderName: form.accountHolderName.trim() || undefined
               }
             ]
       }),
@@ -444,6 +459,10 @@ export default function Accounts() {
                   </Typography>
                 </Box>
 
+                {a.accountNumber && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1.5 }}>
+                  {a.bankCode?.toUpperCase() || 'Ngân hàng'} · •••• {a.accountNumber.slice(-4)}{a.accountHolderName ? ` · ${a.accountHolderName}` : ''}
+                </Typography>}
+
                 {a.type === 'credit_card' ? (
                   <Box
                     sx={{
@@ -634,6 +653,13 @@ export default function Accounts() {
             value={form.openingBalance}
             onChange={val => setForm({ ...form, openingBalance: val })}
           />
+
+          {(form.type === 'bank' || form.type === 'savings') && <>
+            <MuiSelect label="Ngân hàng nhận/chuyển" value={form.bankCode} onChange={value => setForm({ ...form, bankCode: value })} options={[{ value: '', label: 'Chọn ngân hàng' }, ...BANK_APP_REGISTRY.filter(bank => bank.bin).map(bank => ({ value: bank.id, label: bank.shortName }))]} />
+            <MuiTextField label="Số tài khoản" value={form.accountNumber} onChange={event => setForm({ ...form, accountNumber: event.target.value.replace(/\s+/g, '') })} inputMode="numeric" placeholder="Nhập số tài khoản" />
+            <MuiTextField label="Tên chủ tài khoản" value={form.accountHolderName} onChange={event => setForm({ ...form, accountHolderName: event.target.value.toLocaleUpperCase('vi-VN') })} placeholder={data.user.name} />
+            <Typography variant="caption" color="text.secondary">Thông tin này dùng để nhận diện tài khoản từ thông báo ngân hàng và tạo VietQR thu tiền chia bill.</Typography>
+          </>}
 
           {form.type === 'credit_card' && (
             <>

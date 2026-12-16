@@ -61,10 +61,11 @@ export function getFinoraTheme(mode: 'light' | 'dark') {
     palette: {
       mode,
       primary: {
-        main: isDark ? '#C7AD62' : brandTokens.primary,
+        // A cool, high-contrast action colour stays distinct from Finora's warm light canvas.
+        main: isDark ? '#C7AD62' : '#176B5B',
         light: isDark ? '#D9C98D' : '#E8CE7D',
         dark: isDark ? '#A9914C' : '#B58A2A',
-        contrastText: '#302B20'
+        contrastText: isDark ? '#302B20' : '#FFFFFF'
       },
       secondary: {
         main: isDark ? '#AFC778' : '#68783B',
@@ -237,6 +238,12 @@ export function getFinoraTheme(mode: 'light' | 'dark') {
             backgroundColor: isDark ? '#10161F' : '#FFFFFF',
             '&:first-of-type': {
               paddingTop: 20
+            },
+            // Keep form controls aligned to one medium-height rhythm in every dialog,
+            // including controls that were marked size="small" inside modal layouts.
+            '& .MuiFormControl-root .MuiInputBase-root, & .MuiAutocomplete-root .MuiInputBase-root': {
+              minHeight: 56,
+              boxSizing: 'border-box'
             }
           },
           dividers: {

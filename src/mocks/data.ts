@@ -238,10 +238,28 @@ export const seed: FinanceData = {
     { id: 'd4', name: 'Nợ thẻ tín dụng Techcombank', kind: 'owed', principal: 18000000, startDate: day(45), dueDate: day(-15), interestRate: 0, payments: [{ id: 'p5', amount: 6000000, date: day(10), note: 'Thanh toán sao kê' }] },
     { id: 'd5', name: 'Bạn Nam mượn công việc', kind: 'lent', principal: 5000000, startDate: day(60), dueDate: day(-20), payments: [{ id: 'p2', amount: 1500000, date: day(10), note: 'Trả một phần' }] }
   ],
+  sharedFunds: [
+    { id: 'fund-demo-home', name: 'Sinh hoạt gia đình', purpose: 'household', currency: 'VND', memberNames: ['Người dùng mẫu', 'Minh Anh'], createdAt: day(75), active: true, contributions: [
+      { id: 'fc-demo-1', memberName: 'Người dùng mẫu', amount: 3000000, dueDate: day(5), frequency: 'monthly', accountId: 'bank', paidAt: day(5) },
+      { id: 'fc-demo-2', memberName: 'Minh Anh', amount: 3000000, dueDate: day(-25), frequency: 'monthly', accountId: 'bank' }
+    ], expenses: [{ id: 'fe-demo-1', name: 'Mua đồ siêu thị', amount: 850000, date: day(3), paidBy: 'Người dùng mẫu', accountId: 'bank' }] }
+  ],
+  billSplits: [
+    { id: 'bill-demo-office', name: 'Đặt nước văn phòng', merchant: 'Trà & nước', total: 180000, date: day(2), paidBy: 'Người dùng mẫu', accountId: 'wallet', shares: [
+      { id: 'bs-demo-self', person: 'Người dùng mẫu', amount: 60000, paidAmount: 60000, status: 'paid' },
+      { id: 'bs-demo-an', person: 'An', amount: 60000, paidAmount: 0, status: 'owed' },
+      { id: 'bs-demo-binh', person: 'Bình', amount: 60000, paidAmount: 30000, status: 'partial' }
+    ] }
+  ],
   recurring: [
     { id: 'r1', name: 'Lương tháng', amount: 28500000, type: 'income', categoryId: 'salary', accountId: 'bank', frequency: 'monthly', nextDate: day(-5), active: true, autoExecute: true },
     { id: 'r2', name: 'Tiền thuê nhà', amount: 6500000, type: 'expense', categoryId: 'housing', accountId: 'bank', frequency: 'monthly', nextDate: day(-9), active: true, autoExecute: false },
-    { id: 'r3', name: 'Gói nghe nhạc', amount: 59000, type: 'expense', categoryId: 'entertainment', accountId: 'wallet', frequency: 'monthly', nextDate: day(-14), active: true, autoExecute: false }
+    { id: 'r3', name: 'Gói nghe nhạc', amount: 59000, type: 'expense', categoryId: 'entertainment', accountId: 'wallet', frequency: 'monthly', nextDate: day(-14), active: true, autoExecute: false },
+    { id: 'r4', name: 'Hóa đơn điện', amount: 980000, type: 'expense', categoryId: 'bills', accountId: 'bank', frequency: 'monthly', nextDate: day(-3), active: true, autoExecute: false },
+    { id: 'r5', name: 'Hóa đơn nước', amount: 245000, type: 'expense', categoryId: 'bills', accountId: 'bank', frequency: 'monthly', nextDate: day(-8), active: true, autoExecute: false },
+    { id: 'r6', name: 'Internet cáp quang', amount: 220000, type: 'expense', categoryId: 'bills', accountId: 'bank', frequency: 'monthly', nextDate: day(-12), active: true, autoExecute: false },
+    { id: 'r7', name: 'Cước điện thoại', amount: 150000, type: 'expense', categoryId: 'bills', accountId: 'wallet', frequency: 'monthly', nextDate: day(-17), active: true, autoExecute: false },
+    { id: 'r8', name: 'Thanh toán thẻ tín dụng VCB', amount: 3200000, type: 'expense', categoryId: 'bills', accountId: 'bank', frequency: 'monthly', nextDate: day(-21), active: true, autoExecute: false }
   ],
   notifications: [
     { id: 'n1', title: 'Kiểm tra ngân sách tháng này', read: false, date: day(0) },

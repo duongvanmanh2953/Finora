@@ -20,10 +20,11 @@ import {
   TableHead,
   TableRow,
   TablePagination,
-  Select,
   ToggleButtonGroup,
   ToggleButton,
   IconButton,
+  Checkbox,
+  FormControlLabel,
   Tooltip,
   TextField
 } from '@mui/material';
@@ -98,7 +99,8 @@ export default function Savings() {
     sourceAccountId: data.accounts[0]?.id || '',
     contributionDay: '1',
     annualInterestRate: '0',
-    depositTermMonths: '0'
+    depositTermMonths: '0',
+    isShared: false
   };
   const [form, setForm] = useState(blank);
 
@@ -221,7 +223,8 @@ export default function Savings() {
             sourceAccountId: g.sourceAccountId || data.accounts[0]?.id || '',
             contributionDay: String(g.contributionDay || 1),
             annualInterestRate: String(g.annualInterestRate || 0),
-            depositTermMonths: String(g.depositTermMonths || 0)
+            depositTermMonths: String(g.depositTermMonths || 0),
+            isShared: Boolean(g.isShared)
           }
         : blank
     );
@@ -490,9 +493,9 @@ export default function Savings() {
       <Dialog open={Boolean(savingsInsight)} onClose={() => setSavingsInsight(null)} fullWidth maxWidth="md">
         <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
           <Box><Typography variant="subtitle1" sx={{ fontWeight: 700 }}>{savingsInsight === 'saved' ? 'Tiền đã góp theo thời gian' : 'Tiến độ các mục tiêu tiết kiệm'}</Typography><Typography variant="caption" color="text.secondary">{savingsInsight === 'saved' ? 'Tổng hợp từ các lần góp đã ghi nhận' : 'So sánh số đã tích lũy với mục tiêu từng khoản'}</Typography></Box>
-          {savingsInsight === 'saved' && <Select native size="small" value={insightPeriod} onChange={event => setInsightPeriod(event.target.value as 'week' | 'month' | 'year')} inputProps={{ 'aria-label': 'Khoảng thời gian biểu đồ tiết kiệm' }}>
-            <option value="week">Theo tuần</option><option value="month">Theo tháng</option><option value="year">Theo năm</option>
-          </Select>}
+          {savingsInsight === 'saved' && <Box sx={{ width: 160 }}><MuiSelect label="Gộp dữ liệu" value={insightPeriod} onChange={value => setInsightPeriod(value as 'week' | 'month' | 'year')} options={[
+            { value: 'week', label: 'Theo tuần' }, { value: 'month', label: 'Theo tháng' }, { value: 'year', label: 'Theo năm' }
+          ]} /></Box>}
         </DialogTitle>
         <DialogContent dividers>
           {savingsInsight === 'target' ? (data.goals.length ? <Box>
@@ -506,20 +509,20 @@ export default function Savings() {
                   <YAxis type="category" dataKey="name" width={110} tick={{ fontSize: 11 }} />
                   <ChartTooltip cursor={false} formatter={(value, name) => [`${Number(value).toFixed(1)}%`, name === 'completed' ? 'Đã hoàn thành' : 'Còn thiếu']} />
                   <Legend formatter={value => value === 'completed' ? 'Đã hoàn thành' : 'Còn thiếu'} />
-                  <Bar dataKey="completed" name="completed" stackId="progress" fill="#4F8A78" />
-                  <Bar dataKey="remaining" name="remaining" stackId="progress" fill="#DCE5E1" radius={[0, 4, 4, 0]} />
+                  <Bar dataKey="completed" name="completed" stackId="progress" fill="var(--chart-income)" radius={[5, 5, 2, 2]} maxBarSize={20} />
+                  <Bar dataKey="remaining" name="remaining" stackId="progress" fill="#DCE5E1" radius={[5, 5, 2, 2]} maxBarSize={20} />
                 </BarChart>
               </ResponsiveContainer>
             </Box>
           </Box> : <Alert severity="info">Tạo mục tiêu tiết kiệm để xem tiến độ tại đây.</Alert>) : contributionSeries.length === 0 && maturitySeries.length === 0 ? <Alert severity="info">Chưa có lần góp hoặc kỳ đáo hạn nào trong khoảng này. Khi ghi nhận đóng góp, biểu đồ sẽ theo dõi số tiền từng kỳ và tổng tích lũy.</Alert> : <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2 }}>
-            <Box sx={{ minWidth: 0, height: 280 }}><Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>Số tiền góp mỗi kỳ</Typography><ResponsiveContainer width="100%" height="100%"><BarChart data={contributionSeries} margin={{ top: 8, right: 12, bottom: 4, left: 8 }}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="label" minTickGap={20} /><YAxis width={70} tickFormatter={value => new Intl.NumberFormat('vi-VN', { notation: 'compact' }).format(value)} /><ChartTooltip cursor={false} formatter={value => money(Number(value))} /><Bar dataKey="contributed" name="Đã góp" fill="#4F8A78" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></Box>
-            <Box sx={{ minWidth: 0, height: 280 }}><Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>Tổng tiền tích lũy từ các lần góp</Typography><ResponsiveContainer width="100%" height="100%"><LineChart data={contributionSeries} margin={{ top: 8, right: 12, bottom: 4, left: 8 }}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="label" minTickGap={20} /><YAxis width={70} tickFormatter={value => new Intl.NumberFormat('vi-VN', { notation: 'compact' }).format(value)} /><ChartTooltip cursor={false} formatter={value => money(Number(value))} /><Line type="monotone" dataKey="cumulative" name="Tổng đã góp" stroke="#355E52" strokeWidth={2.5} dot={{ r: 3 }} /></LineChart></ResponsiveContainer></Box>
-            <Box sx={{ minWidth: 0, height: 280 }}><Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>Lãi dự kiến theo tháng đáo hạn của từng khoản gửi</Typography>{maturitySeries.length ? <ResponsiveContainer width="100%" height="100%"><BarChart data={maturitySeries} margin={{ top: 8, right: 12, bottom: 4, left: 8 }}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="label" minTickGap={20} /><YAxis width={70} tickFormatter={value => new Intl.NumberFormat('vi-VN', { notation: 'compact' }).format(value)} /><ChartTooltip cursor={false} formatter={value => money(Number(value))} /><Bar dataKey="interest" name="Lãi ước tính khi đáo hạn" fill="#D89B45" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer> : <Alert severity="info">Chưa khai báo lãi suất và kỳ hạn cho các khoản góp.</Alert>}</Box>
+            <Box sx={{ minWidth: 0, height: 280 }}><Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>Số tiền góp mỗi kỳ</Typography><ResponsiveContainer width="100%" height="100%"><BarChart data={contributionSeries} margin={{ top: 8, right: 12, bottom: 4, left: 8 }}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="label" minTickGap={20} /><YAxis width={70} tickFormatter={value => new Intl.NumberFormat('vi-VN', { notation: 'compact' }).format(value)} /><ChartTooltip cursor={false} formatter={value => money(Number(value))} /><Bar dataKey="contributed" name="Đã góp" fill="var(--chart-income)" radius={[5, 5, 2, 2]} maxBarSize={20} /></BarChart></ResponsiveContainer></Box>
+            <Box sx={{ minWidth: 0, height: 280 }}><Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>Tổng tiền tích lũy từ các lần góp</Typography><ResponsiveContainer width="100%" height="100%"><LineChart data={contributionSeries} margin={{ top: 8, right: 12, bottom: 4, left: 8 }}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="label" minTickGap={20} /><YAxis width={70} tickFormatter={value => new Intl.NumberFormat('vi-VN', { notation: 'compact' }).format(value)} /><ChartTooltip cursor={false} formatter={value => money(Number(value))} /><Line type="monotone" dataKey="cumulative" name="Tổng đã góp" stroke="#355E52" strokeWidth={2} dot={false} activeDot={{ r: 4, strokeWidth: 2 }} /></LineChart></ResponsiveContainer></Box>
+            <Box sx={{ minWidth: 0, height: 280 }}><Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>Lãi dự kiến theo tháng đáo hạn của từng khoản gửi</Typography>{maturitySeries.length ? <ResponsiveContainer width="100%" height="100%"><BarChart data={maturitySeries} margin={{ top: 8, right: 12, bottom: 4, left: 8 }}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="label" minTickGap={20} /><YAxis width={70} tickFormatter={value => new Intl.NumberFormat('vi-VN', { notation: 'compact' }).format(value)} /><ChartTooltip cursor={false} formatter={value => money(Number(value))} /><Bar dataKey="interest" name="Lãi ước tính khi đáo hạn" fill="var(--chart-series-4)" radius={[5, 5, 2, 2]} maxBarSize={20} /></BarChart></ResponsiveContainer> : <Alert severity="info">Chưa khai báo lãi suất và kỳ hạn cho các khoản góp.</Alert>}</Box>
           </Box>}
           {savingsInsight === 'saved' && <Box sx={{ mt: 2.5, pt: 2, borderTop: '1px solid', borderColor: 'divider' }}>
             <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>Tăng trưởng dự kiến của kế hoạch góp</Typography>
             <Typography variant="caption" color="text.secondary">Bao gồm khoản góp hàng tháng đã cài và phần lãi dự kiến khi từng khoản tiền gửi đến hạn.</Typography>
-            <Box sx={{ width: '100%', height: 280, mt: 1 }}><ResponsiveContainer width="100%" height="100%"><LineChart data={savingsProjection} margin={{ top: 8, right: 12, bottom: 4, left: 8 }}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="label" interval={5} /><YAxis width={76} tickFormatter={value => new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(value)} /><ChartTooltip cursor={false} formatter={value => money(Number(value))} /><Line type="monotone" dataKey="principal" name="Vốn đã góp + kế hoạch góp" stroke="#6D83A8" strokeWidth={2} dot={false} /><Line type="stepAfter" dataKey="maturedValue" name="Vốn + lãi thực nhận và ước tính" stroke="#D89B45" strokeWidth={2.5} dot={false} /></LineChart></ResponsiveContainer></Box>
+            <Box sx={{ width: '100%', height: 280, mt: 1 }}><ResponsiveContainer width="100%" height="100%"><LineChart data={savingsProjection} margin={{ top: 8, right: 12, bottom: 4, left: 8 }}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="label" interval={5} /><YAxis width={76} tickFormatter={value => new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(value)} /><ChartTooltip cursor={false} formatter={value => money(Number(value))} /><Line type="monotone" dataKey="principal" name="Vốn đã góp + kế hoạch góp" stroke="var(--chart-series-1)" strokeWidth={2} dot={false} /><Line type="stepAfter" dataKey="maturedValue" name="Vốn + lãi thực nhận và ước tính" stroke="var(--chart-series-4)" strokeWidth={2} dot={false} /></LineChart></ResponsiveContainer></Box>
           </Box>}
           {savingsInsight === 'saved' && <Box sx={{ mt: 2.5, pt: 2, borderTop: '1px solid', borderColor: 'divider' }}>
             <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>Lãi thực nhận so với ước tính</Typography>
@@ -533,8 +536,8 @@ export default function Savings() {
                     <YAxis type="category" dataKey="name" width={112} tick={{ fontSize: 10 }} />
                     <ChartTooltip cursor={false} formatter={value => money(Number(value))} />
                     <Legend />
-                    <Bar dataKey="expected" name="Ước tính" fill="#6D83A8" />
-                    <Bar dataKey="actual" name="Thực nhận" fill="#4F8A78" />
+                    <Bar dataKey="expected" name="Ước tính" fill="var(--chart-series-1)" radius={[5, 5, 2, 2]} maxBarSize={20} />
+                    <Bar dataKey="actual" name="Thực nhận" fill="var(--chart-income)" radius={[5, 5, 2, 2]} maxBarSize={20} />
                   </BarChart>
                 </ResponsiveContainer>
               </Box>
@@ -669,6 +672,7 @@ export default function Savings() {
                     <Typography variant="h6" sx={{ fontWeight: 600, mb: 0.25 }}>
                       {g.name}
                     </Typography>
+                    {g.isShared && <Chip size="small" color="primary" variant="outlined" label="Chung · cùng theo dõi" sx={{ mb: 1 }} />}
                     <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5 }}>
                       Tài khoản: {data.accounts.find(a => a.id === g.accountId)?.name}
                     </Typography>
@@ -814,6 +818,7 @@ export default function Savings() {
                               <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                                 Bắt đầu: {g.startDate}
                               </Typography>
+                              {g.isShared && <Chip size="small" color="primary" variant="outlined" label="Chung" sx={{ ml: 1, height: 20 }} />}
                             </Box>
                           </Box>
                         </TableCell>
@@ -959,6 +964,10 @@ export default function Savings() {
             onChange={val => setForm({ ...form, target: val })}
             required
           />
+          <Box>
+            <FormControlLabel control={<Checkbox checked={Boolean(form.isShared)} onChange={event => setForm({ ...form, isShared: event.target.checked })} />} label="Mục tiêu chung" />
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', ml: 4.5 }}>Đánh dấu để phân biệt mục tiêu cùng gia đình hoặc bạn bè.</Typography>
+          </Box>
           <MuiSelect
             label="Tài khoản tích lũy"
             value={form.accountId}

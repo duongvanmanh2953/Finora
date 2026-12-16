@@ -255,7 +255,7 @@ export function resolveUniversalStatus(status: string | null | undefined): {
   }
 
   // Success / Active / Running
-  if (['running', 'active', 'completed', 'complete', 'done', 'paid', 'verified', 'approved', 'success', 'settled', 'hoạt động', 'đang hoạt động', 'hoàn thành', 'hoàn tất', 'đã hoàn thành', 'đã tất toán', 'đã đối soát', 'thành công'].includes(s)) {
+  if (['running', 'active', 'completed', 'complete', 'done', 'paid', 'verified', 'approved', 'success', 'settled', 'hoạt động', 'đang hoạt động', 'đang dùng', 'đang sử dụng', 'kích hoạt', 'đã nhận', 'đã thu', 'đã trả', 'đã thanh toán', 'đã ghi nhận', 'đã xác nhận', 'hoàn thành', 'hoàn tất', 'đã hoàn thành', 'đã tất toán', 'đã đối soát', 'thành công'].includes(s)) {
     return {
       type: 'success',
       color: FINORA_TOKENS.semantic.success.light.text,
@@ -266,7 +266,7 @@ export function resolveUniversalStatus(status: string | null | undefined): {
   }
 
   // Warning / Pending / Degraded / Maintenance
-  if (['pending', 'awaiting', 'paused', 'degraded', 'maintenance', 'chờ', 'chờ xử lý', 'đang chờ', 'chờ duyệt', 'tạm dừng', 'cần chú ý'].includes(s)) {
+  if (['pending', 'awaiting', 'paused', 'degraded', 'maintenance', 'partial', 'partially paid', 'chưa thanh toán', 'chưa trả', 'sắp đến hạn', 'đến hạn hôm nay', 'một phần', 'chờ', 'chờ xử lý', 'đang chờ', 'chờ duyệt', 'tạm dừng', 'cần chú ý'].includes(s)) {
     return {
       type: 'warning',
       color: FINORA_TOKENS.semantic.warning.light.text,
@@ -277,7 +277,7 @@ export function resolveUniversalStatus(status: string | null | undefined): {
   }
 
   // Danger / Error / Failed / Expired
-  if (['error', 'failed', 'expired', 'stopped', 'rejected', 'bị từ chối', 'thất bại', 'quá hạn', 'đã hết hạn', 'lỗi', 'lỗ'].includes(s)) {
+  if (['error', 'failed', 'expired', 'stopped', 'rejected', 'bị từ chối', 'thất bại', 'quá hạn', 'trễ hạn', 'đã hết hạn', 'lỗi', 'lỗ'].includes(s)) {
     return {
       type: 'danger',
       color: FINORA_TOKENS.semantic.danger.light.text,

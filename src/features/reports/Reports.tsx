@@ -3,8 +3,8 @@ import { PrivateAmount } from '../../components/common/PrivateAmount';
 import {
   format,
   parseISO,
+  addMonths,
   startOfMonth,
-  startOfYear,
   subDays
 } from 'date-fns';
 import {
@@ -18,19 +18,8 @@ import {
   Table as TableIcon,
   LayoutList
 } from 'lucide-react';
-import {
-  ResponsiveContainer,
-  ComposedChart,
-  BarChart,
-  Bar,
-  Line,
-  XAxis,
-  YAxis,
-  Tooltip as RechartsTooltip,
-  CartesianGrid,
-  ReferenceLine,
-  Cell
-} from 'recharts';
+import ReactECharts from 'echarts-for-react';
+import type { EChartsOption } from 'echarts';
 import {
   Box,
   Button,
@@ -66,21 +55,16 @@ import { Empty, PageHead } from '../../components/ui';
 import { HelpButton } from '../../components/HelpButton';
 import { HorizontalScrollBox } from '../../components/common/HorizontalScrollBox';
 import { FullscreenModal, FullscreenButton, FullscreenChartContent } from '../../components/ui/FullscreenModal';
-import { canUsePeriodInReport, isProUser } from '../../lib/subscription';
-import { MuiSelect, MuiDatePicker } from '../../components/mui/MuiInputs';
+import { isProUser } from '../../lib/subscription';
+import { MuiSelect } from '../../components/mui/MuiInputs';
+import { ChartPeriodFilter, type ChartPeriod } from '../../components/charts/ChartPeriodFilter';
 import { CategoryAvatarBadge } from '../../lib/brandBadges';
 import { MonthlyBalanceRolloverSection } from '../accounts/MonthlyBalanceRolloverSection';
 import { FinancialAssetSavingsSection } from './FinancialAssetSavingsSection';
 import { FinancialHealthFutureSection } from './FinancialHealthFutureSection';
 import { FinancialPlanningSuite } from './FinancialPlanningSuite';
 
-type Period = '7days' | '30days' | 'month' | 'year' | 'custom';
-
-const zeroAwareBarShape = (props: any) => {
-  const { x, y, width, height, value } = props;
-  if (Number(value) === 0 && width > 0) return <rect x={x} y={y - 1} width={width} height={2} fill="var(--text-muted)" />;
-  return <rect x={x} y={y} width={width} height={height} fill={props.fill} rx={3} />;
-};
+type Period = ChartPeriod;
 
 // Helpers to format Vietnamese dd/MM/yyyy standard dates
 const formatVnDate = (isoStr: string) => {
@@ -109,17 +93,13 @@ export default function Reports() {
   const openPricing = useFinance(s => s.openPricing);
 
   // Time filters
-  const [period, setPeriod] = useState<Period>('month');
-  const [from, setFrom] = useState(format(startOfMonth(new Date()), 'yyyy-MM-dd'));
+  const [period, setPeriod] = useState<Period>('30days');
+  const [from, setFrom] = useState(format(subDays(new Date(), 29), 'yyyy-MM-dd'));
   const [to, setTo] = useState(format(new Date(), 'yyyy-MM-dd'));
   const [account, setAccount] = useState('all');
   const [category, setCategory] = useState('all');
 
-  // Interactive Series Toggles for Composed Chart
-  const [showIncome, setShowIncome] = useState(true);
-  const [showExpense, setShowExpense] = useState(true);
-  const [showNet, setShowNet] = useState(true);
-  const [showSavingsRate, setShowSavingsRate] = useState(false);
+  // Chart and report display preferences
   const [fullscreenChartOpen, setFullscreenChartOpen] = useState(false);
   const [timelineViewMode, setTimelineViewMode] = useState<'cards' | 'table'>('cards');
   const [activeReportTab, setActiveReportTab] = useState<'all' | 'overview' | 'rollover' | 'savings' | 'health' | 'planning'>('overview');
@@ -127,10 +107,6 @@ export default function Reports() {
   const isPro = isProUser(data);
 
   const handlePeriodPreset = (newPeriod: Period) => {
-    if (newPeriod !== 'month' && !canUsePeriodInReport(data, newPeriod as any)) {
-      openPricing('Xem báo cáo đa kỳ (7 ngày/30 ngày/Năm/Tùy chỉnh) là đặc quyền Tích Sản VIP Gold');
-      return;
-    }
     setPeriod(newPeriod);
     const now = new Date();
     if (newPeriod === '7days') {
@@ -139,17 +115,12 @@ export default function Reports() {
     } else if (newPeriod === '30days') {
       setFrom(format(subDays(now, 29), 'yyyy-MM-dd'));
       setTo(format(now, 'yyyy-MM-dd'));
-    } else if (newPeriod === 'month') {
-      const financialDay = data.user.financialMonthStart || 1;
-      const fStart = new Date(
-        now.getFullYear(),
-        now.getMonth() - (now.getDate() < financialDay ? 1 : 0),
-        financialDay
-      );
-      setFrom(format(fStart, 'yyyy-MM-dd'));
+    } else if (newPeriod === '3months' || newPeriod === '6months' || newPeriod === '12months' || newPeriod === '3years') {
+      const months = newPeriod === '3months' ? 3 : newPeriod === '6months' ? 6 : newPeriod === '12months' ? 12 : 36;
+      setFrom(format(startOfMonth(addMonths(now, -months + 1)), 'yyyy-MM-dd'));
       setTo(format(now, 'yyyy-MM-dd'));
-    } else if (newPeriod === 'year') {
-      setFrom(format(startOfYear(now), 'yyyy-MM-dd'));
+    } else if (newPeriod === '10years') {
+      setFrom(format(new Date(now.getFullYear() - 9, 0, 1), 'yyyy-MM-dd'));
       setTo(format(now, 'yyyy-MM-dd'));
     }
   };
@@ -216,36 +187,33 @@ export default function Reports() {
     return list;
   }, [data.categories, filtered, result.expense]);
 
-  // Unified Composed Dataset (Inflow + Outflow + Net Surplus/Deficit + Net Worth)
+  // Daily, monthly, or yearly cashflow buckets based on the selected range.
   const unifiedTrend = useMemo(() => {
-    const isDayAggregate = duration <= 35;
+    const isDayAggregate = period === '7days' || period === '30days';
+    const isYearAggregate = period === '10years';
     const map = new Map<
       string,
       {
         key: string;
-        fullDate: string;
         displayDate: string;
         shortLabel: string;
         income: number;
         expense: number;
         net: number;
-        netWorth: number;
         savingsRate: number;
       }
     >();
 
     for (const t of filtered) {
       if (t.type === 'transfer' || t.status !== 'completed') continue;
-      const groupKey = isDayAggregate ? t.date : t.date.slice(0, 7);
+      const groupKey = isDayAggregate ? t.date : isYearAggregate ? t.date.slice(0, 4) : t.date.slice(0, 7);
       const existing = map.get(groupKey) || {
         key: groupKey,
-        fullDate: isDayAggregate ? groupKey : `${groupKey}-01`,
-        displayDate: isDayAggregate ? formatVnDate(t.date) : `Tháng ${formatVnMonth(t.date)}`,
-        shortLabel: isDayAggregate ? format(parseISO(t.date), 'dd/MM') : formatVnMonth(t.date),
+        displayDate: isDayAggregate ? formatVnDate(t.date) : isYearAggregate ? groupKey : `Tháng ${formatVnMonth(t.date)}`,
+        shortLabel: isDayAggregate ? format(parseISO(t.date), 'dd/MM') : isYearAggregate ? groupKey : formatVnMonth(t.date),
         income: 0,
         expense: 0,
         net: 0,
-        netWorth: 0,
         savingsRate: 0
       };
       existing[t.type] += t.amount;
@@ -259,28 +227,23 @@ export default function Reports() {
 
     // Keep every day/month in the selected range so bars stay on a regular grid.
     const complete: typeof sorted = [];
-    const cursor = parseISO(isDayAggregate ? bounds.from : `${bounds.from.slice(0, 7)}-01`);
-    const end = parseISO(isDayAggregate ? bounds.to : `${bounds.to.slice(0, 7)}-01`);
+    const cursor = parseISO(isDayAggregate ? bounds.from : isYearAggregate ? `${bounds.from.slice(0, 4)}-01-01` : `${bounds.from.slice(0, 7)}-01`);
+    const end = parseISO(isDayAggregate ? bounds.to : isYearAggregate ? `${bounds.to.slice(0, 4)}-01-01` : `${bounds.to.slice(0, 7)}-01`);
     while (cursor <= end) {
-      const key = isDayAggregate ? format(cursor, 'yyyy-MM-dd') : format(cursor, 'yyyy-MM');
+      const key = isDayAggregate ? format(cursor, 'yyyy-MM-dd') : isYearAggregate ? format(cursor, 'yyyy') : format(cursor, 'yyyy-MM');
       complete.push(map.get(key) || {
         key,
-        fullDate: isDayAggregate ? key : `${key}-01`,
-        displayDate: isDayAggregate ? formatVnDate(key) : `Tháng ${formatVnMonth(key)}`,
-        shortLabel: isDayAggregate ? format(cursor, 'dd/MM') : formatVnMonth(key),
-        income: 0, expense: 0, net: 0, netWorth: 0, savingsRate: 0
+        displayDate: isDayAggregate ? formatVnDate(key) : isYearAggregate ? key : `Tháng ${formatVnMonth(key)}`,
+        shortLabel: isDayAggregate ? format(cursor, 'dd/MM') : isYearAggregate ? key : formatVnMonth(key),
+        income: 0, expense: 0, net: 0, savingsRate: 0
       });
       if (isDayAggregate) cursor.setDate(cursor.getDate() + 1);
+      else if (isYearAggregate) cursor.setFullYear(cursor.getFullYear() + 1);
       else cursor.setMonth(cursor.getMonth() + 1);
     }
 
-    // Calculate actual net worth at each milestone
-    for (const row of complete) {
-      row.netWorth = netWorthAt(data, row.fullDate);
-    }
-
     return complete;
-  }, [filtered, duration, data, bounds.from, bounds.to]);
+  }, [filtered, duration, bounds.from, bounds.to, period]);
 
   // Cashflow Waterfall Reconciliation Data
   const startNetWorth = useMemo(() => netWorthAt(data, bounds.from), [data, bounds.from]);
@@ -306,211 +269,73 @@ export default function Reports() {
     downloadCsv('finora-bao-cao.csv', csv);
   };
 
-  // Custom Fintech Tooltip for Composed Chart
-  const CustomComposedTooltip = ({ active, payload }: any) => {
-    if (!active || !payload || !payload.length) return null;
-    const item = payload[0]?.payload;
-    if (!item) return null;
-
-    return (
-      <Box
-        sx={{
-          bgcolor: 'var(--bg-surface)',
-          color: 'var(--text-primary)',
-          border: '1px solid var(--border-subtle)',
-          borderRadius: '8px',
-          p: 1.5,
-          boxShadow: '0 8px 24px rgba(20, 24, 22, 0.18)',
-          minWidth: 230
-        }}
-      >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 1.25, pb: 1, borderBottom: '1px solid var(--border-subtle)' }}>
-          <Calendar size={13} color="var(--brand-primary)" />
-          <Typography variant="caption" sx={{ fontWeight: 600, fontSize: 12.5, color: 'text.primary' }}>
-            Thời gian: {item.displayDate}
-          </Typography>
-        </Box>
-
-        {showIncome && (
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.75 }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-              <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: 'var(--accent-income-fill)' }} />
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 12 }}>Thu nhập:</Typography>
-            </Box>
-            <Typography variant="caption" sx={{ fontWeight: 600, color: 'var(--accent-income)', fontVariantNumeric: 'tabular-nums' }}>
-              +{<PrivateAmount>{money(item.income)}</PrivateAmount>}
-            </Typography>
-          </Box>
-        )}
-
-        {showExpense && (
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.75 }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-              <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: 'var(--accent-expense)' }} />
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 12 }}>Chi tiêu:</Typography>
-            </Box>
-            <Typography variant="caption" sx={{ fontWeight: 600, color: 'var(--accent-expense)', fontVariantNumeric: 'tabular-nums' }}>
-              -{<PrivateAmount>{money(item.expense)}</PrivateAmount>}
-            </Typography>
-          </Box>
-        )}
-
-        {showNet && (
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.75, pt: 0.5, borderTop: '1px dashed var(--border-subtle)' }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-              <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: '#2F855A' }} />
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 12, fontWeight: 600 }}>Dòng tiền ròng:</Typography>
-            </Box>
-            <Typography variant="caption" sx={{ fontWeight: 600, color: item.net >= 0 ? 'var(--accent-income)' : 'var(--accent-expense)', fontVariantNumeric: 'tabular-nums' }}>
-              {item.net >= 0 ? '+' : ''}{<PrivateAmount>{money(item.net)}</PrivateAmount>}
-            </Typography>
-          </Box>
-        )}
-
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.75 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-            <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: '#168AAD' }} />
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 12 }}>Tài sản ròng:</Typography>
-          </Box>
-          <Typography variant="caption" sx={{ fontWeight: 600, color: '#168AAD', fontVariantNumeric: 'tabular-nums' }}>
-            {<PrivateAmount>{money(item.netWorth)}</PrivateAmount>}
-          </Typography>
-        </Box>
-
-        {item.income > 0 && (
-          <Box sx={{ mt: 1, pt: 0.75, display: 'flex', justifyContent: 'space-between', alignItems: 'center', bgcolor: 'var(--bg-surface-secondary)', px: 1, py: 0.4, borderRadius: 1.5 }}>
-            <Typography variant="caption" sx={{ fontSize: 11, color: 'text.secondary' }}>Tỷ lệ tiết kiệm:</Typography>
-            <Typography variant="caption" sx={{ fontWeight: 600, fontSize: 11, color: item.savingsRate >= 20 ? 'var(--accent-income)' : 'var(--accent-warning)' }}>
-              {item.savingsRate}%
-            </Typography>
-          </Box>
-        )}
-      </Box>
-    );
-  };
-
   const renderHeroComposedChart = (
     chartHeight: number | `${number}%` = 380,
     _chartWidth: number | `${number}%` = '100%',
     isFullscreen = false
   ) => {
-    // When isFullscreen, auto expand horizontally as much as possible for full info
-    const minCalculatedWidth = isFullscreen
-      ? (unifiedTrend.length > 6 ? Math.max(760, unifiedTrend.length * 60) : '100%')
-      : (isCompactViewport ? '100%' : (unifiedTrend.length > 7 ? Math.max(520, unifiedTrend.length * 44) : '100%'));
     const renderedHeight = unifiedTrend.length ? chartHeight : (isCompactViewport ? 140 : 180);
-
+    const minWidth = isFullscreen ? Math.max(760, unifiedTrend.length * 48) : '100%';
+    const chartOption: EChartsOption = {
+      animationDuration: 250,
+      color: ['#168AAD', '#E07A1F'],
+      grid: { top: 42, right: 42, bottom: 28, left: 12, containLabel: true },
+      tooltip: {
+        trigger: 'axis',
+        axisPointer: { type: 'shadow' },
+        backgroundColor: theme.palette.background.paper,
+        borderColor: theme.palette.divider,
+        textStyle: { color: theme.palette.text.primary },
+        formatter: params => {
+          const points = Array.isArray(params) ? params : [params];
+          const label = String(points[0] ? (points[0] as unknown as { axisValue?: string | number }).axisValue ?? '' : '');
+          const values = points.map(point => {
+            const value = Number(point.value ?? 0);
+            const isGrowth = String(point.seriesName).startsWith('Tăng trưởng');
+            const display = isGrowth ? `${value > 0 ? '+' : ''}${value}%` : balanceVisible ? money(value) : '••••••';
+            return `${point.marker ?? ''}${point.seriesName}: ${display}`;
+          });
+          return [label, ...values].join('<br/>');
+        }
+      },
+      legend: { show: true, top: 2, left: 'center', textStyle: { color: theme.palette.text.secondary, fontSize: 10 }, data: ['Thu nhập', 'Chi tiêu', 'Tăng trưởng thu nhập', 'Tăng trưởng chi tiêu'] },
+      xAxis: {
+        type: 'category',
+        data: unifiedTrend.map(item => item.shortLabel),
+        axisTick: { alignWithLabel: true },
+        axisLine: { lineStyle: { color: theme.palette.divider } },
+        axisLabel: { color: theme.palette.text.secondary, fontSize: isCompactViewport ? 10 : 11, hideOverlap: true }
+      },
+      yAxis: [{
+        type: 'value',
+        axisLabel: { color: theme.palette.text.secondary, fontSize: 10, formatter: value => balanceVisible ? shortMoney(Number(value)) : '•••' },
+        splitLine: { lineStyle: { color: theme.palette.divider, type: 'dashed' } }
+      }, { type: 'value', min: -100, max: value => Math.max(100, Number(value.max)), axisLabel: { color: theme.palette.text.secondary, fontSize: 10, formatter: '{value}%' }, splitLine: { show: false } }],
+      series: [
+        { name: 'Thu nhập', type: 'bar', data: unifiedTrend.map(item => item.income), barMaxWidth: 18, itemStyle: { borderRadius: [4, 4, 4, 4] } },
+        { name: 'Chi tiêu', type: 'bar', data: unifiedTrend.map(item => item.expense), barMaxWidth: 18, itemStyle: { borderRadius: [4, 4, 4, 4] } },
+        { name: 'Tăng trưởng thu nhập', type: 'line', yAxisIndex: 1, smooth: true, showSymbol: false, connectNulls: false, data: unifiedTrend.map((item, index) => index && unifiedTrend[index - 1].income > 0 ? Math.round((item.income - unifiedTrend[index - 1].income) / unifiedTrend[index - 1].income * 100) : null), lineStyle: { width: 2 }, itemStyle: { color: '#356B8C' } },
+        { name: 'Tăng trưởng chi tiêu', type: 'line', yAxisIndex: 1, smooth: true, showSymbol: false, connectNulls: false, data: unifiedTrend.map((item, index) => index && unifiedTrend[index - 1].expense > 0 ? Math.round((item.expense - unifiedTrend[index - 1].expense) / unifiedTrend[index - 1].expense * 100) : null), lineStyle: { width: 2 }, itemStyle: { color: '#A84D4D' } }
+      ]
+    };
     return (
-      <Box
-        sx={{
-          width: '100%',
-          maxWidth: '100%',
-          minWidth: 0,
-          height: isFullscreen ? '100%' : 'auto',
-          flex: isFullscreen ? 1 : 'unset',
-          overflowX: 'auto',
-          overflowY: 'hidden',
-          WebkitOverflowScrolling: 'touch',
-          pb: isFullscreen ? 0 : 0.5,
-          '&::-webkit-scrollbar': { height: 6 },
-          '&::-webkit-scrollbar-track': { bgcolor: 'transparent' },
-          '&::-webkit-scrollbar-thumb': {
-            bgcolor: 'var(--border-subtle)',
-            borderRadius: 3,
-            '&:hover': { bgcolor: 'var(--text-muted)' }
-          }
-        }}
-      >
-        <Box
-          sx={{
-            width: '100%',
-            minWidth: minCalculatedWidth,
-            height: renderedHeight,
-            minHeight: typeof renderedHeight === 'number' ? renderedHeight : 180
-          }}
-        >
+      <Box sx={{ width: '100%', minWidth: 0, overflowX: 'auto', overflowY: 'hidden', WebkitOverflowScrolling: 'touch' }}>
+        <Box sx={{ width: '100%', minWidth, height: renderedHeight, minHeight: typeof renderedHeight === 'number' ? renderedHeight : 180 }}>
           {unifiedTrend.length ? (
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart
-                data={unifiedTrend}
-                margin={{ top: 16, right: showSavingsRate ? 112 : 58, left: 0, bottom: 24 }}
-              >
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--chart-grid)" />
-              <XAxis
-                dataKey="shortLabel"
-                stroke="var(--text-secondary)"
-                fontSize={isCompactViewport ? 10 : 11}
-                minTickGap={isCompactViewport ? 24 : 12}
-                tickMargin={8}
-                tickLine={false}
-                axisLine={{ stroke: 'var(--border-subtle)' }}
-              />
-              <YAxis
-                yAxisId="cashflow"
-                stroke="var(--text-secondary)"
-                fontSize={11}
-                tickLine={false}
-                axisLine={false}
-                tickFormatter={val => balanceVisible ? shortMoney(val) : '•••'}
-                tickMargin={8}
-                width={isCompactViewport ? 48 : 66}
-              />
-              <YAxis yAxisId="netWorth" orientation="right" stroke="#168AAD" fontSize={10} tickLine={false} axisLine={false} tickFormatter={val => balanceVisible ? shortMoney(val) : '•••'} width={56} />
-              {showSavingsRate && (
-                <YAxis yAxisId="rate" orientation="right" offset={56} stroke="var(--chart-net)" fontSize={11} tickLine={false} axisLine={false} tickFormatter={value => `${value}%`} domain={['dataMin - 5', 'dataMax + 5']} width={46} />
-              )}
-              <Line yAxisId="netWorth" type="monotone" dataKey="netWorth" name="Tài sản ròng" stroke="#168AAD" strokeWidth={2.5} dot={false} activeDot={{ r: 4 }} />
-              <ReferenceLine yAxisId="cashflow" y={0} stroke="var(--border-subtle)" strokeWidth={1.5} />
-              <RechartsTooltip cursor={false} content={<CustomComposedTooltip />} />
-
-              {showIncome && (
-                <Bar
-                  yAxisId="cashflow"
-                  dataKey="income"
-                  name="Thu nhập"
-                  fill="#168AAD"
-                  shape={zeroAwareBarShape}
-                  radius={[6, 6, 0, 0]}
-                  maxBarSize={28}
-                />
-              )}
-              {showExpense && (
-                <Bar
-                  yAxisId="cashflow"
-                  dataKey="expense"
-                  name="Chi tiêu"
-                  fill="#E07A1F"
-                  shape={zeroAwareBarShape}
-                  radius={[6, 6, 0, 0]}
-                  maxBarSize={28}
-                />
-              )}
-              {showNet && (
-                <Bar
-                  yAxisId="cashflow"
-                  dataKey="net"
-                  name="Dòng tiền ròng"
-                  shape={zeroAwareBarShape}
-                  radius={[6, 6, 0, 0]}
-                  maxBarSize={20}
-                >
-                  {unifiedTrend.map((item, index) => <Cell key={`net-${index}`} fill={item.net >= 0 ? '#2F855A' : '#C53030'} />)}
-                </Bar>
-              )}
-              {showSavingsRate && (
-                <Line yAxisId="rate" type="monotone" dataKey="savingsRate" name="Tỷ lệ tiết kiệm" stroke="var(--chart-net)" strokeWidth={2.5} strokeDasharray="5 3" dot={false} activeDot={{ r: 5 }} />
-              )}
-            </ComposedChart>
-          </ResponsiveContainer>
-        ) : (
-          <Box sx={{ height: renderedHeight, minHeight: renderedHeight, display: 'flex', alignItems: 'center', justifyContent: 'center', px: 2 }}>
-            <Typography variant="body2" sx={{ color: 'text.secondary', textAlign: 'center', fontSize: 13 }}>
-              Chưa có dữ liệu dòng tiền trong khoảng thời gian này
-            </Typography>
-          </Box>
-        )}
+            <ReactECharts
+              option={chartOption}
+              style={{ width: '100%', height: '100%' }}
+              opts={{ renderer: 'svg' }}
+              notMerge
+              aria-label={`Biểu đồ cột thu nhập và chi tiêu, ${unifiedTrend.length} mốc thời gian`}
+            />
+          ) : (
+            <Box sx={{ height: renderedHeight, display: 'flex', alignItems: 'center', justifyContent: 'center', px: 2 }}>
+              <Typography variant="body2" sx={{ color: 'text.secondary', textAlign: 'center', fontSize: 13 }}>Chưa có dữ liệu dòng tiền trong khoảng thời gian này</Typography>
+            </Box>
+          )}
+        </Box>
       </Box>
-    </Box>
     );
   };
 
@@ -565,71 +390,6 @@ export default function Reports() {
         ))}
         </Box>
       </HorizontalScrollBox>
-
-      {activeReportTab !== 'health' && activeReportTab !== 'rollover' && activeReportTab !== 'planning' && (
-        <Paper
-          id="tour-reports-timeframe"
-          variant="outlined"
-          square
-          className="report-filter-fields"
-          sx={{ p: { xs: 1.25, sm: 1.75 }, mb: 2, borderColor: 'divider', borderRadius: 0 }}
-        >
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: '6px 12px', flexWrap: 'wrap' }}>
-            <Box sx={{ width: { xs: 156, sm: 200 }, maxWidth: '100%' }}>
-              <MuiSelect
-                label="Thời gian"
-                value={period}
-                onChange={val => handlePeriodPreset(val as Period)}
-                options={[
-                  { value: '7days', label: '7 ngày qua' },
-                  { value: '30days', label: '30 ngày qua' },
-                  { value: 'month', label: 'Tháng này' },
-                  { value: 'year', label: 'Cả năm (Pro)' },
-                  { value: 'custom', label: 'Tùy chỉnh ngày' }
-                ]}
-              />
-            </Box>
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 12 }}>
-              {formatVnDate(bounds.from)} – {formatVnDate(bounds.to)}
-            </Typography>
-          </Box>
-
-          {/* Detailed inputs (shown when custom period or filters needed) */}
-          {period === 'custom' && (
-            <Box
-              sx={{
-                display: 'grid',
-                gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' },
-                gap: { xs: 1.25, sm: 1.5 },
-                mt: 2,
-                pt: 2,
-                borderTop: '1px solid var(--border-subtle)'
-              }}
-            >
-              <MuiDatePicker label="Từ ngày" value={from} onChange={val => setFrom(val)} />
-              <MuiDatePicker label="Đến ngày" value={to} onChange={val => setTo(val)} />
-              <MuiSelect
-                label="Lọc tài khoản"
-                value={account}
-                onChange={val => setAccount(val)}
-                options={[
-                  { value: 'all', label: 'Tất cả tài khoản' },
-                  ...data.accounts.map(a => ({ value: a.id, label: a.name }))
-                ]}
-              />
-              <MuiSelect
-                label="Danh mục"
-                value={category}
-                onChange={val => setCategory(val)}
-                options={[
-                  { value: 'all', label: 'Tất cả danh mục' },
-                  ...data.categories.map(c => ({ value: c.id, label: c.name }))
-                ]}
-              />
-            </Box>
-          )}
-        </Paper>
-      )}
 
       {/* 0. PRIORITY MODULE: SỨC KHỎE TÀI CHÍNH & KHUYẾN NGHỊ (ƯU TIÊN LÊN ĐẦU TIÊN) */}
       {(activeReportTab === 'all' || activeReportTab === 'health') && (
@@ -896,9 +656,19 @@ export default function Reports() {
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Layers size={19} color="var(--brand-primary)" />
                 <Typography variant="subtitle1" sx={{ fontWeight: 600, fontSize: { xs: 15, sm: 16.5 } }}>
-                  Dòng tiền & tài sản
+                  Thu nhập & chi tiêu
                 </Typography>
               </Box>
+            </Box>
+          </Box>
+
+          <Box id="tour-reports-timeframe" sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, width: { xs: '100%', lg: 'auto' } }}>
+            <Box sx={{ width: { xs: '100%', sm: 170 } }}><ChartPeriodFilter value={period} onChange={handlePeriodPreset} /></Box>
+            <Box sx={{ width: { xs: 'calc(50% - 4px)', sm: 160 } }}>
+              <MuiSelect label="Tài khoản" value={account} onChange={setAccount} options={[{ value: 'all', label: 'Tất cả tài khoản' }, ...data.accounts.map(a => ({ value: a.id, label: a.name }))]} />
+            </Box>
+            <Box sx={{ width: { xs: 'calc(50% - 4px)', sm: 160 } }}>
+              <MuiSelect label="Danh mục" value={category} onChange={setCategory} options={[{ value: 'all', label: 'Tất cả danh mục' }, ...data.categories.map(c => ({ value: c.id, label: c.name }))]} />
             </Box>
           </Box>
 
@@ -912,72 +682,14 @@ export default function Reports() {
               width: { xs: '100%', lg: 'auto' }
             }}
           >
-            <HorizontalScrollBox gap="6px" buttonSize={22} scrollStep={140} sx={{ flex: 1, minWidth: 0 }}>
-              <Chip
-                label="Thu nhập"
-                size="small"
-                clickable
-                data-active={showIncome}
-                aria-pressed={showIncome}
-                variant={showIncome ? 'filled' : 'outlined'}
-                onClick={() => setShowIncome(prev => !prev)}
-                sx={{
-                  fontSize: { xs: 11, sm: 12 },
-                  fontWeight: 550,
-                  height: { xs: 28, sm: 30 },
-                  bgcolor: showIncome ? 'var(--accent-income)' : 'transparent',
-                  color: showIncome ? '#FFFFFF' : 'text.secondary',
-                  border: 0,
-                  flexShrink: 0
-                }}
-              />
-              <Chip
-                label="Chi tiêu"
-                size="small"
-                clickable
-                data-active={showExpense}
-                aria-pressed={showExpense}
-                variant={showExpense ? 'filled' : 'outlined'}
-                onClick={() => setShowExpense(prev => !prev)}
-                sx={{
-                  fontSize: { xs: 11, sm: 12 },
-                  fontWeight: 550,
-                  height: { xs: 28, sm: 30 },
-                  bgcolor: showExpense ? 'var(--accent-expense)' : 'transparent',
-                  color: showExpense ? '#FFFFFF' : 'text.secondary',
-                  border: 0,
-                  flexShrink: 0
-                }}
-              />
-              <Chip
-                label="Dòng tiền ròng (±)"
-                size="small"
-                clickable
-                data-active={showNet}
-                aria-pressed={showNet}
-                variant={showNet ? 'filled' : 'outlined'}
-                onClick={() => setShowNet(prev => !prev)}
-                sx={{
-                  fontSize: { xs: 11, sm: 12 },
-                  fontWeight: 550,
-                  height: { xs: 28, sm: 30 },
-                  bgcolor: showNet ? 'var(--chart-net)' : 'transparent',
-                  color: showNet ? '#FFFFFF' : 'text.secondary',
-                  border: 0,
-                  flexShrink: 0
-                }}
-              />
-              <Chip
-                label="Tỷ lệ tiết kiệm (%)"
-                size="small"
-                clickable
-                data-active={showSavingsRate}
-                aria-pressed={showSavingsRate}
-                variant={showSavingsRate ? 'filled' : 'outlined'}
-                onClick={() => setShowSavingsRate(prev => !prev)}
-                sx={{ fontSize: { xs: 11, sm: 12 }, fontWeight: 550, height: { xs: 28, sm: 30 }, bgcolor: showSavingsRate ? 'var(--chart-net)' : 'transparent', color: showSavingsRate ? '#FFFFFF' : 'text.secondary', border: 0, flexShrink: 0 }}
-              />
-            </HorizontalScrollBox>
+            <Box role="group" aria-label="Chú giải biểu đồ" sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+              {[['#168AAD', 'Thu nhập'], ['#E07A1F', 'Chi tiêu']].map(([color, label]) => (
+                <Box key={label} sx={{ display: 'flex', alignItems: 'center', gap: 0.6 }}>
+                  <Box sx={{ width: 9, height: 9, borderRadius: 1, bgcolor: color }} />
+                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>{label}</Typography>
+                </Box>
+              ))}
+            </Box>
 
             {/* Expanded fullscreen button positioned at top-right of chart */}
             <FullscreenButton
@@ -988,7 +700,7 @@ export default function Reports() {
           </Box>
         </Box>
 
-        {/* The Recharts Composed Canvas with responsive fit */}
+        {/* ECharts cashflow visualization */}
         {renderHeroComposedChart(isCompactViewport ? 240 : 320)}
 
         {/* CASHFLOW WATERFALL RECONCILIATION BRIDGE - Distinct Card Row Segments (2/2 ON MOBILE) */}
@@ -1123,25 +835,6 @@ export default function Reports() {
                 ? `Nhóm "${expenseCategories[0].name}" chiếm tỷ trọng lớn nhất (${expenseCategories[0].pct}%)`
                 : 'Chưa có khoản chi nào trong kỳ'}
             </Typography>
-          </Box>
-
-          {/* Ranked comparison is easier to scan than slice angles. */}
-          <Box sx={{ width: '100%', height: 210, minHeight: 210, minWidth: 0 }}>
-            {expenseCategories.length ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={expenseCategories.slice(0, 5)} layout="vertical" margin={{ top: 4, right: 16, bottom: 4, left: 4 }}>
-                  <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--chart-grid)" />
-                  <XAxis type="number" tickFormatter={value => balanceVisible ? shortMoney(Number(value)) : '•••'} tick={{ fontSize: 10 }} />
-                  <YAxis type="category" dataKey="name" width={112} tick={{ fontSize: 10 }} />
-                  <RechartsTooltip cursor={false} formatter={(value: any) => [balanceVisible ? money(Number(value)) : '••••••', 'Số tiền chi']} contentStyle={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', borderRadius: 8, color: 'var(--text-primary)' }} />
-                  <Bar dataKey="value" name="Số tiền chi" radius={[0, 4, 4, 0]}>
-                    {expenseCategories.slice(0, 5).map((entry, index) => <Cell key={`cell-${index}`} fill={entry.color || '#27866A'} />)}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            ) : (
-              <Empty text="Không có dữ liệu chi tiêu" />
-            )}
           </Box>
 
           {/* Top Categories Ranking List - Card Dòng Phân Tách Rõ Ràng */}
@@ -1503,8 +1196,8 @@ export default function Reports() {
       <FullscreenModal
         open={fullscreenChartOpen}
         onClose={() => setFullscreenChartOpen(false)}
-        title="Dòng tiền & tài sản"
-        subtitle="Khung nhìn toàn cảnh: Cột kép Thu/Chi, Đường cong Thặng dư ròng và Quỹ đạo Tài sản"
+        title="Thu nhập & chi tiêu"
+        subtitle="So sánh thu nhập và chi tiêu theo khoảng thời gian đã chọn"
         badge="Trình chiếu"
       >
         <FullscreenChartContent>

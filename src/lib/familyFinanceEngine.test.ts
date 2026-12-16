@@ -60,6 +60,18 @@ describe('Finora Family & Duo Finance Engine', () => {
     expect(splits['user-2'].net).toBe(600000);
   });
 
+  it('keeps a zero income ratio at zero and assigns rounding remainder without losing money', () => {
+    const members: FamilyMember[] = [
+      { id: 'primary', name: 'Primary', role: 'owner', incomeShareRatio: 1 },
+      { id: 'none', name: 'None', role: 'viewer', incomeShareRatio: 0 }
+    ];
+    const expense: SharedExpenseItem = { id: 'odd', description: 'Odd amount', totalAmount: 101, paidByMemberId: 'primary', splitMethod: 'ratio', date: '2026-12-01' };
+    const splits = calculateExpenseSplits(expense, members);
+    expect(splits.primary.share).toBe(101);
+    expect(splits.none.share).toBe(0);
+    expect(splits.primary.share + splits.none.share).toBe(expense.totalAmount);
+  });
+
   it('3. Debt Minimization resolves multiple cross-debts into minimal direct transfers', () => {
     const familyMembers: FamilyMember[] = [
       { id: 'm1', name: 'Alice', role: 'owner' },

@@ -239,8 +239,8 @@ const LANDING_ADVISORY_SHOWCASE = [
 const LAZY_USER_SOLUTIONS = [
   {
     problem: 'Lười nhập từng cốc cafe, bát phở mỗi ngày',
-    solution: 'WebMCP AI & Quét tin nhắn VietQR tự động ghi sổ trong 1 giây',
-    tag: 'TỰ ĐỘNG 100%',
+    solution: 'WebMCP AI & quét VietQR; kiểm tra gợi ý giao dịch từ thông báo ngân hàng trước khi ghi sổ',
+    tag: 'NHẬP LIỆU NHANH',
     icon: Smartphone,
     color: '#D9BD70'
   },
@@ -2823,7 +2823,7 @@ export default function LandingPage() {
                       Sổ Cái Zero-Touch, Lịch Dòng Tiền & Quét VietQR OCR
                     </Typography>
                     <Typography variant="caption" sx={{ color: '#06B6D4' }}>
-                      Tự động hóa ghi chép từ camera quét mã QR ngân hàng và tin nhắn biến động số dư
+                      Ghi chép nhanh từ QR ngân hàng; thông báo biến động số dư trên Android tạo gợi ý để bạn kiểm tra và xác nhận
                     </Typography>
                   </Box>
                   <Chip label="100% Offline IndexedDB" sx={{ bgcolor: 'rgba(6, 182, 212, 0.2)', color: '#67E8F9', fontWeight: 600 }} />

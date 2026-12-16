@@ -892,8 +892,8 @@ export default function Payroll() {
                     <YAxis width={70} tickFormatter={value => new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(Number(value))} />
                     <ChartTooltip cursor={false} formatter={value => money(Number(value))} />
                     <Legend />
-                    <Bar dataKey="gross" name="Gross" fill="var(--chart-net)" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="net" name="Thực nhận Net" fill="var(--accent-income)" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="gross" name="Gross" fill="var(--chart-series-1)" radius={[5, 5, 1, 1]} maxBarSize={20} />
+                    <Bar dataKey="net" name="Thực nhận Net" fill="var(--chart-income)" radius={[5, 5, 1, 1]} maxBarSize={20} />
                   </BarChart>
                 </ResponsiveContainer>
               </Box>

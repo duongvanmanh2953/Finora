@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Route, Routes, Navigate, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -11,36 +11,35 @@ import { Layout } from './components/Layout';
 import { GlobalNotificationToast } from './components/common/GlobalNotificationToast';
 import { CookieConsentBanner } from './components/common/CookieConsentBanner';
 import { GlobalModalAutoFocus } from './components/common/GlobalModalAutoFocus';
-import Dashboard from './features/dashboard/Dashboard';
-import Transactions from './features/transactions/Transactions';
-import Accounts from './features/accounts/Accounts';
-import Categories from './features/categories/Categories';
-import Budgets from './features/budgets/Budgets';
-import Savings from './features/savings/Savings';
-import Debts from './features/debts/Debts';
-import Reports from './features/reports/Reports';
-import Settings from './features/settings/Settings';
-import Assets from './features/assets/Assets';
-import IncomeManagementView from './features/income/IncomeManagementView';
-import LegalPublicView from './features/legal/LegalPublicView';
-import PricingPage from './features/subscription/PricingPage';
-import LandingPage from './features/landing/LandingPage';
-import NotFound from './features/NotFound';
-import { SmartBankGatewayView } from './features/payment/SmartBankGatewayView';
-import { AdminLegalView } from './features/admin/AdminLegalView';
-import {
-  AdminLayout,
-  AdminDashboardView,
-  AdminUsersView,
-  AdminSubscriptionsView,
-  AdminFinanceView,
-  AdminReportsView,
-  AdminSystemHealthView,
-  AdminAuditLogsView,
-  AdminSettingsView,
-  AdminAnnouncementsView
-} from './features/admin/Admin';
-import Auth from './features/auth/Auth';
+const Dashboard = lazy(() => import('./features/dashboard/Dashboard'));
+const Transactions = lazy(() => import('./features/transactions/Transactions'));
+const Accounts = lazy(() => import('./features/accounts/Accounts'));
+const Categories = lazy(() => import('./features/categories/Categories'));
+const Budgets = lazy(() => import('./features/budgets/Budgets'));
+const Savings = lazy(() => import('./features/savings/Savings'));
+const Debts = lazy(() => import('./features/debts/Debts'));
+const Reports = lazy(() => import('./features/reports/Reports'));
+const Settings = lazy(() => import('./features/settings/Settings'));
+const FamilyFinance = lazy(() => import('./features/family/FamilyFinance'));
+const Assets = lazy(() => import('./features/assets/Assets'));
+const IncomeManagementView = lazy(() => import('./features/income/IncomeManagementView'));
+const LegalPublicView = lazy(() => import('./features/legal/LegalPublicView'));
+const PricingPage = lazy(() => import('./features/subscription/PricingPage'));
+const LandingPage = lazy(() => import('./features/landing/LandingPage'));
+const NotFound = lazy(() => import('./features/NotFound'));
+const SmartBankGatewayView = lazy(() => import('./features/payment/SmartBankGatewayView').then(module => ({ default: module.SmartBankGatewayView })));
+const AdminLegalView = lazy(() => import('./features/admin/AdminLegalView').then(module => ({ default: module.AdminLegalView })));
+const AdminLayout = lazy(() => import('./features/admin/AdminLayout').then(module => ({ default: module.AdminLayout })));
+const AdminDashboardView = lazy(() => import('./features/admin/AdminDashboardView').then(module => ({ default: module.AdminDashboardView })));
+const AdminUsersView = lazy(() => import('./features/admin/AdminUsersView').then(module => ({ default: module.AdminUsersView })));
+const AdminSubscriptionsView = lazy(() => import('./features/admin/AdminSubscriptionsView').then(module => ({ default: module.AdminSubscriptionsView })));
+const AdminFinanceView = lazy(() => import('./features/admin/AdminFinanceView').then(module => ({ default: module.AdminFinanceView })));
+const AdminReportsView = lazy(() => import('./features/admin/AdminReportsView').then(module => ({ default: module.AdminReportsView })));
+const AdminSystemHealthView = lazy(() => import('./features/admin/AdminSystemHealthView').then(module => ({ default: module.AdminSystemHealthView })));
+const AdminAuditLogsView = lazy(() => import('./features/admin/AdminAuditLogsView').then(module => ({ default: module.AdminAuditLogsView })));
+const AdminSettingsView = lazy(() => import('./features/admin/AdminSettingsView').then(module => ({ default: module.AdminSettingsView })));
+const AdminAnnouncementsView = lazy(() => import('./features/admin/AdminAnnouncementsView').then(module => ({ default: module.AdminAnnouncementsView })));
+const Auth = lazy(() => import('./features/auth/Auth'));
 import { useFinance } from './store';
 import { mockFinanceService, checkAndHandleFreshInstall, initializeAuthTokenStorage, exchangeNativeHandoff } from './services/financeService';
 import { registerFinanceTools } from './lib/webmcp';
@@ -336,6 +335,7 @@ function App() {
           <GlobalNotificationToast />
         <AnnouncementModal />
 
+          <Suspense fallback={<div className="route-loading" role="status" aria-live="polite">Đang tải trang…</div>}>
           {/* 1. CHẾ ĐỘ PHÂN HỆ LANDING (tichsan.site HOẶC CỔNG 5175 / 7001) */}
           {envMode === 'landing' && (
             <Routes>
@@ -417,6 +417,9 @@ function App() {
                 <Route path="transactions" element={<Transactions />} />
                 <Route path="calendar" element={<RedirectToTransactions view="calendar" />} />
                 <Route path="accounts" element={<Accounts />} />
+                <Route path="family" element={<FamilyFinance />} />
+                <Route path="family/funds" element={<FamilyFinance />} />
+                <Route path="family/bills" element={<FamilyFinance />} />
                 <Route path="assets" element={<Assets />} />
                 <Route path="payroll" element={<RedirectToPayrollTab />} />
                 <Route path="income" element={<IncomeManagementView />} />
@@ -432,6 +435,7 @@ function App() {
               <Route path="*" element={<NotFound />} />
             </Routes>
           )}
+          </Suspense>
           <CookieConsentBanner />
         </BrowserRouter>
       </LocalizationProvider>

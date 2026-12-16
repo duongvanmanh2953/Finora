@@ -90,7 +90,7 @@ function NetWorthHistoryPanel() {
                   contentStyle={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', borderRadius: 8, color: 'var(--text-primary)', boxShadow: '0 8px 24px rgba(20, 24, 22, 0.18)' }}
                   labelStyle={{ color: 'var(--text-secondary)' }}
                 />
-                <Line dataKey="value" name="Tài sản ròng" type="monotone" stroke="var(--brand-primary)" strokeWidth={2.5} dot={{ r: 3 }} />
+                <Line dataKey="value" name="Tài sản ròng" type="natural" stroke="var(--brand-primary)" strokeWidth={2} dot={false} activeDot={{ r: 4, strokeWidth: 2 }} />
               </LineChart>
             </ResponsiveContainer>
           </Box>
@@ -155,10 +155,10 @@ function CashflowForecastPanel() {
               labelStyle={{ color: 'var(--text-secondary)' }}
             />
           <ReferenceLine yAxisId="cash" y={0} stroke="var(--text-secondary)" strokeDasharray="4 3" />
-          <Bar yAxisId="cash" dataKey="income" name="Thu nhập dự kiến" fill="#3977C5" radius={[3, 3, 0, 0]} />
-          <Bar yAxisId="cash" dataKey="expense" name="Chi phí dự kiến" fill="#D85A54" radius={[3, 3, 0, 0]} />
-          <Line yAxisId="cash" dataKey="net" name="Dòng tiền ròng dự kiến" type="monotone" stroke="#8656C7" strokeWidth={2.5} strokeDasharray="5 3" dot={{ r: 3 }} />
-          <Line yAxisId="cash" dataKey="balance" name="Số dư cuối tháng dự kiến" type="monotone" stroke="#2F9B67" strokeWidth={2.5} dot={{ r: 3 }} />
+          <Bar yAxisId="cash" dataKey="income" name="Thu nhập dự kiến" fill="var(--chart-income)" radius={[5, 5, 1, 1]} maxBarSize={18} />
+          <Bar yAxisId="cash" dataKey="expense" name="Chi phí dự kiến" fill="var(--chart-expense)" radius={[5, 5, 1, 1]} maxBarSize={18} />
+          <Line yAxisId="cash" dataKey="net" name="Dòng tiền ròng dự kiến" type="natural" stroke="var(--chart-net)" strokeWidth={2} strokeDasharray="5 4" dot={false} activeDot={{ r: 4, strokeWidth: 2 }} />
+          <Line yAxisId="cash" dataKey="balance" name="Số dư cuối tháng dự kiến" type="natural" stroke="var(--chart-series-3)" strokeWidth={2} dot={false} activeDot={{ r: 4, strokeWidth: 2 }} />
         </ComposedChart>
         </ResponsiveContainer>
       </Box>

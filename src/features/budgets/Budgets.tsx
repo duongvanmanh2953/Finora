@@ -269,8 +269,8 @@ export default function Budgets() {
                 <YAxis type="category" dataKey="name" width={110} tick={{ fontSize: 11 }} />
                 <ChartTooltip cursor={false} formatter={value => money(Number(value))} />
                 <Legend />
-                <Bar dataKey="limit" name="Hạn mức" fill="var(--chart-grid, #9AA8A3)" radius={[0, 4, 4, 0]} />
-                <Bar dataKey="spent" name="Đã chi" fill="var(--accent-expense, #D65B58)" radius={[0, 4, 4, 0]} />
+                <Bar dataKey="limit" name="Hạn mức" fill="var(--chart-series-1, #9AA8A3)" radius={[5, 5, 2, 2]} maxBarSize={18} />
+                <Bar dataKey="spent" name="Đã chi" fill="var(--chart-expense, #D65B58)" radius={[5, 5, 2, 2]} maxBarSize={18} />
               </BarChart>
             </ResponsiveContainer>
           </Box>
@@ -291,8 +291,8 @@ export default function Budgets() {
                 <YAxis width={66} tickFormatter={value => new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(Number(value))} />
                 <ChartTooltip cursor={false} formatter={value => money(Number(value))} />
                 <Legend />
-                <Bar dataKey="limit" name="Hạn mức" fill="var(--chart-net)" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="spent" name="Đã chi" fill="var(--accent-expense)" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="limit" name="Hạn mức" fill="var(--chart-series-1)" radius={[5, 5, 2, 2]} maxBarSize={22} />
+                <Bar dataKey="spent" name="Đã chi" fill="var(--chart-expense)" radius={[5, 5, 2, 2]} maxBarSize={22} />
               </BarChart>
             </ResponsiveContainer>
           </Box>}

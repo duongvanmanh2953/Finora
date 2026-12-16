@@ -25,7 +25,8 @@ import {
   ClickAwayListener,
   Collapse,
   Menu,
-  MenuItem
+  MenuItem,
+  Stack
 } from '@mui/material';
 import CalculateOutlined from '@mui/icons-material/CalculateOutlined';
 import { CalculatorKeypad } from './calculator/CalculatorKeypad';
@@ -96,8 +97,9 @@ import { saveQuickNote } from '../lib/savedNotesStorage';
 import { BankSmsModal } from './BankSmsModal';
 import { CameraVietQrReceiptScanner, type CameraScanResult } from './camera/CameraVietQrReceiptScanner';
 import { decodeQrFromFile } from '../lib/qrDecoder';
+import { saveReceiptLocally } from '../lib/localReceiptStorage';
 import { BANK_APP_REGISTRY } from '../lib/banking/bankAppRegistry';
-import type { TxType, Account, SavingsGoal, Transaction, InvestmentAsset, Category } from '../types';
+import type { TxType, Account, SavingsGoal, Transaction, InvestmentAsset, Category, BillSplit } from '../types';
 
 export type MainEntryMode = 'daily' | 'camera' | 'ai' | 'manual';
 export type QuickEntryType = 'expense' | 'income' | 'saving' | 'invest';
@@ -868,6 +870,11 @@ export function SmartQuickEntryModal({
     date: todayKey(),
     note: ''
   });
+  const [splitManualBill, setSplitManualBill] = useState(false);
+  const [manualSharedFundId, setManualSharedFundId] = useState('');
+  const [splitPeople, setSplitPeople] = useState('');
+  const [postScanTransaction, setPostScanTransaction] = useState<Transaction | null>(null);
+  const [postScanPeople, setPostScanPeople] = useState('');
 
   // Quick 1-Touch Presets
   const quickPresets = useMemo(() => [
@@ -908,9 +915,15 @@ export function SmartQuickEntryModal({
       notify('Vui lòng chọn danh mục hợp lệ');
       return;
     }
+    if (manualSharedFundId && (manualForm.type !== 'expense' || !(data?.sharedFunds || []).some(fund => fund.id === manualSharedFundId && fund.active))) {
+      notify('Chọn một quỹ chung đang hoạt động cho khoản chi.');
+      return;
+    }
     const isOffline = typeof navigator !== 'undefined' && !navigator.onLine;
+    const manualTxId = uid();
+    const manualReceipt = receiptUrl ? await saveReceiptLocally(receiptUrl, manualTxId) : undefined;
     const newTx: Transaction = {
-      id: uid(),
+      id: manualTxId,
       name: manualForm.name.trim(),
       amount: manualForm.amount,
       type: manualForm.type,
@@ -920,16 +933,57 @@ export function SmartQuickEntryModal({
       date: manualForm.date,
       method: manualForm.type === 'expense' ? 'Tiền mặt' : 'Chuyển khoản',
       note: manualForm.note.trim(),
+      receiptUrl: manualReceipt,
       status: 'completed',
       is_synced: !isOffline,
       sync_status: isOffline ? 'PENDING' : 'SYNCED'
     };
 
+    let billSplit: BillSplit | undefined;
+    if (splitManualBill) {
+      const people = [...new Set(splitPeople.split(',').map(person => person.trim()).filter(Boolean))];
+      const payer = data?.user?.name?.trim() || 'Bạn';
+      if (manualForm.type !== 'expense') {
+        notify('Chia bill chỉ áp dụng cho giao dịch chi tiêu.');
+        return;
+      }
+      if (!people.includes(payer)) people.unshift(payer);
+      if (people.length < 2) {
+        notify('Nhập tên ít nhất một người cùng chia bill; tên của bạn được thêm tự động.');
+        return;
+      }
+      const baseShare = Math.floor(newTx.amount / people.length);
+      let remainder = newTx.amount - baseShare * people.length;
+      billSplit = {
+        id: uid(), name: newTx.name, total: newTx.amount, date: newTx.date,
+        paidBy: payer, accountId: newTx.accountId, transactionId: newTx.id,
+        paymentAccount: accounts.find(account => account.id === newTx.accountId)?.accountNumber ? {
+          bankCode: accounts.find(account => account.id === newTx.accountId)?.bankCode,
+          bankBin: accounts.find(account => account.id === newTx.accountId)?.bankBin,
+          accountNumber: accounts.find(account => account.id === newTx.accountId)!.accountNumber!,
+          accountHolderName: accounts.find(account => account.id === newTx.accountId)?.accountHolderName
+        } : undefined,
+        shares: people.map(person => {
+          const amount = baseShare + (remainder-- > 0 ? 1 : 0);
+          return { id: uid(), person, amount, paidAmount: person === payer ? amount : 0, status: person === payer ? 'paid' : 'owed' };
+        })
+      };
+    }
+
     await update(d => ({
       ...d,
-      transactions: [newTx, ...d.transactions]
-    }), `Đã thêm giao dịch "${newTx.name}" (${balanceVisible ? money(newTx.amount) : '••••••'})`);
+      transactions: [newTx, ...d.transactions],
+      billSplits: billSplit ? [billSplit, ...(d.billSplits || [])] : d.billSplits,
+      sharedFunds: manualSharedFundId ? (d.sharedFunds || []).map(fund => fund.id === manualSharedFundId ? {
+        ...fund,
+        expenses: [{ id: newTx.id, transactionId: newTx.id, name: newTx.name, amount: newTx.amount, date: newTx.date, paidBy: d.user.name || 'Bạn', accountId: newTx.accountId }, ...fund.expenses]
+      } : fund) : d.sharedFunds
+    }), billSplit
+      ? `Đã ghi chi ${newTx.name}; phần người khác được ghi vào khoản cần thu.`
+      : manualSharedFundId ? `Đã ghi ${newTx.name} vào quỹ chung.` : `Đã thêm giao dịch "${newTx.name}" (${balanceVisible ? money(newTx.amount) : '••••••'})`);
 
+    setManualForm(current => ({ ...current, note: '' }));
+    setReceiptUrl(null);
     onClose();
   };
 
@@ -938,8 +992,10 @@ export function SmartQuickEntryModal({
     const catId = res.suggestedCategoryId || categories[0]?.id || 'food';
     const accId = res.selectedAccountId || customAccountId || accounts[0]?.id || 'bank';
 
+    const newTxId = uid();
+    const localReceipt = res.receiptUrl ? await saveReceiptLocally(res.receiptUrl, newTxId) : undefined;
     const newTx: Transaction = {
-      id: uid(),
+      id: newTxId,
       name: res.name,
       amount: res.amount,
       type: 'expense',
@@ -948,7 +1004,7 @@ export function SmartQuickEntryModal({
       date: res.date || todayKey(),
       method: res.sourceType === 'vietqr' ? 'Chuyển khoản VietQR' : 'Tiền mặt',
       note: res.note || (res.sourceType === 'vietqr' ? `Quét VietQR ${res.bankName || ''}` : 'Quét Hóa đơn biên lai'),
-      receiptUrl: res.receiptUrl,
+      receiptUrl: localReceipt,
       status: 'completed',
       is_synced: !isOffline,
       sync_status: isOffline ? 'PENDING' : 'SYNCED'
@@ -958,7 +1014,35 @@ export function SmartQuickEntryModal({
       ...d,
       transactions: [newTx, ...d.transactions]
     }), `Đã thêm giao dịch từ ${res.sourceType === 'vietqr' ? 'VietQR' : 'Hóa đơn'} (${balanceVisible ? money(newTx.amount) : '••••••'})`);
+    setPostScanTransaction(newTx);
+    setPostScanPeople(data?.user?.name || 'Bạn');
+  };
 
+  const savePostScanSplit = async () => {
+    if (!postScanTransaction) return;
+    const people = [...new Set(postScanPeople.split(',').map(person => person.trim()).filter(Boolean))];
+    const payer = data?.user?.name?.trim() || 'Bạn';
+    if (!people.includes(payer)) people.unshift(payer);
+    if (people.length < 2) { notify('Nhập ít nhất một người cùng chia bill.'); return; }
+    const per = Math.floor(postScanTransaction.amount / people.length);
+    let remainder = postScanTransaction.amount - per * people.length;
+    const split: BillSplit = {
+      id: uid(), name: postScanTransaction.name, total: postScanTransaction.amount,
+      date: postScanTransaction.date, paidBy: payer, accountId: postScanTransaction.accountId,
+      paymentAccount: accounts.find(account => account.id === postScanTransaction.accountId)?.accountNumber ? {
+        bankCode: accounts.find(account => account.id === postScanTransaction.accountId)?.bankCode,
+        bankBin: accounts.find(account => account.id === postScanTransaction.accountId)?.bankBin,
+        accountNumber: accounts.find(account => account.id === postScanTransaction.accountId)!.accountNumber!,
+        accountHolderName: accounts.find(account => account.id === postScanTransaction.accountId)?.accountHolderName
+      } : undefined,
+      receiptUrl: postScanTransaction.receiptUrl, transactionId: postScanTransaction.id,
+      shares: people.map(person => {
+        const amount = per + (remainder-- > 0 ? 1 : 0);
+        return { id: uid(), person, amount, paidAmount: person === payer ? amount : 0, status: person === payer ? 'paid' as const : 'owed' as const };
+      })
+    };
+    await update(d => ({ ...d, billSplits: [split, ...(d.billSplits || [])] }), 'Đã lưu bill đã quét và tạo khoản cần thu từng người.');
+    setPostScanTransaction(null);
     onClose();
   };
 
@@ -1683,8 +1767,10 @@ export function SmartQuickEntryModal({
 
     // D. GIAO DỊCH CHI TIÊU / THU NHẬP THƯỜNG
     const txName = parsed.note || (entryType === 'income' ? 'Khoản thu' : 'Khoản chi');
+    const newTxId = uid();
+    const localReceipt = receiptUrl ? await saveReceiptLocally(receiptUrl, newTxId) : undefined;
     const newTx: Transaction = {
-      id: uid(),
+      id: newTxId,
       name: txName,
       amount: parsed.amount,
       type: entryType as TxType,
@@ -1692,20 +1778,52 @@ export function SmartQuickEntryModal({
       accountId: activeAccount.id,
       date: targetDate,
       method: activeAccount.type === 'cash' ? 'Tiền mặt' : 'Chuyển khoản',
-      note: inputText || parsed.note,
-      receiptUrl: receiptUrl || undefined,
+      note: manualForm.note.trim() || inputText || parsed.note,
+      receiptUrl: localReceipt,
       status: 'completed'
     };
+
+    if (entryType === 'expense' && manualSharedFundId && !(data?.sharedFunds || []).some(fund => fund.id === manualSharedFundId && fund.active)) {
+      notify('Chọn quỹ chung đang hoạt động hoặc tạo quỹ trước khi lưu khoản chi.');
+      return;
+    }
+    let billSplit: BillSplit | undefined;
+    if (entryType === 'expense' && splitManualBill) {
+      const payer = data?.user?.name?.trim() || 'Bạn';
+      const people = [...new Set(splitPeople.split(',').map(person => person.trim()).filter(Boolean))];
+      if (!people.includes(payer)) people.unshift(payer);
+      if (people.length < 2) {
+        notify('Nhập tên ít nhất một người cùng chia bill.');
+        return;
+      }
+      const each = Math.floor(newTx.amount / people.length);
+      let remainder = newTx.amount - each * people.length;
+      const bankAccount = accounts.find(account => account.id === newTx.accountId);
+      billSplit = {
+        id: uid(), name: newTx.name, total: newTx.amount, date: newTx.date, paidBy: payer,
+        accountId: newTx.accountId, transactionId: newTx.id,
+        paymentAccount: bankAccount?.accountNumber ? { bankCode: bankAccount.bankCode, bankBin: bankAccount.bankBin, accountNumber: bankAccount.accountNumber, accountHolderName: bankAccount.accountHolderName } : undefined,
+        shares: people.map(person => {
+          const shareAmount = each + (remainder-- > 0 ? 1 : 0);
+          return { id: uid(), person, amount: shareAmount, paidAmount: person === payer ? shareAmount : 0, status: person === payer ? 'paid' as const : 'owed' as const };
+        })
+      };
+    }
 
     saveQuickNote(newTx.name);
 
     await update(d => ({
       ...d,
-      transactions: [newTx, ...d.transactions]
+      transactions: [newTx, ...d.transactions],
+      billSplits: billSplit ? [billSplit, ...(d.billSplits || [])] : d.billSplits,
+      sharedFunds: entryType === 'expense' && manualSharedFundId ? (d.sharedFunds || []).map(fund => fund.id === manualSharedFundId ? {
+        ...fund,
+        expenses: [{ id: newTx.id, transactionId: newTx.id, name: newTx.name, amount: newTx.amount, date: newTx.date, paidBy: d.user.name || 'Bạn', accountId: newTx.accountId }, ...fund.expenses]
+      } : fund) : d.sharedFunds
     }));
 
     notify({
-      message: `Đã lưu: ${newTx.name} (${entryType === 'income' ? '+' : '-'}${balanceVisible ? money(newTx.amount) : '••••••'})`,
+      message: billSplit ? `Đã lưu bill ${newTx.name} và tạo phần cần thu.` : manualSharedFundId ? `Đã lưu ${newTx.name} vào quỹ chung.` : `Đã lưu: ${newTx.name} (${entryType === 'income' ? '+' : '-'}${balanceVisible ? money(newTx.amount) : '••••••'})`,
       actionLabel: 'Hoàn tác',
       onAction: async () => {
         if (prevSnapshot) {
@@ -1719,6 +1837,7 @@ export function SmartQuickEntryModal({
     setOverrideAmount(null);
     setCustomDate(null);
     setReceiptUrl(null);
+    setManualForm(current => ({ ...current, note: '' }));
     setVoiceStatus('idle');
     setConfirmModalOpen(false);
     onClose();
@@ -2474,6 +2593,18 @@ export function SmartQuickEntryModal({
                 </Box>
               </Box>
 
+              {entryType === 'expense' && <Box sx={{ order: 5, p: 1.25, border: '1px solid var(--border-subtle)', borderRadius: '12px', bgcolor: 'background.paper' }}>
+                <Typography variant="body2" sx={{ fontWeight: 700, mb: .75 }}>Ghi khoản chi vào</Typography>
+                <Stack direction="row" spacing={.75} sx={{ flexWrap: 'wrap', mb: splitManualBill || manualSharedFundId ? 1 : 0 }}>
+                  <Chip clickable color={!splitManualBill && !manualSharedFundId ? 'primary' : 'default'} variant={!splitManualBill && !manualSharedFundId ? 'filled' : 'outlined'} label="Chi cá nhân" onClick={() => { setSplitManualBill(false); setManualSharedFundId(''); }} />
+                  <Chip clickable color={splitManualBill ? 'primary' : 'default'} variant={splitManualBill ? 'filled' : 'outlined'} label="Chia bill" onClick={() => { setSplitManualBill(true); setManualSharedFundId(''); }} />
+                  <Chip clickable color={manualSharedFundId ? 'primary' : 'default'} variant={manualSharedFundId ? 'filled' : 'outlined'} label="Quỹ chung" onClick={() => { setSplitManualBill(false); setManualSharedFundId(data?.sharedFunds?.find(fund => fund.active)?.id || ''); }} />
+                </Stack>
+                {splitManualBill && <Stack spacing={1}><Alert severity="info" sx={{ py: 0 }}>Giao dịch chi được lưu trước; phần của bạn bè sẽ vào danh sách cần thu.</Alert><MuiTextField label="Người cùng chia, cách nhau bằng dấu phẩy" placeholder="An, Bình" value={splitPeople} onChange={event => setSplitPeople(event.target.value)} fullWidth /></Stack>}
+                {manualSharedFundId && <Stack spacing={1}><Alert severity="info" sx={{ py: 0 }}>Khoản chi được ghi đồng thời vào giao dịch và lịch sử quỹ.</Alert><MuiSelect label="Chọn quỹ chung" value={manualSharedFundId} onChange={value => setManualSharedFundId(value)} options={(data?.sharedFunds || []).filter(fund => fund.active).map(fund => ({ value: fund.id, label: fund.name }))} /></Stack>}
+                {!manualSharedFundId && !splitManualBill && (data?.sharedFunds || []).filter(fund => fund.active).length === 0 && <Typography variant="caption" color="text.secondary">Chưa có quỹ chung. Tạo quỹ trong mục Quỹ chung trước, rồi quay lại ghi giao dịch.</Typography>}
+              </Box>}
+
               {/* Primary entry: amount and description first. */}
               <Paper
                 ref={inputWrapperRef}
@@ -3030,6 +3161,17 @@ export function SmartQuickEntryModal({
                 />
               </Box>
 
+              <MuiTextField
+                label="Ghi chú"
+                placeholder="Ghi lại mục đích hoặc thông tin cần nhớ"
+                value={manualForm.note}
+                onChange={event => setManualForm(current => ({ ...current, note: event.target.value }))}
+                multiline
+                minRows={3}
+                fullWidth
+                sx={{ order: 5, gridColumn: { sm: '1 / -1' } }}
+              />
+
               {/* Income Salary Extras (Clean Collapsible Accordion) */}
               {entryType === 'income' && (
                 <Box
@@ -3257,7 +3399,33 @@ export function SmartQuickEntryModal({
                 value={manualForm.note}
                 onChange={e => setManualForm({ ...manualForm, note: e.target.value })}
                 fullWidth
+                multiline
+                minRows={3}
               />
+              <Button component="label" variant="outlined" startIcon={<Paperclip size={16} />} sx={{ justifySelf: 'start' }}>
+                {receiptUrl ? 'Đổi ảnh biên lai' : 'Thêm ảnh biên lai'}
+                <input hidden type="file" accept="image/*" capture="environment" onChange={event => {
+                  const file = event.target.files?.[0];
+                  if (!file) return;
+                  const reader = new FileReader();
+                  reader.onload = () => setReceiptUrl(typeof reader.result === 'string' ? reader.result : null);
+                  reader.readAsDataURL(file);
+                  event.target.value = '';
+                }} />
+              </Button>
+              {manualForm.type === 'expense' && <Box sx={{ pt: .25 }}>
+                <Typography variant="body2" sx={{ fontWeight: 700, mb: .75 }}>Loại khoản chi</Typography>
+                <Stack direction="row" spacing={.75} sx={{ flexWrap: 'wrap', mb: .75 }}>
+                  <Chip clickable color={!splitManualBill && !manualSharedFundId ? 'primary' : 'default'} variant={!splitManualBill && !manualSharedFundId ? 'filled' : 'outlined'} label="Chi cá nhân" onClick={() => { setSplitManualBill(false); setManualSharedFundId(''); }} />
+                  <Chip clickable color={splitManualBill ? 'primary' : 'default'} variant={splitManualBill ? 'filled' : 'outlined'} label="Chia bill" onClick={() => { setSplitManualBill(true); setManualSharedFundId(''); }} />
+                  <Chip clickable color={manualSharedFundId ? 'primary' : 'default'} variant={manualSharedFundId ? 'filled' : 'outlined'} label="Quỹ chung" onClick={() => { setSplitManualBill(false); setManualSharedFundId(data?.sharedFunds?.find(fund => fund.active)?.id || ''); }} />
+                </Stack>
+                {splitManualBill && <Stack spacing={1} sx={{ mt: .5 }}>
+                  <Alert severity="info" sx={{ py: 0 }}>Giao dịch chi được ghi đủ vào sổ của bạn; phần của người khác sẽ thành khoản cần thu. Mặc định chia đều.</Alert>
+                  <MuiTextField label="Người cùng chia (phân cách bằng dấu phẩy)" placeholder="VD: An, Bình" value={splitPeople} onChange={event => setSplitPeople(event.target.value)} fullWidth />
+                </Stack>}
+                {manualSharedFundId && <Stack spacing={1} sx={{ mt: .5 }}><Alert severity="info" sx={{ py: 0 }}>Khoản chi sẽ được ghi vào lịch sử quỹ và vẫn được lưu trong giao dịch của bạn.</Alert><MuiSelect label="Quỹ chung" value={manualSharedFundId} onChange={value => setManualSharedFundId(value)} options={(data?.sharedFunds || []).filter(fund => fund.active).map(fund => ({ value: fund.id, label: fund.name }))} /></Stack>}
+              </Box>}
             </Box>
           )}
 
@@ -3801,6 +3969,20 @@ export function SmartQuickEntryModal({
               </Button>
             )}
           </Box>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={Boolean(postScanTransaction)} onClose={() => { setPostScanTransaction(null); onClose(); }} maxWidth="xs" fullWidth>
+        <DialogTitle>Bill đã ghi nhận. Có cần chia cho nhóm không?</DialogTitle>
+        <DialogContent>
+          <Stack spacing={1.5} sx={{ pt: 1 }}>
+            <Alert severity="info">Giao dịch {postScanTransaction?.name} đã được ghi đủ vào sổ của bạn. Chia bill chỉ tạo phần cần thu; không ghi thêm khoản chi lần nữa.</Alert>
+            <MuiTextField label="Người cùng chia (phân cách bằng dấu phẩy)" placeholder="VD: Bạn, An, Bình" value={postScanPeople} onChange={event => setPostScanPeople(event.target.value)} fullWidth />
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => { setPostScanTransaction(null); onClose(); }}>Không chia</Button>
+          <Button variant="contained" onClick={() => void savePostScanSplit()}>Tạo khoản cần thu</Button>
         </DialogActions>
       </Dialog>
 

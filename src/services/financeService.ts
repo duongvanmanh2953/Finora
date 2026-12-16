@@ -490,6 +490,7 @@ function migrateData(saved: any): FinanceData {
     recurring: Array.isArray(saved?.recurring)
       ? saved.recurring.map((r: any) => ({
           ...r,
+          dayOfMonth: Number.isInteger(r.dayOfMonth) ? Math.min(31, Math.max(1, r.dayOfMonth)) : Number(String(r.nextDate || '').slice(8, 10)) || undefined,
           autoExecute: typeof r.autoExecute === 'boolean' ? r.autoExecute : false
         }))
       : []

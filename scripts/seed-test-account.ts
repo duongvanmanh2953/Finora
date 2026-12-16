@@ -343,11 +343,14 @@ export function buildCompleteFinanceData(userObj: any): FinanceData {
       dueDate: '2027-04-10',
       accountId: 'saving',
       icon: 'Plane',
+      isShared: true,
       contributions: [
         { id: 'c8', amount: 10000000, date: '2026-07-28', accountId: 'saving' },
         { id: 'c9', amount: 15000000, date: '2026-10-15', accountId: 'saving' }
       ]
-    }
+    },
+    { id: 'g4', name: 'Mua nhà cùng gia đình', target: 1800000000, startDate: '2026-05-01', dueDate: '2030-12-31', accountId: 'saving', icon: 'Home', isShared: true, planType: 'monthly', monthlyContribution: 12000000, sourceAccountId: 'bank', contributionDay: 5, contributions: [{ id: 'c10', amount: 24000000, date: '2026-06-05', accountId: 'saving' }, { id: 'c11', amount: 12000000, date: '2026-07-05', accountId: 'saving' }, { id: 'c12', amount: 12000000, date: '2026-08-05', accountId: 'saving' }] },
+    { id: 'g5', name: 'Học phí cao học', target: 90000000, startDate: '2026-09-01', dueDate: '2027-09-01', accountId: 'saving', icon: 'GraduationCap', planType: 'monthly', monthlyContribution: 7500000, sourceAccountId: 'bank', contributionDay: 10, contributions: [{ id: 'c13', amount: 7500000, date: '2026-10-10', accountId: 'saving' }, { id: 'c14', amount: 7500000, date: '2026-11-10', accountId: 'saving' }] }
   ];
 
   const debts: Debt[] = [
@@ -444,7 +447,10 @@ export function buildCompleteFinanceData(userObj: any): FinanceData {
       annualYieldRate: 5.8,
       freshness: 'manual',
       updatedAt: '2026-11-28'
-    }
+    },
+    { id: 'inv-6', symbol: 'E1VFVN30', name: 'ETF mô phỏng VN30', assetClass: 'fund', quantity: 2400, totalCostBasis: 52000000, currentUnitPrice: 23600, freshness: 'nav_published', updatedAt: '2026-11-28' },
+    { id: 'inv-7', symbol: 'VNM', name: 'Công ty Cổ phần Sữa Việt Nam', assetClass: 'stock', quantity: 700, totalCostBasis: 46200000, currentUnitPrice: 67500, targetTakeProfit: 76000, targetStopLoss: 61000, riskRewardRatio: 1.4, freshness: 'eod', updatedAt: '2026-11-28' },
+    { id: 'inv-8', symbol: 'BOND-DEMO-01', name: 'Trái phiếu doanh nghiệp demo (mô phỏng)', assetClass: 'bond', quantity: 1, totalCostBasis: 50000000, currentUnitPrice: 51500000, annualYieldRate: 7.2, freshness: 'manual', updatedAt: '2026-11-28' }
   ];
 
   const investmentTransactions: InvestmentTransaction[] = [
@@ -557,9 +563,34 @@ export function buildCompleteFinanceData(userObj: any): FinanceData {
     ],
     quickTemplates: structuredClone(seed.quickTemplates),
     investments,
-    investmentTransactions,
+    investmentTransactions: [...investmentTransactions,
+      { id: 'itx-4', assetId: 'inv-4', symbol: 'DCDS', type: 'buy', quantity: 1200, unitPrice: 26000, totalAmount: 31200000, fee: 0, tax: 0, date: '2026-08-08', note: 'Mua chứng chỉ quỹ cổ phiếu định kỳ' },
+      { id: 'itx-5', assetId: 'inv-6', symbol: 'E1VFVN30', type: 'buy', quantity: 2400, unitPrice: 21667, totalAmount: 52000000, fee: 52000, tax: 0, date: '2026-09-12', note: 'ETF mô phỏng chỉ số, dữ liệu demo' },
+      { id: 'itx-6', assetId: 'inv-7', symbol: 'VNM', type: 'buy', quantity: 700, unitPrice: 66000, totalAmount: 46200000, fee: 69300, tax: 0, date: '2026-10-03', note: 'Cổ phiếu cổ tức, dữ liệu demo' }
+    ],
     payrolls,
-    incomeContracts
+    incomeContracts,
+    sharedFunds: [
+      { id: 'fund-home-demo', name: 'Chi phí sinh hoạt gia đình', purpose: 'household', currency: 'VND', memberNames: ['Nguyễn Minh Anh', 'Trần Thu Hà', 'Người Dùng Thử Nghiệm'], createdAt: '2026-05-01', active: true, contributions: [
+        { id: 'fc1', memberName: 'Nguyễn Minh Anh', amount: 5000000, dueDate: '2026-12-05', frequency: 'monthly', accountId: 'bank', paidAt: '2026-11-05' },
+        { id: 'fc2', memberName: 'Trần Thu Hà', amount: 3500000, dueDate: '2026-12-05', frequency: 'monthly', accountId: 'bank', paidAt: '2026-11-06' },
+        { id: 'fc3', memberName: 'Người Dùng Thử Nghiệm', amount: 4500000, dueDate: '2026-12-05', frequency: 'monthly', accountId: 'bank' }
+      ], expenses: [{ id: 'fe1', name: 'Mua đồ dùng căn hộ', amount: 2850000, date: '2026-11-12', paidBy: 'Nguyễn Minh Anh', accountId: 'bank' }] },
+      { id: 'fund-trip-demo', name: 'Du lịch Đà Nẵng 2027', purpose: 'trip', target: 45000000, currency: 'VND', memberNames: ['Người Dùng Thử Nghiệm', 'Lê Hoàng Nam'], createdAt: '2026-08-01', active: true, contributions: [{ id: 'fc4', memberName: 'Người Dùng Thử Nghiệm', amount: 2500000, dueDate: '2026-12-15', frequency: 'monthly', accountId: 'saving', paidAt: '2026-11-15' }, { id: 'fc5', memberName: 'Lê Hoàng Nam', amount: 2500000, dueDate: '2026-12-15', frequency: 'monthly', accountId: 'saving' }], expenses: [] },
+      { id: 'fund-parents-demo', name: 'Gửi bố mẹ hàng tháng', purpose: 'parents', currency: 'VND', memberNames: ['Người Dùng Thử Nghiệm', 'Nguyễn Minh Anh'], createdAt: '2026-05-01', active: true, contributions: [{ id: 'fc6', memberName: 'Người Dùng Thử Nghiệm', amount: 4000000, dueDate: '2026-12-01', frequency: 'monthly', accountId: 'bank', paidAt: '2026-11-01' }, { id: 'fc7', memberName: 'Nguyễn Minh Anh', amount: 2000000, dueDate: '2026-12-01', frequency: 'monthly', accountId: 'bank', paidAt: '2026-11-02' }], expenses: [{ id: 'fe2', name: 'Thuốc và khám sức khỏe', amount: 1800000, date: '2026-11-03', paidBy: 'Người Dùng Thử Nghiệm', accountId: 'bank' }] }
+    ],
+    billSplits: [
+      { id: 'bill-demo-1', name: 'Ăn tối sinh nhật', merchant: 'Pizza 4P’s', total: 2160000, date: '2026-11-18', paidBy: 'Người Dùng Thử Nghiệm', accountId: 'bank', shares: [
+        { id: 'bs1', person: 'Người Dùng Thử Nghiệm', amount: 720000, paidAmount: 720000, status: 'paid' },
+        { id: 'bs2', person: 'Nguyễn Minh Anh', email: 'minhanh.demo@example.invalid', amount: 720000, paidAmount: 720000, status: 'paid' },
+        { id: 'bs3', person: 'Lê Hoàng Nam', email: 'hoangnam.demo@example.invalid', amount: 720000, paidAmount: 0, status: 'owed' }
+      ] },
+      { id: 'bill-demo-2', name: 'Đặt sân cầu lông', merchant: 'Cầu lông Tân Bình', total: 840000, date: '2026-11-22', paidBy: 'Nguyễn Minh Anh', accountId: 'wallet', shares: [
+        { id: 'bs4', person: 'Nguyễn Minh Anh', amount: 280000, paidAmount: 280000, status: 'paid' },
+        { id: 'bs5', person: 'Người Dùng Thử Nghiệm', email: 'test@example.invalid', amount: 280000, paidAmount: 100000, status: 'partial' },
+        { id: 'bs6', person: 'Trần Thu Hà', email: 'thuh.demo@example.invalid', amount: 280000, paidAmount: 0, status: 'owed' }
+      ] }
+    ]
   };
 }
 
@@ -625,6 +656,17 @@ async function run() {
   db.users[testUserId] = testUser;
   db.financeData[testUserId] = buildCompleteFinanceData(testUser);
   console.log(`Created synthetic test account ${testUser.email} with ${db.financeData[testUserId].transactions.length} transactions across 7 months.`);
+
+  const extraEmails = (process.env.FINORA_EXTRA_TEST_EMAILS || '').split(',').map(email => email.trim().toLowerCase()).filter(Boolean);
+  for (const [index, email] of extraEmails.entries()) {
+    if (email === testEmail) continue;
+    const suffix = email.replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24) || `extra-${index + 1}`;
+    const id = `usr_test_finora_${suffix}`;
+    const extraUser = { ...testUser, id, email, name: `Người dùng demo ${index + 2}`, defaultAccountId: 'bank', createdAt: '2026-05-01', lastActive: '2026-11-28' };
+    db.users[id] = extraUser;
+    db.financeData[id] = buildCompleteFinanceData(extraUser);
+    console.log(`Created synthetic test account ${email} with ${db.financeData[id].transactions.length} transactions.`);
+  }
 
   fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2), 'utf-8');
   console.log('🎉 Successfully saved database to disk!');

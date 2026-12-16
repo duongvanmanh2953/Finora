@@ -36,7 +36,7 @@ export function AdminReportsView() {
               <XAxis dataKey="month" tickFormatter={value => value.slice(5)} />
               <YAxis allowDecimals={false} tickFormatter={v => Intl.NumberFormat('vi', { notation: 'compact' }).format(v)} />
               <Tooltip formatter={value => metric === 'revenue' ? (balanceVisible ? money(Number(value)) : '••••••') : Number(value).toLocaleString('vi-VN')} />
-              <Bar dataKey={metric} name={metrics[metric]} fill="var(--brand-primary, #176B52)" radius={[4, 4, 0, 0]} />
+              <Bar dataKey={metric} name={metrics[metric]} fill="var(--brand-primary, #176B52)" radius={[4, 4, 4, 4]} />
             </BarChart>
           </ResponsiveContainer>
         ) : <Alert severity="info">Chưa có dữ liệu cho chỉ số này trong 12 tháng gần nhất.</Alert>}

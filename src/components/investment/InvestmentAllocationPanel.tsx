@@ -5,10 +5,10 @@ import { useFinance } from '../../store';
 import { money } from '../../lib/finance';
 import { PrivateAmount } from '../common/PrivateAmount';
 import type { AssetClass, InvestmentAsset, InvestmentTransaction } from '../../types';
-import { BarChart as MuiBarChart } from '@mui/x-charts/BarChart';
+import { ChartPeriodFilter, CHART_PERIOD_OPTIONS, type ChartPeriod } from '../charts/ChartPeriodFilter';
 import { PieChart } from '@mui/x-charts/PieChart';
-import { Bar, BarChart, CartesianGrid, Cell, ComposedChart, Legend, Line, LineChart as RechartsLineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { ZeroBaselineBar } from '../charts/ZeroBaselineBar';
+import ReactECharts from 'echarts-for-react';
+import type { EChartsOption } from 'echarts';
 
 const CLASS_NAMES: Record<AssetClass, string> = {
   stock: 'Cổ phiếu', fund: 'Quỹ mở', etf: 'ETF', bond: 'Trái phiếu', gold: 'Vàng',
@@ -16,65 +16,16 @@ const CLASS_NAMES: Record<AssetClass, string> = {
 };
 const parseTarget = (value: string | undefined) => value?.trim() ? Number(value.trim().replace(',', '.')) : NaN;
 const CHART_COLORS = ['#355E52', '#4F8A78', '#D89B45', '#6D83A8', '#B96F64', '#8B78A8', '#6E8790', '#A3A99A', '#526A50'];
-const chartTooltipStyle = { backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', borderRadius: 8, color: 'var(--text-primary)', boxShadow: '0 8px 24px rgba(20, 24, 22, 0.18)' };
-
-function NavCompositionBar({ x, y, width, height, payload }: any) {
-  const nav = Number(payload?.totalValue) || 0;
-  const principal = Math.max(0, Number(payload?.totalCostBasis) || 0);
-  if (nav <= 0 || height <= 0) return null;
-  const pixelsPerUnit = height / nav;
-  const baseline = y + height;
-  const principalY = baseline - principal * pixelsPerUnit;
-  const navY = baseline - nav * pixelsPerUnit;
-  const profit = nav >= principal;
-  const pnlTop = Math.min(principalY, navY);
-  const pnlHeight = Math.abs(principalY - navY);
-  return <g>
-    <rect x={x} y={principalY} width={width} height={baseline - principalY} fill="#3977C5" />
-    {pnlHeight > 0 && <rect x={x} y={pnlTop} width={width} height={pnlHeight} fill={profit ? '#2F9B67' : '#D84444'} />}
-  </g>;
-}
-
-function ProjectionCompositionBar({ x, y, width, height, payload }: any) {
-  const total = Math.max(0, Number(payload?.projectedValue) || 0);
-  const principal = Math.max(0, Number(payload?.investedValue) || 0);
-  const baseline = y + height;
-  const scaleBase = Math.max(total, principal, Number(payload?.barScaleValue) || 0);
-  if (width <= 0) return null;
-  if (scaleBase === 0 || height <= 0) return <rect x={x} y={baseline - 1} width={width} height={2} fill="#3977C5" />;
-  const pixelsPerUnit = height / scaleBase;
-  const principalY = baseline - principal * pixelsPerUnit;
-  const totalY = baseline - total * pixelsPerUnit;
-  const gainOrLossHeight = Math.abs(totalY - principalY);
-  return <g>
-    <rect x={x} y={principalY} width={width} height={Math.max(0, baseline - principalY)} fill="#3977C5" />
-    {gainOrLossHeight > 0 && <rect x={x} y={Math.min(principalY, totalY)} width={width} height={gainOrLossHeight} fill={total >= principal ? '#2F9B67' : '#D84444'} />}
-  </g>;
-}
-
-function ProjectionTooltip({ active, payload }: any) {
-  if (!active || !payload?.length) return null;
-  const point = payload[0]?.payload;
-  if (!point) return null;
-  const profitLoss = Number(point.projectedValue) - Number(point.investedValue);
-  const rows = [
-    ['#3977C5', 'Vốn gốc', money(Number(point.investedValue))],
-    [profitLoss >= 0 ? '#2F9B67' : '#D84444', profitLoss >= 0 ? 'Lãi dự kiến' : 'Lỗ dự kiến', `${profitLoss >= 0 ? '+' : ''}${money(profitLoss)}`],
-    ['#168AAD', 'Tổng giá trị danh mục', money(Number(point.projectedValue))],
-    ['#168AAD', 'Tỷ lệ lãi/lỗ kỳ vọng', `${Number(point.expectedReturnPct).toFixed(2)}%`],
-    ['#D89B45', 'Tỷ lệ lãi/lỗ thực tế', `${Number(point.actualReturnPct).toFixed(2)}%`]
-  ];
-  return <Box sx={{ bgcolor: 'var(--bg-surface)', color: 'var(--text-primary)', border: '1px solid var(--border-subtle)', borderRadius: 1, p: 1.25, boxShadow: '0 8px 24px rgba(20,24,22,.18)' }}>
-    <Typography variant="caption" sx={{ display: 'block', fontWeight: 700, mb: 0.75 }}>{point.label}</Typography>
-    {rows.map(([color, label, value]) => <Box key={label} sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, mb: 0.25 }}>
-      <Typography variant="caption" sx={{ color: 'text.secondary' }}><Box component="span" sx={{ color, mr: 0.5 }}>●</Box>{label}</Typography>
-      <Typography variant="caption" sx={{ color, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{value}</Typography>
-    </Box>)}
-  </Box>;
-}
 
 export function InvestmentAllocationPanel({ assets, transactions }: { assets: Array<InvestmentAsset & { calculatedCurrentValue?: number }>; transactions: InvestmentTransaction[] }) {
-  const { data, update } = useFinance();
+  const { data, update, balanceVisible } = useFinance();
+  const chartColor = (token: string, fallback: string) => typeof window === 'undefined'
+    ? fallback
+    : getComputedStyle(document.documentElement).getPropertyValue(token).trim() || fallback;
+  const chartText = chartColor('--text-secondary', '#66736F');
+  const chartGrid = chartColor('--chart-grid', '#E4E8E6');
+  const chartBorder = chartColor('--border-subtle', '#D8DFDC');
+  const chartSurface = chartColor('--bg-surface', '#FFFFFF');
   const values = useMemo(() => assets.reduce((result, asset) => {
     const value = asset.calculatedCurrentValue ?? (asset.quantity || 0) * (asset.currentUnitPrice || 0);
     result[asset.assetClass] = (result[asset.assetClass] || 0) + value;
@@ -84,18 +35,15 @@ export function InvestmentAllocationPanel({ assets, transactions }: { assets: Ar
   const totalValue = Object.values(values).reduce((sum, value) => sum + (value || 0), 0);
   const costBasis = assets.reduce((sum, asset) => sum + (asset.totalCostBasis || 0), 0);
   const actualProfit = totalValue - costBasis;
-  const [expectedAnnualReturn, setExpectedAnnualReturn] = useState('8');
   const expectedAnnualRate = assets.reduce((sum, asset) => {
     const base = asset.calculatedCurrentValue ?? (asset.quantity || 0) * (asset.currentUnitPrice || 0);
-    const rate = Number.isFinite(asset.annualYieldRate)
-      ? Number(asset.annualYieldRate)
-      : ['stock', 'fund', 'etf', 'crypto', 'real_estate'].includes(asset.assetClass)
-        ? Number(expectedAnnualReturn) || 0
-        : 0;
+    const rate = Number.isFinite(asset.expectedAnnualReturnPct)
+      ? Number(asset.expectedAnnualReturnPct)
+      : Number.isFinite(asset.annualYieldRate) ? Number(asset.annualYieldRate) : 0;
     return sum + base * rate;
   }, 0) / Math.max(1, totalValue);
   const [projectionMode, setProjectionMode] = useState<'recurring' | 'once'>('recurring');
-  const [projectionYears, setProjectionYears] = useState(10);
+  const projectionYears = 10;
   const projectionData = useMemo(() => {
     const annualRate = Math.max(-95, Math.min(100, expectedAnnualRate)) / 100;
     const monthlyRate = Math.pow(1 + annualRate, 1 / 12) - 1;
@@ -120,11 +68,70 @@ export function InvestmentAllocationPanel({ assets, transactions }: { assets: Ar
       return { month, label: month === 0 ? 'Hiện tại' : `Năm ${month / 12}`, projectedValue, investedValue, barScaleValue: Math.max(projectedValue, investedValue), expectedGrowth, actualReturnPct, expectedReturnPct: invested > 0 ? (expectedGrowth / invested) * 100 : 0 };
     });
   }, [assets, totalValue, costBasis, expectedAnnualRate, projectionYears, projectionMode]);
+  const projectionChartData = projectionData.filter(point => point.month % 12 === 0);
+  const projectionChartOption: EChartsOption = {
+    animationDuration: 500,
+    aria: { enabled: true, description: `Mô phỏng giá trị danh mục trong ${projectionYears} năm.` },
+    grid: { top: 22, right: 48, bottom: 38, left: 68 },
+    tooltip: {
+      trigger: 'axis',
+      backgroundColor: chartSurface,
+      borderColor: chartBorder,
+      textStyle: { color: chartColor('--text-primary', '#202A26') },
+      formatter: (items: any) => {
+        const index = Array.isArray(items) ? items[0]?.dataIndex : items?.dataIndex;
+        const point = projectionChartData[index];
+        if (!point) return '';
+        const pnl = point.projectedValue - point.investedValue;
+        const amount = (value: number) => balanceVisible ? money(value) : '••••••';
+        return [
+          `<strong>${point.label}</strong>`,
+          `Vốn gốc: ${amount(point.investedValue)}`,
+          `${pnl >= 0 ? 'Lãi dự kiến' : 'Lỗ dự kiến'}: ${pnl >= 0 ? '+' : ''}${amount(pnl)}`,
+          `Tổng giá trị danh mục: ${amount(point.projectedValue)}`,
+          `Tỷ lệ kỳ vọng: ${point.expectedReturnPct.toFixed(2)}%`,
+          `Tỷ lệ thực tế hiện tại: ${point.actualReturnPct.toFixed(2)}%`
+        ].join('<br/>');
+      }
+    },
+    legend: { show: false },
+    xAxis: { type: 'category', data: projectionChartData.map(point => point.label), axisLabel: { color: chartText }, axisLine: { lineStyle: { color: chartBorder } }, axisTick: { show: false } },
+    yAxis: [
+      { type: 'value', name: 'Giá trị', axisLabel: { color: chartText, formatter: (value: number) => new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(value) }, splitLine: { lineStyle: { color: chartGrid } } },
+      { type: 'value', name: 'Tỷ lệ', position: 'right', axisLabel: { color: chartText, formatter: (value: number) => `${value}%` }, splitLine: { show: false } }
+    ],
+    series: [
+      {
+        name: 'Vốn gốc', type: 'custom', xAxisIndex: 0, yAxisIndex: 0,
+        data: projectionChartData.map((point, index) => [index, point.investedValue, point.projectedValue]),
+        renderItem: (_params: any, api: any): any => {
+          const index = api.value(0);
+          const principal = Math.max(0, Number(api.value(1)) || 0);
+          const projected = Math.max(0, Number(api.value(2)) || 0);
+          const base = api.coord([index, 0]);
+          const principalTop = api.coord([index, principal]);
+          const projectedTop = api.coord([index, projected]);
+          const band = api.size([1, 0])[0] * 0.38;
+          const x = base[0] - band / 2;
+          const principalHeight = Math.max(0, base[1] - principalTop[1]);
+          const pnlHeight = Math.abs(projectedTop[1] - principalTop[1]);
+          return { type: 'group', children: [
+            { type: 'rect', shape: { x, y: principalTop[1], width: band, height: principalHeight, r: [4, 4, 0, 0] }, style: { fill: '#3977C5' } },
+            ...(pnlHeight > 0 ? [{ type: 'rect', shape: { x, y: Math.min(principalTop[1], projectedTop[1]), width: band, height: pnlHeight, r: 3 }, style: { fill: projected >= principal ? '#2F9B67' : '#D84444' } }] : [])
+          ] };
+        },
+        encode: { x: 0, y: [1, 2] },
+        tooltip: { show: false }
+      },
+      { name: 'Tỷ lệ kỳ vọng', type: 'line', yAxisIndex: 1, data: projectionChartData.map(point => point.expectedReturnPct), smooth: 0.2, showSymbol: false, lineStyle: { color: '#3977C5', width: 2.5, cap: 'round' }, emphasis: { focus: 'series', scale: 1.2 } },
+      { name: 'Tỷ lệ thực tế', type: 'line', yAxisIndex: 1, data: projectionChartData.map(point => point.actualReturnPct), smooth: 0.2, showSymbol: false, lineStyle: { color: '#D89B45', width: 2.5, cap: 'round' }, emphasis: { focus: 'series', scale: 1.2 } }
+    ]
+  };
   const allocationItems = classes.length === 1
     ? assets.map(asset => ({ id: asset.id, label: `${asset.symbol} · ${asset.name}`, value: asset.calculatedCurrentValue ?? (asset.quantity || 0) * (asset.currentUnitPrice || 0) })).filter(item => item.value > 0)
     : classes.map(assetClass => ({ id: assetClass, label: CLASS_NAMES[assetClass], value: values[assetClass] || 0 }));
   const [targets, setTargets] = useState<Record<string, string>>({});
-  const [period, setPeriod] = useState<'week' | 'month' | 'year'>('month');
+  const [period, setPeriod] = useState<ChartPeriod>('7days');
   const [selectedInsight, setSelectedInsight] = useState<string | null>(null);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -142,12 +149,17 @@ export function InvestmentAllocationPanel({ assets, transactions }: { assets: Ar
   const realized = scopedTransactions.reduce((sum, transaction) => sum + (transaction.realizedPnL || 0), 0);
   const dividends = scopedTransactions.filter(transaction => transaction.type === 'DIVIDEND_CASH' || transaction.type === 'BOND_COUPON').reduce((sum, transaction) => sum + transaction.totalAmount, 0);
   const fees = scopedTransactions.reduce((sum, transaction) => sum + transaction.fee + transaction.tax, 0);
-  const rangeDays = period === 'week' ? 6 : period === 'month' ? 29 : 364;
   const periodStart = new Date();
   periodStart.setHours(0, 0, 0, 0);
-  periodStart.setDate(periodStart.getDate() - rangeDays);
+  if (period === '7days') periodStart.setDate(periodStart.getDate() - 6);
+  else if (period === '30days') periodStart.setDate(periodStart.getDate() - 29);
+  else if (period === '10years') periodStart.setFullYear(periodStart.getFullYear() - 9, 0, 1);
+  else {
+    const months = period === '3months' ? 3 : period === '6months' ? 6 : period === '12months' ? 12 : 36;
+    periodStart.setMonth(periodStart.getMonth() - months + 1, 1);
+  }
   const periodStartTime = periodStart.getTime();
-  const historyData = (data?.investmentSnapshots || [])
+  const rangeSnapshots = (data?.investmentSnapshots || [])
     .filter(point => new Date(point.capturedAt).getTime() >= periodStartTime)
     .map(point => {
       const classValues = point.assetClassValues;
@@ -161,12 +173,54 @@ export function InvestmentAllocationPanel({ assets, transactions }: { assets: Ar
         ...point,
         totalValue: value,
         totalCostBasis: costBasis,
-        label: new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit' }).format(new Date(point.capturedAt)),
+        label: new Intl.DateTimeFormat('vi-VN', period === '7days' || period === '30days' ? { day: '2-digit', month: '2-digit' } : period === '10years' ? { year: 'numeric' } : { month: 'short', year: '2-digit' }).format(new Date(point.capturedAt)),
         returnPct: costBasis > 0 ? (value / costBasis - 1) * 100 : 0,
         profitAmount: value - costBasis,
       };
     })
     .sort((a, b) => a.capturedAt.localeCompare(b.capturedAt));
+  const historyData = (() => {
+    if (!rangeSnapshots.length) return [];
+    const isDayBucket = period === '7days' || period === '30days';
+    const isYearBucket = period === '10years';
+    const keyFor = (date: Date) => isDayBucket
+      ? new Intl.DateTimeFormat('sv-SE').format(date)
+      : isYearBucket ? String(date.getFullYear()) : new Intl.DateTimeFormat('sv-SE').format(date).slice(0, 7);
+    const points = new Map<string, typeof rangeSnapshots[number]>();
+    rangeSnapshots.forEach(point => points.set(keyFor(new Date(point.capturedAt)), point));
+    const cursor = new Date(periodStart);
+    if (!isDayBucket) cursor.setDate(1);
+    const end = new Date();
+    end.setHours(0, 0, 0, 0);
+    const complete: typeof rangeSnapshots = [];
+    let lastPoint: typeof rangeSnapshots[number] | undefined;
+    while (cursor <= end) {
+      const key = keyFor(cursor);
+      const point = points.get(key);
+      if (point) lastPoint = point;
+      const capturedAt = new Date(cursor);
+      if (isDayBucket) capturedAt.setHours(23, 59, 59, 999);
+      else if (isYearBucket) capturedAt.setMonth(11, 31);
+      else capturedAt.setMonth(capturedAt.getMonth() + 1, 0);
+      capturedAt.setHours(23, 59, 59, 999);
+      const value = lastPoint?.totalValue ?? null;
+      const costBasis = lastPoint?.totalCostBasis ?? null;
+      const fallbackPoint = lastPoint || { capturedAt: capturedAt.toISOString(), totalValue: 0, totalCostBasis: 0, label: '', returnPct: 0, profitAmount: 0 };
+      complete.push({
+        ...fallbackPoint,
+        capturedAt: capturedAt.toISOString(),
+        label: new Intl.DateTimeFormat('vi-VN', isDayBucket ? { day: '2-digit', month: '2-digit' } : isYearBucket ? { year: 'numeric' } : { month: 'short', year: '2-digit' }).format(cursor),
+        totalValue: value,
+        totalCostBasis: costBasis,
+        returnPct: costBasis && costBasis > 0 && value !== null ? (value / costBasis - 1) * 100 : 0,
+        profitAmount: value !== null && costBasis !== null ? value - costBasis : 0
+      } as typeof rangeSnapshots[number]);
+      if (isDayBucket) cursor.setDate(cursor.getDate() + 1);
+      else if (isYearBucket) cursor.setFullYear(cursor.getFullYear() + 1);
+      else cursor.setMonth(cursor.getMonth() + 1);
+    }
+    return complete;
+  })();
   const cashflowByDate = scopedTransactions
     .filter(tx => new Date(tx.date).getTime() >= periodStartTime)
     .reduce((result, tx) => {
@@ -181,18 +235,35 @@ export function InvestmentAllocationPanel({ assets, transactions }: { assets: Ar
       return result;
     }, [] as Array<{ date: string; label: string; added: number; withdrawn: number }>)
     .sort((a, b) => a.date.localeCompare(b.date));
-  const cashflowData = Array.from({ length: period === 'year' ? 12 : rangeDays + 1 }, (_, offset) => {
+  const cashflowData = period === '7days' || period === '30days' ? Array.from({ length: period === '7days' ? 7 : 30 }, (_, offset) => {
     const date = new Date(periodStart);
-    if (period === 'year') date.setMonth(date.getMonth() + offset);
-    else date.setDate(date.getDate() + offset);
+    date.setDate(date.getDate() + offset);
     const key = new Intl.DateTimeFormat('sv-SE').format(date);
-    const monthPrefix = key.slice(0, 7);
-    const grouped = period === 'year' ? cashflowByDate.filter(row => row.date.startsWith(monthPrefix)) : [];
-    const existing = period === 'year' ? null : cashflowByDate.find(row => row.date === key);
-    return existing || { date: key, label: period === 'year' ? new Intl.DateTimeFormat('vi-VN', { month: '2-digit', year: '2-digit' }).format(date) : new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit' }).format(date), added: grouped.reduce((sum, row) => sum + row.added, 0), withdrawn: grouped.reduce((sum, row) => sum + row.withdrawn, 0) };
-  });
-  const zeroMarker = Math.max(1, ...cashflowData.flatMap(row => [row.added, row.withdrawn])) * 0.008;
-  const cashflowChartData = cashflowData.map(row => ({ ...row, addedChart: row.added || zeroMarker, withdrawnChart: row.withdrawn || zeroMarker }));
+    const existing = cashflowByDate.find(row => row.date === key);
+    return existing || { date: key, label: new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit' }).format(date), added: 0, withdrawn: 0 };
+  }) : (() => {
+    const buckets = new Map<string, { date: string; label: string; added: number; withdrawn: number }>();
+    cashflowByDate.forEach(row => {
+      const date = new Date(`${row.date}T00:00:00`);
+      const key = period === '10years' ? row.date.slice(0, 4) : row.date.slice(0, 7);
+      const label = new Intl.DateTimeFormat('vi-VN', period === '10years' ? { year: 'numeric' } : { month: 'short', year: '2-digit' }).format(date);
+      const bucket = buckets.get(key) || { date: key, label, added: 0, withdrawn: 0 };
+      bucket.added += row.added; bucket.withdrawn += row.withdrawn; buckets.set(key, bucket);
+    });
+    const cursor = new Date(periodStart);
+    cursor.setDate(1);
+    const end = new Date(); end.setHours(0, 0, 0, 0);
+    const complete = [];
+    while (cursor <= end) {
+      const key = period === '10years' ? String(cursor.getFullYear()) : new Intl.DateTimeFormat('sv-SE').format(cursor).slice(0, 7);
+      const date = new Date(cursor);
+      const label = new Intl.DateTimeFormat('vi-VN', period === '10years' ? { year: 'numeric' } : { month: 'short', year: '2-digit' }).format(date);
+      complete.push(buckets.get(key) || { date: key, label, added: 0, withdrawn: 0 });
+      if (period === '10years') cursor.setFullYear(cursor.getFullYear() + 1);
+      else cursor.setMonth(cursor.getMonth() + 1);
+    }
+    return complete;
+  })();
   const performanceComparison = useMemo(() => {
     if (historyData.length < 2) return null;
     const first = historyData[0];
@@ -231,7 +302,6 @@ export function InvestmentAllocationPanel({ assets, transactions }: { assets: Ar
     return {
       days: Math.max(1, Math.round(elapsed / 86400000)),
       actualReturnPct,
-      data: [{ name: 'Thực tế · Modified Dietz', returnPct: actualReturnPct }]
     };
   }, [historyData, scopedTransactions]);
   const latestPoint = historyData.length ? historyData[historyData.length - 1] : null;
@@ -260,12 +330,15 @@ export function InvestmentAllocationPanel({ assets, transactions }: { assets: Ar
 
   return (
     <Card variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, borderRadius: '8px', boxShadow: 'none', borderColor: 'divider', backgroundImage: 'none' }}>
-      <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.25, mb: 1.75 }}>
-        <Scale size={18} color="var(--brand-primary)" />
-        <Box>
-          <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>Hiệu quả & phân bổ danh mục</Typography>
-          <Typography variant="body2" color="text.secondary">Theo dõi định giá theo thời gian, giao dịch đã ghi nhận và tỷ trọng thực tế so với mục tiêu tự đặt.</Typography>
+      <Box sx={{ display: 'flex', alignItems: { xs: 'stretch', sm: 'flex-start' }, justifyContent: 'space-between', gap: 1.25, flexDirection: { xs: 'column', sm: 'row' }, mb: 1.75 }}>
+        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.25 }}>
+          <Scale size={18} color="var(--brand-primary)" />
+          <Box>
+            <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>Hiệu quả & phân bổ danh mục</Typography>
+            <Typography variant="body2" color="text.secondary">Theo dõi định giá theo thời gian, giao dịch đã ghi nhận và tỷ trọng thực tế so với mục tiêu tự đặt.</Typography>
+          </Box>
         </Box>
+        <Box sx={{ width: { xs: '100%', sm: 190 }, flexShrink: 0 }}><ChartPeriodFilter value={period} onChange={setPeriod} /></Box>
       </Box>
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(5, 1fr)' }, gap: 0, mb: 2, borderBlock: '1px solid', borderColor: 'divider' }}>
         <Summary label="Lãi/lỗ thực tế theo giá hiện tại" value={actualProfit} onClick={() => setSelectedInsight('Lãi/lỗ thực tế theo giá hiện tại')} />
@@ -278,30 +351,15 @@ export function InvestmentAllocationPanel({ assets, transactions }: { assets: Ar
         <Box sx={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 1.5, flexWrap: 'wrap', mb: 1 }}>
           <Box>
             <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>Tăng trưởng tài sản & mô phỏng</Typography>
-            <Typography variant="caption" color="text.secondary">Mỗi cột thể hiện tổng giá trị danh mục: vốn màu xanh dương, lãi màu xanh lá hoặc phần lỗ khuyết vào vốn màu đỏ. Hai đường so sánh tỷ lệ kỳ vọng và thực tế.</Typography>
+            <Typography variant="caption" color="text.secondary">Mô phỏng dùng lợi suất đã nhập cho từng tài sản; tài sản chưa có lợi suất được tính 0%.</Typography>
           </Box>
           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-            <TextField label="Lợi suất giả định tài sản biến động (%/năm)" type="number" size="small" value={expectedAnnualReturn} onChange={event => setExpectedAnnualReturn(event.target.value)} slotProps={{ htmlInput: { min: -95, max: 100, step: 0.5 } }} sx={{ width: 220 }} />
             <Select size="small" value={projectionMode} onChange={event => setProjectionMode(event.target.value as typeof projectionMode)} inputProps={{ 'aria-label': 'Cách góp trong dự phóng' }} sx={{ minWidth: 150 }}><MenuItem value="recurring">Theo chu kỳ đã đặt</MenuItem><MenuItem value="once">Góp một lần</MenuItem></Select>
-            <Select size="small" value={projectionYears} onChange={event => setProjectionYears(Number(event.target.value))} inputProps={{ 'aria-label': 'Số năm dự phóng tài sản' }} sx={{ minWidth: 105 }}>
-              {[1, 3, 5, 10].map(years => <MenuItem value={years} key={years}>{years} năm</MenuItem>)}
-            </Select>
           </Box>
         </Box>
         <Box component="figure" aria-label={`Biểu đồ vốn gốc và tỷ lệ lãi/lỗ kỳ vọng, thực tế trong ${projectionYears} năm`} sx={{ m: 0, width: '100%' }}>
           <Box sx={{ height: { xs: 280, md: 320 }, width: '100%' }}>
-          <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={projectionData.filter(point => point.month % 12 === 0)} margin={{ top: 18, right: 36, bottom: 22, left: 12 }}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--chart-grid)" />
-              <XAxis dataKey="label" tick={{ fontSize: 11, fill: 'var(--text-secondary)' }} tickLine={false} axisLine={{ stroke: 'var(--border-subtle)' }} />
-              <YAxis yAxisId="value" width={78} tick={{ fontSize: 10, fill: 'var(--text-secondary)' }} tickLine={false} axisLine={false} tickFormatter={value => new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(value)} />
-              <YAxis yAxisId="rate" orientation="right" width={46} tick={{ fontSize: 10, fill: 'var(--text-secondary)' }} tickLine={false} axisLine={false} tickFormatter={value => `${Number(value).toFixed(0)}%`} />
-              <Tooltip cursor={false} content={<ProjectionTooltip />} />
-              <Bar yAxisId="value" dataKey="barScaleValue" name="Tổng giá trị danh mục" shape={<ProjectionCompositionBar />} maxBarSize={30} />
-              <Line yAxisId="rate" dataKey="expectedReturnPct" name="Tỷ lệ lãi/lỗ kỳ vọng" type="monotone" stroke="#3977C5" strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} />
-              <Line yAxisId="rate" dataKey="actualReturnPct" name="Tỷ lệ lãi/lỗ thực tế" type="monotone" stroke="#D89B45" strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} />
-            </ComposedChart>
-          </ResponsiveContainer>
+          <ReactECharts option={projectionChartOption} notMerge lazyUpdate style={{ height: '100%', width: '100%' }} />
           </Box>
           <Box sx={{ display: 'flex', justifyContent: 'center', columnGap: { xs: 1.5, sm: 3 }, rowGap: 1, flexWrap: 'wrap', mt: 2, mb: 1 }}>
             <Typography variant="caption" sx={{ color: '#3977C5', whiteSpace: 'nowrap' }}>■ Vốn gốc</Typography>
@@ -336,14 +394,11 @@ export function InvestmentAllocationPanel({ assets, transactions }: { assets: Ar
             </Box>
           </Box>
           <Box sx={{ borderTop: '1px solid', borderColor: 'divider', pt: 2, mb: 2 }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 1 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap', mb: 1 }}>
               <Box>
                 <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>Tăng trưởng & dòng tiền</Typography>
                 <Typography variant="caption" color="text.secondary">Nạp thêm và rút/đáo hạn được tách khỏi thay đổi giá trị; phần lãi ước tính dựa trên các mốc định giá và giao dịch đã ghi nhận.</Typography>
               </Box>
-              <Select size="small" value={period} onChange={event => setPeriod(event.target.value as typeof period)} inputProps={{ 'aria-label': 'Khoảng thời gian biểu đồ danh mục' }} sx={{ minWidth: 125 }}>
-                <MenuItem value="week">7 ngày</MenuItem><MenuItem value="month">30 ngày</MenuItem><MenuItem value="year">1 năm</MenuItem>
-              </Select>
             </Box>
             {latestPerformance && (
               <Box sx={{ mb: 2, p: 1.25, border: '1px solid', borderColor: 'divider', borderRadius: 1.5 }}>
@@ -368,76 +423,12 @@ export function InvestmentAllocationPanel({ assets, transactions }: { assets: Ar
                     </Typography>
                   </Box>
                 </Box>
-                {performanceComparison && <Box sx={{ height: 150, width: '100%', mt: 0.5 }}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={performanceComparison.data} margin={{ top: 8, right: 12, bottom: 4, left: 8 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border-subtle, #e5e7eb)" />
-                    <XAxis dataKey="name" tick={{ fontSize: 10 }} interval={0} />
-                    <YAxis width={48} tickFormatter={value => `${Number(value).toFixed(1)}%`} />
-                    <ReferenceLine y={0} stroke="var(--text-secondary)" />
-                    <Tooltip cursor={false} formatter={value => `${Number(value).toFixed(2)}%`} contentStyle={chartTooltipStyle} labelStyle={{ color: 'var(--text-secondary)' }} />
-                    <Bar dataKey="returnPct" name="Lợi suất" radius={[4, 4, 0, 0]} shape={<ZeroBaselineBar />}>
-                      {performanceComparison.data.map((point, index) => <Cell key={`${point.name}-${index}`} fill={point.returnPct >= 0 ? (index === 0 ? '#355E52' : '#6D83A8') : '#B96F64'} />)}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-                </Box>}
                 {performanceComparison && <Typography variant="caption" color="text.secondary">
                   Lợi suất là ước tính Modified Dietz giữa các mốc định giá, có điều chỉnh dòng tiền và cổ tức/coupon đã ghi nhận. Kết quả phụ thuộc độ đầy đủ của sổ giao dịch.
                 </Typography>}
               </Box>
             )}
-            {historyData.length < 2 && <Alert severity="info" sx={{ mb: 2 }}>Chưa đủ mốc định giá để vẽ xu hướng. Finora ghi nhận mốc khi thêm vị thế hoặc đồng bộ giá; dữ liệu cũ không được suy diễn lại.</Alert>}
-            {(historyData.length >= 2 || cashflowData.length > 0) && (
-              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2 }}>
-                {historyData.length >= 2 && <>
-                <Box sx={{ minWidth: 0, height: 230 }}>
-                  <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.6875rem' }}>Mỗi cột là NAV: vốn (xanh dương) + lãi (xanh lá) hoặc lỗ (đỏ); đường là lãi/lỗ so với vốn gốc (%)</Typography>
-                  <ResponsiveContainer width="100%" height="100%">
-                    <ComposedChart data={historyData.map(point => ({ ...point, profitUp: Math.max(0, point.profitAmount), lossDown: Math.min(0, point.profitAmount) }))} margin={{ top: 8, right: 12, bottom: 4, left: 8 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle, #e5e7eb)" />
-                      <XAxis dataKey="label" minTickGap={20} />
-                      <YAxis yAxisId="money" width={72} domain={[0, Math.max(1, ...historyData.flatMap(point => [point.totalValue, point.totalCostBasis])) * 1.08]} tickFormatter={value => new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(value)} />
-                      <YAxis yAxisId="rate" orientation="right" width={48} tickFormatter={value => `${Number(value).toFixed(0)}%`} />
-                      <ReferenceLine yAxisId="money" y={0} stroke="var(--text-secondary)" />
-                      <Tooltip cursor={false} formatter={(value, name) => [String(name).includes('tỷ lệ') || String(name).includes('vốn gốc') ? `${Number(value).toFixed(2)}%` : money(Number(value)), name]} labelFormatter={label => `Ngày ${label}`} contentStyle={chartTooltipStyle} labelStyle={{ color: 'var(--text-secondary)' }} />
-                      <Legend />
-                      <Bar yAxisId="money" dataKey="totalValue" name="NAV (vốn + lãi/lỗ)" shape={<NavCompositionBar />} />
-                      <Line yAxisId="rate" type="monotone" dataKey="returnPct" name="Lãi/lỗ so với vốn gốc" stroke="#E3B52F" strokeWidth={2.5} dot={false} activeDot={{ r: 4 }} />
-                    </ComposedChart>
-                  </ResponsiveContainer>
-                </Box>
-                </>}
-                <Box sx={{ minWidth: 0, height: 230 }}>
-                  <Typography variant="caption" color="text.secondary">Nạp thêm và rút/đáo hạn (VND) · ngày không giao dịch hiện 0</Typography>
-                  <MuiBarChart
-                    dataset={cashflowChartData}
-                    xAxis={[{ scaleType: 'band', dataKey: 'label', tickLabelStyle: { fontSize: 9 } }]}
-                    yAxis={[{ width: 72, valueFormatter: (value: number) => new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(value) }]}
-                    series={[{ dataKey: 'addedChart', label: 'Nạp/mua thêm', color: '#167D9A', valueFormatter: (_value, context) => money(cashflowData[context.dataIndex]?.added || 0) }, { dataKey: 'withdrawnChart', label: 'Rút/bán/đáo hạn', color: '#D97706', valueFormatter: (_value, context) => money(cashflowData[context.dataIndex]?.withdrawn || 0) }]}
-                    height={205}
-                    margin={{ top: 12, right: 10, bottom: 28, left: 4 }}
-                    grid={{ horizontal: true }}
-                  />
-                </Box>
-                <Box sx={{ minWidth: 0, height: 230 }}>
-                  <Typography variant="caption" color="text.secondary">Số vị thế đầu tư đang theo dõi</Typography>
-                  {historyData.filter(point => Number.isFinite(point.assetCount)).length < 2 ? (
-                    <Alert severity="info" sx={{ mt: 1 }}>Lịch sử số vị thế bắt đầu được ghi từ các mốc mới; dữ liệu cũ không có số lượng để so sánh.</Alert>
-                  ) : (
-                    <ResponsiveContainer width="100%" height="100%">
-                      <RechartsLineChart data={historyData.filter(point => Number.isFinite(point.assetCount))} margin={{ top: 8, right: 12, bottom: 4, left: 8 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle, #e5e7eb)" />
-                        <XAxis dataKey="label" minTickGap={20} />
-                        <YAxis allowDecimals={false} width={40} />
-                        <Tooltip cursor={false} formatter={value => [`${Number(value)} vị thế`, 'Số vị thế']} labelFormatter={label => `Ngày ${label}`} contentStyle={chartTooltipStyle} labelStyle={{ color: 'var(--text-secondary)' }} />
-                        <Line type="stepAfter" dataKey="assetCount" name="Số vị thế" stroke="#6D83A8" strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} />
-                      </RechartsLineChart>
-                    </ResponsiveContainer>
-                  )}
-                </Box>
-              </Box>
-            )}
+            {rangeSnapshots.length < 2 && <Alert severity="info" sx={{ mb: 2 }}>Chưa đủ mốc định giá để vẽ xu hướng. Finora ghi nhận mốc khi thêm vị thế hoặc đồng bộ giá; dữ liệu cũ không được suy diễn lại.</Alert>}
           </Box>
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' }, columnGap: 2, px: { xs: 0, sm: 1 } }}>
             {classes.map(assetClass => {
@@ -464,22 +455,56 @@ export function InvestmentAllocationPanel({ assets, transactions }: { assets: Ar
           <Button variant="contained" startIcon={<Save size={15} />} onClick={() => void saveTargets()} sx={{ mt: 1.5, borderRadius: '6px', boxShadow: 'none' }}>Lưu tỷ trọng</Button>
         </>
       )}
-      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>Lãi/lỗ, cổ tức, phí và thuế chỉ tổng hợp những giao dịch đã ghi vào Finora; tỷ trọng là công cụ theo dõi, không phải khuyến nghị mua bán.</Typography>
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>Lãi/lỗ, cổ tức, phí và thuế chỉ tổng hợp những giao dịch đã ghi vào Finora; tỷ trọng là công cụ theo dõi, không phải khuyến nghị mua bán.</Typography>
       <Dialog open={Boolean(selectedInsight)} onClose={() => setSelectedInsight(null)} fullWidth maxWidth="md">
         <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
-          <Box><Typography variant="subtitle1" sx={{ fontWeight: 700 }}>{selectedInsight}</Typography><Typography variant="caption" color="text.secondary">Phân tích danh mục · {period === 'week' ? '7 ngày' : period === 'month' ? '30 ngày' : '1 năm'}</Typography></Box>
+          <Box><Typography variant="subtitle1" sx={{ fontWeight: 700 }}>{selectedInsight}</Typography><Typography variant="caption" color="text.secondary">Phân tích danh mục · {CHART_PERIOD_OPTIONS.find(option => option.value === period)?.label}</Typography></Box>
           <IconButton aria-label="Đóng biểu đồ" onClick={() => setSelectedInsight(null)}><X size={18} /></IconButton>
         </DialogTitle>
         <DialogContent dividers>
-          {historyData.length < 2 && cashflowByDate.length === 0 ? <Alert severity="info">Chưa có đủ mốc định giá hoặc giao dịch trong giai đoạn này để vẽ biểu đồ. Các mốc mới sẽ được ghi khi thêm vị thế hoặc đồng bộ giá.</Alert> : (
+          {rangeSnapshots.length < 2 && cashflowByDate.length === 0 ? <Alert severity="info">Chưa có đủ mốc định giá hoặc giao dịch trong giai đoạn này để vẽ biểu đồ. Các mốc mới sẽ được ghi khi thêm vị thế hoặc đồng bộ giá.</Alert> : (
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2 }}>
               <Box sx={{ minWidth: 0, height: 280 }}>
                 <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>Giá trị và vốn gốc</Typography>
-                {historyData.length < 2 ? <Alert severity="info">Cần thêm mốc định giá để xem xu hướng tài sản.</Alert> : <ResponsiveContainer width="100%" height="100%"><RechartsLineChart data={historyData} margin={{ top: 8, right: 12, bottom: 4, left: 8 }}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="label" minTickGap={20} /><YAxis width={72} tickFormatter={value => new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(value)} /><Tooltip cursor={false} formatter={value => money(Number(value))} /><Line dataKey="totalValue" name="Giá trị hiện tại" stroke="#355E52" strokeWidth={2.5} dot={false} /><Line dataKey="totalCostBasis" name="Vốn gốc" stroke="#D89B45" strokeWidth={2} dot={false} /></RechartsLineChart></ResponsiveContainer>}
+                {rangeSnapshots.length < 2 ? <Alert severity="info">Cần thêm mốc định giá để xem xu hướng tài sản.</Alert> : <ReactECharts notMerge lazyUpdate style={{ height: '100%', width: '100%' }} option={{
+                  animationDuration: 450,
+                  aria: { enabled: true, description: 'Giá trị danh mục và vốn gốc theo các mốc đã ghi nhận.' },
+                  grid: { top: 12, right: 16, bottom: 36, left: 62 },
+                  tooltip: { trigger: 'axis', backgroundColor: chartSurface, borderColor: chartBorder, textStyle: { color: chartColor('--text-primary', '#202A26') }, formatter: (items: any) => {
+                    const rows = Array.isArray(items) ? items : [items];
+                    const point = historyData[rows[0]?.dataIndex];
+                    const amount = (value: number | null) => value == null ? '—' : balanceVisible ? money(value) : '••••••';
+                    return `${point?.label ?? ''}<br/>${rows.map(row => `${row.marker}${row.seriesName}: ${amount(row.value)}`).join('<br/>')}`;
+                  } },
+                  legend: { bottom: 0, textStyle: { color: 'var(--text-secondary)', fontSize: 10 } },
+                  xAxis: { type: 'category', boundaryGap: false, data: historyData.map(point => point.label), axisLabel: { color: chartText, hideOverlap: true }, axisLine: { lineStyle: { color: chartBorder } }, axisTick: { show: false } },
+                  yAxis: { type: 'value', axisLabel: { color: chartText, formatter: (value: number) => new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(value) }, splitLine: { lineStyle: { color: chartGrid } } },
+                  series: [
+                    { name: 'Giá trị hiện tại', type: 'line', data: historyData.map(point => point.totalValue), smooth: 0.18, showSymbol: false, connectNulls: false, lineStyle: { color: '#355E52', width: 2.5, cap: 'round' }, emphasis: { focus: 'series', scale: 1.2 } },
+                    { name: 'Vốn gốc', type: 'line', data: historyData.map(point => point.totalCostBasis), smooth: 0.18, showSymbol: false, connectNulls: false, lineStyle: { color: '#D89B45', width: 2, type: 'dashed', cap: 'round' }, emphasis: { focus: 'series', scale: 1.2 } }
+                  ]
+                } as EChartsOption} />}
               </Box>
               <Box sx={{ minWidth: 0, height: 280 }}>
                 <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>Tiền nạp và rút theo giao dịch</Typography>
-                {cashflowByDate.length === 0 ? <Alert severity="info">Chưa có giao dịch nạp, bán hoặc đáo hạn trong giai đoạn này; các ngày vẫn hiển thị ở mức 0.</Alert> : <ResponsiveContainer width="100%" height="100%"><BarChart data={cashflowData} margin={{ top: 8, right: 12, bottom: 4, left: 8 }}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="label" minTickGap={20} /><YAxis width={72} tickFormatter={value => new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(value)} /><Tooltip cursor={false} formatter={value => money(Number(value))} /><Bar dataKey="added" name="Nạp/mua thêm" fill="#168AAD" radius={[3, 3, 0, 0]} /><Bar dataKey="withdrawn" name="Rút/bán/đáo hạn" fill="#E07A1F" radius={[3, 3, 0, 0]} /></BarChart></ResponsiveContainer>}
+                {cashflowByDate.length === 0 ? <Alert severity="info">Chưa có giao dịch nạp, bán hoặc đáo hạn trong giai đoạn này; các ngày vẫn hiển thị ở mức 0.</Alert> : <ReactECharts notMerge lazyUpdate style={{ height: '100%', width: '100%' }} option={{
+                  animationDuration: 400,
+                  aria: { enabled: true, description: 'Tiền nạp và rút theo các giao dịch đã ghi nhận.' },
+                  grid: { top: 12, right: 14, bottom: 38, left: 62 },
+                  tooltip: { trigger: 'axis', backgroundColor: chartSurface, borderColor: chartBorder, textStyle: { color: chartColor('--text-primary', '#202A26') }, formatter: (items: any) => {
+                    const rows = Array.isArray(items) ? items : [items];
+                    const point = cashflowData[rows[0]?.dataIndex];
+                    const amount = (value: number) => balanceVisible ? money(value) : '••••••';
+                    return `${point?.label ?? ''}<br/>${rows.map(row => `${row.marker}${row.seriesName}: ${amount(Number(row.value))}`).join('<br/>')}`;
+                  } },
+                  legend: { bottom: 0, textStyle: { color: 'var(--text-secondary)', fontSize: 10 } },
+                  xAxis: { type: 'category', data: cashflowData.map(point => point.label), axisLabel: { color: chartText, hideOverlap: true }, axisLine: { lineStyle: { color: chartBorder } }, axisTick: { show: false } },
+                  yAxis: { type: 'value', axisLabel: { color: chartText, formatter: (value: number) => new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(value) }, splitLine: { lineStyle: { color: chartGrid } } },
+                  series: [
+                    { name: 'Nạp/mua thêm', type: 'bar', data: cashflowData.map(point => point.added), itemStyle: { color: '#168AAD', borderRadius: [4, 4, 0, 0] }, barMaxWidth: 22 },
+                    { name: 'Rút/bán/đáo hạn', type: 'bar', data: cashflowData.map(point => point.withdrawn), itemStyle: { color: '#E07A1F', borderRadius: [4, 4, 0, 0] }, barMaxWidth: 22 }
+                  ]
+                } as EChartsOption} />}
               </Box>
             </Box>
           )}

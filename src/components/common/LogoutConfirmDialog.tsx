@@ -134,6 +134,9 @@ export function LogoutConfirmDialog({ open, onClose, onConfirmLogout }: LogoutCo
         <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2, lineHeight: 1.6 }}>
           Khi đăng xuất, toàn bộ dữ liệu phiên làm việc và bộ nhớ đệm cục bộ trên thiết bị này sẽ được xóa sạch để bảo đảm an toàn.
         </Typography>
+        <Alert severity="info" sx={{ mb: 1.5 }}>
+          Ảnh biên lai chỉ lưu trên thiết bị này và không đồng bộ lên đám mây. Ảnh vẫn còn sau khi đăng xuất trên thiết bị này; xóa dữ liệu trình duyệt hoặc gỡ ứng dụng có thể làm mất ảnh.
+        </Alert>
 
         {/* Sync Status Warning Block */}
         {pendingCount > 0 ? (

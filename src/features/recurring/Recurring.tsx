@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { PrivateAmount } from '../../components/common/PrivateAmount';
 import { addDays, format, isMatch } from 'date-fns';
-import { Plus, CalendarClock, Pencil, Trash2, Play, Sparkles, Bell } from 'lucide-react';
+import { Plus, CalendarClock, Pencil, Trash2, Play, Sparkles, Bell, Check, History } from 'lucide-react';
 import {
   Box,
   Button,
@@ -44,6 +44,8 @@ export default function Recurring() {
   const [edit, setEdit] = useState<RecurringTransaction | null>(null);
   const [deleting, setDeleting] = useState<RecurringTransaction | null>(null);
   const [error, setError] = useState('');
+  const [historyItem, setHistoryItem] = useState<RecurringTransaction | null>(null);
+  const currentMonth = todayKey().slice(0, 7);
 
   const blank = {
     name: '',
@@ -107,9 +109,9 @@ export default function Recurring() {
       ...d,
       recurring: edit
         ? d.recurring.map(r =>
-          r.id === edit.id ? { ...r, ...form, reminderDaysBefore: Number(form.reminderDaysBefore) as 0 | 1 | 3 | 7, categoryId: category, amount: n } : r
+          r.id === edit.id ? { ...r, ...form, dayOfMonth: Number(form.nextDate.slice(8, 10)), reminderDaysBefore: Number(form.reminderDaysBefore) as 0 | 1 | 3 | 7, categoryId: category, amount: n } : r
         )
-        : [...d.recurring, { ...form, reminderDaysBefore: Number(form.reminderDaysBefore) as 0 | 1 | 3 | 7, categoryId: category, id: uid(), amount: n }]
+        : [...d.recurring, { ...form, dayOfMonth: Number(form.nextDate.slice(8, 10)), reminderDaysBefore: Number(form.reminderDaysBefore) as 0 | 1 | 3 | 7, categoryId: category, id: uid(), amount: n }]
     }));
     setOpen(false);
   };
@@ -143,7 +145,7 @@ export default function Recurring() {
   return (
     <>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1, mb: 2 }}>
-        <Typography component="h2" variant="h6">Lịch định kỳ</Typography>
+        <Typography component="h2" variant="h6">Khoản cố định & định kỳ</Typography>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <AddToOverviewButton moduleId="recurring" moduleName="Giao dịch định kỳ" />
           <Button variant="contained" startIcon={<Plus size={16} />} onClick={() => start()} sx={{ minHeight: 44 }}>
@@ -153,9 +155,12 @@ export default function Recurring() {
       </Box>
       {data.recurring.length === 0 && (
         <Card variant="outlined">
-          <Empty text="Chưa có lịch định kỳ. Tạo lịch cho các khoản như tiền nhà hoặc tiền lương." />
+            <Empty text="Chưa có lịch chi cố định. Tạo lịch tiền nhà, điện nước, thuê bao hoặc lương để theo dõi ngày đến hạn hàng tháng." />
         </Card>
       )}
+      <Alert severity="info" sx={{ mb: 2 }}>
+        Nhắc hạn xuất hiện trong trung tâm thông báo khi Finora đang mở hoặc khi bạn quay lại ứng dụng. Tự động ghi nhận chỉ thêm giao dịch vào sổ Finora; ứng dụng không tự chuyển tiền từ ngân hàng.
+      </Alert>
 
       {/* Upcoming Bills Radar Banner */}
       {upcomingBills.length > 0 && (
@@ -179,19 +184,20 @@ export default function Recurring() {
             Gồm các khoản đã quá hạn và các khoản đến hạn trong 7 ngày tới.
           </Typography>
           <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
-            {upcomingBills.map(b => (
-              <Chip
+            {upcomingBills.map(b => {
+              const isOverdue = b.nextDate < todayKey();
+              const isDueToday = b.nextDate === todayKey();
+              const statusColor = isOverdue ? 'error' : 'warning';
+              return <Chip
                 key={b.id}
-                icon={<CalendarClock size={13} color="#059669" />}
-                label={balanceVisible ? `${b.name}: ${money(b.amount)} · Hạn ${dateLabel(b.nextDate)}` : `${b.name}: •••••• · Hạn ${dateLabel(b.nextDate)}`}
+                color={statusColor}
+                icon={<CalendarClock size={13} />}
+                label={`${isOverdue ? 'Quá hạn' : isDueToday ? 'Đến hạn hôm nay' : 'Sắp đến hạn'} · ${balanceVisible ? `${b.name}: ${money(b.amount)}` : `${b.name}: ••••••`} · ${dateLabel(b.nextDate)}`}
                 size="small"
-                sx={{
-                  fontWeight: 600,
-                  bgcolor: '#e9f9f2',
-                  color: '#059669'
-                }}
-              />
-            ))}
+                variant="filled"
+                sx={{ fontWeight: 600 }}
+              />;
+            })}
           </Box>
         </Card>
       )}
@@ -264,6 +270,10 @@ export default function Recurring() {
                 {data.accounts.find(a => a.id === r.accountId)?.name} ·{' '}
                 {data.categories.find(c => c.id === r.categoryId)?.name}
               </Typography>
+              {r.type === 'expense' && r.frequency === 'monthly' && (() => {
+                const paidThisMonth = data.transactions.some(tx => tx.recurringId === r.id && tx.status === 'completed' && tx.date.slice(0, 7) === currentMonth);
+                return <Box sx={{ mb: 1.25 }}><Chip size="small" icon={paidThisMonth ? <Check size={14} /> : undefined} color={paidThisMonth ? 'success' : 'warning'} variant="filled" label={paidThisMonth ? 'Tháng này đã thanh toán' : 'Tháng này chưa thanh toán'} /><Button size="small" startIcon={<History size={14} />} onClick={() => setHistoryItem(r)} sx={{ ml: 0.75 }}>Lịch sử</Button></Box>;
+              })()}
               {r.type === 'expense' && (
                 <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5 }}>
                   {r.reminderDaysBefore === 0 ? 'Đã tắt nhắc hạn' : `Nhắc trước ${r.reminderDaysBefore ?? 3} ngày`}
@@ -326,6 +336,16 @@ export default function Recurring() {
       </div>
 
       {/* Add / Edit Recurring Modal */}
+      <Dialog open={!!historyItem} onClose={() => setHistoryItem(null)} maxWidth="xs" fullWidth>
+        <DialogTitle sx={{ fontWeight: 600 }}>Lịch sử thanh toán · {historyItem?.name}</DialogTitle>
+        <DialogContent dividers>
+          {historyItem && data.transactions.filter(tx => tx.recurringId === historyItem.id).sort((a, b) => b.date.localeCompare(a.date)).length === 0
+            ? <Typography color="text.secondary">Chưa có kỳ thanh toán nào được ghi nhận.</Typography>
+            : historyItem && data.transactions.filter(tx => tx.recurringId === historyItem.id).sort((a, b) => b.date.localeCompare(a.date)).map(tx => <Box key={tx.id} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', py: 1, borderBottom: '1px solid', borderColor: 'divider' }}><Box><Typography variant="body2">{dateLabel(tx.date)}</Typography><Typography variant="caption" color="text.secondary">{money(tx.amount)}₫</Typography></Box><Chip size="small" color={tx.status === 'completed' ? 'success' : 'warning'} icon={tx.status === 'completed' ? <Check size={13} /> : undefined} label={tx.status === 'completed' ? 'Đã thanh toán' : 'Chờ xử lý'} /> </Box>)}
+        </DialogContent>
+        <DialogActions><Button onClick={() => setHistoryItem(null)}>Đóng</Button></DialogActions>
+      </Dialog>
+
       <Dialog open={open} onClose={() => setOpen(false)} maxWidth="xs" fullWidth>
         <DialogTitle sx={{ fontWeight: 600 }}>
           {edit ? 'Sửa lịch định kỳ' : 'Tạo lịch định kỳ mới'}
@@ -416,10 +436,10 @@ export default function Recurring() {
             label={
               <Box>
                 <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                  Tự động ghi nhận khi đến hạn (Auto-Execute Pro)
+                  Tự động ghi nhận vào sổ khi đến hạn (Pro)
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                  Hệ thống tự quét và sinh giao dịch khi khởi chạy
+                  Finora kiểm tra khi mở hoặc quay lại ứng dụng. Việc này không thanh toán hóa đơn thay bạn.
                 </Typography>
               </Box>
             }

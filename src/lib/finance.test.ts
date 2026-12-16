@@ -7,6 +7,7 @@ import {
   inRange,
   money,
   netWorth,
+  nextDate,
   totals,
   todayKey
 } from './finance';
@@ -531,6 +532,13 @@ describe('6 Tính năng nâng cấp thực tế (Bank SMS, 6 Hũ, Vay nợ, Hóa
     expect(upcoming.map(u => u.name)).toContain('Tiền nhà');
     expect(upcoming.map(u => u.name)).toContain('Cước Internet');
     expect(upcoming.map(u => u.name)).not.toContain('Netflix');
+  });
+
+  it('Lịch định kỳ hàng tháng giữ nguyên ngày đã chọn qua tháng ngắn', () => {
+    const schedule = { id: 'rent', name: 'Tiền nhà', amount: 1, type: 'expense' as const, categoryId: 'home', accountId: 'bank', frequency: 'monthly' as const, nextDate: '2027-01-31', dayOfMonth: 31, active: true };
+    const february = nextDate(schedule);
+    expect(february).toBe('2027-02-28');
+    expect(nextDate({ ...schedule, nextDate: february })).toBe('2027-03-31');
   });
 });
 

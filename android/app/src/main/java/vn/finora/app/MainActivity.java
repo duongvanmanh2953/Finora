@@ -12,6 +12,7 @@ import com.getcapacitor.BridgeWebViewClient;
 public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        registerPlugin(BankNotificationPlugin.class);
         super.onCreate(savedInstanceState);
 
         // Enhance WebViewClient to robustly handle external bank apps, intent:// schemes & app stores

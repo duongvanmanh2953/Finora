@@ -76,11 +76,15 @@ import Recurring from '../recurring/Recurring';
 import { SmartCalendarView } from '../calendar/SmartCalendarView';
 import { SmartQuickEntryModal, type MainEntryMode } from '../../components/SmartQuickEntry';
 import { DataImportWizard } from '../../components/import/DataImportWizard';
+import { BankNotificationSuggestions } from '../../components/family/BankNotificationSuggestions';
 import { HorizontalScrollBox } from '../../components/common/HorizontalScrollBox';
 import { getSavedQuickNotes, saveQuickNote } from '../../lib/savedNotesStorage';
 import { FullscreenModal, FullscreenButton, FullscreenChartContent } from '../../components/ui/FullscreenModal';
 import { MobileBottomSheet } from '../../components/ui/MobileBottomSheet';
 import type { Transaction, TxType } from '../../types';
+import { saveReceiptLocally } from '../../lib/localReceiptStorage';
+import { LocalReceiptImage } from '../../components/common/LocalReceiptImage';
+import { isLocalReceiptReference } from '../../lib/localReceiptStorage';
 
 type FormValues = {
   name: string;
@@ -429,6 +433,7 @@ export default function Transactions() {
       return;
     }
 
+    const savedReceipt = receiptUrl ? await saveReceiptLocally(receiptUrl, editing.id) : undefined;
     const tx: Transaction = {
       ...editing,
       name: values.name.trim(),
@@ -441,7 +446,7 @@ export default function Transactions() {
       method: values.method,
       note: values.note || '',
       status: values.status,
-      receiptUrl: receiptUrl || undefined
+      receiptUrl: savedReceipt
     };
 
     await update(
@@ -611,6 +616,8 @@ export default function Transactions() {
           </Button>
         </Box>
       </Box>
+
+      <BankNotificationSuggestions />
 
       <ToggleButtonGroup
         id="tour-tx-subtabs"
@@ -1590,7 +1597,7 @@ export default function Transactions() {
                                   height: 32
                                 }}
                               >
-                                <ReceiptText size={16} />
+                                <LocalReceiptImage src={t.receiptUrl} style={{ width: 24, height: 24, objectFit: 'cover', borderRadius: 4 }} />
                               </IconButton>
                             </Tooltip>
                           )}
@@ -1792,7 +1799,7 @@ export default function Transactions() {
                             onClick={() => setViewingReceipt(t.receiptUrl || null)}
                             title="Xem hóa đơn / biên lai"
                           >
-                            <ReceiptText size={15} />
+                            <LocalReceiptImage src={t.receiptUrl} style={{ width: 24, height: 24, objectFit: 'cover', borderRadius: 4 }} />
                           </IconButton>
                         )}
                         <ItemActionMenu
@@ -1932,7 +1939,7 @@ export default function Transactions() {
                         size="small"
                         variant="text"
                         color="primary"
-                        startIcon={<ReceiptText size={13} />}
+                        startIcon={<LocalReceiptImage src={t.receiptUrl} style={{ width: 22, height: 22, objectFit: 'cover', borderRadius: 3 }} />}
                         onClick={() => setViewingReceipt(t.receiptUrl || null)}
                         sx={{ fontSize: 11, minWidth: 0, px: 1, py: 0.25 }}
                       >
@@ -2122,7 +2129,7 @@ export default function Transactions() {
           </Box>
 
           {/* Form Layout: Clean, compact and zero horizontal stretch */}
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box className="transaction-editor-grid" sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' }, gap: 1.5, alignItems: 'start' }}>
             {/* Transaction Name */}
             <Controller
               name="name"
@@ -2136,6 +2143,7 @@ export default function Transactions() {
                   onChange={field.onChange}
                   error={!!errors.name}
                   helperText={errors.name?.message}
+                  sx={{ gridColumn: { sm: '1 / -1' } }}
                   autoFocus
                 />
               )}
@@ -2158,7 +2166,7 @@ export default function Transactions() {
             />
 
             {/* Category & Account Row */}
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5 }}>
+            <Box sx={{ display: 'contents' }}>
               {formType !== 'transfer' ? (
                 <Controller
                   name="categoryId"
@@ -2231,7 +2239,7 @@ export default function Transactions() {
             </Box>
 
             {/* Date Picker & Method Row */}
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5 }}>
+            <Box sx={{ display: 'contents' }}>
               <Controller
                 name="date"
                 control={control}
@@ -2264,7 +2272,7 @@ export default function Transactions() {
             </Box>
 
             {/* Status & Note Row */}
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '150px 1fr' }, gap: 1.5 }}>
+            <Box sx={{ display: 'contents' }}>
               <Controller
                 name="status"
                 control={control}
@@ -2290,6 +2298,9 @@ export default function Transactions() {
                     placeholder="Ghi chú chi tiết về giao dịch..."
                     value={field.value}
                     onChange={field.onChange}
+                    multiline
+                    minRows={3}
+                    sx={{ gridColumn: { sm: '1 / -1' }, '& .MuiInputBase-root': { alignItems: 'flex-start' } }}
                   />
                 )}
               />
@@ -2410,7 +2421,7 @@ export default function Transactions() {
                       border: '1px solid var(--border-subtle)'
                     }}
                   >
-                    <img
+                    <LocalReceiptImage
                       src={receiptUrl}
                       alt="Biên lai đính kèm"
                       style={{ width: 50, height: 50, objectFit: 'contain', borderRadius: 4, background: '#fff' }}
@@ -2927,9 +2938,10 @@ export default function Transactions() {
         </DialogTitle>
         <DialogContent dividers sx={{ display: 'flex', justifyContent: 'center', p: 3, bgcolor: '#111317' }}>
           {viewingReceipt && (
-            <img
+            <LocalReceiptImage
               src={viewingReceipt}
               alt="Hóa đơn phóng to"
+              missingLabel="Ảnh biên lai được lưu trên thiết bị đã thêm giao dịch. Hãy mở Finora trên thiết bị đó để xem ảnh."
               style={{ maxWidth: '100%', maxHeight: '65vh', borderRadius: '4px', background: '#fff' }}
             />
           )}
@@ -2943,6 +2955,8 @@ export default function Transactions() {
               component="a"
               href={viewingReceipt}
               download="finora-receipt.svg"
+              disabled={isLocalReceiptReference(viewingReceipt || undefined)}
+              title={isLocalReceiptReference(viewingReceipt || undefined) ? 'Ảnh có thể tải về từ thiết bị lưu ảnh gốc' : undefined}
             >
               Tải hóa đơn về máy
             </Button>

@@ -81,6 +81,10 @@ function adminUserRecord(user: DbUser) {
   };
 }
 
+function escapeEmailHtml(value: string): string {
+  return value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char] || char);
+}
+
 function publicUserRecord(user: DbUser) {
   const {
     passwordHash, verificationCode, verificationExpiresAt, lastAdminResetTimestamp,
@@ -153,7 +157,8 @@ const AUTH_RATE_LIMITS: Record<string, { max: number; windowMs: number }> = {
   '/api/auth/oauth': { max: 20, windowMs: 15 * 60_000 },
   '/api/auth/register': { max: 5, windowMs: 60 * 60_000 },
   '/api/auth/verify-email': { max: 8, windowMs: 15 * 60_000 },
-  '/api/auth/resend-code': { max: 3, windowMs: 60 * 60_000 }
+  '/api/auth/resend-code': { max: 3, windowMs: 60 * 60_000 },
+  '/api/family/workspaces/join': { max: 10, windowMs: 15 * 60_000 }
 };
 
 export async function handleUnifiedApiRequest(req: IncomingMessage, res: ServerResponse): Promise<boolean> {
@@ -710,6 +715,99 @@ export async function handleUnifiedApiRequest(req: IncomingMessage, res: ServerR
     // =========================================================================
     // 4. FINANCIAL DATA WITH STRICT OWNERSHIP
     // =========================================================================
+
+    if (pathname.startsWith('/api/family/workspaces') || pathname.startsWith('/api/family/invites') || pathname.startsWith('/api/family/users')) {
+      const token = extractToken(req);
+      const user = token ? db.getUserByToken(token) : null;
+      if (!user) { sendJson(res, 401, { success: false, error: 'Phiên đăng nhập trên máy chủ không hợp lệ hoặc đã hết hạn. Hãy đăng nhập lại để truy cập sổ chung.' }); return true; }
+      try {
+        if (pathname === '/api/family/users/suggestions' && req.method === 'GET') {
+          const query = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`).searchParams.get('email') || '';
+          sendJson(res, 200, { success: true, data: db.searchUsersByEmailPrefix(query, user.id) }); return true;
+        }
+        if (pathname === '/api/family/workspaces' && req.method === 'GET') {
+          sendJson(res, 200, { success: true, data: db.listFamilyWorkspaces(user.id) }); return true;
+        }
+        if (pathname === '/api/family/workspaces' && req.method === 'POST') {
+          const body = await parseBody(req);
+          const workspace = db.createFamilyWorkspace(user.id, String(body?.name || ''));
+          sendJson(res, 201, { success: true, data: workspace }); return true;
+        }
+        if (pathname === '/api/family/workspaces/join' && req.method === 'POST') {
+          const body = await parseBody(req);
+          const workspace = db.joinFamilyWorkspace(user.id, String(body?.code || '').trim());
+          sendJson(res, 200, { success: true, data: workspace }); return true;
+        }
+        if (pathname === '/api/family/invites/pending' && req.method === 'GET') {
+          sendJson(res, 200, { success: true, data: db.pendingFamilyInvites(user.id) }); return true;
+        }
+        if (pathname === '/api/family/invites/accept' && req.method === 'POST') {
+          const body = await parseBody(req);
+          sendJson(res, 200, { success: true, data: db.acceptFamilyInvite(user.id, String(body?.inviteId || '')) }); return true;
+        }
+        const acceptBillMatch = pathname.match(/^\/api\/family\/workspaces\/([^/]+)\/bills\/([^/]+)\/shares\/([^/]+)\/accept$/);
+        if (acceptBillMatch && req.method === 'POST') {
+          const body = await parseBody(req);
+          sendJson(res, 200, { success: true, data: db.acceptWorkspaceBillShare(user.id, acceptBillMatch[1], acceptBillMatch[2], acceptBillMatch[3], String(body?.transactionId || '')) }); return true;
+        }
+        const acceptFundMatch = pathname.match(/^\/api\/family\/workspaces\/([^/]+)\/funds\/([^/]+)\/contributions\/([^/]+)\/accept$/);
+        if (acceptFundMatch && req.method === 'POST') {
+          const body = await parseBody(req);
+          const accepted = db.acceptWorkspaceFundContribution(user.id, acceptFundMatch[1], acceptFundMatch[2], acceptFundMatch[3], String(body?.accountId || ''), String(body?.transactionId || ''));
+          sendJson(res, 200, { success: true, data: accepted }); return true;
+        }
+        const inviteMatch = pathname.match(/^\/api\/family\/workspaces\/([^/]+)\/invites$/);
+        if (inviteMatch && req.method === 'POST') {
+          const body = await parseBody(req);
+          const role = body?.role === 'viewer' ? 'viewer' : 'editor';
+          const email = String(body?.email || '').trim().toLowerCase();
+          if (!z.string().email().safeParse(email).success) { sendJson(res, 400, { success: false, error: 'Hãy nhập email hợp lệ để mời.' }); return true; }
+          const invite = db.createFamilyInvite(user.id, inviteMatch[1], role, email);
+          const emailResult = await emailService.sendEmail({ to: email, subject: `Lời mời tham gia sổ ${invite.workspaceName} trên Finora`, text: `Bạn được mời tham gia sổ ${invite.workspaceName} trên Finora. Mã mời: ${invite.code}. Mở mục Quỹ chung trong ứng dụng và nhập mã này để chấp nhận. Mã có hiệu lực 7 ngày.`, html: `<p>Bạn được mời tham gia sổ <strong>${escapeEmailHtml(invite.workspaceName)}</strong> trên Finora.</p><p>Mã mời: <strong>${escapeEmailHtml(invite.code)}</strong>. Mở mục Quỹ chung trong ứng dụng để chấp thuận. Mã có hiệu lực 7 ngày.</p>` });
+          if (!emailResult.success) { sendJson(res, 502, { success: false, error: emailResult.error || 'Không gửi được email mời.' }); return true; }
+          sendJson(res, 201, { success: true, data: { expiresInDays: 7, role } }); return true;
+        }
+        const workspaceMatch = pathname.match(/^\/api\/family\/workspaces\/([^/]+)$/);
+        if (workspaceMatch && req.method === 'PUT') {
+          const body = await parseBody(req);
+          const priorWorkspace = db.listFamilyWorkspaces(user.id).find(item => item.id === workspaceMatch[1]);
+          const incomingBills = Array.isArray(body?.billSplits) ? body.billSplits.map((bill: any) => ({ ...bill, shares: Array.isArray(bill.shares) ? bill.shares.map((share: any) => {
+            const linkedUser = share.email ? db.getUserByEmail(String(share.email).trim().toLowerCase()) : undefined;
+            return { ...share, userId: linkedUser?.id };
+          }) : bill.shares })) : body?.billSplits;
+          const workspace = db.updateFamilyWorkspace(user.id, workspaceMatch[1], Number(body?.expectedVersion), body?.sharedFunds, incomingBills);
+          const previousBillIds = new Set(priorWorkspace?.billSplits.map(bill => bill.id) || []);
+          for (const bill of workspace.billSplits) {
+            if (previousBillIds.has(bill.id)) continue;
+            for (const share of bill.shares) {
+              if (!share.email || share.status === 'paid') continue;
+              const recipient = db.getUserByEmail(share.email);
+              if (!recipient) continue; // No account: keep this as a manual receivable, without a notification.
+              if (!workspace.members.some(member => member.userId === recipient.id) && !db.hasPendingFamilyInvite(workspace.id, recipient.email)) {
+                const invite = db.createFamilyInvite(user.id, workspace.id, 'viewer', recipient.email);
+                await emailService.sendEmail({
+                  to: recipient.email,
+                  subject: `Chấp thuận để xem bill “${bill.name}” trên Finora`,
+                  text: `Bạn được mời vào sổ ${workspace.name} để xem bill “${bill.name}” và xác nhận phần ${share.amount.toLocaleString('vi-VN')}₫. Mã mời: ${invite.code}. Mở Finora > Gia đình & chia bill để chấp thuận.`,
+                  html: `<p>Bạn được mời vào sổ <strong>${escapeEmailHtml(workspace.name)}</strong> để xem bill <strong>${escapeEmailHtml(bill.name)}</strong> và xác nhận phần <strong>${share.amount.toLocaleString('vi-VN')}₫</strong>.</p><p>Mã mời: <strong>${escapeEmailHtml(invite.code)}</strong>. Mở Finora &gt; Gia đình &amp; chia bill để chấp thuận.</p>`
+                });
+              }
+              await emailService.sendEmail({
+                to: recipient.email,
+                subject: `Bạn được thêm vào bill “${bill.name}” trên Finora`,
+                text: `${bill.paidBy} đã chia bill “${bill.name}” cho bạn. Phần của bạn: ${share.amount.toLocaleString('vi-VN')}₫. Mở Finora > Gia đình & chia bill để xem và đối soát.`,
+                html: `<p>${escapeEmailHtml(bill.paidBy)} đã chia bill <strong>${escapeEmailHtml(bill.name)}</strong> cho bạn.</p><p>Phần của bạn: <strong>${share.amount.toLocaleString('vi-VN')}₫</strong>.</p><p>Mở Finora &gt; Gia đình &amp; chia bill để xem và đối soát.</p>`
+              });
+            }
+          }
+          sendJson(res, 200, { success: true, data: workspace }); return true;
+        }
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Không thể cập nhật sổ chung.';
+        const status = message.includes('vừa được cập nhật') ? 409 : message.includes('quyền') || message.includes('chủ không gian') ? 403 : 400;
+        sendJson(res, status, { success: false, error: message }); return true;
+      }
+    }
 
     // GET /api/finance
     if (pathname === '/api/finance' && req.method === 'GET') {

@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { PrivateAmount } from '../common/PrivateAmount';
 import {
   Dialog,
@@ -38,6 +38,7 @@ import { uid, todayKey, money, formatVnDate } from '../../lib/finance';
 import { MuiCurrencyInput, MuiNumberInput, MuiDatePicker } from '../mui/MuiInputs';
 import { VERIFIED_VN_MARKET_CATALOG } from '../../lib/vietnamMarketService';
 import { recordInvestmentSnapshot } from '../../lib/investmentHistory';
+import { marketApiClient } from '../../services/marketApiClient';
 import type { WealthAssetCategory, RiskLevel, InvestmentNote } from '../../types/smartLedger';
 import type { InvestmentAsset, AssetClass, InvestmentTransaction } from '../../types';
 
@@ -178,6 +179,9 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData, dest
   const [amountStr, setAmountStr] = useState<string>('20000000');
   const [quantity, setQuantity] = useState<string>('100');
   const [unitPrice, setUnitPrice] = useState<string>('200000');
+  const [unit, setUnit] = useState('cổ phiếu');
+  const [unitPriceSource, setUnitPriceSource] = useState<'reference'|'market'|'manual'|'loading'>('manual');
+  const priceLookupId = useRef(0);
   const [expectedReturn, setExpectedReturn] = useState<number>(12);
   const [recurringAmount, setRecurringAmount] = useState('');
   const [recurringInterval, setRecurringInterval] = useState(1);
@@ -218,6 +222,8 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData, dest
       setAmountStr(String(amt));
       setQuantity(String(anyData.quantity ?? 1));
       setUnitPrice(String(anyData.currentUnitPrice ?? (anyData.quantity ? Math.round(amt / anyData.quantity) : amt)));
+      setUnit(anyData.unit || (anyData.assetClass === 'gold' ? 'lượng' : anyData.assetClass === 'fund' ? 'CCQ' : 'cổ phiếu'));
+      setUnitPriceSource(anyData.freshness === 'reference' ? 'reference' : anyData.freshness ? 'market' : 'manual');
       setExpectedReturn(anyData.annualYieldRate ?? anyData.expectedAnnualReturnPct ?? 10);
       setRecurringAmount(anyData.recurringContributionAmount ? String(anyData.recurringContributionAmount) : '');
       setRecurringInterval(anyData.recurringContributionIntervalMonths || 1);
@@ -235,6 +241,8 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData, dest
       setAmountStr('20000000');
       setQuantity('100');
       setUnitPrice('200000');
+      setUnit('cổ phiếu');
+      setUnitPriceSource('manual');
       setExpectedReturn(destination === 'capital' ? ASSET_CATEGORIES.find(c => c.id === defaultCategory)?.defaultReturn || 10 : 12);
       setRecurringAmount('');
       setRecurringInterval(1);
@@ -289,13 +297,33 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData, dest
   };
 
   // Quick ticker click from catalog
-  const handleSelectPresetTicker = (ticker: typeof VERIFIED_VN_MARKET_CATALOG[0]) => {
+  const handleSelectPresetTicker = async (ticker: typeof VERIFIED_VN_MARKET_CATALOG[0]) => {
     setSymbol(ticker.symbol);
     setName(ticker.name);
     setUnitPrice(String(ticker.referencePrice));
-    const qty = parseFloat(quantity) || 100;
+    const selectedUnit = ticker.unit || (ticker.assetClass === 'gold' ? 'lượng' : ticker.assetClass === 'fund' ? 'CCQ' : 'cổ phiếu');
+    setUnit(selectedUnit);
+    setUnitPriceSource('loading');
+    const qty = ticker.assetClass === 'gold' ? 1 : 100;
+    setQuantity(String(qty));
     const total = qty * ticker.referencePrice;
     setAmountStr(String(total));
+    if (ticker.assetClass !== 'stock') {
+      setUnitPriceSource('reference');
+      return;
+    }
+    const lookupId = ++priceLookupId.current;
+    try {
+      const quote = await marketApiClient.getQuote(ticker.symbol);
+      if (lookupId !== priceLookupId.current) return;
+      if (quote && quote.currentPrice > 0) {
+        setUnitPrice(String(quote.currentPrice));
+        setUnitPriceSource(quote.dataStatus === 'reference' ? 'reference' : 'market');
+        setAmountStr(String(Math.round(qty * quote.currentPrice)));
+      } else setUnitPriceSource('reference');
+    } catch {
+      if (lookupId === priceLookupId.current) setUnitPriceSource('reference');
+    }
   };
 
   // Suggest popular tickers for current category
@@ -329,6 +357,9 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData, dest
     const finalTitle = name.trim() || symbol.trim() || `Khoản ${currentCat.label}`;
     const cleanQty = parseFloat(quantity) || 1;
     const cleanUnitPrice = parseFloat(unitPrice) || (numericAmount / cleanQty);
+    const selectedPriceFreshness: InvestmentAsset['freshness'] = unitPriceSource === 'market' ? 'realtime' : unitPriceSource === 'reference' ? 'reference' : 'manual';
+    const catalogItem = VERIFIED_VN_MARKET_CATALOG.find(item => item.symbol === symbol.trim().toUpperCase());
+    const savedUnit = unit || catalogItem?.unit || (selectedCategory === 'GOLD_PHYSICAL' ? 'lượng' : selectedCategory === 'FUND_OPEN' ? 'CCQ' : 'cổ phiếu');
     const isTermAsset = ['SAVINGS_TERM', 'CERTIFICATE_OF_DEPOSIT', 'BOND'].includes(selectedCategory);
     const saveAsCapitalNote = isEditingCapitalNote || (!isEdit && destination === 'capital' && !['STOCK_VN', 'FUND_OPEN', 'GOLD_PHYSICAL'].includes(selectedCategory));
 
@@ -347,7 +378,10 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData, dest
               quantity: cleanQty,
               totalCostBasis: numericAmount,
               currentUnitPrice: cleanUnitPrice,
+              unit: savedUnit,
+              freshness: selectedPriceFreshness,
               annualYieldRate: isTermAsset ? expectedReturn : undefined,
+              expectedAnnualReturnPct: expectedReturn,
               recurringContributionAmount: Number(recurringAmount) || 0,
               recurringContributionIntervalMonths: Number(recurringInterval) || 1,
               updatedAt: today,
@@ -443,14 +477,16 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData, dest
       quantity: cleanQty,
       totalCostBasis: numericAmount,
       currentUnitPrice: cleanUnitPrice,
+      unit: savedUnit,
       annualYieldRate: isTermAsset ? expectedReturn : undefined,
+      expectedAnnualReturnPct: expectedReturn,
       recurringContributionAmount: Number(recurringAmount) || 0,
       recurringContributionIntervalMonths: Number(recurringInterval) || 1,
       updatedAt: today,
       startDate: startDate || today,
       maturityDate: isTermAsset ? maturityDate : undefined,
       termMonths: isTermAsset ? termMonths : undefined,
-      freshness: 'manual',
+      freshness: selectedPriceFreshness,
       notes: note || undefined
     };
     const newInvestmentTransaction: InvestmentTransaction = {
@@ -604,7 +640,7 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData, dest
           {suggestedTickers.length > 0 && (
             <Box sx={{ p: 1.25, borderRadius: '8px', bgcolor: 'action.hover', border: '1px solid var(--border-subtle)' }}>
               <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', display: 'block', mb: 0.75 }}>
-                Mã gợi ý phổ biến ({currentCat.label}):
+                Mã gợi ý ({currentCat.label}); giá gợi ý chỉ để tham khảo:
               </Typography>
               <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>
                 {suggestedTickers.map(t => (
@@ -753,10 +789,10 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData, dest
 
             {/* Optional Quantity and Unit Price */}
             {['STOCK_VN', 'FUND_OPEN', 'GOLD_PHYSICAL'].includes(selectedCategory) && (
-              <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.5 }}>
+              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: '1fr 1fr 1fr' }, gap: 1.5 }}>
                 <TextField
                   size="small"
-                  label="Số lượng (CP/Chỉ/CCQ)"
+                  label={`Số lượng (${unit})`}
                   value={quantity}
                   onChange={e => {
                     setQuantity(e.target.value);
@@ -765,6 +801,17 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData, dest
                     if (q > 0 && p > 0) setAmountStr(String(Math.round(q * p)));
                   }}
                 />
+                <TextField select size="small" label="Đơn vị" value={unit} onChange={event => {
+                  const nextUnit = event.target.value;
+                  const oldPrice = Number(unitPrice) || 0;
+                  const converted = unit === 'lượng' && nextUnit === 'chỉ' ? oldPrice / 10 : unit === 'chỉ' && nextUnit === 'lượng' ? oldPrice * 10 : oldPrice;
+                  setUnit(nextUnit);
+                  setUnitPrice(String(converted));
+                  const qty = Number(quantity) || 0;
+                  if (qty > 0 && converted > 0) setAmountStr(String(Math.round(qty * converted)));
+                }}>
+                  {(selectedCategory === 'GOLD_PHYSICAL' ? ['chỉ', 'lượng'] : selectedCategory === 'FUND_OPEN' ? ['CCQ'] : ['cổ phiếu']).map(option => <MenuItem key={option} value={option}>{option}</MenuItem>)}
+                </TextField>
                 <MuiNumberInput
                   size="small"
                   label="Đơn giá mua"
@@ -772,10 +819,14 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData, dest
                   showCurrencySymbol={true}
                   onChange={val => {
                     setUnitPrice(String(val));
+                    setUnitPriceSource('manual');
                     const q = parseFloat(quantity) || 0;
                     if (q > 0 && val > 0) setAmountStr(String(Math.round(q * val)));
                   }}
                 />
+                <Typography variant="caption" color="text.secondary" sx={{ gridColumn: '1 / -1', mt: -.75 }}>
+                  {unitPriceSource === 'loading' ? 'Đang kiểm tra báo giá…' : unitPriceSource === 'market' ? 'Đã lấy giá từ nguồn thị trường; kiểm tra thời điểm cập nhật trước khi lưu.' : unitPriceSource === 'reference' ? 'Đang dùng giá tham khảo, không phải báo giá trực tiếp. Có thể sửa đơn giá theo chứng từ của bạn.' : 'Đơn giá do bạn nhập.'}
+                </Typography>
               </Box>
             )}
 

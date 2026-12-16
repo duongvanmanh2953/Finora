@@ -96,8 +96,15 @@ export function parseBankNotificationText(
 
   // 2. Extract Amount
   // Matches: -150,000 VND; -150.000VND; 150000d; 150,000d
-  const amountRegex = /(?:[-+]|\b)(?:[0-9]{1,3}[.,]){1,4}[0-9]{3}(?:\s*(?:VND|vnđ|d|đ))?/gi;
-  const matches = combined.match(amountRegex);
+  const amountRegex = /(?:[-+]?\s*)?(?:(?:[0-9]{1,3}[.,]){1,4}[0-9]{3}|[0-9]{4,15})(?:\s*(?:VND|vnđ|d|đ))?/gi;
+  const candidates = [...combined.matchAll(amountRegex)];
+  const preferred = candidates.find(match => {
+    const start = match.index || 0;
+    const prefix = combined.slice(Math.max(0, start - 30), start).toLowerCase();
+    const token = match[0];
+    return /[-+]/.test(token) || /(?:vnd|vnđ|đ|\bd\b)/i.test(token) || /(?:gd|giao\s*dich|giao\s*dịch|số\s*tiền|so\s*tien|thanh\s*toán|amount)\s*[:=\-]?\s*$/i.test(prefix);
+  });
+  const matches = preferred ? [preferred[0]] : candidates.map(match => match[0]);
 
   let amount = 0;
   if (matches && matches.length > 0) {

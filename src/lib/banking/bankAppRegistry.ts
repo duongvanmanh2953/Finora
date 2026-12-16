@@ -402,7 +402,7 @@ export function createPaymentHandoffPlan(
     primaryDeeplink,
     fallbackUrl,
     clipboardText,
-    instructions: `Đã sao chép thông tin thanh toán. Chuyển sang ứng dụng ${bank.shortName} để xác nhận chuyển tiền. Finora sẽ tự động bắt biến động số dư và hoàn tất giao dịch.`,
+    instructions: `Đã sao chép thông tin thanh toán. Chuyển sang ứng dụng ${bank.shortName} để xác nhận chuyển tiền. Nếu Finora nhận được thông báo ngân hàng trên Android, ứng dụng sẽ tạo gợi ý để bạn kiểm tra và xác nhận giao dịch.`,
     canDirectLaunch: true
   };
 }

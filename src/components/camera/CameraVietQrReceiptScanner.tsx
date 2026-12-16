@@ -317,14 +317,11 @@ export function CameraVietQrReceiptScanner({
           return;
         }
 
-        // 2. If no QR, fallback to OCR simulated receipt extraction
-        const simulatedReceipt = `HÓA ĐƠN BÁN LẺ & DỊCH VỤ
-Ngày: ${todayKey()}
-Cơm trưa văn phòng: 45.000 đ
-Cà phê sữa đá: 25.000 đ
-TỔNG CỘNG: 70.000 đ
-Phương thức: Tiền mặt / VietQR`;
-        processRawString(simulatedReceipt, dataUrl);
+        // 2. No QR: run actual Vietnamese receipt OCR on the captured image.
+        const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+        if (!blob) throw new Error('Không thể đọc ảnh vừa chụp. Hãy thử lại.');
+        const receipt = await processReceiptFile(new File([blob], `hoa-don-${Date.now()}.jpg`, { type: 'image/jpeg' }));
+        processRawString(receipt.rawText, receipt.receiptDataUrl);
       }
     } catch (err: any) {
       console.error('Scan capture failed:', err);

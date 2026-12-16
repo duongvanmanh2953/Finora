@@ -4,7 +4,6 @@ import {
   Box,
   Paper,
   Typography,
-  Alert,
   Table,
   TableBody,
   TableCell,
@@ -13,24 +12,17 @@ import {
   TableRow,
   Chip,
   Slider,
-  useMediaQuery
+  Alert
 } from '@mui/material';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import AutoGraphRounded from '@mui/icons-material/AutoGraphRounded';
-import {
-  ResponsiveContainer,
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  Tooltip as RechartsTooltip,
-  Legend,
-  CartesianGrid
-} from 'recharts';
+import ReactECharts from 'echarts-for-react';
+import type { EChartsOption } from 'echarts';
 
 import { money } from '../../lib/finance';
 import { generateThreeScenarioProjections } from '../../lib/investmentProjectionEngine';
 import { FullscreenModal, FullscreenButton, FullscreenChartContent } from '../ui/FullscreenModal';
+import { useFinance } from '../../store';
 
 interface AssetProjectionSectionProps {
   currentNetWorth: number;
@@ -47,7 +39,14 @@ export function AssetProjectionSection({
   const [expectedRate, setExpectedRate] = useState<number>(initialExpectedRate);
   const [inflationRate, setInflationRate] = useState<number>(3.5);
   const [fullscreenOpen, setFullscreenOpen] = useState(false);
-  const isCompactViewport = useMediaQuery('(max-width: 599.98px)');
+  const balanceVisible = useFinance(state => state.balanceVisible);
+  const chartColor = (token: string, fallback: string) => typeof window === 'undefined'
+    ? fallback
+    : getComputedStyle(document.documentElement).getPropertyValue(token).trim() || fallback;
+  const chartText = chartColor('--text-secondary', '#66736F');
+  const chartGrid = chartColor('--chart-grid', '#E4E8E6');
+  const chartBorder = chartColor('--border-subtle', '#D8DFDC');
+  const chartSurface = chartColor('--bg-surface', '#FFFFFF');
 
   const projections = generateThreeScenarioProjections(
     currentNetWorth,
@@ -65,90 +64,53 @@ export function AssetProjectionSection({
     sucMuaThucTe: p.purchasingPowerAdjusted
   }));
 
-  const CustomTooltip = ({ active, payload, label }: any) => {
-    if (active && payload && payload.length) {
-      const dataPoint = payload[0].payload;
-      return (
-        <Paper
-          elevation={4}
-          sx={{
-            p: 1.5,
-            borderRadius: '4px',
-            bgcolor: 'background.paper',
-            border: '1px solid',
-            borderColor: 'divider',
-            fontSize: '0.8rem',
-            minWidth: 220
-          }}
-        >
-          <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 0.75 }}>
-            Mốc thời gian: {label}
-          </Typography>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
-              <span style={{ color: '#64748B' }}>Vốn tự tích lũy:</span>
-              <strong>{<PrivateAmount>{money(dataPoint.vonTichLuy)}</PrivateAmount>}</strong>
-            </Box>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
-              <span style={{ color: 'var(--chart-net)' }}>Kịch bản Thận trọng:</span>
-              <strong>{<PrivateAmount>{money(dataPoint.thanTrong)}</PrivateAmount>}</strong>
-            </Box>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
-              <span style={{ color: 'var(--accent-income)' }}>Kịch bản Cơ sở ({expectedRate}%):</span>
-              <strong style={{ color: 'var(--accent-income)' }}>{<PrivateAmount>{money(dataPoint.coSo)}</PrivateAmount>}</strong>
-            </Box>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
-              <span style={{ color: 'var(--brand-accent)' }}>Kịch bản Tích cực:</span>
-              <strong>{<PrivateAmount>{money(dataPoint.tichCuc)}</PrivateAmount>}</strong>
-            </Box>
-            <Box sx={{ pt: 0.75, borderTop: '1px solid', borderColor: 'divider', display: 'flex', justifyContent: 'space-between', gap: 2 }}>
-              <span style={{ color: 'var(--accent-warning)' }}>Sức mua sau lạm phát:</span>
-              <strong style={{ color: 'var(--accent-warning)' }}>{<PrivateAmount>{money(dataPoint.sucMuaThucTe)}</PrivateAmount>}</strong>
-            </Box>
-          </Box>
-        </Paper>
-      );
-    }
-    return null;
-  };
-
   const renderProjectionChart = (width: number | `${number}%` = '100%', height: number | `${number}%` = 280) => (
     <Box sx={{ width: '100%', height: height, minHeight: typeof height === 'number' ? height : 300, minWidth: 0, overflow: 'hidden' }}>
-      <ResponsiveContainer width={width} height={height}>
-        <LineChart data={chartData} margin={{ top: 16, right: isCompactViewport ? 8 : 22, left: 0, bottom: 16 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" />
-          <XAxis dataKey="name" stroke="var(--text-secondary)" tick={{ fontSize: 12, fill: 'var(--text-secondary)', fontWeight: 600 }} tickMargin={8} />
-          <YAxis
-            tickFormatter={v => `${(v / 1000000).toFixed(0)}tr`}
-            stroke="var(--text-secondary)"
-            tick={{ fontSize: 11, fill: 'var(--text-secondary)', fontWeight: 600 }}
-            width={isCompactViewport ? 48 : 66}
-            tickMargin={8}
-          />
-          <RechartsTooltip content={<CustomTooltip />} />
-          <Legend
-            wrapperStyle={{ fontSize: '0.74rem', fontWeight: 600, paddingTop: '8px' }}
-            formatter={value => (
-              <span style={{ color: 'inherit' }}>
-                {value === 'vonTichLuy'
-                  ? 'Vốn tự tích lũy'
-                  : value === 'thanTrong'
-                  ? 'Kịch bản Thận trọng'
-                  : value === 'coSo'
-                  ? `Kịch bản Cơ sở (${expectedRate}%)`
-                  : value === 'tichCuc'
-                  ? 'Kịch bản Tích cực'
-                  : 'Sức mua sau lạm phát'}
-              </span>
-            )}
-          />
-          <Line type="monotone" dataKey="vonTichLuy" stroke="var(--text-secondary)" strokeDasharray="4 4" strokeWidth={2} dot={false} />
-          <Line type="monotone" dataKey="thanTrong" stroke="var(--chart-net)" strokeWidth={2.5} dot={{ r: 3 }} />
-          <Line type="monotone" dataKey="coSo" stroke="var(--accent-income)" strokeWidth={2.5} dot={{ r: 4 }} />
-          <Line type="monotone" dataKey="tichCuc" stroke="var(--brand-accent)" strokeWidth={2.5} dot={{ r: 3 }} />
-          <Line type="monotone" dataKey="sucMuaThucTe" stroke="var(--accent-warning)" strokeDasharray="3 3" strokeWidth={2} dot={false} />
-        </LineChart>
-      </ResponsiveContainer>
+      <ReactECharts
+        style={{ width, height }}
+        notMerge
+        lazyUpdate
+        option={{
+          animationDuration: 500,
+          aria: { enabled: true, description: 'Ba kịch bản tăng trưởng tài sản và sức mua sau lạm phát.' },
+          grid: { top: 18, right: 16, bottom: 58, left: 62 },
+          tooltip: {
+            trigger: 'axis',
+            backgroundColor: chartSurface,
+            borderColor: chartBorder,
+            textStyle: { color: chartColor('--text-primary', '#202A26') },
+            formatter: (items: any) => {
+              const rows = Array.isArray(items) ? items : [items];
+              const point = chartData[rows[0]?.dataIndex];
+              if (!point) return '';
+              const names: Record<string, string> = {
+                vonTichLuy: 'Vốn tự tích lũy',
+                thanTrong: 'Kịch bản Thận trọng',
+                coSo: `Kịch bản Cơ sở (${expectedRate}%)`,
+                tichCuc: 'Kịch bản Tích cực',
+                sucMuaThucTe: 'Sức mua sau lạm phát'
+              };
+              const amount = (value: number) => balanceVisible ? money(value) : '••••••';
+              return [`<strong>Mốc thời gian: ${point.name}</strong>`, ...rows.map(row => `${row.marker}${names[row.seriesName] || row.seriesName}: ${amount(Number(row.value))}`)].join('<br/>');
+            }
+          },
+          legend: {
+            bottom: 0,
+            type: 'scroll',
+            textStyle: { color: 'var(--text-secondary)', fontSize: 10 },
+            data: ['Vốn tự tích lũy', 'Kịch bản Thận trọng', `Kịch bản Cơ sở (${expectedRate}%)`, 'Kịch bản Tích cực', 'Sức mua sau lạm phát']
+          },
+          xAxis: { type: 'category', data: chartData.map(point => point.name), axisLabel: { color: chartText, hideOverlap: true }, axisLine: { lineStyle: { color: chartBorder } }, axisTick: { show: false } },
+          yAxis: { type: 'value', axisLabel: { color: chartText, formatter: (value: number) => `${(value / 1_000_000).toFixed(0)}tr` }, splitLine: { lineStyle: { color: chartGrid } } },
+          series: [
+            { name: 'Vốn tự tích lũy', type: 'line', data: chartData.map(point => point.vonTichLuy), smooth: 0.18, showSymbol: false, lineStyle: { color: '#83908C', width: 2, type: 'dashed', cap: 'round' } },
+            { name: 'Kịch bản Thận trọng', type: 'line', data: chartData.map(point => point.thanTrong), smooth: 0.2, showSymbol: false, lineStyle: { color: chartColor('--chart-net', '#9C7618'), width: 2.5, cap: 'round' } },
+            { name: `Kịch bản Cơ sở (${expectedRate}%)`, type: 'line', data: chartData.map(point => point.coSo), smooth: 0.2, showSymbol: false, lineStyle: { color: chartColor('--accent-income', '#147A45'), width: 3, cap: 'round' }, emphasis: { focus: 'series', scale: 1.2 } },
+            { name: 'Kịch bản Tích cực', type: 'line', data: chartData.map(point => point.tichCuc), smooth: 0.2, showSymbol: false, lineStyle: { color: chartColor('--brand-accent', '#755B24'), width: 2.5, cap: 'round' } },
+            { name: 'Sức mua sau lạm phát', type: 'line', data: chartData.map(point => point.sucMuaThucTe), smooth: 0.2, showSymbol: false, lineStyle: { color: chartColor('--accent-warning', '#9C7618'), width: 2, type: 'dashed', cap: 'round' } }
+          ]
+        } as EChartsOption}
+      />
     </Box>
   );
 

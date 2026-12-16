@@ -101,10 +101,10 @@ export const SYSTEM_PLANS: PlanDefinition[] = [
     id: 'plan-pro-annual',
     tier: 'pro',
     name: 'Tích Sản Pro (Năm)',
-    price: 599000,
-    originalPrice: 1188000,
-    billingPeriod: '49.900 ₫/tháng (599.000 ₫/năm)',
-    badge: 'Tiết kiệm 50%',
+    price: 499000,
+    originalPrice: 840000,
+    billingPeriod: '41.600 ₫/tháng (499.000 ₫/năm)',
+    badge: 'Tiết kiệm 40%',
     features: [
       'Không giới hạn số lượng tài khoản & thẻ tín dụng',
       'Không giới hạn ngân sách & mục tiêu tiết kiệm',
@@ -161,10 +161,10 @@ export const PLAN_OPTIONS: PlanOption[] = [
   {
     id: 'year',
     name: 'Gói Pro Năm',
-    price: 599000,
-    originalPrice: 1188000,
-    billing: '49.900 ₫ / tháng (599.000 ₫/năm)',
-    badge: 'Tiết kiệm 50%',
+    price: 499000,
+    originalPrice: 840000,
+    billing: '41.600 ₫ / tháng (499.000 ₫/năm)',
+    badge: 'Tiết kiệm 40%',
     popular: true
   },
   {
@@ -249,8 +249,7 @@ export function checkNlpUsage(data: FinanceData): { allowed: boolean; remaining:
 }
 
 export function canUsePeriodInReport(data: FinanceData, period: string): boolean {
-  if (isProUser(data)) return true;
-  return period === 'month';
+  return isProUser(data) || ['month', '7days', '30days', '12months', '10years', 'all', 'custom'].includes(period);
 }
 
 export function canAutoExecuteRecurring(data: FinanceData): boolean {

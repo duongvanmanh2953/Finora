@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import type { FinanceData, User } from '../../types';
+import type { FamilyWorkspace } from '../../types/familyWorkspace';
 import { seed } from '../../mocks/data';
 import { todayKey, uid } from '../../lib/finance';
 import { hashPassword, verifyPassword, hashToken, generateSecureToken } from '../auth/security';
@@ -137,6 +138,7 @@ export interface DatabaseSchema {
   auditLogs: AuditLogEntry[];
   planPermissions?: Record<string, string[]>;
   announcements?: Announcement[];
+  familyWorkspaces?: Record<string, FamilyWorkspace & { invitations: Array<{ id?: string; tokenHash: string; role: 'editor' | 'viewer'; expiresAt: number; email?: string }> }>;
 }
 
 const isTestEnv = process.env.NODE_ENV === 'test' || Boolean(process.env.VITEST);
@@ -218,7 +220,8 @@ class TichSanDatabase {
       idempotency: {},
       thirdPartyCosts: [],
       auditLogs: [],
-      announcements: []
+      announcements: [],
+      familyWorkspaces: {}
     };
     this.init();
   }
@@ -243,7 +246,8 @@ class TichSanDatabase {
           idempotency: loaded.idempotency || {},
           thirdPartyCosts: loaded.thirdPartyCosts || [],
           auditLogs: loaded.auditLogs || [],
-          announcements: loaded.announcements || []
+          announcements: loaded.announcements || [],
+          familyWorkspaces: loaded.familyWorkspaces || {}
         };
         // Raw-token sessions from older database formats are intentionally invalidated.
         this.schema.sessions = Object.fromEntries(Object.entries(loaded.sessions || {}).filter(([, value]) =>
@@ -470,6 +474,16 @@ class TichSanDatabase {
     this.reloadFromDiskIfNeeded();
     const trimmedEmail = email.trim().toLowerCase();
     return Object.values(this.schema.users).find(u => u.email.toLowerCase() === trimmedEmail);
+  }
+
+  public searchUsersByEmailPrefix(prefix: string, excludeUserId: string, limit = 6): Array<Pick<User, 'id' | 'name' | 'email'>> {
+    this.reloadFromDiskIfNeeded();
+    const normalized = prefix.trim().toLowerCase();
+    if (normalized.length < 3) return [];
+    return Object.values(this.schema.users)
+      .filter(user => user.id !== excludeUserId && !user.isSuspended && user.emailVerified !== false && user.email.toLowerCase().includes(normalized))
+      .slice(0, Math.min(limit, 6))
+      .map(({ id, name, email }) => ({ id, name, email }));
   }
 
   public verifyUserEmail(email: string, code: string): boolean {
@@ -898,6 +912,168 @@ class TichSanDatabase {
         this.addAuditLog('system', 'TRIAL_AUTO_EXPIRED_REVERT_TO_FREE', `/api/users/${user.id}`, 'SUCCESS');
       }
     }
+  }
+
+  private publicFamilyWorkspace(workspace: FamilyWorkspace & { invitations: Array<{ id?: string; tokenHash: string; role: 'editor' | 'viewer'; expiresAt: number; email?: string }> }): FamilyWorkspace {
+    const { invitations: _privateInvitations, ...publicWorkspace } = workspace;
+    return publicWorkspace;
+  }
+
+  public listFamilyWorkspaces(userId: string): FamilyWorkspace[] {
+    this.reloadFromDiskIfNeeded();
+    return Object.values(this.schema.familyWorkspaces || {})
+      .filter(workspace => workspace.members.some(member => member.userId === userId))
+      .map(workspace => this.publicFamilyWorkspace(workspace));
+  }
+
+  public createFamilyWorkspace(userId: string, name: string): FamilyWorkspace {
+    this.reloadFromDiskIfNeeded();
+    const user = this.schema.users[userId];
+    if (!user) throw new Error('Tài khoản không tồn tại.');
+    if (!name.trim() || name.trim().length > 80) throw new Error('Tên không gian phải từ 1 đến 80 ký tự.');
+    const workspace = {
+      id: uid(), name: name.trim(), ownerUserId: userId,
+      members: [{ userId, name: user.name, role: 'owner' as const }],
+      sharedFunds: [], billSplits: [], invitations: [], version: 1, updatedAt: new Date().toISOString()
+    };
+    (this.schema.familyWorkspaces ||= {})[workspace.id] = workspace;
+    this.persist();
+    return this.publicFamilyWorkspace(workspace);
+  }
+
+  public createFamilyInvite(userId: string, workspaceId: string, role: 'editor' | 'viewer' = 'editor', email?: string): { code: string; workspaceName: string } {
+    this.reloadFromDiskIfNeeded();
+    const workspace = this.schema.familyWorkspaces?.[workspaceId];
+    const inviter = workspace?.members.find(member => member.userId === userId);
+    if (!workspace || !inviter || inviter.role === 'viewer') throw new Error('Bạn không có quyền mời thành viên vào sổ này.');
+    const code = generateSecureToken(12);
+    workspace.invitations = workspace.invitations.filter(invite => invite.expiresAt > Date.now());
+    workspace.invitations.push({ id: uid(), tokenHash: hashToken(code), role, email: email?.trim().toLowerCase(), expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000 });
+    this.persist();
+    return { code, workspaceName: workspace.name };
+  }
+
+  public pendingFamilyInvites(userId: string): Array<{ id: string; workspaceName: string; role: 'editor' | 'viewer'; expiresAt: number }> {
+    this.reloadFromDiskIfNeeded();
+    const user = this.schema.users[userId];
+    if (!user) return [];
+    return Object.values(this.schema.familyWorkspaces || {}).flatMap(workspace => workspace.invitations
+      .filter(invite => invite.email === user.email.toLowerCase() && invite.expiresAt > Date.now())
+      .map(invite => ({ id: invite.id || '', workspaceName: workspace.name, role: invite.role, expiresAt: invite.expiresAt })));
+  }
+
+  public hasPendingFamilyInvite(workspaceId: string, email: string): boolean {
+    this.reloadFromDiskIfNeeded();
+    const normalizedEmail = email.trim().toLowerCase();
+    return Boolean(this.schema.familyWorkspaces?.[workspaceId]?.invitations.some(invite => invite.email === normalizedEmail && invite.expiresAt > Date.now()));
+  }
+
+  public acceptFamilyInvite(userId: string, inviteId: string): FamilyWorkspace {
+    this.reloadFromDiskIfNeeded();
+    const user = this.schema.users[userId];
+    const workspace = Object.values(this.schema.familyWorkspaces || {}).find(item => item.invitations.some(invite => invite.id === inviteId && invite.email === user?.email.toLowerCase() && invite.expiresAt > Date.now()));
+    if (!user || !workspace) throw new Error('Lời mời không hợp lệ hoặc đã hết hạn.');
+    const invite = workspace.invitations.find(item => item.id === inviteId)!;
+    if (!workspace.members.some(member => member.userId === userId)) workspace.members.push({ userId, name: user.name, role: invite.role });
+    workspace.invitations = workspace.invitations.filter(item => item.id !== inviteId);
+    workspace.version += 1; workspace.updatedAt = new Date().toISOString(); this.persist();
+    return this.publicFamilyWorkspace(workspace);
+  }
+
+  public joinFamilyWorkspace(userId: string, code: string): FamilyWorkspace {
+    this.reloadFromDiskIfNeeded();
+    if (!code || code.length > 128) throw new Error('Mã mời không hợp lệ hoặc đã hết hạn.');
+    const hash = hashToken(code);
+    const workspace = Object.values(this.schema.familyWorkspaces || {}).find(item => item.invitations.some(invite => invite.tokenHash === hash && invite.expiresAt > Date.now()));
+    if (!workspace) throw new Error('Mã mời không hợp lệ hoặc đã hết hạn.');
+    const user = this.schema.users[userId];
+    if (!user) throw new Error('Tài khoản không tồn tại.');
+    const invite = workspace.invitations.find(item => item.tokenHash === hash)!;
+    if (invite.email && invite.email !== user.email.toLowerCase()) throw new Error('Lời mời này được gửi đến email khác.');
+    if (!workspace.members.some(member => member.userId === userId)) workspace.members.push({ userId, name: user.name, role: invite.role });
+    workspace.invitations = workspace.invitations.filter(item => item.tokenHash !== hash);
+    workspace.version += 1; workspace.updatedAt = new Date().toISOString();
+    this.persist();
+    return this.publicFamilyWorkspace(workspace);
+  }
+
+  public updateFamilyWorkspace(userId: string, workspaceId: string, expectedVersion: number, sharedFunds: unknown, billSplits: unknown): FamilyWorkspace {
+    this.reloadFromDiskIfNeeded();
+    const workspace = this.schema.familyWorkspaces?.[workspaceId];
+    const member = workspace?.members.find(item => item.userId === userId);
+    if (!workspace || !member) throw new Error('Không có quyền truy cập không gian này.');
+    if (member.role === 'viewer') throw new Error('Quyền chỉ xem không được sửa dữ liệu.');
+    if (workspace.version !== expectedVersion) throw new Error('Dữ liệu nhóm vừa được cập nhật. Tải lại rồi thử lại.');
+    if (!Array.isArray(sharedFunds) || !Array.isArray(billSplits) || sharedFunds.length > 1000 || billSplits.length > 5000) throw new Error('Dữ liệu quỹ hoặc bill không hợp lệ.');
+    workspace.sharedFunds = sharedFunds as FamilyWorkspace['sharedFunds'];
+    workspace.billSplits = billSplits as FamilyWorkspace['billSplits'];
+    workspace.version += 1; workspace.updatedAt = new Date().toISOString();
+    this.persist();
+    return this.publicFamilyWorkspace(workspace);
+  }
+
+  public recordSharedFundCredit(userId: string, accountId: string, amount: number, transactionId: string, fundName: string, date: string): void {
+    if (!accountId || !Number.isFinite(amount) || amount <= 0 || !transactionId) return;
+    const finance = this.getFinanceData(userId);
+    if (finance.transactions.some(transaction => transaction.id === transactionId)) return;
+    if (!finance.accounts.some(account => account.id === accountId)) return;
+    finance.transactions = [{
+      id: transactionId,
+      name: `Tiền góp vào quỹ · ${fundName}`,
+      amount,
+      type: 'income',
+      accountId,
+      date,
+      method: 'shared_fund_contribution',
+      note: 'Tiền góp quỹ đã được thành viên chấp thuận và ghi nợ ở tài khoản người góp.',
+      status: 'completed'
+    }, ...finance.transactions];
+    this.saveFinanceData(userId, finance);
+  }
+
+  public acceptWorkspaceBillShare(userId: string, workspaceId: string, billId: string, shareId: string, transactionId: string): FamilyWorkspace {
+    this.reloadFromDiskIfNeeded();
+    const user = this.schema.users[userId];
+    const workspace = this.schema.familyWorkspaces?.[workspaceId];
+    const bill = workspace?.billSplits.find(item => item.id === billId);
+    const share = bill?.shares.find(item => item.id === shareId);
+    if (!user || !workspace?.members.some(member => member.userId === userId) || !share || share.email?.toLowerCase() !== user.email.toLowerCase()) throw new Error('Khoản bill này không thuộc tài khoản của bạn.');
+    if (share.status === 'paid') return this.publicFamilyWorkspace(workspace);
+    const transaction = this.getFinanceData(userId).transactions.find(item => item.id === transactionId);
+    if (!transaction || transaction.type !== 'expense' || transaction.amount !== share.amount - share.paidAmount) throw new Error('Cần ghi đúng khoản chi vào tài khoản trước khi chấp thuận bill.');
+    share.paidAmount = share.amount;
+    share.status = 'paid';
+    share.paidAt = todayKey();
+    share.transactionId = transactionId;
+    workspace.version += 1; workspace.updatedAt = new Date().toISOString(); this.persist();
+    return this.publicFamilyWorkspace(workspace);
+  }
+
+  public acceptWorkspaceFundContribution(userId: string, workspaceId: string, fundId: string, contributionId: string, accountId: string, transactionId: string): FamilyWorkspace {
+    this.reloadFromDiskIfNeeded();
+    const user = this.schema.users[userId];
+    const workspace = this.schema.familyWorkspaces?.[workspaceId];
+    const fund = workspace?.sharedFunds.find(item => item.id === fundId);
+    const contribution = fund?.contributions.find(item => item.id === contributionId);
+    if (!user || !workspace?.members.some(member => member.userId === userId) || !contribution || contribution.memberEmail?.toLowerCase() !== user.email.toLowerCase()) throw new Error('Khoản góp này không thuộc tài khoản của bạn.');
+    const personalData = this.getFinanceData(userId);
+    if (!personalData.accounts.some(account => account.id === accountId)) throw new Error('Hãy chọn tài khoản cá nhân hợp lệ để ghi khoản góp.');
+    if (contribution.paidAt) return this.publicFamilyWorkspace(workspace);
+    const personalTransaction = personalData.transactions.find(item => item.id === transactionId);
+    if (!personalTransaction || personalTransaction.type !== 'expense' || personalTransaction.amount !== contribution.amount || personalTransaction.accountId !== accountId) throw new Error('Cần ghi khoản góp vào đúng tài khoản trước khi chấp thuận quỹ.');
+    const paidDate = todayKey();
+    const current = { ...contribution, approvalStatus: 'approved' as const, accountId, paidAt: paidDate, transactionId };
+    if (contribution.frequency === 'once') fund!.contributions = fund!.contributions.map(item => item.id === contributionId ? current : item);
+    else {
+      const nextDue = new Date(`${contribution.dueDate}T12:00:00`);
+      if (contribution.frequency === 'weekly') nextDue.setDate(nextDue.getDate() + 7);
+      else { const day = nextDue.getDate(); nextDue.setMonth(nextDue.getMonth() + 1); if (nextDue.getDate() !== day) nextDue.setDate(0); }
+      const next = { ...contribution, id: uid(), accountId, paidAt: undefined, transactionId: undefined, approvalStatus: 'approved' as const, dueDate: `${nextDue.getFullYear()}-${String(nextDue.getMonth()+1).padStart(2,'0')}-${String(nextDue.getDate()).padStart(2,'0')}` };
+      fund!.contributions = [...fund!.contributions.map(item => item.id === contributionId ? current : item), next];
+    }
+    workspace!.version += 1; workspace!.updatedAt = new Date().toISOString(); this.persist();
+    if (workspace!.ownerUserId !== userId) this.recordSharedFundCredit(workspace!.ownerUserId, contribution.fundAccountId || '', contribution.amount, transactionId, fund!.name, paidDate);
+    return this.publicFamilyWorkspace(workspace!);
   }
 
   // --- FINANCIAL DATA ACCESS ---

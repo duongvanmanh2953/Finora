@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -33,9 +33,13 @@ import {
   BellOff,
   AlertTriangle,
   Calendar,
+  CalendarClock,
   Sparkles,
-  Briefcase
+  Briefcase,
+  Users,
+  ReceiptText
 } from 'lucide-react';
+import { BankNotificationMonitor } from './family/BankNotificationSuggestions';
 import {
   Button,
   Chip,
@@ -87,7 +91,10 @@ const navOverview: NavItemConfig[] = [
 
 const navFinance: NavItemConfig[] = [
   { url: '/transactions', label: 'Giao dịch', icon: ArrowLeftRight },
+  { url: '/recurring', label: 'Khoản cố định', icon: CalendarClock },
   { url: '/accounts', label: 'Tài khoản & Ví', icon: Wallet },
+  { url: '/family/funds', label: 'Quỹ chung', icon: Users },
+  { url: '/family/bills', label: 'Chia bill', icon: ReceiptText },
   { url: '/income', label: 'Thu nhập · Hợp đồng & Lương', icon: Briefcase },
   { url: '/budgets', label: 'Ngân sách', icon: ChartPie },
 ];
@@ -144,6 +151,7 @@ export function Layout() {
   const notifications = data?.notifications || [];
   const unreadNotiCount = notifications.filter(n => !n.read).length;
   const [quickAddOpen, setQuickAddOpen] = useState(false);
+  const recurringExecutionInFlight = useRef(false);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -161,37 +169,39 @@ export function Layout() {
 
   useEffect(() => {
     if (!data) return;
-    const today = todayKey();
-    const todayUtc = Date.parse(`${today}T00:00:00Z`);
-    const existingIds = new Set((data.notifications || []).map(notification => notification.id));
-    const remindedItems = new Set<string>();
-    const dueNotifications = (data.recurring || []).flatMap(item => {
-      if (!item.active || item.type !== 'expense' || (item.reminderDaysBefore ?? 3) === 0) return [];
-      if (item.lastReminderDate === item.nextDate) return [];
-      const daysUntilDue = Math.round((Date.parse(`${item.nextDate}T00:00:00Z`) - todayUtc) / 86400000);
-      const leadDays = item.reminderDaysBefore ?? 3;
-      if (daysUntilDue < -7 || daysUntilDue > leadDays) return [];
-      const id = `bill-reminder:${item.id}:${item.nextDate}`;
-      if (existingIds.has(id)) return [];
-      existingIds.add(id);
-      remindedItems.add(item.id);
-      const timing = daysUntilDue === 0
-        ? 'đến hạn hôm nay'
-        : daysUntilDue < 0
-          ? `quá hạn ${Math.abs(daysUntilDue)} ngày`
-          : `đến hạn sau ${daysUntilDue} ngày`;
-      return [{ id, title: `Nhắc thanh toán: ${item.name} ${timing}`, date: today, read: false }];
-    });
-    if (dueNotifications.length) {
-      update(current => ({
-        ...current,
-        recurring: current.recurring.map(item => remindedItems.has(item.id)
-          ? { ...item, lastReminderDate: item.nextDate }
-          : item),
-        notifications: [...dueNotifications, ...(current.notifications || [])].slice(0, 100)
-      }));
-    }
-  }, [data?.recurring, data?.notifications, update]);
+    const checkDueItems = () => {
+      if (document.visibilityState !== 'visible') return;
+      const today = todayKey();
+      const todayUtc = Date.parse(`${today}T00:00:00Z`);
+      const existingIds = new Set((data.notifications || []).map(notification => notification.id));
+      const remindedItems = new Set<string>();
+      const dueNotifications = (data.recurring || []).flatMap(item => {
+        if (!item.active || item.type !== 'expense' || (item.reminderDaysBefore ?? 3) === 0 || item.lastReminderDate === item.nextDate) return [];
+        const daysUntilDue = Math.round((Date.parse(`${item.nextDate}T00:00:00Z`) - todayUtc) / 86400000);
+        if (daysUntilDue > (item.reminderDaysBefore ?? 3)) return [];
+        const id = `bill-reminder:${item.id}:${item.nextDate}`;
+        if (existingIds.has(id)) return [];
+        existingIds.add(id);
+        remindedItems.add(item.id);
+        const timing = daysUntilDue === 0 ? 'đến hạn hôm nay' : daysUntilDue < 0 ? `quá hạn ${Math.abs(daysUntilDue)} ngày` : `đến hạn sau ${daysUntilDue} ngày`;
+        return [{ id, title: `Nhắc thanh toán: ${item.name} ${timing}`, date: today, read: false }];
+      });
+      if (dueNotifications.length) {
+        void update(current => ({
+          ...current,
+          recurring: current.recurring.map(item => remindedItems.has(item.id) ? { ...item, lastReminderDate: item.nextDate } : item),
+          notifications: [...dueNotifications, ...(current.notifications || [])].slice(0, 100)
+        }));
+      }
+    };
+    checkDueItems();
+    window.addEventListener('focus', checkDueItems);
+    document.addEventListener('visibilitychange', checkDueItems);
+    return () => {
+      window.removeEventListener('focus', checkDueItems);
+      document.removeEventListener('visibilitychange', checkDueItems);
+    };
+  }, [data?.user.id, data?.recurring, data?.notifications, update]);
 
   const handleMarkAllNotisRead = () => {
     update(d => ({
@@ -310,32 +320,33 @@ export function Layout() {
   const unpinnedWealth = navWealth.filter(item => !favorites.includes(item.url));
   const unpinnedSystem = navSystem.filter(item => !favorites.includes(item.url));
 
-  const handleTogglePro = async () => {
-    const nextPlan = isPro ? 'free' : 'pro';
-    await update(d => ({
-      ...d,
-      user: {
-        ...d.user,
-        plan: nextPlan,
-        proExpiresAt: nextPlan === 'pro' ? '2099-12-31' : undefined
-      }
-    }));
-    notify(nextPlan === 'pro' ? 'Đã kích hoạt Finora Pro (Demo Mode)!' : 'Đã chuyển về gói Free');
-  };
+  const handleTogglePro = () => navigate('/pricing');
 
-  // Auto-Execute Recurring Transactions on Startup
+  // Check auto-entry when the app opens or returns to the foreground. This only records in Finora; it never moves bank funds.
   useEffect(() => {
     if (!data) return;
-    const { updatedRecurring, newTransactions, executedCount } = autoExecuteRecurring(data);
-    if (executedCount > 0) {
-      void update(d => ({
-        ...d,
-        transactions: [...newTransactions, ...d.transactions],
-        recurring: updatedRecurring
-      }));
-      notify(`Đã tự động ghi nhận ${executedCount} giao dịch định kỳ đến hạn hôm nay!`);
-    }
-  }, [data?.recurring?.length]);
+    const checkRecurring = () => {
+      if (document.visibilityState !== 'visible' || recurringExecutionInFlight.current) return;
+      const today = todayKey();
+      if (!(data.recurring || []).some(item => item.active && item.autoExecute && item.nextDate <= today)) return;
+      recurringExecutionInFlight.current = true;
+      let executedCount = 0;
+      void update(current => {
+        const result = autoExecuteRecurring(current);
+        executedCount = result.executedCount;
+        return executedCount ? { ...current, transactions: [...result.newTransactions, ...current.transactions], recurring: result.updatedRecurring } : current;
+      }).then(saved => {
+        if (saved && executedCount) notify(`Đã ghi ${executedCount} khoản định kỳ vào sổ Finora. Đây không phải lệnh chuyển tiền ngân hàng.`);
+      }).finally(() => { recurringExecutionInFlight.current = false; });
+    };
+    checkRecurring();
+    window.addEventListener('focus', checkRecurring);
+    document.addEventListener('visibilitychange', checkRecurring);
+    return () => {
+      window.removeEventListener('focus', checkRecurring);
+      document.removeEventListener('visibilitychange', checkRecurring);
+    };
+  }, [data?.user.id, data?.recurring, data?.transactions, update, notify]);
 
   // Handle 0đ check-in to preserve streak
   const handleZeroSpendCheckIn = async () => {
@@ -495,6 +506,7 @@ export function Layout() {
 
   return (
     <div className={theme}>
+      <BankNotificationMonitor />
       <div className="app">
         <div className={`mobile-overlay ${open ? 'show' : ''}`} onClick={() => setOpen(false)} />
 
@@ -721,16 +733,16 @@ export function Layout() {
                   bgcolor: isPro ? 'rgba(223, 186, 115, 0.14)' : 'action.hover'
                 }
               }}
-              title="Nhấn để bật/tắt nhanh chế độ Finora PRO"
+              title="Mở trang quản lý gói Finora"
             >
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Crown size={14} color={isPro ? '#DFBA73' : 'var(--text-muted)'} />
                 <span style={{ fontSize: 12, fontWeight: 600, color: isPro ? 'var(--text-primary)' : 'var(--text-secondary)' }}>
-                  Chế độ PRO
+                  Gói hiện tại
                 </span>
               </Box>
               <Chip
-                label={isPro ? 'ĐANG BẬT' : 'TẮT'}
+                label={isPro ? 'PRO' : isGold ? 'GOLD' : 'FREE'}
                 size="small"
                 sx={{
                   height: 19,
@@ -969,7 +981,7 @@ export function Layout() {
               ) : null}
 
               {/* Quick Pro Mode Switch */}
-              <Tooltip title={isPro ? 'Finora PRO: Đang BẬT (Bấm để chuyển về Free)' : 'Bản Free (Bấm để bật thử Finora Pro)'}>
+              <Tooltip title="Quản lý gói Finora">
                 <IconButton
                   size="small"
                   onClick={handleTogglePro}
@@ -988,7 +1000,7 @@ export function Layout() {
                       bgcolor: 'rgba(212, 166, 58, 0.10)'
                     }
                   }}
-                  aria-label={isPro ? 'Tắt chế độ Pro' : 'Bật chế độ Pro'}
+                  aria-label="Mở quản lý gói Finora"
                 >
                   <Crown size={18} color={isPro ? '#D4A63A' : 'var(--text-muted)'} />
                 </IconButton>

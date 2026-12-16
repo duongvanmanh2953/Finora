@@ -1,5 +1,17 @@
 import { todayKey } from './finance';
 import { extractAmount, extractDate } from './transactionParser';
+import type { Worker } from 'tesseract.js';
+
+let ocrWorker: Promise<Worker> | null = null;
+
+async function getOcrWorker() {
+  if (!ocrWorker) {
+    ocrWorker = import('tesseract.js').then(({ createWorker }) => createWorker('vie+eng', 1, {
+      logger: () => undefined
+    })).catch(error => { ocrWorker = null; throw error; });
+  }
+  return ocrWorker;
+}
 
 export interface ScannedReceiptResult {
   amount: number;
@@ -119,16 +131,30 @@ export function parseReceiptText(rawText: string): {
  * Reads image file into base64 DataURL for local thumbnail storage
  */
 export async function readImageAsDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
+  const source = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result as string);
     reader.onerror = err => reject(err);
     reader.readAsDataURL(file);
   });
+  try {
+    const image = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const img = new Image(); img.onload = () => resolve(img); img.onerror = reject; img.src = source;
+    });
+    const scale = Math.min(1, 1600 / Math.max(image.naturalWidth, image.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+    canvas.getContext('2d')?.drawImage(image, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', 0.76);
+  } catch {
+    // Keep the original image for formats the browser cannot decode or resize.
+    return source;
+  }
 }
 
 /**
- * End-to-end receipt scan processor (Mock/Simulated OCR fallback with pattern extraction)
+ * Runs Vietnamese and English OCR locally in the browser, then extracts receipt fields.
  */
 export async function processReceiptFile(
   file: File,
@@ -139,26 +165,23 @@ export async function processReceiptFile(
     throw new Error(validation.error);
   }
 
-  const dataUrl = await readImageAsDataUrl(file);
-
-  // If simulated OCR text not provided, provide heuristic mock or canvas-derived text
-  const textToParse =
-    simulatedText ||
-    `CỬA HÀNG TIỆN LỢI CIRCLE K
-Ngày: ${todayKey()}
-Bánh mì que: 15.000 đ
-Nước khoáng: 10.000 đ
-TỔNG CỘNG: 25.000 đ
-Thanh toán bằng Tiền mặt`;
+  const [dataUrl, ocr] = await Promise.all([
+    readImageAsDataUrl(file),
+    simulatedText ? Promise.resolve({ text: simulatedText, confidence: 100 }) : getOcrWorker().then(async worker => { const result = await worker.recognize(file); return { text: result.data.text, confidence: result.data.confidence }; })
+  ]);
+  const textToParse = ocr.text;
 
   const parsed = parseReceiptText(textToParse);
+  if (parsed.amount <= 0) {
+    throw new Error('Không nhận diện được tổng tiền trên hóa đơn. Hãy nhập số tiền thủ công hoặc chụp lại ảnh rõ hơn.');
+  }
 
   return {
     amount: parsed.amount,
     date: parsed.date,
     merchantName: parsed.merchantName,
     rawText: textToParse,
-    confidence: parsed.confidence,
+    confidence: Math.round(Math.min(parsed.confidence, ocr.confidence / 100) * 100) / 100,
     receiptDataUrl: dataUrl,
     explanation: `Trích xuất từ hóa đơn: ${parsed.merchantName} - ${new Intl.NumberFormat('vi-VN').format(parsed.amount)} ₫`
   };

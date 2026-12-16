@@ -45,7 +45,6 @@ import {
   TableHead,
   TableRow,
   FormControl,
-  InputLabel,
   Select,
   MenuItem
 } from '@mui/material';
@@ -86,13 +85,15 @@ import { BankLogoBadge, CategoryAvatarBadge, FundLogoBadge } from '../../lib/bra
 import { FinancialHealthGaugeCluster } from '../../components/gauges/FinancialHealthGaugeCluster';
 import { FinancialOverviewCards } from '../../components/dashboard/FinancialOverviewCards';
 import { FeatureDiscoveryCarousel } from '../../components/dashboard/FeatureDiscoveryCarousel';
+import { OnboardingSetup } from '../../components/OnboardingSetup';
 import { SmartCalendarView } from '../calendar/SmartCalendarView';
 import { HelpButton } from '../../components/HelpButton';
 import { FullscreenModal, FullscreenButton, FullscreenChartContent } from '../../components/ui/FullscreenModal';
 import { HorizontalScrollBox } from '../../components/common/HorizontalScrollBox';
+import { ChartPeriodFilter, type ChartPeriod } from '../../components/charts/ChartPeriodFilter';
 import { readPinnedOverviewModules, togglePinModuleToOverview } from '../../lib/overviewWidgets';
 
-type CashflowPeriod = '7days' | '30days' | '3months' | '6months' | 'year';
+type CashflowPeriod = ChartPeriod;
 const EXPENSE_CHART_SHADES = ['#E34B43', '#3282D2', '#7554CF', '#08A0A4', '#20A35A', '#C56B16'];
 
 export default function Dashboard() {
@@ -263,15 +264,19 @@ export default function Dashboard() {
     let from: string;
     if (cashflowPeriod === '7days') from = format(subDays(now, 6), 'yyyy-MM-dd');
     else if (cashflowPeriod === '30days') from = format(subDays(now, 29), 'yyyy-MM-dd');
-    else if (cashflowPeriod === '3months') from = format(subMonths(now, 3), 'yyyy-MM-dd');
-    else if (cashflowPeriod === '6months') from = format(subMonths(now, 6), 'yyyy-MM-dd');
-    else from = format(new Date(now.getFullYear(), 0, 1), 'yyyy-MM-dd');
+    else if (cashflowPeriod === '3months') from = format(startOfMonth(subMonths(now, 2)), 'yyyy-MM-dd');
+    else if (cashflowPeriod === '6months') from = format(startOfMonth(subMonths(now, 5)), 'yyyy-MM-dd');
+    else if (cashflowPeriod === '12months') from = format(startOfMonth(subMonths(now, 11)), 'yyyy-MM-dd');
+    else if (cashflowPeriod === '3years') from = format(startOfMonth(subMonths(now, 35)), 'yyyy-MM-dd');
+    else if (cashflowPeriod === '10years') from = format(new Date(now.getFullYear() - 9, 0, 1), 'yyyy-MM-dd');
+    else from = format(subMonths(now, 12), 'yyyy-MM-dd');
     return { from, to };
-  }, [cashflowPeriod]);
+  }, [cashflowPeriod, data.transactions]);
 
   const cashflowDataset = useMemo(() => {
     const days = differenceInCalendarDays(parseISO(cashflowBounds.to), parseISO(cashflowBounds.from)) + 1;
     const isDayAggregate = days <= 35;
+    const isYearAggregate = days > 3650;
 
     const map = new Map<
       string,
@@ -289,13 +294,13 @@ export default function Dashboard() {
 
     for (const t of filteredTx) {
       if (t.type === 'transfer' || t.status !== 'completed') continue;
-      const groupKey = isDayAggregate ? t.date : t.date.slice(0, 7);
+      const groupKey = isDayAggregate ? t.date : isYearAggregate ? t.date.slice(0, 4) : t.date.slice(0, 7);
       const display = isDayAggregate
         ? format(parseISO(t.date), 'dd/MM')
-        : format(parseISO(t.date.slice(0, 7) + '-01'), 'MM/yyyy');
+        : isYearAggregate ? t.date.slice(0, 4) : format(parseISO(t.date.slice(0, 7) + '-01'), 'MM/yyyy');
       const full = isDayAggregate
         ? format(parseISO(t.date), 'dd/MM/yyyy')
-        : `Tháng ${format(parseISO(t.date.slice(0, 7) + '-01'), 'MM/yyyy')}`;
+        : isYearAggregate ? `Năm ${t.date.slice(0, 4)}` : `Tháng ${format(parseISO(t.date.slice(0, 7) + '-01'), 'MM/yyyy')}`;
 
       const row = map.get(groupKey) || {
         key: groupKey,
@@ -310,22 +315,23 @@ export default function Dashboard() {
       row.net = row.income - row.expense;
       map.set(groupKey, row);
     }
-    const cursor = parseISO(isDayAggregate ? cashflowBounds.from : `${cashflowBounds.from.slice(0, 7)}-01`);
-    const end = parseISO(isDayAggregate ? cashflowBounds.to : `${cashflowBounds.to.slice(0, 7)}-01`);
+    const cursor = parseISO(isDayAggregate ? cashflowBounds.from : isYearAggregate ? `${cashflowBounds.from.slice(0, 4)}-01-01` : `${cashflowBounds.from.slice(0, 7)}-01`);
+    const end = parseISO(isDayAggregate ? cashflowBounds.to : isYearAggregate ? `${cashflowBounds.to.slice(0, 4)}-01-01` : `${cashflowBounds.to.slice(0, 7)}-01`);
     const complete = [];
     while (cursor <= end) {
-      const key = isDayAggregate ? format(cursor, 'yyyy-MM-dd') : format(cursor, 'yyyy-MM');
+      const key = isDayAggregate ? format(cursor, 'yyyy-MM-dd') : isYearAggregate ? format(cursor, 'yyyy') : format(cursor, 'yyyy-MM');
       const row = map.get(key) || {
         key,
         date: key,
-        displayDate: isDayAggregate ? format(cursor, 'dd/MM') : format(cursor, 'MM/yyyy'),
-        fullDate: isDayAggregate ? format(cursor, 'dd/MM/yyyy') : `Tháng ${format(cursor, 'MM/yyyy')}`,
+        displayDate: isDayAggregate ? format(cursor, 'dd/MM') : isYearAggregate ? format(cursor, 'yyyy') : format(cursor, 'MM/yyyy'),
+        fullDate: isDayAggregate ? format(cursor, 'dd/MM/yyyy') : isYearAggregate ? `Năm ${format(cursor, 'yyyy')}` : `Tháng ${format(cursor, 'MM/yyyy')}`,
         income: 0,
         expense: 0,
         net: 0
       };
       complete.push(row);
       if (isDayAggregate) cursor.setDate(cursor.getDate() + 1);
+      else if (isYearAggregate) cursor.setFullYear(cursor.getFullYear() + 1);
       else cursor.setMonth(cursor.getMonth() + 1);
     }
     return complete;
@@ -371,6 +377,7 @@ export default function Dashboard() {
 
   return (
     <Box sx={{ pb: 6, width: '100%', maxWidth: '100%', minWidth: 0, boxSizing: 'border-box' }}>
+      <OnboardingSetup />
       {/* Phone home: one clear decision area, then only the most useful context. */}
       <Box sx={{ display: 'none', px: { xs: 0, sm: 1 }, pb: 2 }}>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2.25 }}>
@@ -1047,22 +1054,7 @@ export default function Dashboard() {
 
             {/* Top-Right Controls: MUI Period Select + Top-Right Fullscreen Expand Button */}
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, alignSelf: { xs: 'flex-end', sm: 'center' } }}>
-              <FormControl size="small" sx={{ minWidth: 140 }}>
-                <InputLabel id="cashflow-period-label" sx={{ fontSize: 12 }}>Chọn thời gian</InputLabel>
-                <Select
-                  labelId="cashflow-period-label"
-                  label="Chọn thời gian"
-                  value={cashflowPeriod}
-                  onChange={e => setCashflowPeriod(e.target.value as CashflowPeriod)}
-                  sx={{ height: 34, fontSize: 12, fontWeight: 600, borderRadius: '6px' }}
-                >
-                  <MenuItem value="7days">7 ngày qua</MenuItem>
-                  <MenuItem value="30days">30 ngày qua</MenuItem>
-                  <MenuItem value="3months">3 tháng gần nhất</MenuItem>
-                  <MenuItem value="6months">6 tháng gần nhất</MenuItem>
-                  <MenuItem value="year">12 tháng qua</MenuItem>
-                </Select>
-              </FormControl>
+              <Box sx={{ width: 170 }}><ChartPeriodFilter value={cashflowPeriod} onChange={setCashflowPeriod} /></Box>
 
               <FullscreenButton
                 onClick={() => setFullscreenCashflowOpen(true)}
@@ -1148,9 +1140,9 @@ export default function Dashboard() {
                         );
                       }}
                     />
-                    <Bar dataKey="income" name="Thu nhập" fill="var(--chart-income)" radius={[4, 4, 0, 0]} maxBarSize={24} />
-                    <Bar dataKey="expense" name="Chi tiêu" fill="var(--chart-expense)" radius={[4, 4, 0, 0]} maxBarSize={24} />
-                    <Line dataKey="net" name="Thặng dư ròng" type="monotone" stroke="var(--chart-net)" strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} />
+                    <Bar dataKey="income" name="Thu nhập" fill="var(--chart-income)" radius={[5, 5, 1, 1]} maxBarSize={18} />
+                    <Bar dataKey="expense" name="Chi tiêu" fill="var(--chart-expense)" radius={[5, 5, 1, 1]} maxBarSize={18} />
+                    <Line dataKey="net" name="Thặng dư ròng" type="natural" stroke="var(--chart-net)" strokeWidth={2} dot={false} activeDot={{ r: 4, strokeWidth: 2 }} />
                   </ComposedChart>
                 </ResponsiveContainer>
               ) : (
@@ -1888,9 +1880,9 @@ export default function Dashboard() {
                       <XAxis dataKey="displayDate" stroke="var(--text-secondary)" fontSize={11} tick={{ fill: 'var(--text-secondary)', fontWeight: 600 }} tickLine={false} />
                       <YAxis stroke="var(--text-secondary)" fontSize={11} tick={{ fill: 'var(--text-secondary)', fontWeight: 600 }} tickLine={false} axisLine={false} tickFormatter={val => mask(shortMoney(val))} width={62} />
                       <ReferenceLine y={0} stroke="var(--border-subtle)" strokeWidth={1} />
-                      <Bar dataKey="income" name="Thu nhập" fill="var(--accent-income)" radius={[6, 6, 0, 0]} maxBarSize={48} />
-                      <Bar dataKey="expense" name="Chi tiêu" fill="var(--accent-expense)" radius={[6, 6, 0, 0]} maxBarSize={48} />
-                      <Line dataKey="net" name="Thặng dư ròng" type="monotone" stroke="var(--chart-net)" strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} />
+                      <Bar dataKey="income" name="Thu nhập" fill="var(--chart-income)" radius={[6, 6, 1, 1]} maxBarSize={28} />
+                      <Bar dataKey="expense" name="Chi tiêu" fill="var(--chart-expense)" radius={[6, 6, 1, 1]} maxBarSize={28} />
+                      <Line dataKey="net" name="Thặng dư ròng" type="natural" stroke="var(--chart-net)" strokeWidth={2} dot={false} activeDot={{ r: 4, strokeWidth: 2 }} />
                     </ComposedChart>
                   </ResponsiveContainer>
                 </Box>

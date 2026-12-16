@@ -40,6 +40,10 @@ export interface Account {
   isShared?: boolean;
   sharedMembers?: string[]; // e.g. ["Bạn", "Vợ/Chồng", "Nhóm bạn"]
   sharedGoalName?: string;
+  bankCode?: string;
+  bankBin?: string;
+  accountNumber?: string;
+  accountHolderName?: string;
 }
 
 export interface Category {
@@ -68,7 +72,7 @@ export interface Transaction {
   status: Status;
   recurringId?: string;
   incomeSourceType?: 'active' | 'passive' | 'business' | 'investment_yield';
-  receiptUrl?: string; // Base64 data URL or image preview
+  receiptUrl?: string; // Device-only IndexedDB reference (legacy data URLs are migrated on edit)
   paymentIntentId?: string; // Linked Payment Intent from Smart QR
   paidByMember?: string; // for shared wallet expenses
   isSharedExpense?: boolean;
@@ -116,6 +120,8 @@ export interface SavingsGoal {
   contributionDay?: number;
   annualInterestRate?: number;
   depositTermMonths?: number;
+  /** Marks a goal tracked together with family or friends. */
+  isShared?: boolean;
 }
 
 export interface DebtPayment {
@@ -146,6 +152,8 @@ export interface RecurringTransaction {
   accountId: string;
   frequency: 'daily' | 'weekly' | 'monthly' | 'yearly';
   nextDate: string;
+  /** Intended calendar day for monthly/yearly schedules (1–31), preserved across short months. */
+  dayOfMonth?: number;
   active: boolean;
   autoExecute?: boolean;
   reminderDaysBefore?: 0 | 1 | 3 | 7;
@@ -177,7 +185,7 @@ export type InvestmentTxType =
   | 'TRANSFER_ACCOUNT'
   | 'ADJUSTMENT';
 
-export type DataFreshness = 'realtime' | 'delayed' | 'eod' | 'nav_published' | 'manual';
+export type DataFreshness = 'realtime' | 'delayed' | 'eod' | 'nav_published' | 'manual' | 'reference' | 'unavailable';
 
 export interface InvestmentTransaction {
   id: string;
@@ -215,6 +223,8 @@ export interface InvestmentAsset {
   totalCostBasis: Money;
   currentUnitPrice: Money;
   annualYieldRate?: number;
+  /** User-entered expected annual return for projection; does not accrue into current value. */
+  expectedAnnualReturnPct?: number;
   /** Planned contribution amount and interval for forward projections. */
   recurringContributionAmount?: Money;
   recurringContributionIntervalMonths?: number;
@@ -322,6 +332,49 @@ export interface Notification {
   date: string;
 }
 
+export interface SharedFund {
+  id: string;
+  name: string;
+  purpose: 'household' | 'parents' | 'trip' | 'custom';
+  purposeLabel?: string;
+  target?: Money;
+  currency: 'VND';
+  memberNames: string[];
+  contributions: Array<{ id: string; memberName: string; memberEmail?: string; approvalStatus?: 'pending' | 'approved'; amount: Money; dueDate: string; frequency: 'weekly' | 'monthly' | 'once'; accountId?: string; fundAccountId?: string; paidAt?: string; transactionId?: string }>;
+  expenses: Array<{ id: string; name: string; amount: Money; date: string; paidBy: string; accountId: string; transactionId?: string }>;
+  createdAt: string;
+  active: boolean;
+}
+
+export interface BillSplit {
+  id: string;
+  name: string;
+  merchant?: string;
+  total: Money;
+  date: string;
+  paidBy: string;
+  accountId: string;
+  receiptUrl?: string;
+  fundId?: string;
+  shares: Array<{ id: string; person: string; email?: string; userId?: string; amount: Money; status: 'owed' | 'partial' | 'paid'; paidAmount: Money; paidAt?: string; transactionId?: string }>;
+  transactionId?: string;
+  paymentAccount?: { bankCode?: string; bankBin?: string; accountNumber: string; accountHolderName?: string };
+}
+
+export interface PendingBankSuggestion {
+  id: string;
+  fingerprint: string;
+  packageName: string;
+  bankCode?: string;
+  amount: Money;
+  direction: 'IN' | 'OUT';
+  timestamp: number;
+  description?: string;
+  recipientInfo?: string;
+  accountId?: string;
+  status: 'pending' | 'accepted' | 'dismissed';
+}
+
 export interface SixJarsConfig {
   nec: number; // 55%
   ltss: number; // 10%
@@ -421,5 +474,9 @@ export interface FinanceData {
   userMcpConfig?: import('./types/unifiedInvestment').UserMcpConfig;
   smartInvestmentNotes?: import('./types/smartLedger').InvestmentNote[];
   hideRiskyAssetsGlobal?: boolean;
+  sharedFunds?: SharedFund[];
+  billSplits?: BillSplit[];
+  onboardingCompleted?: boolean;
+  onboardingProfile?: { household: 'personal' | 'family' | 'group'; priorities: string[]; wantsSharedFund: boolean };
   server_version?: number;
 }

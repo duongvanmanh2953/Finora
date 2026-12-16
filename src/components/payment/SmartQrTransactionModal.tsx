@@ -509,10 +509,10 @@ export function SmartQrTransactionModal({ open, onClose }: Props) {
           </Box>
           <Box>
             <Typography variant="subtitle1" sx={{ fontWeight: 600, lineHeight: 1.2 }}>
-              Smart QR & Xác Nhận Tự Động
+              Smart QR & Xác Nhận Giao Dịch
             </Typography>
             <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.75rem' }}>
-              Quét một lần, chuyển khoản xong tự động ghi sổ không cần nhập lại
+              Quét QR để tạo giao dịch; sau khi chuyển khoản, hãy xác nhận theo thông báo ngân hàng hoặc kiểm tra thủ công
             </Typography>
           </Box>
         </Box>
@@ -939,16 +939,16 @@ export function SmartQrTransactionModal({ open, onClose }: Props) {
                     Đang Chờ Xác Nhận Thanh Toán...
                   </Typography>
                   <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5, maxWidth: 420 }}>
-                    Sau khi bạn hoàn tất xác thực trên ứng dụng ngân hàng, Tích Sản sẽ tự động bắt thông báo biến động số dư và ghi sổ ngay lập tức.
+                  Finora không tự xác nhận thanh toán ở chế độ nền. Trên Android, gợi ý từ thông báo ngân hàng cần bạn kiểm tra và xác nhận; trên web/iOS, hãy dùng nút xác nhận thủ công sau khi kiểm tra ứng dụng ngân hàng.
                   </Typography>
                 </Box>
 
                 <Alert severity="info" sx={{ width: '100%', textAlign: 'left', borderRadius: '8px', fontSize: '0.8rem' }}>
-                  Bạn có thể đóng cửa sổ này. Quá trình đối soát diễn ra tự động ngầm dưới nền.
+                  Nếu đóng cửa sổ, yêu cầu thanh toán vẫn ở trạng thái chờ. Chỉ xác nhận sau khi bạn kiểm tra giao dịch đã thành công trong ứng dụng ngân hàng.
                 </Alert>
 
                 {/* Simulation Button for Testing */}
-                <Button
+                {import.meta.env.DEV && <Button
                   variant="outlined"
                   color="secondary"
                   size="small"
@@ -956,7 +956,7 @@ export function SmartQrTransactionModal({ open, onClose }: Props) {
                   sx={{ borderRadius: '6px', fontSize: 11 }}
                 >
                   ⚡ Giả lập nhận thông báo trừ tiền ngân hàng (Test)
-                </Button>
+                </Button>}
               </>
             )}
           </Box>
@@ -1006,7 +1006,7 @@ export function SmartQrTransactionModal({ open, onClose }: Props) {
               }}
               sx={{ borderRadius: '8px' }}
             >
-              {activeIntent?.status === 'CONFIRMED' ? 'Hoàn tất' : 'Đóng (Chạy ngầm)'}
+              {activeIntent?.status === 'CONFIRMED' ? 'Hoàn tất' : 'Đóng (giữ chờ xác nhận)'}
             </Button>
           </>
         )}

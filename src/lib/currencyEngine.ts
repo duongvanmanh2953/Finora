@@ -25,15 +25,15 @@ export const DEFAULT_EXCHANGE_RATES: Record<SupportedCurrency, number> = {
   CAD: 18200
 };
 
-export const CURRENCY_METADATA: Record<SupportedCurrency, { name: string; symbol: string; flag: string; decimals: number }> = {
-  VND: { name: 'Việt Nam Đồng', symbol: '₫', flag: '🇻🇳', decimals: 0 },
-  USD: { name: 'US Dollar', symbol: '$', flag: '🇺🇸', decimals: 2 },
-  EUR: { name: 'Euro', symbol: '€', flag: '🇪🇺', decimals: 2 },
-  JPY: { name: 'Japanese Yen', symbol: '¥', flag: '🇯🇵', decimals: 0 },
-  AUD: { name: 'Australian Dollar', symbol: 'A$', flag: '🇦🇺', decimals: 2 },
-  GBP: { name: 'British Pound', symbol: '£', flag: '🇬🇧', decimals: 2 },
-  SGD: { name: 'Singapore Dollar', symbol: 'S$', flag: '🇸🇬', decimals: 2 },
-  CAD: { name: 'Canadian Dollar', symbol: 'C$', flag: '🇨🇦', decimals: 2 }
+export const CURRENCY_METADATA: Record<SupportedCurrency, { name: string; symbol: string; decimals: number }> = {
+  VND: { name: 'Việt Nam Đồng', symbol: '₫', decimals: 0 },
+  USD: { name: 'US Dollar', symbol: '$', decimals: 2 },
+  EUR: { name: 'Euro', symbol: '€', decimals: 2 },
+  JPY: { name: 'Japanese Yen', symbol: '¥', decimals: 0 },
+  AUD: { name: 'Australian Dollar', symbol: 'A$', decimals: 2 },
+  GBP: { name: 'British Pound', symbol: '£', decimals: 2 },
+  SGD: { name: 'Singapore Dollar', symbol: 'S$', decimals: 2 },
+  CAD: { name: 'Canadian Dollar', symbol: 'C$', decimals: 2 }
 };
 
 /**

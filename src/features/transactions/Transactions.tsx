@@ -61,6 +61,7 @@ import HistoryRounded from '@mui/icons-material/HistoryRounded';
 
 import { useFinance } from '../../store';
 import { balance, dateLabel, downloadCsv, money, todayKey } from '../../lib/finance';
+import { formatCurrencyAmount } from '../../lib/currencyEngine';
 import { Confirm, Empty } from '../../components/ui';
 import { HelpButton } from '../../components/HelpButton';
 import { ItemActionMenu } from '../../components/ItemActionMenu';
@@ -1569,7 +1570,10 @@ export default function Transactions() {
                               }}
                             >
                               {t.type === 'income' ? '+' : t.type === 'expense' ? '-' : ''}
-                              {<PrivateAmount>{money(t.amount)}</PrivateAmount>}
+                              {t.currencyCode && t.originalAmount !== undefined ? <>
+                                <PrivateAmount>{formatCurrencyAmount(t.originalAmount, t.currencyCode)}</PrivateAmount>
+                                <Box component="span" sx={{ display: 'block', fontSize: 11, color: 'text.secondary' }}><PrivateAmount>{money(t.amount)}</PrivateAmount></Box>
+                              </> : <PrivateAmount>{money(t.amount)}</PrivateAmount>}
                             </Typography>
                             <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 0.5, mt: 0.25 }}>
                               <Chip
@@ -1786,7 +1790,10 @@ export default function Transactions() {
                         }}
                       >
                         {t.type === 'income' ? '+' : t.type === 'expense' ? '-' : ''}
-                        {<PrivateAmount>{money(t.amount)}</PrivateAmount>}
+                        {t.currencyCode && t.originalAmount !== undefined ? <>
+                          <PrivateAmount>{formatCurrencyAmount(t.originalAmount, t.currencyCode)}</PrivateAmount>
+                          <Box component="span" sx={{ display: 'block', fontSize: 11, color: 'text.secondary' }}><PrivateAmount>{money(t.amount)}</PrivateAmount></Box>
+                        </> : <PrivateAmount>{money(t.amount)}</PrivateAmount>}
                       </Typography>
                     </TableCell>
 
@@ -1906,7 +1913,10 @@ export default function Transactions() {
                       }}
                     >
                       {t.type === 'income' ? '+' : t.type === 'expense' ? '-' : ''}
-                      {<PrivateAmount>{money(t.amount)}</PrivateAmount>}
+                      {t.currencyCode && t.originalAmount !== undefined ? <>
+                        <PrivateAmount>{formatCurrencyAmount(t.originalAmount, t.currencyCode)}</PrivateAmount>
+                        <Box component="span" sx={{ display: 'block', fontSize: 11, color: 'text.secondary' }}><PrivateAmount>{money(t.amount)}</PrivateAmount></Box>
+                      </> : <PrivateAmount>{money(t.amount)}</PrivateAmount>}
                     </Typography>
                   </Box>
 
@@ -2613,7 +2623,9 @@ export default function Transactions() {
                   }}
                 >
                   {detail.type === 'income' ? '+' : detail.type === 'expense' ? '-' : ''}
-                  {<PrivateAmount>{money(detail.amount)}</PrivateAmount>}
+                  {detail.currencyCode && detail.originalAmount !== undefined
+                    ? <PrivateAmount>{`${formatCurrencyAmount(detail.originalAmount, detail.currencyCode)} · ${money(detail.amount)}`}</PrivateAmount>
+                    : <PrivateAmount>{money(detail.amount)}</PrivateAmount>}
                 </Typography>
                 <Typography variant="body2" sx={{ fontWeight: 600, mt: 0.5, color: 'text.primary', textAlign: 'center', px: 2 }}>
                   {detail.name}

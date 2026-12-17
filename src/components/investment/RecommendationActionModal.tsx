@@ -176,7 +176,7 @@ export function RecommendationActionModal({
             }}
           >
             <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.primary', display: 'block', mb: 1.5 }}>
-              📊 Dự phóng tác động tài chính (Mô phỏng tự động)
+              Dự phóng tác động tài chính (Mô phỏng tự động)
             </Typography>
 
             <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.5, mb: sim.recommendedAllocation ? 2 : 0 }}>

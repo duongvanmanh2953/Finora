@@ -77,9 +77,9 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, HOST, () => {
   console.log(`====================================================`);
-  console.log(`🚀 Finora API Backend Server is running!`);
-  console.log(`📡 URL: http://${HOST}:${PORT}`);
-  console.log(`⚡ Node: ${process.version}`);
+  console.log(`Finora API Backend Server is running!`);
+  console.log(`URL: http://${HOST}:${PORT}`);
+  console.log(`Node: ${process.version}`);
   console.log(`====================================================`);
 });
 

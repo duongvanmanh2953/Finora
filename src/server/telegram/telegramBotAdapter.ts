@@ -179,13 +179,13 @@ export async function handleTelegramWebhook(payload: TelegramWebhookPayload): Pr
         return {
           handled: true,
           actionTaken: 'ACCOUNT_PAIRED',
-          responseMessage: `🎉 Liên kết tài khoản Finora thành công! Bây giờ bạn có thể gửi tin nhắn thu chi (ví dụ: "Chi 120k ăn tối" hoặc "Thu 5 triệu freelance") để ghi sổ ngay lập tức.`
+          responseMessage: `Liên kết tài khoản Finora thành công! Bây giờ bạn có thể gửi tin nhắn thu chi (ví dụ: "Chi 120k ăn tối" hoặc "Thu 5 triệu freelance") để ghi sổ ngay lập tức.`
         };
       } else {
         return {
           handled: true,
           actionTaken: 'PAIRING_FAILED',
-          responseMessage: `⚠️ ${pairRes.error || 'Không thể liên kết tài khoản'}. Vui lòng thử lại từ ứng dụng web.`
+          responseMessage: `${pairRes.error || 'Không thể liên kết tài khoản'}. Vui lòng thử lại từ ứng dụng web.`
         };
       }
     }
@@ -193,7 +193,7 @@ export async function handleTelegramWebhook(payload: TelegramWebhookPayload): Pr
     return {
       handled: true,
       actionTaken: 'START_INFO',
-      responseMessage: `👋 Xin chào! Để kết nối Finora Bot với tài khoản cá nhân của bạn, vui lòng mở mục Cài đặt trong ứng dụng Finora và chọn "Kết nối Telegram".`
+      responseMessage: `Xin chào! Để kết nối Finora Bot với tài khoản cá nhân của bạn, vui lòng mở mục Cài đặt trong ứng dụng Finora và chọn "Kết nối Telegram".`
     };
   }
 
@@ -203,7 +203,7 @@ export async function handleTelegramWebhook(payload: TelegramWebhookPayload): Pr
     return {
       handled: true,
       actionTaken: 'UNLINKED_ACCESS_DENIED',
-      responseMessage: `🔒 Tài khoản Telegram của bạn chưa được liên kết với Finora. Vui lòng vào Cài đặt trên ứng dụng web để lấy mã kết nối bảo mật.`
+      responseMessage: `Tài khoản Telegram của bạn chưa được liên kết với Finora. Vui lòng vào Cài đặt trên ứng dụng web để lấy mã kết nối bảo mật.`
     };
   }
 
@@ -222,7 +222,7 @@ export async function handleTelegramWebhook(payload: TelegramWebhookPayload): Pr
     return {
       handled: true,
       actionTaken: 'TRANSACTION_ANALYZED',
-      responseMessage: `📝 Đã nhận diện yêu cầu: "${text}".\nNhấn "Xác nhận" để lưu vào sổ Finora của bạn.`
+      responseMessage: `Đã nhận diện yêu cầu: "${text}".\nNhấn "Xác nhận" để lưu vào sổ Finora của bạn.`
     };
   }
 

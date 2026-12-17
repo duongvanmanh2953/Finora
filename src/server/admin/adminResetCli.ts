@@ -86,7 +86,7 @@ async function runAdminReset() {
 
   const expectedKey = process.env.ADMIN_SECURITY_KEY?.trim() || '';
   if (!expectedKey) {
-    console.error('\n❌ [LỖI BẢO MẬT] Chưa thiết lập biến môi trường ADMIN_SECURITY_KEY!');
+    console.error('\n[LỖI BẢO MẬT] Chưa thiết lập biến môi trường ADMIN_SECURITY_KEY!');
     console.error('   Vui lòng cấu hình ADMIN_SECURITY_KEY trong tệp .env trước khi thực thi công cụ này.');
     console.error('======================================================================\n');
     process.exit(1);
@@ -94,12 +94,12 @@ async function runAdminReset() {
 
   // 2. If not provided via CLI, ask interactively
   if (!providedKey) {
-    providedKey = await askHiddenQuestion('🔑 Nhập mã xác nhận bảo mật quyền Quản trị (Master Key): ');
+    providedKey = await askHiddenQuestion('Nhập mã xác nhận bảo mật quyền Quản trị (Master Key): ');
   }
 
   // Verify Master Key
   if (providedKey !== expectedKey) {
-    console.error('\n❌ [LỖI XÁC THỰC] Mã bảo mật không chính xác!');
+    console.error('\n[LỖI XÁC THỰC] Mã bảo mật không chính xác!');
     console.error(`   Yêu cầu nhập đúng mã bảo mật được cấu hình trong ADMIN_SECURITY_KEY.`);
     console.error('======================================================================\n');
     process.exit(1);
@@ -114,7 +114,7 @@ async function runAdminReset() {
     // Rotate password with forced authorization (bypass cooldown since master key is verified)
     const result = db.rotateAdminPassword(newPassword, adminEmail, true);
 
-    console.log('\n✅ [THÀNH CÔNG] Đã cấp mới mật khẩu Quản trị viên Tối cao!');
+    console.log('\n[THÀNH CÔNG] Đã cấp mới mật khẩu Quản trị viên Tối cao!');
     console.log('----------------------------------------------------------------------');
     console.log(`  • Email Quản trị  : ${result.admin.email}`);
     console.log(`  • Mật khẩu mới    : ${newPassword}`);
@@ -129,7 +129,7 @@ async function runAdminReset() {
     console.log('======================================================================\n');
     process.exit(0);
   } catch (err: any) {
-    console.error('\n❌ [LỖI THỰC THI]');
+    console.error('\n[LỖI THỰC THI]');
     console.error(`   ${err.message}`);
     console.error('======================================================================\n');
     process.exit(1);

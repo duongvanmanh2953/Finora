@@ -65,6 +65,23 @@ export function buildAnnualTransactions(accounts: Account[], userId: string, now
       });
     });
   }
+  const usdRate = 25450;
+  const foreignIncomeDate = dayKey(new Date(now.getFullYear(), now.getMonth() - 2, 18));
+  transactions.push({
+    id: `${userId}-usd-freelance-income`,
+    name: 'Dự án thiết kế cho khách hàng Mỹ',
+    amount: 850 * usdRate,
+    originalAmount: 850,
+    currencyCode: 'USD',
+    exchangeRateToVnd: usdRate,
+    type: 'income',
+    categoryId: 'freelance',
+    accountId: bank,
+    date: foreignIncomeDate,
+    method: 'Chuyển khoản quốc tế',
+    note: 'Khách thanh toán USD; số tiền đã đổi sang VND trước khi ghi có vào tài khoản demo.',
+    status: 'completed'
+  });
   return transactions.sort((left, right) => right.date.localeCompare(left.date));
 }
 

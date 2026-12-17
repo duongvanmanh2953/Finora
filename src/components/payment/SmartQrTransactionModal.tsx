@@ -956,7 +956,7 @@ export function SmartQrTransactionModal({ open, onClose }: Props) {
                   onClick={handleSimulateBankNotification}
                   sx={{ borderRadius: '6px', fontSize: 11 }}
                 >
-                  ⚡ Giả lập nhận thông báo trừ tiền ngân hàng (Test)
+                  Giả lập nhận thông báo trừ tiền ngân hàng (Test)
                 </Button>}
               </>
             )}

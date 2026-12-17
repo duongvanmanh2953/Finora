@@ -45,7 +45,8 @@ import {
   markMilestoneReceived
 } from '../../lib/incomeEngine';
 import type { IncomeContract, IncomeMilestone, IncomeSourceType } from '../../types';
-import { MuiTextField, MuiSelect, MuiCurrencyInput, MuiDatePicker } from '../../components/mui/MuiInputs';
+import { CURRENCY_METADATA, DEFAULT_EXCHANGE_RATES, formatCurrencyAmount, type SupportedCurrency } from '../../lib/currencyEngine';
+import { MuiTextField, MuiSelect, MuiDatePicker } from '../../components/mui/MuiInputs';
 import Payroll from '../payroll/Payroll';
 
 const SOURCE_OPTIONS: { value: IncomeSourceType; label: string; color: string }[] = [
@@ -129,6 +130,8 @@ function IncomeContractsView() {
   const [contractTitle, setContractTitle] = useState('');
   const [clientName, setClientName] = useState('');
   const [sourceType, setSourceType] = useState<IncomeSourceType>('freelance');
+  const [contractCurrency, setContractCurrency] = useState<SupportedCurrency>('VND');
+  const [contractRate, setContractRate] = useState(DEFAULT_EXCHANGE_RATES.USD);
   const [totalValue, setTotalValue] = useState('10000000');
   const [startDate, setStartDate] = useState(todayKey());
   const [expectedEndDate, setExpectedEndDate] = useState('');
@@ -154,6 +157,17 @@ function IncomeContractsView() {
   const overview = useMemo(() => {
     return calculateIncomeOverview(contracts);
   }, [contracts]);
+  const foreignIncomeSummary = useMemo(() => {
+    const grouped = new Map<SupportedCurrency, { original: number; inVnd: number }>();
+    for (const tx of data?.transactions || []) {
+      if (tx.type !== 'income' || tx.status !== 'completed' || !tx.currencyCode || tx.currencyCode === 'VND' || !tx.originalAmount) continue;
+      const current = grouped.get(tx.currencyCode) || { original: 0, inVnd: 0 };
+      current.original += tx.originalAmount;
+      current.inVnd += tx.amount;
+      grouped.set(tx.currencyCode, current);
+    }
+    return [...grouped.entries()];
+  }, [data?.transactions]);
 
   // Filtered contracts
   const filteredContracts = useMemo(() => {
@@ -170,6 +184,7 @@ function IncomeContractsView() {
     setContractTitle('');
     setClientName('');
     setSourceType('freelance');
+    setContractCurrency('VND');
     setTotalValue('10000000');
     setStartDate(todayKey());
     setExpectedEndDate('');
@@ -188,7 +203,9 @@ function IncomeContractsView() {
     setContractTitle(c.title);
     setClientName(c.clientName || '');
     setSourceType(c.sourceType);
-    setTotalValue(String(c.totalContractValue));
+    setContractCurrency(c.currencyCode || 'VND');
+    setContractRate(c.exchangeRateToVnd || DEFAULT_EXCHANGE_RATES[c.currencyCode || 'USD']);
+    setTotalValue(String(c.originalTotalContractValue ?? c.totalContractValue));
     setStartDate(c.startDate);
     setExpectedEndDate(c.expectedEndDate || '');
     setNotes(c.notes || '');
@@ -196,7 +213,7 @@ function IncomeContractsView() {
       c.milestones.map(m => ({
         id: m.id,
         name: m.name,
-        amount: m.amount,
+        amount: m.originalAmount ?? m.amount,
         expectedDate: m.expectedDate || todayKey()
       }))
     );
@@ -245,8 +262,14 @@ function IncomeContractsView() {
       return;
     }
 
-    const val = parseFloat(totalValue) || 0;
-    if (val <= 0) {
+    const originalVal = parseFloat(totalValue) || 0;
+    const rate = contractCurrency === 'VND' ? 1 : contractRate;
+    const val = Math.round(originalVal * rate);
+    if (contractCurrency !== 'VND' && (!Number.isFinite(rate) || rate <= 0)) {
+      notify({ message: 'Tỷ giá phải lớn hơn 0.', severity: 'warning' });
+      return;
+    }
+    if (originalVal <= 0) {
       notify({ message: 'Giá trị hợp đồng phải lớn hơn 0', severity: 'warning' });
       return;
     }
@@ -257,7 +280,8 @@ function IncomeContractsView() {
       return {
         id: m.id,
         name: m.name.trim() || 'Đợt thanh toán',
-        amount: m.amount,
+        amount: Math.round(m.amount * rate),
+        ...(contractCurrency !== 'VND' ? { originalAmount: m.amount, currencyCode: contractCurrency, exchangeRateToVnd: rate } : {}),
         expectedDate: m.expectedDate,
         status: existing?.status || 'pending',
         receivedDate: existing?.receivedDate,
@@ -279,6 +303,7 @@ function IncomeContractsView() {
         clientName: clientName.trim() || undefined,
         sourceType,
         totalContractValue: val,
+        ...(contractCurrency !== 'VND' ? { originalTotalContractValue: originalVal, currencyCode: contractCurrency, exchangeRateToVnd: rate } : { originalTotalContractValue: undefined, currencyCode: 'VND' as const, exchangeRateToVnd: 1 }),
         startDate,
         expectedEndDate: expectedEndDate || undefined,
         status: isFullyDone ? 'completed' : editingContract.status,
@@ -298,6 +323,7 @@ function IncomeContractsView() {
         clientName: clientName.trim() || undefined,
         sourceType,
         totalContractValue: val,
+        ...(contractCurrency !== 'VND' ? { originalTotalContractValue: originalVal, currencyCode: contractCurrency, exchangeRateToVnd: rate } : { originalTotalContractValue: undefined, currencyCode: 'VND' as const, exchangeRateToVnd: 1 }),
         startDate,
         expectedEndDate: expectedEndDate || undefined,
         status: isFullyDone ? 'completed' : 'in_progress',
@@ -503,6 +529,16 @@ function IncomeContractsView() {
           />
         </Card>
       </Box>
+
+      {foreignIncomeSummary.length > 0 && <Card variant="outlined" sx={{ p: { xs: 1.5, sm: 2 }, mb: { xs: 2, sm: 3 }, borderRadius: 2 }}>
+        <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 0.5 }}>Thu nhập nhận bằng ngoại tệ</Typography>
+        <Typography variant="caption" color="text.secondary">Số gốc được cộng riêng theo tiền tệ; tổng thu nhập và số dư vẫn tính theo VND quy đổi tại ngày ghi nhận.</Typography>
+        <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', mt: 1 }}>
+          {foreignIncomeSummary.map(([code, total]) => <Typography key={code} variant="body2" sx={{ fontWeight: 600 }}>
+            {code}: {new Intl.NumberFormat('vi-VN', { maximumFractionDigits: CURRENCY_METADATA[code].decimals }).format(total.original)} {CURRENCY_METADATA[code].symbol} · {money(total.inVnd)}
+          </Typography>)}
+        </Box>
+      </Card>}
 
       {/* PAYROLL SYNCHRONIZATION BANNER */}
       {latestPayroll && (
@@ -780,7 +816,10 @@ function IncomeContractsView() {
                           <TableRow key={m.id} hover>
                             <TableCell sx={{ fontWeight: 600 }}>{m.name}</TableCell>
                             <TableCell align="right" sx={{ fontWeight: 600, color: isReceived ? '#10b981' : 'inherit' }}>
-                              {<PrivateAmount>{money(m.amount)}</PrivateAmount>}
+                              {m.originalAmount !== undefined && m.currencyCode && m.currencyCode !== 'VND' ? <>
+                                <PrivateAmount>{formatCurrencyAmount(m.originalAmount, m.currencyCode)}</PrivateAmount>
+                                <Typography variant="caption" sx={{ display: 'block' }} color="text.secondary"><PrivateAmount>{money(m.amount)}</PrivateAmount> theo tỷ giá đã lưu</Typography>
+                              </> : <PrivateAmount>{money(m.amount)}</PrivateAmount>}
                             </TableCell>
                             <TableCell>
                               <Typography variant="body2" sx={{ fontSize: '0.825rem' }}>
@@ -864,12 +903,35 @@ function IncomeContractsView() {
               onChange={(e) => setClientName(e.target.value)}
               placeholder="VD: Công ty TNHH Sáng Tạo"
             />
-            <MuiCurrencyInput
-              label="Tổng giá trị hợp đồng (₫) *"
-              value={totalValue}
-              onChange={(val) => setTotalValue(val)}
+            <MuiSelect
+              label="Tiền tệ hợp đồng"
+              value={contractCurrency}
+              onChange={value => {
+                const code = value as SupportedCurrency;
+                setContractCurrency(code);
+                if (code !== 'VND') setContractRate(DEFAULT_EXCHANGE_RATES[code]);
+              }}
+              options={(Object.keys(CURRENCY_METADATA) as SupportedCurrency[]).map(code => ({ value: code, label: `${code} · ${CURRENCY_METADATA[code].name}` }))}
             />
           </Box>
+
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: contractCurrency === 'VND' ? '1fr' : '1fr 1fr' }, gap: 2 }}>
+            <MuiTextField
+              label={`Tổng giá trị hợp đồng (${CURRENCY_METADATA[contractCurrency].symbol}) *`}
+              value={totalValue}
+              onChange={event => setTotalValue(event.target.value)}
+              type="number"
+              slotProps={{ htmlInput: { min: 0, step: contractCurrency === 'VND' ? 1 : 0.01 } }}
+            />
+            {contractCurrency !== 'VND' && <MuiTextField
+              label={`Tỷ giá 1 ${contractCurrency} = VND`}
+              value={contractRate}
+              onChange={event => setContractRate(Number(event.target.value) || 0)}
+              type="number"
+              slotProps={{ htmlInput: { min: 0, step: 0.01 } }}
+            />}
+          </Box>
+          {contractCurrency !== 'VND' && <Typography variant="caption" color="text.secondary">Giá trị hợp đồng và các đợt được quy đổi sang VND theo tỷ giá đã ghi; số gốc ngoại tệ vẫn được giữ để theo dõi thu nhập.</Typography>}
 
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
             <MuiDatePicker
@@ -924,13 +986,15 @@ function IncomeContractsView() {
                       setMilestones(prev => prev.map(item => item.id === m.id ? { ...item, name: val } : item));
                     }}
                   />
-                  <MuiCurrencyInput
-                    label="Số tiền đợt"
+                  <MuiTextField
+                    label={`Số tiền đợt (${CURRENCY_METADATA[contractCurrency].symbol})`}
                     value={String(m.amount)}
-                    onChange={(val) => {
-                      const num = parseFloat(val) || 0;
-                      setMilestones(prev => prev.map(item => item.id === m.id ? { ...item, amount: num } : item));
+                    onChange={event => {
+                      const amount = Number(event.target.value) || 0;
+                      setMilestones(prev => prev.map(item => item.id === m.id ? { ...item, amount } : item));
                     }}
+                    type="number"
+                    slotProps={{ htmlInput: { min: 0, step: contractCurrency === 'VND' ? 1 : 0.01 } }}
                   />
                   <MuiDatePicker
                     label="Hạn thanh toán"
@@ -961,8 +1025,8 @@ function IncomeContractsView() {
                   color: isMilestonesBalanced ? '#10b981' : '#f59e0b'
                 }}
               >
-                Tổng các đợt: {<PrivateAmount>{money(draftMilestonesSum)}</PrivateAmount>} / {<PrivateAmount>{money(targetDraftTotal)}</PrivateAmount>}
-                {!isMilestonesBalanced && <> (Chênh lệch: <PrivateAmount>{money(Math.abs(draftMilestonesSum - targetDraftTotal))}</PrivateAmount>)</>}
+                Tổng các đợt: {<PrivateAmount>{formatCurrencyAmount(draftMilestonesSum, contractCurrency)}</PrivateAmount>} / {<PrivateAmount>{formatCurrencyAmount(targetDraftTotal, contractCurrency)}</PrivateAmount>}
+                {!isMilestonesBalanced && <> (Chênh lệch: <PrivateAmount>{formatCurrencyAmount(Math.abs(draftMilestonesSum - targetDraftTotal), contractCurrency)}</PrivateAmount>)</>}
               </Typography>
             </Box>
           </Box>
@@ -992,8 +1056,11 @@ function IncomeContractsView() {
               Hợp đồng: <strong>{activeContractForReceive?.title}</strong>
             </Typography>
             <Typography variant="h6" sx={{ fontWeight: 600, color: '#10b981', mt: 0.5 }}>
-              +{<PrivateAmount>{money(activeMilestoneForReceive?.amount || 0)}</PrivateAmount>}
+              +{activeMilestoneForReceive?.originalAmount !== undefined && activeMilestoneForReceive.currencyCode && activeMilestoneForReceive.currencyCode !== 'VND'
+                ? <PrivateAmount>{formatCurrencyAmount(activeMilestoneForReceive.originalAmount, activeMilestoneForReceive.currencyCode)}</PrivateAmount>
+                : <PrivateAmount>{money(activeMilestoneForReceive?.amount || 0)}</PrivateAmount>}
             </Typography>
+            {activeMilestoneForReceive?.originalAmount !== undefined && <Typography variant="caption" color="text.secondary">Ghi vào sổ: <PrivateAmount>{money(activeMilestoneForReceive.amount)}</PrivateAmount></Typography>}
             <Typography variant="body2" sx={{ color: 'text.secondary' }}>
               Đợt thanh toán: {activeMilestoneForReceive?.name}
             </Typography>

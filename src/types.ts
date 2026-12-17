@@ -1,4 +1,5 @@
 export type Money = number; // integer VND
+export type CurrencyCode = 'VND' | 'USD' | 'EUR' | 'JPY' | 'AUD' | 'GBP' | 'SGD' | 'CAD';
 export type TxType = 'income' | 'expense' | 'transfer';
 export type Status = 'completed' | 'pending';
 export type PlanTier = 'free' | 'pro' | 'gold';
@@ -62,6 +63,10 @@ export interface Transaction {
   id: string;
   name: string;
   amount: Money;
+  /** Original entered amount and exchange snapshot when the transaction was recorded in foreign currency. */
+  originalAmount?: number;
+  currencyCode?: CurrencyCode;
+  exchangeRateToVnd?: number;
   type: TxType;
   categoryId?: string;
   accountId: string;
@@ -174,7 +179,7 @@ export type AssetClass =
   | 'currency'
   | 'real_estate'
   | 'custom';
-export type ForeignCurrencyCode = 'USD' | 'EUR' | 'JPY' | 'AUD' | 'GBP' | 'SGD' | 'CAD';
+export type ForeignCurrencyCode = Exclude<CurrencyCode, 'VND'>;
 
 export type InvestmentTxType =
   | 'BUY'
@@ -399,6 +404,9 @@ export interface IncomeMilestone {
   id: string;
   name: string; // e.g. "Đợt 1 - Cọc 30%", "Đợt 2", "Nghiệm thu"
   amount: Money;
+  originalAmount?: number;
+  currencyCode?: CurrencyCode;
+  exchangeRateToVnd?: number;
   expectedDate?: string;
   receivedDate?: string;
   status: 'pending' | 'received';
@@ -413,6 +421,9 @@ export interface IncomeContract {
   clientName?: string;
   sourceType: IncomeSourceType;
   totalContractValue: Money;
+  originalTotalContractValue?: number;
+  currencyCode?: CurrencyCode;
+  exchangeRateToVnd?: number;
   startDate: string;
   expectedEndDate?: string;
   status: 'in_progress' | 'completed' | 'canceled';

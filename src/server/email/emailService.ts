@@ -155,7 +155,7 @@ export class EmailService {
 </head>
 <body>
   <div class="card">
-    <div class="logo">🌿 TÍCH SẢN — FINORA</div>
+    <div class="logo">TÍCH SẢN — FINORA</div>
     <p>Xin chào <strong>${greetingName}</strong>,</p>
     <p>Cảm ơn bạn đã đăng ký mở sổ tài chính tại <strong>Tích Sản</strong>. Dưới đây là mã xác thực tài khoản của bạn:</p>
     

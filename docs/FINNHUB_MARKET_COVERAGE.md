@@ -73,9 +73,9 @@ flowchart TD
 
 ### 4.1. Visual Data Freshness Badges
 Every asset card and table row displays its explicit data condition:
-1. `🟢 Trực tiếp (Live)`: Real-time Finnhub quote from exchange.
-2. `🟡 Trễ (Delayed)`: 15-minute delayed session data.
-3. `🔵 Tham chiếu (Reference)`: Official reference price from verified security registry.
-4. `⚪ Định giá thủ công (Manual)`: User-recorded valuation with last-updated timestamp.
-5. `🔴 Dữ liệu gián đoạn (Data Unavailable)`: API error state with retry action, without zeroing the position.
+1. `Trực tiếp (Live)`: Real-time Finnhub quote from exchange.
+2. `Trễ (Delayed)`: 15-minute delayed session data.
+3. `Tham chiếu (Reference)`: Official reference price from verified security registry.
+4. `Định giá thủ công (Manual)`: User-recorded valuation with last-updated timestamp.
+5. `Dữ liệu gián đoạn (Data Unavailable)`: API error state with retry action, without zeroing the position.
 

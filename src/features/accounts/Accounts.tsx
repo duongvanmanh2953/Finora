@@ -245,7 +245,7 @@ export default function Accounts() {
               onClick={() => setTaxCurrencyModalOpen(true)}
               sx={{ borderRadius: '6px', whiteSpace: 'nowrap', textTransform: 'none', fontWeight: 600 }}
             >
-              Đa tiền tệ & Thuế
+              Ngoại tệ & Thuế
             </Button>
             <Button
               variant="outlined"

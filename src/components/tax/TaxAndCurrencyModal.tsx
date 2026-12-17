@@ -243,7 +243,7 @@ export const TaxAndCurrencyModal: React.FC<TaxAndCurrencyModalProps> = ({ open, 
                 >
                   {Object.keys(CURRENCY_METADATA).map(cur => (
                     <option key={cur} value={cur}>
-                      {CURRENCY_METADATA[cur as SupportedCurrency].flag} {cur}
+                    {cur}
                     </option>
                   ))}
                 </TextField>
@@ -263,7 +263,7 @@ export const TaxAndCurrencyModal: React.FC<TaxAndCurrencyModalProps> = ({ open, 
                 >
                   {Object.keys(CURRENCY_METADATA).map(cur => (
                     <option key={cur} value={cur}>
-                      {CURRENCY_METADATA[cur as SupportedCurrency].flag} {cur}
+                    {cur}
                     </option>
                   ))}
                 </TextField>
@@ -300,7 +300,7 @@ export const TaxAndCurrencyModal: React.FC<TaxAndCurrencyModalProps> = ({ open, 
                     .map(cur => (
                       <TableRow key={cur}>
                         <TableCell>
-                          <strong>{CURRENCY_METADATA[cur].flag} {cur}</strong>
+                          <strong>{cur}</strong>
                         </TableCell>
                         <TableCell>{CURRENCY_METADATA[cur].name}</TableCell>
                         <TableCell align="right" sx={{ fontWeight: 600 }}>

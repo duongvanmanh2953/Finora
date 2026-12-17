@@ -47,7 +47,7 @@ import type { Debt, DebtPayment, Transaction } from '../../types';
 import { DebtPayoffPlanner } from './DebtPayoffPlanner';
 import { evaluateInvestmentAndFinances } from '../../lib/investmentAdvisoryEngine';
 import { AlertTitle } from '@mui/material';
-import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip as ChartTooltip } from 'recharts';
+import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from 'recharts';
 
 const DEBT_SOURCE_LABELS: Record<NonNullable<Debt['sourceType']>, string> = {
   bank: 'Ngân hàng', credit_card: 'Thẻ tín dụng', installment: 'Vay trả góp / BNPL',
@@ -243,6 +243,11 @@ export default function Debts() {
     value: debtRemaining(debt),
     color: ['#355E52', '#D49A45', '#6D83A8', '#B96F64', '#8B78A8', '#4F8A78'][index % 6]
   })).filter(debt => debt.value > 0);
+  const repaymentProgress = visibleDebts.map(debt => ({
+    name: debt.name,
+    paid: Math.max(0, debt.principal - debtRemaining(debt)),
+    remaining: debtRemaining(debt)
+  })).filter(debt => debt.paid + debt.remaining > 0);
 
   return (
     <>
@@ -285,18 +290,20 @@ export default function Debts() {
         }
       />
 
-      <Card variant="outlined" sx={{ mb: 2.5, borderRadius: '8px', overflow: 'hidden' }}>
+      <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 3, pb: 0.5 }}>
         <Tabs
           value={activeKind}
           onChange={(_, value: Debt['kind']) => { setActiveKind(value); setPage(0); }}
-          variant="standard"
+          variant="scrollable"
+          scrollButtons={false}
+          className="no-scrollbar"
           aria-label="Phân loại khoản vay và cho vay"
-          sx={{ minHeight: 36, px: 1, '& .MuiTab-root': { minHeight: 36, minWidth: { xs: 120, sm: 150 }, py: 0.5, px: 1.5, textTransform: 'none', fontSize: '0.82rem', fontWeight: 600 }, '& .MuiTabs-indicator': { height: 2 } }}
+          sx={{ minHeight: 38, '& .MuiTabs-scroller': { overflowX: 'auto !important' } }}
         >
-          <Tab value="owed" label={`Vay tài chính · ${data.debts.filter(d => d.kind === 'owed').length}`} />
-          <Tab value="lent" label={`Nợ cần thu · ${data.debts.filter(d => d.kind === 'lent').length}`} />
+          <Tab value="owed" label="Vay tài chính" />
+          <Tab value="lent" label="Nợ cần thu" />
         </Tabs>
-      </Card>
+      </Box>
 
       {/* Due Date Radar Banner */}
       {dueDebts.length > 0 && (
@@ -342,7 +349,8 @@ export default function Debts() {
 
       {activeKind === 'owed' && <DebtPayoffPlanner debts={data.debts.filter(d => d.kind === 'owed')} />}
 
-      <Card variant="outlined" sx={{ mb: 2, p: { xs: 1.75, sm: 2.25 }, borderRadius: '8px' }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '1fr 1fr' }, gap: 2, mb: 2 }}>
+      <Card variant="outlined" sx={{ p: { xs: 1.75, sm: 2.25 }, borderRadius: '8px' }}>
         <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Tỷ trọng {activeKind === 'owed' ? 'dư nợ' : 'khoản cần thu'}</Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>Phân bổ theo số dư còn lại của từng khoản.</Typography>
         {debtComposition.length ? <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '190px 1fr' }, alignItems: 'center', gap: 1 }}>
@@ -358,6 +366,19 @@ export default function Debts() {
           </Box>)}</Box>
         </Box> : <Typography variant="body2" color="text.secondary" sx={{ py: 2 }}>Chưa có số dư để thể hiện tỷ trọng.</Typography>}
       </Card>
+      <Card variant="outlined" sx={{ p: { xs: 1.75, sm: 2.25 }, borderRadius: '8px' }}>
+        <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>{activeKind === 'owed' ? 'Đã trả và còn phải trả' : 'Đã thu và còn cần thu'}</Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>Mỗi thanh là tổng khoản vay; màu xanh là {activeKind === 'owed' ? 'đã trả' : 'đã thu'}, màu vàng là {activeKind === 'owed' ? 'còn phải trả' : 'còn cần thu'}.</Typography>
+        {repaymentProgress.length ? <Box sx={{ width: '100%', height: Math.max(180, repaymentProgress.length * 42 + 30) }}><ResponsiveContainer width="100%" height="100%"><BarChart data={repaymentProgress} layout="vertical" barCategoryGap={12} margin={{ left: 8, right: 16, top: 4, bottom: 4 }}>
+          <CartesianGrid strokeDasharray="3 3" horizontal={false} vertical={{ stroke: 'var(--mui-palette-divider, #e5e7eb)' }} />
+          <XAxis type="number" hide />
+          <YAxis type="category" dataKey="name" width={120} tick={{ fontSize: 12, fill: 'var(--mui-palette-text-secondary, #64748b)' }} tickLine={false} axisLine={false} />
+          <ChartTooltip cursor={false} formatter={value => balanceVisible ? money(Number(value)) : '••••••'} />
+          <Bar dataKey="paid" name={activeKind === 'owed' ? 'Đã trả' : 'Đã thu'} stackId="total" fill="#355E52" radius={[4, 0, 0, 4]} isAnimationActive={false} activeBar={false} />
+          <Bar dataKey="remaining" name={activeKind === 'owed' ? 'Còn phải trả' : 'Còn cần thu'} stackId="total" fill="#D49A45" radius={[0, 4, 4, 0]} isAnimationActive={false} activeBar={false} />
+        </BarChart></ResponsiveContainer></Box> : <Typography variant="body2" color="text.secondary" sx={{ py: 2 }}>Chưa có khoản để thể hiện tiến độ.</Typography>}
+      </Card>
+      </Box>
 
       {recommendations.length > 0 && (
         <Alert severity="warning" sx={{ mb: 2, borderRadius: '8px' }}>

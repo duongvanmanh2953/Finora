@@ -92,6 +92,7 @@ import { detectSpendingAnomaly } from '../lib/financialIntelligence';
 import { updateStreak, createReconciliationTransaction } from '../lib/habit';
 import { checkNlpUsage, canAddGoal, isProUser } from '../lib/subscription';
 import { MuiDatePicker, MuiTextField, MuiCurrencyInput, MuiSelect } from './mui/MuiInputs';
+import { CURRENCY_METADATA, DEFAULT_EXCHANGE_RATES, type SupportedCurrency } from '../lib/currencyEngine';
 import { CategoryAvatarBadge, BankLogoBadge } from '../lib/brandBadges';
 import { saveQuickNote } from '../lib/savedNotesStorage';
 import { BankSmsModal } from './BankSmsModal';
@@ -717,7 +718,7 @@ export function SmartQuickEntryTriggerBar({
       >
         <Box sx={{ px: 1.5, py: 0.75, display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-subtle)' }}>
           <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', fontSize: '0.72rem', textTransform: 'uppercase' }}>
-            ⚡ Gợi ý {timeInfo.timeLabel.toLowerCase()}
+            Gợi ý {timeInfo.timeLabel.toLowerCase()}
           </Typography>
         </Box>
         {timeInfo.habits.map(habit => {
@@ -824,6 +825,8 @@ export function SmartQuickEntryModal({
   const [entryType, setEntryType] = useState<QuickEntryType>('expense');
   const [inputText, setInputText] = useState(initialText);
   const [amountDraft, setAmountDraft] = useState('');
+  const [transactionCurrency, setTransactionCurrency] = useState<SupportedCurrency>('VND');
+  const [transactionRate, setTransactionRate] = useState<number>(DEFAULT_EXCHANGE_RATES.USD);
   const [overrideAmount, setOverrideAmount] = useState<number | null>(null);
   const [customCategory, setCustomCategory] = useState<{ key: string; name: string } | null>(null);
   const [customDate, setCustomDate] = useState<string | null>(null);
@@ -1168,6 +1171,9 @@ export function SmartQuickEntryModal({
     res.accountId = activeAccount?.id;
     return res;
   }, [inputText, entryType, overrideAmount, customCategory, customDate, activeAccount]);
+  const originalTransactionAmount = transactionCurrency !== 'VND' && /^[0-9]+[.,][0-9]{1,2}$/.test(amountDraft.trim())
+    ? Number(amountDraft.trim().replace(',', '.'))
+    : parsed.amount;
 
   // AI NLP command parser
   const nlpQuota = data ? checkNlpUsage(data) : { allowed: true, remaining: 5 };
@@ -1547,6 +1553,11 @@ export function SmartQuickEntryModal({
       return;
     }
 
+    if ((entryType === 'income' || entryType === 'expense') && transactionCurrency !== 'VND' && transactionRate <= 0) {
+      notify('Tỷ giá phải lớn hơn 0.');
+      return;
+    }
+
     if (!activeAccount) {
       notify('Vui lòng chọn tài khoản giao dịch');
       return;
@@ -1676,7 +1687,12 @@ export function SmartQuickEntryModal({
       const salaryTx: Transaction = {
         id: uid(),
         name: salaryTxName,
-        amount: parsed.amount,
+        amount: Math.round(originalTransactionAmount * (transactionCurrency === 'VND' ? 1 : transactionRate)),
+        ...(transactionCurrency !== 'VND' ? {
+          originalAmount: originalTransactionAmount,
+          currencyCode: transactionCurrency,
+          exchangeRateToVnd: transactionRate
+        } : {}),
         type: 'income',
         categoryId: 'salary',
         accountId: activeAccount.id,
@@ -1728,7 +1744,7 @@ export function SmartQuickEntryModal({
         if (syncPayroll) {
           const syncRes = syncSalaryToPayroll(nextPayrolls, {
             name: salaryTxName,
-            amount: parsed.amount,
+            amount: salaryTx.amount,
             date: targetDate,
             accountId: activeAccount.id,
             note: `Nhập nhanh từ mục Thu nhập: ${salaryTxName}`
@@ -1772,7 +1788,12 @@ export function SmartQuickEntryModal({
     const newTx: Transaction = {
       id: newTxId,
       name: txName,
-      amount: parsed.amount,
+      amount: Math.round(originalTransactionAmount * (transactionCurrency === 'VND' ? 1 : transactionRate)),
+      ...(transactionCurrency !== 'VND' ? {
+        originalAmount: originalTransactionAmount,
+        currencyCode: transactionCurrency,
+        exchangeRateToVnd: transactionRate
+      } : {}),
       type: entryType as TxType,
       categoryId: parsed.categoryKey,
       accountId: activeAccount.id,
@@ -2651,8 +2672,32 @@ export function SmartQuickEntryModal({
                       placeholder="0"
                       sx={{ flex: 1, minWidth: 0, fontSize: { xs: 36, sm: 44 }, fontWeight: 600, lineHeight: 1.05, color: activeColor, fontVariantNumeric: 'tabular-nums', '& input': { py: 0.25 }, '& input::placeholder': { color: 'text.secondary', opacity: 0.46, fontWeight: 450 } }}
                     />
-                    <Typography sx={{ color: activeColor, fontSize: 18, fontWeight: 600, flexShrink: 0 }}>₫</Typography>
+                    <Typography sx={{ color: activeColor, fontSize: 18, fontWeight: 600, flexShrink: 0 }}>{entryType === 'saving' || entryType === 'invest' ? '₫' : CURRENCY_METADATA[transactionCurrency].symbol}</Typography>
                   </Box>
+                  {entryType !== 'saving' && entryType !== 'invest' && <>
+      <Box sx={{ display: 'grid', gridTemplateColumns: transactionCurrency === 'VND' ? 'minmax(150px, 220px)' : 'minmax(130px, 180px) minmax(150px, 1fr)', gap: 1, alignItems: 'center' }}>
+                    <MuiSelect
+                      label="Tiền tệ giao dịch"
+                      value={transactionCurrency}
+                      onChange={value => {
+                        const code = value as SupportedCurrency;
+                        setTransactionCurrency(code);
+                        if (code !== 'VND') setTransactionRate(DEFAULT_EXCHANGE_RATES[code]);
+                      }}
+                      options={(Object.keys(CURRENCY_METADATA) as SupportedCurrency[]).map(code => ({ value: code, label: `${code} · ${CURRENCY_METADATA[code].name}` }))}
+                    />
+                    {transactionCurrency !== 'VND' && <MuiTextField
+                      label={`Tỷ giá 1 ${transactionCurrency} = VND`}
+                      value={transactionRate}
+                      onChange={event => setTransactionRate(Number(event.target.value) || 0)}
+                      type="number"
+                      slotProps={{ htmlInput: { min: 0, step: 0.01 } }}
+                    />}
+                  </Box>
+                  {transactionCurrency !== 'VND' && <Typography variant="caption" color="text.secondary">
+                    Lưu số tiền gốc và tỷ giá này; số VND quy đổi ({Math.round(originalTransactionAmount * transactionRate).toLocaleString('vi-VN')} ₫) được cộng vào tài khoản đã chọn. Tỷ giá mặc định chỉ để tham khảo.
+                  </Typography>}
+                  </>}
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, pt: 0.35 }}>
                     <Typography sx={{ color: 'text.secondary', fontSize: 12, fontWeight: 600, flexShrink: 0 }}>Giao dịch</Typography>
                     <InputBase
@@ -2892,7 +2937,7 @@ export function SmartQuickEntryModal({
                       <Box>
                         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.75 }}>
                           <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                            ⚡ Gợi ý {timeInfo.timeLabel.toLowerCase()} & thói quen
+                            Gợi ý {timeInfo.timeLabel.toLowerCase()} & thói quen
                           </Typography>
                           <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.7rem' }}>
                             {filteredSuggestions.length} mục

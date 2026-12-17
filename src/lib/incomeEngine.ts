@@ -151,6 +151,11 @@ export function markMilestoneReceived(
     id: txId,
     name: `${contract.title} - ${milestone.name}`,
     amount: milestone.amount,
+    ...(milestone.currencyCode && milestone.currencyCode !== 'VND' ? {
+      originalAmount: milestone.originalAmount,
+      currencyCode: milestone.currencyCode,
+      exchangeRateToVnd: milestone.exchangeRateToVnd
+    } : {}),
     type: 'income',
     accountId: targetAccountId,
     categoryId: categoryId || 'cat-income-freelance',

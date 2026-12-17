@@ -230,7 +230,7 @@ export function UnifiedPortfolioDashboard({
         >
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <Typography variant="caption" sx={{ color: isDark ? '#C4B5FD' : '#6D28D9', fontWeight: 600, fontSize: '0.78rem', letterSpacing: '0.02em' }}>
-              TỔNG GIÁ TRỊ TÀI SẢN (NAV) 🟣
+              TỔNG GIÁ TRỊ TÀI SẢN (NAV)
             </Typography>
             <Chip
               label="Tím Trần"

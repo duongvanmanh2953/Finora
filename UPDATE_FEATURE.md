@@ -28,7 +28,7 @@ Dự án yêu cầu thực hiện **5 trụ cột nâng cấp lớn** với tiê
 5. **Cập nhật số dư nhanh**: `"số dư ví tiền mặt còn 350k"` -> Tự động chạy lệnh cân bằng số dư (`Reconcile`).
 
 ## 2.2. Nút bấm 1-Chạm (One-Tap Quick Chips) & Gói Kinh Doanh (Business Bundles)
-- **Quick Chips cá nhân**: Hàng nút `<Chip>` trên Dashboard (`☕ Cafe 35k`, `🛵 Gửi xe 5k`) bấm 1 chạm là lưu ngay.
+- **Quick Chips cá nhân**: Hàng nút `<Chip>` trên Dashboard (`Cafe 35k`, `Gửi xe 5k`) bấm 1 chạm là lưu ngay.
 - **Gói dòng tiền ổn định / Kinh doanh (Income/Expense Stream Templates)**:
   - Hỗ trợ người làm Freelance, Kinh doanh nhỏ, Cho thuê nhà: Tạo nút **"Ghi nhận Doanh thu/Lương "**.
   - Ví dụ: Nhập `"Doanh thu bán hàng: 10.000.000đ"` -> Tự động tách thành giao dịch Thu `10tr` (Dòng tiền kinh doanh) và tự động trích `6tr` vào Chi phí giá vốn/vận hành theo tỷ lệ cấu hình sẵn.
@@ -36,7 +36,7 @@ Dự án yêu cầu thực hiện **5 trụ cột nâng cấp lớn** với tiê
 ## 2.3. Gợi ý mệnh giá VND & Cân bằng số dư 
 - Mọi ô nhập tiền tự hiện `<Chip>` gợi ý mệnh giá (`45.000 ₫`, `450.000 ₫`, `4.500.000 ₫`) và hỗ trợ gõ phép tính (`30k + 15k`).
 - Nút **"Cân bằng số dư thực tế"** tại `/accounts`: Chỉ cần nhập số tiền thực có trong ví/ngân hàng hiện tại, hệ thống tự sinh giao dịch bù trừ độ lệch vào mục *"Chi tiêu quên ghi"* trong 3 giây.
-- **Chuỗi ngày ghi chép (Daily Streak 🔥)** trên Header kèm nút **"Hôm nay không tiêu gì (0đ)"**.
+- **Chuỗi ngày ghi chép (Daily Streak)** trên Header kèm nút **"Hôm nay không tiêu gì (0đ)"**.
 
 ---
 
@@ -51,8 +51,8 @@ Dự án yêu cầu thực hiện **5 trụ cột nâng cấp lớn** với tiê
 - Mở rộng loại tài khoản hoặc thêm module **Tín dụng (`/accounts` & `/debts`)**:
   - Hỗ trợ `credit_card` và `bnpl` (Ví trả sau): Cấu hình `creditLimit` (Hạn mức), `statementDay` (Ngày chốt sao kê, VD: ngày 20), `dueDay` (Ngày hạn thanh toán, VD: ngày 5), `interestRate` (Lãi phạt quá hạn).
 - **Hệ thống Cảnh báo Rủi ro Đa tầng (Risk Alert Engine)**:
-  - 🔴 **Nguy cấp (Critical)**: Khoản vay / Sao kê thẻ tín dụng còn `<= 3 ngày` là đến hạn hoặc số dư thanh khoản hiện tại nhỏ hơn tổng nợ phải trả trong 7 ngày tới (Nguy cơ vỡ nợ / phạt lãi).
-  - 🟡 **Cảnh báo (Warning)**: Danh mục chi tiêu vượt 80% ngân sách khi chưa đi hết 50% số ngày trong tháng; Phát hiện "Lạm phát lối sống" (Chi tiêu ăn chơi tăng nhanh hơn thu nhập).
+  - **Nguy cấp (Critical)**: Khoản vay / Sao kê thẻ tín dụng còn `<= 3 ngày` là đến hạn hoặc số dư thanh khoản hiện tại nhỏ hơn tổng nợ phải trả trong 7 ngày tới (Nguy cơ vỡ nợ / phạt lãi).
+  - **Cảnh báo (Warning)**: Danh mục chi tiêu vượt 80% ngân sách khi chưa đi hết 50% số ngày trong tháng; Phát hiện "Lạm phát lối sống" (Chi tiêu ăn chơi tăng nhanh hơn thu nhập).
 - **Gợi ý Quản lý & Tự động Điều phối  (Smart Budget Rebalancer)**:
   - Khi 1 ngân sách bị vượt (VD: *Ăn uống vượt 400k*), hệ thống tự tìm danh mục khác đang dư nhiều (VD: *Mua sắm còn dư 1.2tr*) và hiện nút **`[Bù 400k từ Mua sắm sang Ăn uống]`** để người dùng cân đối lại chỉ bằng 1 cú click.
 
@@ -83,7 +83,7 @@ Bổ sung thực thể `InvestmentAsset` cho phép theo dõi tài sản sinh l�
 
 ---
 
-# TRỤ CỘT 5: NÂNG CẤP AI WEBMCP & HỆ THỐNG TRẢ PHÍ (FINORA PRO 👑)
+# TRỤ CỘT 5: NÂNG CẤP AI WEBMCP & HỆ THỐNG TRẢ PHÍ (FINORA PRO)
 
 ## 5.1. Mở rộng WebMCP (`src/lib/webmcp.ts`) & Trợ lý AI Phân tích
 Đăng ký bộ công cụ đầy đủ vào `document.modelContext` (và cung cấp giao diện AI Assistant Drawer ngay trên web để người dùng bấm dùng trực tiếp):
@@ -93,7 +93,7 @@ Bổ sung thực thể `InvestmentAsset` cho phép theo dõi tài sản sinh l�
 4. `add_or_update_investment`: Thêm mã chứng khoán/vàng/coin kèm số vốn gốc và số lượng vào danh mục tài sản.
 5. `analyze_financial_risks`: Quét toàn bộ hệ thống và trả về danh sách các rủi ro quá hạn thẻ tín dụng, danh mục lạm chi và đề xuất hành động tối ưu.
 
-## 5.2. Phân quyền Gói cước (Free vs Finora Pro 👑) & Paywall
+## 5.2. Phân quyền Gói cước (Free vs Finora Pro) & Paywall
 - Cập nhật `User`: `plan: 'free' | 'pro'`.
 - **Gói FREE**: Quản lý thu chi cơ bản, tối đa 2 tài khoản, 3 ngân sách, Quick Chips cơ bản, Cân bằng số dư.
 - **Gói FINORA PRO (49.000đ/tháng hoặc 399.000đ/năm)**:

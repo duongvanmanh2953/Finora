@@ -284,17 +284,17 @@ const LAZY_USER_SOLUTIONS = [
 // Preset NLP Demo commands for Interactive Lab
 const PRESET_NLP_COMMANDS = [
   {
-    label: '☕ Trà sữa 45k ví Momo',
+    label: 'Trà sữa 45k ví Momo',
     text: 'Trà sữa Phúc Long 45k ví Momo',
     intent: 'Giao dịch Chi tiêu',
     category: 'Ăn uống & Cà phê',
     amount: '45.000 ₫',
     account: 'Ví MoMo',
-    impact: 'Trừ 45k số dư Ví Momo · Ngân sách Ăn uống: 72% · Daily Streak 🔥 +1',
+    impact: 'Trừ 45k số dư Ví Momo · Ngân sách Ăn uống: 72% · Chuỗi ghi chép +1',
     tagColor: '#10B981'
   },
   {
-    label: '📈 Mua 100 cổ HPG 28tr',
+    label: 'Mua 100 cổ HPG 28tr',
     text: 'Mua 100 cổ HPG giá 28tr tài khoản SSI',
     intent: 'Đầu tư & Tích sản',
     category: 'Cổ phiếu HOSE',
@@ -304,7 +304,7 @@ const PRESET_NLP_COMMANDS = [
     tagColor: '#D9BD70'
   },
   {
-    label: '💳 Quẹt thẻ VCB 12tr trả góp 6T',
+    label: 'Quẹt thẻ VCB 12tr trả góp 6T',
     text: 'Quẹt thẻ VCB mua tủ lạnh 12tr trả góp 6 tháng',
     intent: 'Thẻ tín dụng / BNPL',
     category: 'Thiết bị gia đình',
@@ -314,7 +314,7 @@ const PRESET_NLP_COMMANDS = [
     tagColor: '#F59E0B'
   },
   {
-    label: '🍲 Lẩu nướng 1200k chia 4 người',
+    label: 'Lẩu nướng 1200k chia 4 người',
     text: 'Ăn lẩu nướng 1200k chia 4 người',
     intent: 'Chia tiền nhóm (Split Bill)',
     category: 'Ăn uống bạn bè',
@@ -324,7 +324,7 @@ const PRESET_NLP_COMMANDS = [
     tagColor: '#06B6D4'
   },
   {
-    label: '💰 Lương về 35tr chia 6 hũ',
+    label: 'Lương về 35tr chia 6 hũ',
     text: 'Lương về 35tr chia 6 hũ',
     intent: 'Quy tắc 6 Hũ tài chính',
     category: 'Thu nhập chủ động',
@@ -407,7 +407,7 @@ const DEMO_RECOMMENDATION_PROFILES = [
         id: 'rec-gold',
         title: 'Phòng vệ tiền tệ bằng Vàng miếng SJC & Nhẫn 9999',
         action: 'Phân bổ 15% tổng tài sản ròng vào vàng vật chất dài hạn',
-        impact: 'Phòng ngừa lạm phát 🟡',
+        impact: 'Phòng ngừa lạm phát',
         scoreGain: 5,
         tag: 'BẢO TOÀN VỐN GỐC',
         tagColor: '#DFBA73'
@@ -510,7 +510,7 @@ const DEMO_INVESTMENT_ASSETS = [
     pnlAmount: 28500000,
     totalVal: 256500000,
     color: '#DFBA73',
-    tag: 'Phòng vệ lạm phát 🟡'
+    tag: 'Phòng vệ lạm phát'
   },
   {
     code: 'DCDS',
@@ -524,7 +524,7 @@ const DEMO_INVESTMENT_ASSETS = [
     pnlAmount: 11500000,
     totalVal: 82000000,
     color: '#10B981',
-    tag: 'Tích sản mở 🟢'
+    tag: 'Tích sản mở'
   },
   {
     code: 'VCB-TERM',
@@ -538,7 +538,7 @@ const DEMO_INVESTMENT_ASSETS = [
     pnlAmount: 5800000,
     totalVal: 105800000,
     color: '#38BDF8',
-    tag: 'Lãi cố định 5.8% 🟢'
+    tag: 'Lãi cố định 5.8%'
   }
 ];
 
@@ -590,8 +590,8 @@ const FEATURE_PILLARS = [
         desc: 'Hiểu ngay 5 loại câu lệnh tự nhiên: Chi tiêu, Mua cổ phiếu/vàng, Quẹt thẻ trả góp, Chia tiền nhóm và Cân bằng số dư.'
       },
       {
-        title: 'One-Tap Quick Chips & Streak 🔥',
-        desc: 'Các nút bấm gợi ý nhanh như "☕ Cafe 35k", "🛵 Đổ xăng 50k", nút "Hôm nay 0đ" duy trì chuỗi kỷ luật tài chính.'
+        title: 'One-Tap Quick Chips & Streak',
+        desc: 'Các nút bấm gợi ý nhanh như "Cafe 35k", "Đổ xăng 50k", nút "Hôm nay 0đ" duy trì chuỗi kỷ luật tài chính.'
       },
       {
         title: 'Cân bằng số dư thực tế trong 3 giây',
@@ -1327,9 +1327,9 @@ export default function LandingPage() {
 
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, my: 1.5 }}>
             {[
-              { href: '#interactive-lab', label: '⚡ Trợ lý AI Thông minh', icon: Zap, highlight: true },
-              { href: '#investment-advisory', label: '💡 Đầu tư & Khuyến nghị', icon: TrendingUp, highlight: true },
-              { href: '#app-showcase', label: '🖥️ Giao diện Ứng dụng', icon: LayoutDashboard },
+              { href: '#interactive-lab', label: 'Trợ lý AI Thông minh', icon: Zap, highlight: true },
+              { href: '#investment-advisory', label: 'Đầu tư & Khuyến nghị', icon: TrendingUp, highlight: true },
+              { href: '#app-showcase', label: 'Giao diện Ứng dụng', icon: LayoutDashboard },
               { href: '#feature-pillars', label: '5 Trụ cột tính năng', icon: Layers },
               { href: '#comparison', label: 'Bảng đối chiếu', icon: FileSpreadsheet },
               { href: '#overview', label: '7 Thẻ Dòng tiền', icon: PieChart },
@@ -1644,7 +1644,7 @@ export default function LandingPage() {
               }
             }}
           >
-            <span>⚡ Thử các công cụ dòng tiền và tích sản của Finora</span>
+            <span>Thử các công cụ dòng tiền và tích sản của Finora</span>
             <ChevronDown size={15} />
           </Box>
         </Container>
@@ -1688,11 +1688,11 @@ export default function LandingPage() {
             {/* 5 Tab Switchers */}
             <Box sx={{ display: 'flex', justifyContent: 'center', gap: 1.2, mt: 3.5, flexWrap: 'wrap' }}>
               {[
-                { id: 'recommendations', label: '1. Cố Vấn Khuyến Nghị AI 🤖', icon: Bot, color: '#10B981' },
+                { id: 'recommendations', label: '1. Cố Vấn Khuyến Nghị AI', icon: Bot, color: '#10B981' },
                 { id: 'investment', label: '2. Đầu tư & tích sản', icon: TrendingUp, color: '#D9BD70' },
-                { id: 'calendar', label: '3. Lịch Dòng Tiền & Sổ Quỹ 🗓️', icon: Calendar, color: '#06B6D4' },
-                { id: 'burnRate', label: '4. Radar Ngày Cháy Túi 🛡️', icon: SlidersHorizontal, color: '#F59E0B' },
-                { id: 'parser', label: '5. AI Command Bar ⚡', icon: Zap, color: '#38BDF8' }
+                { id: 'calendar', label: '3. Lịch Dòng Tiền & Sổ Quỹ', icon: Calendar, color: '#06B6D4' },
+                { id: 'burnRate', label: '4. Radar Ngày Cháy Túi', icon: SlidersHorizontal, color: '#F59E0B' },
+                { id: 'parser', label: '5. AI Command Bar', icon: Zap, color: '#38BDF8' }
               ].map(tab => {
                 const Icon = tab.icon;
                 const isSelected = activeLabTab === tab.id;
@@ -1927,7 +1927,7 @@ export default function LandingPage() {
                               setRecNotification(`Đã hoàn tác: ${rec.title}`);
                             } else {
                               setAppliedRecs([...appliedRecs, rec.id]);
-                              setRecNotification(`🎉 Đã áp dụng thành công: ${rec.title} (+${rec.scoreGain} Điểm Sức Khỏe)`);
+                              setRecNotification(`Đã áp dụng thành công: ${rec.title} (+${rec.scoreGain} Điểm Sức Khỏe)`);
                             }
                           }}
                           startIcon={isApplied ? <CheckCheck size={14} /> : <Zap size={14} />}
@@ -2018,8 +2018,8 @@ export default function LandingPage() {
                 {[
                   { id: 'ALL', label: 'Tất cả danh mục (5)' },
                   { id: 'STOCK', label: 'Cổ phiếu HOSE' },
-                  { id: 'GOLD', label: 'Vàng SJC & Nhẫn 9999 🟡' },
-                  { id: 'FUND', label: 'Quỹ mở DCDS 🟢' },
+                  { id: 'GOLD', label: 'Vàng SJC & Nhẫn 9999' },
+                  { id: 'FUND', label: 'Quỹ mở DCDS' },
                   { id: 'SAVINGS', label: 'Tiết kiệm ngân hàng' }
                 ].map(f => (
                   <Chip
@@ -2363,7 +2363,7 @@ export default function LandingPage() {
                         Duy trì được:
                       </Typography>
                       <Typography variant="subtitle1" sx={{ fontWeight: 600, color: burnDays < 15 ? '#EF4444' : '#38BDF8' }}>
-                        {burnDays} Ngày {burnDays < 15 && '⚠️'}
+                        {burnDays} Ngày {burnDays < 15 && 'Cảnh báo'}
                       </Typography>
                     </Box>
                   </Box>
@@ -2643,12 +2643,12 @@ export default function LandingPage() {
                     <Typography variant="caption" sx={{ color: '#D9BD70', fontSize: '0.7rem' }}>+14.8% Tăng trưởng danh mục</Typography>
                   </Paper>
                   <Paper elevation={0} sx={{ p: { xs: 1.25, sm: 1.75 }, borderRadius: '8px', bgcolor: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.35)' }}>
-                    <Typography variant="caption" sx={{ color: '#6EE7B7', fontWeight: 600, fontSize: '0.72rem' }}>THU NHẬP THÁNG 🟢</Typography>
+                    <Typography variant="caption" sx={{ color: '#6EE7B7', fontWeight: 600, fontSize: '0.72rem' }}>THU NHẬP THÁNG</Typography>
                     <Typography variant="h6" sx={{ fontWeight: 600, color: '#FFFFFF', mt: 0.3, fontSize: { xs: '1rem', sm: '1.25rem' } }}>45.000.000 ₫</Typography>
                     <Typography variant="caption" sx={{ color: '#34D399', fontSize: '0.7rem' }}>Đạt 100% chỉ tiêu</Typography>
                   </Paper>
                   <Paper elevation={0} sx={{ p: { xs: 1.25, sm: 1.75 }, borderRadius: '8px', bgcolor: 'rgba(248, 113, 113, 0.1)', border: '1px solid rgba(248, 113, 113, 0.35)' }}>
-                    <Typography variant="caption" sx={{ color: '#FCA5A5', fontWeight: 600, fontSize: '0.72rem' }}>CHI TIÊU ĐÃ CHI 🔴</Typography>
+                    <Typography variant="caption" sx={{ color: '#FCA5A5', fontWeight: 600, fontSize: '0.72rem' }}>CHI TIÊU ĐÃ CHI</Typography>
                     <Typography variant="h6" sx={{ fontWeight: 600, color: '#FFFFFF', mt: 0.3, fontSize: { xs: '1rem', sm: '1.25rem' } }}>18.250.000 ₫</Typography>
                     <Typography variant="caption" sx={{ color: '#F87171', fontSize: '0.7rem' }}>Chiếm 40.5% tổng thu</Typography>
                   </Paper>
@@ -2722,12 +2722,12 @@ export default function LandingPage() {
                   <Box sx={{ p: 2, borderRadius: '8px', bgcolor: 'rgba(223, 186, 115, 0.1)', border: '1px solid rgba(223, 186, 115, 0.35)' }}>
                     <Typography variant="caption" sx={{ color: '#FCD34D', fontWeight: 600 }}>VÀNG MIẾNG SJC 9999</Typography>
                     <Typography variant="h6" sx={{ color: '#FFFFFF', fontWeight: 600 }}>256.500.000 ₫</Typography>
-                    <Typography variant="caption" sx={{ color: '#FCD34D', fontWeight: 600 }}>+12.5% (+28.5tr lãi tích lũy) 🟡</Typography>
+                    <Typography variant="caption" sx={{ color: '#FCD34D', fontWeight: 600 }}>+12.5% (+28.5tr lãi tích lũy)</Typography>
                   </Box>
                   <Box sx={{ p: 2, borderRadius: '8px', bgcolor: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.35)' }}>
                     <Typography variant="caption" sx={{ color: '#6EE7B7', fontWeight: 600 }}>QUỸ MỞ DRAGON CAPITAL</Typography>
                     <Typography variant="h6" sx={{ color: '#FFFFFF', fontWeight: 600 }}>82.000.000 ₫</Typography>
-                    <Typography variant="caption" sx={{ color: '#34D399', fontWeight: 600 }}>+16.3% (+11.5tr lãi mở rộng) 🟢</Typography>
+                    <Typography variant="caption" sx={{ color: '#34D399', fontWeight: 600 }}>+16.3% (+11.5tr lãi mở rộng)</Typography>
                   </Box>
                 </Box>
 
@@ -4930,7 +4930,7 @@ export default function LandingPage() {
               </Box>
 
               <Typography variant="caption" sx={{ color: '#94A3B8', display: 'block', lineHeight: 1.6 }}>
-                💡 <strong>Phân tích chuyên sâu:</strong> {selectedLandingAdvisory.details}
+                <strong>Phân tích chuyên sâu:</strong> {selectedLandingAdvisory.details}
               </Typography>
             </DialogContent>
 

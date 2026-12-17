@@ -285,7 +285,8 @@ export function buildCompleteFinanceData(userObj: any): FinanceData {
     },
     { id: 'inv-6', symbol: 'E1VFVN30', name: 'ETF mô phỏng VN30', assetClass: 'fund', quantity: 2400, totalCostBasis: 52000000, currentUnitPrice: 23600, expectedAnnualReturnPct: 9, freshness: 'nav_published', updatedAt: '2026-11-28' },
     { id: 'inv-7', symbol: 'VNM', name: 'Công ty Cổ phần Sữa Việt Nam', assetClass: 'stock', quantity: 700, totalCostBasis: 46200000, currentUnitPrice: 67500, targetTakeProfit: 76000, targetStopLoss: 61000, riskRewardRatio: 1.4, expectedAnnualReturnPct: 7.5, freshness: 'eod', updatedAt: '2026-11-28' },
-    { id: 'inv-8', symbol: 'BOND-DEMO-01', name: 'Trái phiếu doanh nghiệp demo (mô phỏng)', assetClass: 'bond', quantity: 1, totalCostBasis: 50000000, currentUnitPrice: 51500000, annualYieldRate: 7.2, expectedAnnualReturnPct: 7.2, freshness: 'manual', updatedAt: '2026-11-28' }
+    { id: 'inv-8', symbol: 'BOND-DEMO-01', name: 'Trái phiếu doanh nghiệp demo (mô phỏng)', assetClass: 'bond', quantity: 1, totalCostBasis: 50000000, currentUnitPrice: 51500000, annualYieldRate: 7.2, expectedAnnualReturnPct: 7.2, freshness: 'manual', updatedAt: '2026-11-28' },
+    { id: 'inv-9', symbol: 'USD-CASH', name: 'Dự trữ đô la Mỹ', assetClass: 'currency', currencyCode: 'USD', quantity: 850, totalCostBasis: 21632500, currentUnitPrice: 25450, expectedAnnualReturnPct: 0, freshness: 'manual', updatedAt: '2026-11-28' }
   ];
 
   const investmentTransactions: InvestmentTransaction[] = [

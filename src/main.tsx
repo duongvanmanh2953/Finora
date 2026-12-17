@@ -19,6 +19,7 @@ const Budgets = lazy(() => import('./features/budgets/Budgets'));
 const Savings = lazy(() => import('./features/savings/Savings'));
 const Debts = lazy(() => import('./features/debts/Debts'));
 const Reports = lazy(() => import('./features/reports/Reports'));
+const ActivityHistory = lazy(() => import('./features/transactions/ActivityHistory'));
 const Settings = lazy(() => import('./features/settings/Settings'));
 const FamilyFinance = lazy(() => import('./features/family/FamilyFinance'));
 const Assets = lazy(() => import('./features/assets/Assets'));
@@ -335,7 +336,7 @@ function App() {
           <GlobalNotificationToast />
         <AnnouncementModal />
 
-          <Suspense fallback={<div className="route-loading" role="status" aria-live="polite">Đang tải trang…</div>}>
+          <Suspense fallback={<SplashScreen persistent />}>
           {/* 1. CHẾ ĐỘ PHÂN HỆ LANDING (tichsan.site HOẶC CỔNG 5175 / 7001) */}
           {envMode === 'landing' && (
             <Routes>
@@ -415,6 +416,7 @@ function App() {
               <Route element={<ProtectedRoute><AppLockGuard><Layout /></AppLockGuard></ProtectedRoute>}>
                 <Route index element={<Dashboard />} />
                 <Route path="transactions" element={<Transactions />} />
+                <Route path="history" element={<ActivityHistory />} />
                 <Route path="calendar" element={<RedirectToTransactions view="calendar" />} />
                 <Route path="accounts" element={<Accounts />} />
                 <Route path="family" element={<FamilyFinance />} />

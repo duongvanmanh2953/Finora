@@ -76,6 +76,7 @@ export function AssetProjectionSection({
           grid: { top: 18, right: 16, bottom: 58, left: 62 },
           tooltip: {
             trigger: 'axis',
+            triggerOn: 'click',
             backgroundColor: chartSurface,
             borderColor: chartBorder,
             textStyle: { color: chartColor('--text-primary', '#202A26') },

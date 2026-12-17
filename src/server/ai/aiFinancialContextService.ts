@@ -19,7 +19,7 @@ export class AIFinancialContextService {
     const risks = analyzeFinancialRisks(data);
 
     const totalBankCash = (data.accounts || [])
-      .filter(a => a.type === 'bank' || a.type === 'cash')
+      .filter(a => a.active && ['bank', 'cash', 'ewallet', 'savings'].includes(a.type))
       .reduce((sum, a) => sum + balance(a, data.transactions || []), 0);
 
     const totalDebtOwed = (data.debts || [])
@@ -29,6 +29,9 @@ export class AIFinancialContextService {
     const totalDebtLent = (data.debts || [])
       .filter(d => d.kind === 'lent')
       .reduce((sum, d) => sum + debtRemaining(d), 0);
+    const creditCardDebt = (data.accounts || [])
+      .filter(account => account.active && account.type === 'credit_card')
+      .reduce((sum, account) => sum + Math.max(0, -balance(account, data.transactions || [])), 0);
 
     // Wealth Management Smart Ledger Integration
     const notes = data.smartInvestmentNotes || [];
@@ -36,8 +39,10 @@ export class AIFinancialContextService {
     const wealthNetWorth = calculateComprehensiveNetWorth(
       totalBankCash,
       notes,
-      totalDebtOwed,
-      Boolean(data.hideRiskyAssetsGlobal)
+      totalDebtOwed + creditCardDebt,
+      Boolean(data.hideRiskyAssetsGlobal),
+      data.investments || [],
+      totalDebtLent
     );
 
     return {
@@ -195,7 +200,7 @@ export class AIFinancialContextService {
     const nowKey = todayKey();
     const debts = (data.debts || []).map(d => {
       const remaining = debtRemaining(d);
-      const isOverdue = d.dueDate < nowKey && remaining > 0;
+      const isOverdue = Boolean(d.dueDate && d.dueDate < nowKey) && remaining > 0;
       return {
         id: d.id,
         name: d.name,

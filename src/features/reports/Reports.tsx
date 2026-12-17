@@ -282,6 +282,7 @@ export default function Reports() {
       grid: { top: 42, right: 42, bottom: 28, left: 12, containLabel: true },
       tooltip: {
         trigger: 'axis',
+        triggerOn: 'click',
         axisPointer: { type: 'shadow' },
         backgroundColor: theme.palette.background.paper,
         borderColor: theme.palette.divider,
@@ -314,8 +315,8 @@ export default function Reports() {
       series: [
         { name: 'Thu nhập', type: 'bar', data: unifiedTrend.map(item => item.income), barMaxWidth: 18, itemStyle: { borderRadius: [4, 4, 4, 4] } },
         { name: 'Chi tiêu', type: 'bar', data: unifiedTrend.map(item => item.expense), barMaxWidth: 18, itemStyle: { borderRadius: [4, 4, 4, 4] } },
-        { name: 'Tăng trưởng thu nhập', type: 'line', yAxisIndex: 1, smooth: true, showSymbol: false, connectNulls: false, data: unifiedTrend.map((item, index) => index && unifiedTrend[index - 1].income > 0 ? Math.round((item.income - unifiedTrend[index - 1].income) / unifiedTrend[index - 1].income * 100) : null), lineStyle: { width: 2 }, itemStyle: { color: '#356B8C' } },
-        { name: 'Tăng trưởng chi tiêu', type: 'line', yAxisIndex: 1, smooth: true, showSymbol: false, connectNulls: false, data: unifiedTrend.map((item, index) => index && unifiedTrend[index - 1].expense > 0 ? Math.round((item.expense - unifiedTrend[index - 1].expense) / unifiedTrend[index - 1].expense * 100) : null), lineStyle: { width: 2 }, itemStyle: { color: '#A84D4D' } }
+        { name: 'Tăng trưởng thu nhập', type: 'line', yAxisIndex: 1, smooth: true, showSymbol: true, symbolSize: 6, connectNulls: true, data: unifiedTrend.map((item, index) => index ? (unifiedTrend[index - 1].income > 0 ? Math.round((item.income - unifiedTrend[index - 1].income) / unifiedTrend[index - 1].income * 100) : item.income > 0 ? 100 : 0) : null), lineStyle: { width: 2.5 }, itemStyle: { color: '#356B8C' } },
+        { name: 'Tăng trưởng chi tiêu', type: 'line', yAxisIndex: 1, smooth: true, showSymbol: true, symbolSize: 6, connectNulls: true, data: unifiedTrend.map((item, index) => index ? (unifiedTrend[index - 1].expense > 0 ? Math.round((item.expense - unifiedTrend[index - 1].expense) / unifiedTrend[index - 1].expense * 100) : item.expense > 0 ? 100 : 0) : null), lineStyle: { width: 2.5 }, itemStyle: { color: '#A84D4D' } }
       ]
     };
     return (

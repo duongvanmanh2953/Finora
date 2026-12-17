@@ -222,8 +222,11 @@ export default function Dashboard() {
   }, [data.debts, data.accounts, data.transactions]);
 
   const nextOwedDebt = useMemo(() => (data.debts || [])
-    .filter(debt => debt.kind === 'owed' && debtRemaining(debt) > 0)
-    .sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0], [data.debts]);
+    .filter(debt => debt.kind === 'owed' && debtRemaining(debt) > 0 && Boolean(debt.dueDate))
+    .sort((a, b) => (a.dueDate || '').localeCompare(b.dueDate || ''))[0], [data.debts]);
+  const receivablesBalance = useMemo(() => (data.debts || [])
+    .filter(debt => debt.kind === 'lent')
+    .reduce((sum, debt) => sum + debtRemaining(debt), 0), [data.debts]);
 
   // Comprehensive Net Worth (incorporating investment notes & safe mode & hidden assets sync)
   const netWorthSummary = useMemo(() => {
@@ -237,9 +240,11 @@ export default function Dashboard() {
       liquidCashBalance,
       notes,
       totalLiabilities,
-      Boolean(data.hideRiskyAssetsGlobal)
+      Boolean(data.hideRiskyAssetsGlobal),
+      data.investments || [],
+      receivablesBalance
     );
-  }, [liquidCashBalance, data.smartInvestmentNotes, totalLiabilities, data.hideRiskyAssetsGlobal]);
+  }, [liquidCashBalance, data.smartInvestmentNotes, totalLiabilities, data.hideRiskyAssetsGlobal, data.investments, receivablesBalance]);
 
   // Overall Monthly Budget Calculation
   const activeBudgets = useMemo(() => {

@@ -26,6 +26,7 @@ export const ASSET_CATEGORY_METADATA: Record<
   BUSINESS_EQUITY: { label: 'Góp vốn kinh doanh', defaultRisk: 'HIGH', defaultReturn: 15.0, iconName: 'Briefcase' },
   P2P_LENDING: { label: 'Cho vay / P2P', defaultRisk: 'HIGH', defaultReturn: 12.0, iconName: 'HandCoins' },
   CRYPTO: { label: 'Crypto & Tài sản số', defaultRisk: 'HIGH', defaultReturn: 0.0, iconName: 'Cpu' },
+  FOREIGN_CURRENCY: { label: 'Ngoại tệ', defaultRisk: 'LOW', defaultReturn: 0, iconName: 'Coins' },
   INSURANCE_CASH_VAL: { label: 'Bảo hiểm tích lũy', defaultRisk: 'SAFE', defaultReturn: 4.5, iconName: 'Umbrella' },
   OTHER: { label: 'Tài sản khác', defaultRisk: 'MEDIUM', defaultReturn: 6.0, iconName: 'Package' }
 };
@@ -43,7 +44,8 @@ export function calculateComprehensiveNetWorth(
   notes: InvestmentNote[] = [],
   totalLiabilities: number = 0,
   forceConservativeMode: boolean = false,
-  holdings: InvestmentAsset[] = []
+  holdings: InvestmentAsset[] = [],
+  receivablesBalance: number = 0
 ): NetWorthSummary {
   let totalInvestedCapital = 0;
   let totalRecoveredCapital = 0;
@@ -65,7 +67,7 @@ export function calculateComprehensiveNetWorth(
     const value = (holding.quantity || 0) * (holding.currentUnitPrice || 0);
     if (value <= 0) continue;
     const risk = holding.assetClass === 'crypto' || holding.assetClass === 'real_estate' ? 'high'
-      : holding.assetClass === 'stock' || holding.assetClass === 'fund' || holding.assetClass === 'etf' ? 'medium'
+      : holding.assetClass === 'stock' || holding.assetClass === 'fund' || holding.assetClass === 'etf' || holding.assetClass === 'currency' ? 'medium'
       : holding.assetClass === 'bond' || holding.assetClass === 'gold' ? 'low' : 'safe';
     if (risk === 'safe') safeAmount += value;
     else if (risk === 'low') lowAmount += value;
@@ -140,8 +142,8 @@ export function calculateComprehensiveNetWorth(
     }
   }
 
-  const fullNetWorth = Math.round(cashBalance + fullInvestmentValue - totalLiabilities);
-  const conservativeNetWorth = Math.round(cashBalance + conservativeInvestmentValue - totalLiabilities);
+  const fullNetWorth = Math.round(cashBalance + fullInvestmentValue + receivablesBalance - totalLiabilities);
+  const conservativeNetWorth = Math.round(cashBalance + conservativeInvestmentValue + receivablesBalance - totalLiabilities);
 
   totalInvestmentValue = forceConservativeMode ? conservativeInvestmentValue : fullInvestmentValue;
   const headlineNetWorth = forceConservativeMode ? conservativeNetWorth : fullNetWorth;

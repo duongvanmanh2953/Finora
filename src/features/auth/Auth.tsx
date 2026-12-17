@@ -38,7 +38,7 @@ import { useFinance } from '../../store';
 import { checkEmailAvailability, getNativeHandoffCode, setNativeHandoffMode } from '../../services/financeService';
 import { GOLD_COLOR_TOKENS } from '../../lib/subscription';
 import { getLandingUrl, navigateToApp } from '../../lib/domainRouting';
-import { signInWithGoogle, signInWithFacebook, isFirebaseConfigured, canRedirectSocialAuth,
+import { signInWithGoogle, isFirebaseConfigured, canRedirectSocialAuth,
   startSocialAuthRedirect, readSocialAuthRedirect, type SocialAuthUser } from '../../lib/firebase';
 
 function GoogleIcon() {
@@ -60,14 +60,6 @@ function GoogleIcon() {
         fill="#EA4335"
         d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
       />
-    </svg>
-  );
-}
-
-function FacebookIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="#1877F2" style={{ flexShrink: 0 }}>
-      <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
     </svg>
   );
 }
@@ -98,12 +90,12 @@ export default function Auth() {
   const [name, setName] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
-  const [socialLoading, setSocialLoading] = useState<'google' | 'facebook' | null>(null);
+  const [socialLoading, setSocialLoading] = useState<'google' | null>(null);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [nativeReturnUrl, setNativeReturnUrl] = useState('');
   const [googleFallback, setGoogleFallback] = useState(false);
-  const requestedProvider = fromApp ? searchParams.get('social') : null;
+  const requestedProvider = fromApp && searchParams.get('social') === 'google' ? 'google' : null;
   const goToMode = (nextMode: 'login' | 'register') => {
     const query = new URLSearchParams(searchParams);
     query.delete('social');
@@ -169,7 +161,7 @@ export default function Auth() {
     }
   };
 
-  const openBrowserAuth = async (provider: 'google' | 'facebook') => {
+  const openBrowserAuth = async (provider: 'google') => {
     setSocialLoading(provider);
     try {
       const state = crypto.randomUUID();
@@ -184,7 +176,7 @@ export default function Auth() {
     }
   };
 
-  const finishSocialAuth = async (provider: 'google' | 'facebook', user: SocialAuthUser) => {
+  const finishSocialAuth = async (provider: 'google', user: SocialAuthUser) => {
     await oauthLogin(user.displayName, user.email, provider, user.idToken);
     handleAuthSuccessRedirect();
   };
@@ -192,7 +184,7 @@ export default function Auth() {
   useEffect(() => {
     if (Capacitor.isNativePlatform() || processingRedirect.current) return;
     const provider = sessionStorage.getItem('finora:oauth-redirect');
-    if (provider !== 'google' && provider !== 'facebook') return;
+    if (provider !== 'google') return;
     processingRedirect.current = true;
     setSocialLoading(provider);
     void readSocialAuthRedirect()
@@ -210,17 +202,12 @@ export default function Auth() {
       });
   }, []);
 
-  const handleSocialAuth = async (provider: 'google' | 'facebook') => {
+  const handleSocialAuth = async (provider: 'google') => {
     if (submitting || socialLoading) return;
     setFieldErrors({});
     setError('');
     setMessage('');
     setGoogleFallback(false);
-
-    if (isNativeAndroid && provider === 'facebook') {
-      await openBrowserAuth(provider);
-      return;
-    }
 
     // Trên Web cần cấu hình Firebase API key
     if (!Capacitor.isNativePlatform() && !isFirebaseConfigured()) {
@@ -232,15 +219,15 @@ export default function Auth() {
     try {
       if (canRedirectSocialAuth()) {
         sessionStorage.setItem('finora:oauth-redirect', provider);
-        await startSocialAuthRedirect(provider);
+        await startSocialAuthRedirect();
         return;
       }
-      const socialUser = provider === 'google' ? await signInWithGoogle() : await signInWithFacebook();
+      const socialUser = await signInWithGoogle();
       await finishSocialAuth(provider, socialUser);
     } catch (err: any) {
       if (!Capacitor.isNativePlatform()) sessionStorage.removeItem('finora:oauth-redirect');
       console.error(`Social auth ${provider} error:`, err);
-      const errMsg = err?.message || `Đã xảy ra lỗi khi xác thực bằng ${provider === 'google' ? 'Google' : 'Facebook'}. Vui lòng thử lại.`;
+      const errMsg = err?.message || 'Đã xảy ra lỗi khi xác thực bằng Google. Vui lòng thử lại.';
       setError(errMsg);
       if (isNativeAndroid && provider === 'google' && !errMsg.includes('Đã hủy')) {
         setGoogleFallback(true);
@@ -742,14 +729,13 @@ export default function Auth() {
             >
               Đang đăng nhập cho <b>Ứng dụng Android Finora</b>.
               {requestedProvider === 'google' && ' Chọn Google bên dưới để tiếp tục.'}
-              {requestedProvider === 'facebook' && ' Chọn Facebook bên dưới để tiếp tục.'}
             </Alert>
           )}
 
           {/* Social Sign-in Buttons */}
           {(mode === 'login' || mode === 'register') && (
             <Box sx={{ mb: 2 }}>
-              <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.25, mb: 1.2 }}>
+              <Box sx={{ display: 'grid', gridTemplateColumns: '1fr', gap: 1.25, mb: 1.2 }}>
                 <Button
                   fullWidth
                   variant="outlined"
@@ -775,30 +761,6 @@ export default function Auth() {
                   {socialLoading === 'google' ? 'Đang kết nối...' : 'Google'}
                 </Button>
 
-                <Button
-                  fullWidth
-                  variant="outlined"
-                  onClick={() => handleSocialAuth('facebook')}
-                  disabled={submitting || socialLoading !== null}
-                  startIcon={socialLoading === 'facebook' ? <CircularProgress size={16} color="inherit" /> : <FacebookIcon />}
-                  sx={{
-                    height: 46,
-                    borderRadius: '8px',
-                    borderColor: 'var(--border-subtle)',
-                    color: 'text.primary',
-                    bgcolor: 'background.paper',
-                    fontWeight: 600,
-                    fontSize: 12,
-                    textTransform: 'none',
-                    boxShadow: 'none',
-                    '&:hover': {
-                      bgcolor: 'action.hover',
-                      borderColor: '#1877F2'
-                    }
-                  }}
-                >
-                  {socialLoading === 'facebook' ? 'Đang kết nối...' : 'Facebook'}
-                </Button>
               </Box>
 
               {isNativeAndroid && (

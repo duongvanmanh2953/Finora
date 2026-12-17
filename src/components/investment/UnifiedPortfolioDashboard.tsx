@@ -28,6 +28,7 @@ import ShieldRounded from '@mui/icons-material/ShieldRounded';
 
 import { useFinance } from '../../store';
 import { money, todayKey } from '../../lib/finance';
+import { formatVnDate } from '../../lib/dateUtils';
 import { recordInvestmentSnapshot } from '../../lib/investmentHistory';
 import { AssetLogoBadge } from '../../lib/brandBadges';
 import {
@@ -146,6 +147,7 @@ export function UnifiedPortfolioDashboard({
         if (assetClassFilter === 'SAVINGS' && asset.assetClass !== 'savings' && !asset.annualYieldRate) return false;
         if (assetClassFilter === 'REAL_ESTATE' && asset.assetClass !== 'real_estate') return false;
         if (assetClassFilter === 'CRYPTO' && asset.assetClass !== 'crypto') return false;
+        if (assetClassFilter === 'CURRENCY' && asset.assetClass !== 'currency') return false;
         if (assetClassFilter === 'OTHER' && asset.assetClass !== 'custom') return false;
       }
 
@@ -538,6 +540,7 @@ export function UnifiedPortfolioDashboard({
             { id: 'BOND', label: 'Trái phiếu' },
             { id: 'REAL_ESTATE', label: 'Bất động sản' },
             { id: 'CRYPTO', label: 'Crypto' },
+            { id: 'CURRENCY', label: 'Ngoại tệ' },
             { id: 'OTHER', label: 'Tài sản khác' }
           ].map(c => (
             <Chip
@@ -662,7 +665,7 @@ export function UnifiedPortfolioDashboard({
                     </Typography>
                   </Box>
 
-                  {['stock', 'fund', 'etf', 'gold', 'crypto'].includes(asset.assetClass) && <Box sx={{ p: 1, borderRadius: 1, bgcolor: 'action.hover' }}>
+                  {['stock', 'fund', 'etf', 'gold', 'crypto', 'currency'].includes(asset.assetClass) && <Box sx={{ p: 1, borderRadius: 1, bgcolor: 'action.hover' }}>
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, alignItems: 'baseline' }}>
                       <Typography variant="caption" color="text.secondary">Giá vốn / {asset.unit || 'đơn vị'}</Typography>
                       <Typography variant="caption" sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}><PrivateAmount>{money(asset.calculatedCostPerUnit)}</PrivateAmount></Typography>
@@ -674,7 +677,7 @@ export function UnifiedPortfolioDashboard({
                       </Typography>
                     </Box>
                     <Tooltip title={asset.freshness === 'reference' ? 'Giá trong danh mục chỉ để tham khảo, không phải báo giá trực tiếp.' : `Nguồn giá: ${asset.freshnessLabel}`}>
-                      <Chip size="small" variant="outlined" label={`${asset.freshnessLabel}${asset.freshness === 'reference' ? ' · không live' : asset.updatedAt ? ` · ${asset.updatedAt}` : ''}`} sx={{ mt: .75, height: 22, fontSize: 10 }} />
+                      <Chip size="small" variant="outlined" label={`${asset.freshnessLabel}${asset.freshness === 'reference' ? ' · không live' : asset.updatedAt ? ` · ${formatVnDate(asset.updatedAt)}` : ''}`} sx={{ mt: .75, height: 22, fontSize: 10 }} />
                     </Tooltip>
                   </Box>}
 
@@ -771,7 +774,7 @@ export function UnifiedPortfolioDashboard({
                     </Button>
                   ) : (
                     <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.7rem' }}>
-                      Cập nhật: {asset.updatedAt || 'Hôm nay'}
+                      Cập nhật: {asset.updatedAt ? formatVnDate(asset.updatedAt) : 'Hôm nay'}
                     </Typography>
                   )}
 

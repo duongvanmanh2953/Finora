@@ -78,11 +78,11 @@ public class BankNotificationListenerService extends NotificationListenerService
         if (combined.isEmpty()) return;
 
         // On-device parsing for debit / expense transaction
-        boolean isDebit = combined.contains("-") ||
-                combined.toLowerCase().contains("trừ") ||
-                combined.toLowerCase().contains("thanh toán") ||
-                combined.toLowerCase().contains("chuyển khoản");
-        boolean isCredit = combined.contains("+") || combined.toLowerCase().contains("nhận tiền") || combined.toLowerCase().contains("cộng tiền");
+        String normalized = combined.toLowerCase();
+        // Prefer explicit incoming-transfer phrases: incoming notices may also mention
+        // "chuyển khoản", which must not be misclassified as an outgoing payment.
+        boolean isCredit = normalized.contains("nhận tiền") || normalized.contains("cộng tiền") || normalized.contains("ghi có") || normalized.contains("tien vao") || normalized.contains("tiền vào");
+        boolean isDebit = !isCredit && (combined.contains("-") || normalized.contains("trừ") || normalized.contains("thanh toán") || normalized.contains("chuyển khoản") || normalized.contains("ghi nợ") || normalized.contains("tiền ra"));
         if (!isDebit && !isCredit) {
             return;
         }

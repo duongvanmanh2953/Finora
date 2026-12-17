@@ -81,7 +81,6 @@ export function AdminSystemHealthView() {
     ['Gemini', configured(services.gemini)],
     ['Resend Email', configured(services.email)],
     ['Google OAuth', configured(services.googleOAuth)],
-    ['Facebook OAuth', configured(services.facebookOAuth)],
     ['payOS', !services.payOS.enabled || !services.payOS.paymentsEnabled || !services.payOS.legalApproved
       ? 'Chưa mở thanh toán' : configured(services.payOS.credentialsConfigured)],
     ['Dữ liệu thị trường', finnhubHealth?.status ?? 'Chưa có kết quả kiểm tra']

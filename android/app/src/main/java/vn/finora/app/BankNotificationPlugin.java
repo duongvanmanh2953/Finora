@@ -2,6 +2,7 @@ package vn.finora.app;
 
 import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.provider.Settings;
@@ -15,6 +16,12 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import org.json.JSONArray;
+import org.json.JSONObject;
+import android.app.AlarmManager;
+import android.app.PendingIntent;
+import java.text.SimpleDateFormat;
+import java.util.Calendar;
+import java.util.Locale;
 
 @CapacitorPlugin(name = "BankNotification")
 public class BankNotificationPlugin extends Plugin {
@@ -68,6 +75,56 @@ public class BankNotificationPlugin extends Plugin {
             getContext().getSharedPreferences("finora_bank_events", Context.MODE_PRIVATE).edit().putString("events", "[]").apply();
             JSObject result = new JSObject(); result.put("events", events); call.resolve(result);
         } catch (Exception error) { call.reject("Could not read queued bank events", error); }
+    }
+
+    @PluginMethod public void scheduleRecurringReminders(PluginCall call) {
+        JSONArray schedules = call.getArray("schedules");
+        if (schedules == null) { call.reject("Missing reminder schedules"); return; }
+        Context context = getContext();
+        AlarmManager alarms = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        SharedPreferences prefs = context.getSharedPreferences("finora_local_reminders", Context.MODE_PRIVATE);
+        try {
+            JSONArray old = new JSONArray(prefs.getString("ids", "[]"));
+            for (int i=0; i<old.length(); i++) cancelReminder(alarms, context, old.optString(i));
+            JSONArray ids = new JSONArray();
+            for (int i=0; i<schedules.length(); i++) {
+                JSONObject item = schedules.optJSONObject(i);
+                if (item == null || !item.optBoolean("active", false) || !"expense".equals(item.optString("type")) || item.optInt("reminderDaysBefore", 3) == 0) continue;
+                String id = item.optString("id");
+                if (id.isEmpty()) continue;
+                JSONObject stored = new JSONObject(prefs.getString("schedule:" + id, "{}"));
+                String incomingDate = item.optString("nextDate");
+                if (stored.length() > 0 && incomingDate.equals(stored.optString("sourceNextDate"))) {
+                    item.put("nextDate", stored.optString("nextDate", incomingDate));
+                }
+                item.put("sourceNextDate", incomingDate);
+                prefs.edit().putString("schedule:" + id, item.toString()).apply();
+                ids.put(id);
+                setReminder(alarms, context, item);
+            }
+            prefs.edit().putString("ids", ids.toString()).apply();
+            call.resolve();
+        } catch (Exception error) { call.reject("Could not schedule reminders", error); }
+    }
+
+    static void setReminder(AlarmManager alarms, Context context, JSONObject item) throws Exception {
+        String id = item.getString("id");
+        String dueDate = item.getString("nextDate");
+        Calendar due = Calendar.getInstance();
+        due.setTime(new SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(dueDate));
+        due.add(Calendar.DAY_OF_YEAR, -Math.max(0, item.optInt("reminderDaysBefore", 3)));
+        due.set(Calendar.HOUR_OF_DAY, 9); due.set(Calendar.MINUTE, 0); due.set(Calendar.SECOND, 0); due.set(Calendar.MILLISECOND, 0);
+        if (due.getTimeInMillis() <= System.currentTimeMillis()) due.setTimeInMillis(System.currentTimeMillis() + 10_000L);
+        Intent intent = new Intent(context, LocalReminderReceiver.class).setAction("vn.finora.app.RECURRING_REMINDER:" + id);
+        intent.putExtra("id", id); intent.putExtra("dueDate", dueDate);
+        PendingIntent pending = PendingIntent.getBroadcast(context, id.hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, due.getTimeInMillis(), pending);
+    }
+
+    static void cancelReminder(AlarmManager alarms, Context context, String id) {
+        Intent intent = new Intent(context, LocalReminderReceiver.class).setAction("vn.finora.app.RECURRING_REMINDER:" + id);
+        PendingIntent pending = PendingIntent.getBroadcast(context, id.hashCode(), intent, PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
+        if (pending != null) { alarms.cancel(pending); pending.cancel(); }
     }
 
     @Override public void handleOnDestroy() {

@@ -37,7 +37,8 @@ import {
   Sparkles,
   Briefcase,
   Users,
-  ReceiptText
+  ReceiptText,
+  History
 } from 'lucide-react';
 import { BankNotificationMonitor } from './family/BankNotificationSuggestions';
 import {
@@ -91,6 +92,7 @@ const navOverview: NavItemConfig[] = [
 
 const navFinance: NavItemConfig[] = [
   { url: '/transactions', label: 'Giao dịch', icon: ArrowLeftRight },
+  { url: '/history', label: 'Lịch sử hoạt động', icon: History },
   { url: '/recurring', label: 'Khoản cố định', icon: CalendarClock },
   { url: '/accounts', label: 'Tài khoản & Ví', icon: Wallet },
   { url: '/family/funds', label: 'Quỹ chung', icon: Users },
@@ -102,7 +104,7 @@ const navFinance: NavItemConfig[] = [
 const navWealth: NavItemConfig[] = [
   { url: '/assets', label: 'Tài sản & Đầu tư', icon: TrendingUp, isPro: true },
   { url: '/savings', label: 'Mục tiêu tiết kiệm', icon: Target },
-  { url: '/debts', label: 'Quản lý nợ & Cho vay', icon: HandCoins }
+  { url: '/debts', label: 'Vay & Nợ tài chính', icon: HandCoins }
 ];
 
 const navSystem: NavItemConfig[] = [

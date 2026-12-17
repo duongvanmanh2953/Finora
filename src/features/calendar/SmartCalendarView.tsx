@@ -33,7 +33,9 @@ import {
   Sparkles,
   CalendarDays,
   CalendarClock,
-  Play
+  Play,
+  ArrowDownLeft,
+  ArrowUpRight
 } from 'lucide-react';
 import { format, addMonths, subMonths, parseISO } from 'date-fns';
 import { vi } from 'date-fns/locale';
@@ -1012,7 +1014,7 @@ export function SmartCalendarView({
                     }
                   }}
                 >
-                  + Thu nhập
+                  <><ArrowDownLeft size={16} aria-hidden="true" /> Thu nhập</>
                 </Button>
                 <Button
                   onClick={() => {
@@ -1038,7 +1040,7 @@ export function SmartCalendarView({
                     }
                   }}
                 >
-                  + Chi tiêu
+                  <><ArrowUpRight size={16} aria-hidden="true" /> Chi tiêu</>
                 </Button>
               </Box>
 
@@ -1121,7 +1123,7 @@ export function SmartCalendarView({
                       Chưa có giao dịch trong ngày này
                     </Typography>
                     <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.78rem' }}>
-                      Nhấn nút "+ Chi tiêu" hoặc "+ Thu nhập" phía trên để ghi nhận ngay
+                      Nhấn nút Chi tiêu hoặc Thu nhập phía trên để ghi nhận ngay
                     </Typography>
                   </Box>
                 ) : (
@@ -1402,7 +1404,7 @@ export function SmartCalendarView({
                     }
                   }}
                 >
-                  + Thu nhập
+                  <><ArrowDownLeft size={16} aria-hidden="true" /> Thu nhập</>
                 </Button>
                 <Button
                   onClick={() => {
@@ -1428,7 +1430,7 @@ export function SmartCalendarView({
                     }
                   }}
                 >
-                  + Chi tiêu
+                  <><ArrowUpRight size={16} aria-hidden="true" /> Chi tiêu</>
                 </Button>
               </Box>
 
@@ -1511,7 +1513,7 @@ export function SmartCalendarView({
                       Chưa có giao dịch trong ngày này
                     </Typography>
                     <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.78rem' }}>
-                      Nhấn nút "+ Chi tiêu" hoặc "+ Thu nhập" phía trên để ghi nhận ngay
+                      Nhấn nút Chi tiêu hoặc Thu nhập phía trên để ghi nhận ngay
                     </Typography>
                   </Box>
                 ) : (

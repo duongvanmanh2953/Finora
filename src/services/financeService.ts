@@ -281,7 +281,7 @@ export interface FinanceService {
   startGuestSession(): Promise<FinanceData>;
   registerUser(name: string, email: string, password?: string): Promise<FinanceData>;
   loginUser(email: string, password?: string): Promise<FinanceData>;
-  oauthLoginUser(name: string, email: string, provider: string, idToken: string): Promise<FinanceData>;
+  oauthLoginUser(name: string, email: string, provider: 'google', idToken: string): Promise<FinanceData>;
   logoutUser(): Promise<void>;
 }
 
@@ -886,7 +886,7 @@ export const mockFinanceService: FinanceService = {
     }
   },
 
-  async oauthLoginUser(name: string, email: string, provider = 'google', idToken = ''): Promise<FinanceData> {
+  async oauthLoginUser(name: string, email: string, provider: 'google' = 'google', idToken = ''): Promise<FinanceData> {
     const trimmedEmail = email.trim().toLowerCase();
     const cleanName = (name || trimmedEmail.split('@')[0]).trim();
     const guestMigration = await getGuestMigrationData();

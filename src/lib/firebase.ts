@@ -2,7 +2,6 @@ import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
 import {
   getAuth,
   GoogleAuthProvider,
-  FacebookAuthProvider,
   signInWithPopup,
   signInWithRedirect,
   getRedirectResult,
@@ -65,28 +64,24 @@ export function getFirebaseAuth(): Auth | null {
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
-export const facebookProvider = new FacebookAuthProvider();
-facebookProvider.addScope('email');
-facebookProvider.addScope('public_profile');
-
 export interface SocialAuthUser {
   uid: string;
   email: string;
   displayName: string;
   photoURL?: string | null;
-  providerId: 'google.com' | 'facebook.com';
+  providerId: 'google.com';
   idToken: string;
 }
 
-async function socialProfile(user: User, provider: 'google' | 'facebook'): Promise<SocialAuthUser> {
-  const email = user.email || (provider === 'facebook' ? `${user.uid}@facebook.user` : '');
+async function socialProfile(user: User): Promise<SocialAuthUser> {
+  const email = user.email || '';
   if (!email) throw new Error('Tài khoản Google của bạn không cung cấp địa chỉ email hợp lệ.');
   return {
     uid: user.uid,
     email,
     displayName: user.displayName || email.split('@')[0],
     photoURL: user.photoURL,
-    providerId: provider === 'google' ? 'google.com' : 'facebook.com',
+    providerId: 'google.com',
     idToken: await user.getIdToken()
   };
 }
@@ -97,10 +92,10 @@ export function canRedirectSocialAuth(): boolean {
     window.matchMedia('(pointer: coarse)').matches;
 }
 
-export async function startSocialAuthRedirect(provider: 'google' | 'facebook'): Promise<void> {
+export async function startSocialAuthRedirect(): Promise<void> {
   const firebaseAuth = getFirebaseAuth();
   if (!firebaseAuth) throw new Error('Dịch vụ đăng nhập chưa được cấu hình.');
-  await signInWithRedirect(firebaseAuth, provider === 'google' ? googleProvider : facebookProvider);
+  await signInWithRedirect(firebaseAuth, googleProvider);
 }
 
 export async function readSocialAuthRedirect() {
@@ -108,9 +103,7 @@ export async function readSocialAuthRedirect() {
   if (!firebaseAuth) return null;
   const result = await getRedirectResult(firebaseAuth);
   if (!result) return null;
-  const provider = result.providerId === 'facebook.com' ? 'facebook' :
-    result.providerId === 'google.com' ? 'google' : null;
-  return provider ? { provider, user: await socialProfile(result.user, provider) } : null;
+  return result.providerId === 'google.com' ? { provider: 'google' as const, user: await socialProfile(result.user) } : null;
 }
 
 /**
@@ -181,29 +174,9 @@ export async function signInWithGoogle(): Promise<SocialAuthUser> {
 
   try {
     const credential: UserCredential = await signInWithPopup(firebaseAuth, googleProvider);
-    return await socialProfile(credential.user, 'google');
+    return await socialProfile(credential.user);
   } catch (err: any) {
     handleFirebaseError(err, 'Google');
-    throw err;
-  }
-}
-
-/**
- * Đăng nhập/Đăng ký bằng Facebook Popup
- */
-export async function signInWithFacebook(): Promise<SocialAuthUser> {
-  const firebaseAuth = getFirebaseAuth();
-  if (!firebaseAuth) {
-    throw new Error(
-      'Firebase chưa được cấu hình! Vui lòng cấu hình VITE_FIREBASE_API_KEY, VITE_FIREBASE_AUTH_DOMAIN, VITE_FIREBASE_PROJECT_ID, VITE_FIREBASE_APP_ID vào file .env.'
-    );
-  }
-
-  try {
-    const credential: UserCredential = await signInWithPopup(firebaseAuth, facebookProvider);
-    return await socialProfile(credential.user, 'facebook');
-  } catch (err: any) {
-    handleFirebaseError(err, 'Facebook');
     throw err;
   }
 }

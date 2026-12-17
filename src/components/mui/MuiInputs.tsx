@@ -117,6 +117,7 @@ export function MuiNumberInput({
 
   return (
     <TextField
+      {...rest}
       fullWidth
       size="small"
       variant="outlined"
@@ -148,7 +149,6 @@ export function MuiNumberInput({
           }
         }
       }}
-      {...rest}
     />
   );
 }
@@ -159,6 +159,7 @@ export interface MuiCurrencyInputProps extends Omit<TextFieldProps, 'onChange'> 
   showDenominations?: boolean;
   showCalculator?: boolean;
   conceal?: boolean;
+  fitContent?: boolean;
 }
 
 export function MuiCurrencyInput({
@@ -167,6 +168,7 @@ export function MuiCurrencyInput({
   showDenominations = true,
   showCalculator = true,
   conceal = false,
+  fitContent = false,
   label = 'Số tiền',
   ...rest
 }: MuiCurrencyInputProps) {
@@ -225,11 +227,12 @@ export function MuiCurrencyInput({
   }, [numericVal, showDenominations]);
 
   return (
-    <Box sx={{ width: '100%' }}>
+    <Box sx={{ width: fitContent ? 'fit-content' : '100%', maxWidth: '100%', minWidth: 0 }}>
       <TextField
+        {...rest}
         fullWidth
         size="small"
-        label={label}
+        label={typeof label === 'string' ? label.replace(/\s*\(\s*₫\s*\)/g, '').trim() : label}
         type={conceal ? 'password' : 'text'}
         value={activeDisplay}
         onChange={handleChange}
@@ -267,7 +270,6 @@ export function MuiCurrencyInput({
             }
           }
         }}
-        {...rest}
       />
       {suggestions.length > 0 && (
         <Box sx={{ display: 'flex', gap: 0.75, mt: 0.75, flexWrap: 'wrap', alignItems: 'center' }}>

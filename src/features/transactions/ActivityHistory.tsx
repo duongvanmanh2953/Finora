@@ -1,0 +1,50 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Box, Card, Chip, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { History, ArrowDownLeft, ArrowUpRight, PiggyBank, HandCoins, Users, TrendingUp } from 'lucide-react';
+import { useFinance } from '../../store';
+import { money } from '../../lib/finance';
+import { formatVnDate } from '../../lib/dateUtils';
+import { PageHead } from '../../components/ui';
+import { PrivateAmount } from '../../components/common/PrivateAmount';
+import { listFamilyWorkspaces } from '../../services/familyWorkspaceService';
+import type { FamilyWorkspace } from '../../types/familyWorkspace';
+import { VirtualizedList } from '../../components/ui/VirtualizedList';
+
+type Entry = { id: string; date: string; title: string; detail: string; amount: number; kind: string; icon: typeof History };
+
+export default function ActivityHistory() {
+  const data = useFinance(s => s.data)!;
+  const [filter, setFilter] = useState('all');
+  const [workspaces, setWorkspaces] = useState<FamilyWorkspace[]>([]);
+  useEffect(() => { let active = true; void listFamilyWorkspaces().then(items => { if (active) setWorkspaces(items); }).catch(() => undefined); return () => { active = false; }; }, [data.user.id]);
+  const entries = useMemo(() => {
+    const linkedIds = new Set(data.transactions.map(tx => tx.id));
+    const all: Entry[] = data.transactions.map(tx => ({ id: `tx:${tx.id}`, date: tx.date, title: tx.name, detail: `${tx.type === 'income' ? 'Thu nhập' : 'Chi tiêu'} · ${data.accounts.find(a => a.id === tx.accountId)?.name || 'Tài khoản'}`, amount: tx.amount, kind: 'transaction', icon: tx.type === 'income' ? ArrowDownLeft : ArrowUpRight }));
+    for (const debt of data.debts || []) for (const p of debt.payments || []) all.push({ id: `debt:${debt.id}:${p.id}`, date: p.date, title: debt.kind === 'owed' ? `Trả nợ · ${debt.name}` : `Thu nợ · ${debt.name}`, detail: p.note || 'Lịch sử thanh toán nợ', amount: p.amount, kind: 'debt', icon: HandCoins });
+    for (const goal of data.goals || []) for (const c of goal.contributions || []) all.push({ id: `goal:${goal.id}:${c.id}`, date: c.date, title: `Góp tiết kiệm · ${goal.name}`, detail: data.accounts.find(a => a.id === c.accountId)?.name || 'Mục tiêu tiết kiệm', amount: c.amount, kind: 'savings', icon: PiggyBank });
+    for (const tx of data.investmentTransactions || []) all.push({ id: `investment:${tx.id}`, date: tx.date, title: `${tx.type} · ${tx.symbol}`, detail: tx.note || 'Lịch sử đầu tư', amount: tx.totalAmount, kind: 'investment', icon: TrendingUp });
+    for (const contract of data.incomeContracts || []) for (const milestone of contract.milestones || []) if (milestone.status === 'received' && milestone.receivedDate && (!milestone.transactionId || !linkedIds.has(milestone.transactionId))) all.push({ id: `contract:${contract.id}:${milestone.id}`, date: milestone.receivedDate, title: `Thu theo hợp đồng · ${contract.title}`, detail: milestone.name, amount: milestone.amount, kind: 'transaction', icon: ArrowDownLeft });
+    for (const bill of data.billSplits || []) for (const share of bill.shares || []) if (share.paidAt && (!share.transactionId || !linkedIds.has(share.transactionId))) all.push({ id: `bill:${bill.id}:${share.id}`, date: share.paidAt, title: `Thanh toán chia bill · ${bill.name}`, detail: share.person, amount: share.paidAmount, kind: 'shared', icon: Users });
+    for (const fund of data.sharedFunds || []) {
+      for (const c of fund.contributions || []) if (c.paidAt && (!c.transactionId || !linkedIds.has(c.transactionId))) all.push({ id: `fund-in:${fund.id}:${c.id}`, date: c.paidAt, title: `Đóng góp quỹ · ${fund.name}`, detail: c.memberName, amount: c.amount, kind: 'shared', icon: Users });
+      for (const e of fund.expenses || []) if (!e.transactionId || !linkedIds.has(e.transactionId)) all.push({ id: `fund-out:${fund.id}:${e.id}`, date: e.date, title: `Chi quỹ · ${fund.name}`, detail: e.name, amount: e.amount, kind: 'shared', icon: Users });
+    }
+    for (const workspace of workspaces) {
+      for (const event of workspace.activityLog || []) all.push({ id: `wsaudit:${workspace.id}:${event.id}`, date: event.date.slice(0, 10), title: `${event.action === 'created' ? 'Tạo' : event.action === 'updated' ? 'Sửa' : 'Xóa'} · ${event.title}`, detail: `${event.entityType} · ${event.detail} · ${event.actor || 'Thành viên'} · ${workspace.name}`, amount: event.amount ?? event.previousAmount ?? 0, kind: 'audit', icon: History });
+      for (const bill of workspace.billSplits || []) for (const share of bill.shares || []) if (share.paidAt && (!share.transactionId || !linkedIds.has(share.transactionId))) all.push({ id: `wsbill:${workspace.id}:${bill.id}:${share.id}`, date: share.paidAt, title: `Thanh toán chia bill · ${bill.name}`, detail: `${share.person} · ${workspace.name}`, amount: share.paidAmount, kind: 'shared', icon: Users });
+      for (const fund of workspace.sharedFunds || []) {
+        for (const c of fund.contributions || []) if (c.paidAt && (!c.transactionId || !linkedIds.has(c.transactionId))) all.push({ id: `wsfund-in:${workspace.id}:${fund.id}:${c.id}`, date: c.paidAt, title: `Đóng góp quỹ · ${fund.name}`, detail: `${c.memberName} · ${workspace.name}`, amount: c.amount, kind: 'shared', icon: Users });
+        for (const e of fund.expenses || []) if (!e.transactionId || !linkedIds.has(e.transactionId)) all.push({ id: `wsfund-out:${workspace.id}:${fund.id}:${e.id}`, date: e.date, title: `Chi quỹ · ${fund.name}`, detail: `${e.name} · ${workspace.name}`, amount: e.amount, kind: 'shared', icon: Users });
+      }
+    }
+    for (const event of data.activityLog || []) all.push({ id: `audit:${event.id}`, date: event.date.slice(0, 10), title: `${event.action === 'created' ? 'Tạo' : event.action === 'updated' ? 'Sửa' : 'Xóa'} · ${event.title}`, detail: `${event.entityType} · ${event.detail} · ${event.actor || 'Bạn'}`, amount: event.amount ?? event.previousAmount ?? 0, kind: 'audit', icon: History });
+    return all.sort((a, b) => b.date.localeCompare(a.date));
+  }, [data, workspaces]);
+  const visible = filter === 'all' ? entries : entries.filter(item => item.kind === filter);
+  return <Box><PageHead eyebrow="NHẬT KÝ TÀI CHÍNH" title="Lịch sử hoạt động" subtitle="Giao dịch, trả nợ, góp tiết kiệm và hoạt động quỹ/bill được xếp chung theo thời gian." actions={<History size={22} />} />
+    <TextField select size="small" label="Loại hoạt động" value={filter} onChange={e => setFilter(e.target.value)} sx={{ mb: 2, minWidth: 200 }}>
+      <MenuItem value="all">Tất cả ({entries.length})</MenuItem><MenuItem value="transaction">Giao dịch & thu nhập</MenuItem><MenuItem value="debt">Nợ</MenuItem><MenuItem value="savings">Tiết kiệm</MenuItem><MenuItem value="investment">Đầu tư</MenuItem><MenuItem value="shared">Quỹ chung & chia bill</MenuItem><MenuItem value="audit">Nhật ký tạo, sửa, xóa</MenuItem>
+    </TextField>
+    {visible.length ? <VirtualizedList items={visible} getKey={item => item.id} estimateHeight={86} renderItem={item => { const Icon = item.icon; return <Card variant="outlined" sx={{ p: 1.5, mb: 1 }}><Stack direction="row" sx={{ alignItems: 'center', gap: 1.5 }}><Box sx={{ width: 38, height: 38, borderRadius: 2, bgcolor: 'action.hover', display: 'grid', placeItems: 'center', flexShrink: 0 }}><Icon size={18}/></Box><Box sx={{ flex: 1, minWidth: 0 }}><Typography sx={{ fontWeight: 650 }}>{item.title}</Typography><Typography variant="caption" color="text.secondary">{formatVnDate(item.date)} · {item.detail}</Typography></Box><Chip size="small" color={item.kind === 'transaction' ? 'default' : 'info'} label={<PrivateAmount>{money(item.amount)}₫</PrivateAmount>} /></Stack></Card>; }} /> : <Card variant="outlined" sx={{ p: 3, textAlign: 'center' }}><Typography color="text.secondary">Chưa có hoạt động trong mục này.</Typography></Card>}
+  </Box>;
+}

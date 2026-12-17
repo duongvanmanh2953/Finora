@@ -5,6 +5,7 @@ import type { FinanceData, User } from '../../types';
 import type { FamilyWorkspace } from '../../types/familyWorkspace';
 import { seed } from '../../mocks/data';
 import { todayKey, uid } from '../../lib/finance';
+import { auditCollectionChanges } from '../../lib/activityAudit';
 import { hashPassword, verifyPassword, hashToken, generateSecureToken } from '../auth/security';
 
 export interface DbUser extends User {
@@ -595,7 +596,7 @@ class TichSanDatabase {
   public oauthLogin(
     name: string,
     email: string,
-    provider = 'google',
+    provider: 'google' = 'google',
     ip = '127.0.0.1',
     userAgent = 'Browser'
   ): { user: DbUser; accessToken: string; refreshToken: string; isNewUser: boolean } {
@@ -1005,8 +1006,15 @@ class TichSanDatabase {
     if (member.role === 'viewer') throw new Error('Quyền chỉ xem không được sửa dữ liệu.');
     if (workspace.version !== expectedVersion) throw new Error('Dữ liệu nhóm vừa được cập nhật. Tải lại rồi thử lại.');
     if (!Array.isArray(sharedFunds) || !Array.isArray(billSplits) || sharedFunds.length > 1000 || billSplits.length > 5000) throw new Error('Dữ liệu quỹ hoặc bill không hợp lệ.');
-    workspace.sharedFunds = sharedFunds as FamilyWorkspace['sharedFunds'];
-    workspace.billSplits = billSplits as FamilyWorkspace['billSplits'];
+    const nextFunds = sharedFunds as FamilyWorkspace['sharedFunds'];
+    const nextBills = billSplits as FamilyWorkspace['billSplits'];
+    const auditEvents = [
+      ...auditCollectionChanges(workspace.sharedFunds, nextFunds, 'Quỹ chung'),
+      ...auditCollectionChanges(workspace.billSplits, nextBills, 'Chia bill')
+    ].map(event => ({ ...event, actor: this.schema.users[userId]?.name || this.schema.users[userId]?.email }));
+    workspace.sharedFunds = nextFunds;
+    workspace.billSplits = nextBills;
+    workspace.activityLog = [...(workspace.activityLog || []), ...auditEvents].slice(-2000);
     workspace.version += 1; workspace.updatedAt = new Date().toISOString();
     this.persist();
     return this.publicFamilyWorkspace(workspace);
@@ -1045,6 +1053,22 @@ class TichSanDatabase {
     share.status = 'paid';
     share.paidAt = todayKey();
     share.transactionId = transactionId;
+    workspace.version += 1; workspace.updatedAt = new Date().toISOString(); this.persist();
+    return this.publicFamilyWorkspace(workspace);
+  }
+
+  public acknowledgeWorkspaceBillShare(userId: string, workspaceId: string, billId: string, shareId: string): FamilyWorkspace {
+    this.reloadFromDiskIfNeeded();
+    const user = this.schema.users[userId];
+    const workspace = this.schema.familyWorkspaces?.[workspaceId];
+    const bill = workspace?.billSplits.find(item => item.id === billId);
+    const share = bill?.shares.find(item => item.id === shareId);
+    if (!user || !workspace?.members.some(member => member.userId === userId) || !share || share.email?.toLowerCase() !== user.email.toLowerCase()) throw new Error('Khoản bill này không thuộc tài khoản của bạn.');
+    if (share.status === 'paid' || share.status === 'accepted') return this.publicFamilyWorkspace(workspace);
+    const previousBills = structuredClone(workspace.billSplits);
+    share.status = 'accepted';
+    share.acceptedAt = todayKey();
+    workspace.activityLog = [...(workspace.activityLog || []), ...auditCollectionChanges(previousBills, workspace.billSplits, 'Chia bill đã đồng ý trả').map(event => ({ ...event, actor: user.name || user.email }))].slice(-2000);
     workspace.version += 1; workspace.updatedAt = new Date().toISOString(); this.persist();
     return this.publicFamilyWorkspace(workspace);
   }
@@ -1325,6 +1349,57 @@ class TichSanDatabase {
       this.checkTrialExpiry(u);
       return u;
     });
+  }
+
+  /** Replace local demo accounts atomically while preserving every administrator. */
+  public replaceAccountsForLocalDemo(
+    fixtures: Array<{ user: DbUser; financeData: FinanceData }>,
+    workspaces: FamilyWorkspace[] = []
+  ): void {
+    if (process.env.NODE_ENV === 'production') throw new Error('Demo account reset is disabled in production.');
+    this.reloadFromDiskIfNeeded();
+    const admins = Object.values(this.schema.users).filter(user => user.role === 'admin');
+    if (admins.length === 0) throw new Error('Refusing to reset accounts because no admin account exists.');
+    const adminIds = new Set(admins.map(user => user.id));
+    const fixtureIds = new Set<string>();
+    const fixtureEmails = new Set<string>();
+    for (const fixture of fixtures) {
+      const email = fixture.user.email.trim().toLowerCase();
+      if (!fixture.user.id || !email || adminIds.has(fixture.user.id) || fixtureIds.has(fixture.user.id) || fixtureEmails.has(email)) {
+        throw new Error('Demo fixture IDs and emails must be present and unique.');
+      }
+      fixtureIds.add(fixture.user.id);
+      fixtureEmails.add(email);
+      fixture.user.email = email;
+      fixture.financeData.user = fixture.user;
+    }
+
+    this.schema.users = Object.fromEntries(admins.map(user => [user.id, user]));
+    this.schema.financeData = Object.fromEntries(admins.flatMap(user => {
+      const finance = this.schema.financeData[user.id];
+      return finance ? [[user.id, finance]] : [];
+    }));
+    this.schema.sessions = Object.fromEntries(Object.entries(this.schema.sessions).filter(([, session]) => adminIds.has(session.userId)));
+    this.schema.refreshTokens = Object.fromEntries(Object.entries(this.schema.refreshTokens).filter(([, session]) => adminIds.has(session.userId)));
+    this.schema.nativeHandoffs = Object.fromEntries(Object.entries(this.schema.nativeHandoffs).filter(([, handoff]) => adminIds.has(handoff.userId)));
+    this.schema.orders = Object.fromEntries(Object.entries(this.schema.orders).filter(([, order]) => adminIds.has(order.userId)));
+    this.schema.familyWorkspaces = Object.fromEntries(workspaces.map(workspace => [workspace.id, { ...workspace, invitations: [] }]));
+
+    for (const fixture of fixtures) {
+      this.schema.users[fixture.user.id] = fixture.user;
+      this.schema.financeData[fixture.user.id] = fixture.financeData;
+    }
+    this.schema.auditLogs.unshift({
+      id: `aud-${crypto.randomUUID()}`,
+      admin: 'local_demo_seed',
+      action: 'LOCAL_DEMO_ACCOUNT_RESET',
+      resource: `preserved ${admins.length} admin; seeded ${fixtures.length} demo accounts`,
+      status: 'SUCCESS',
+      ip: '127.0.0.1',
+      time: new Date().toISOString(),
+      timestamp: Date.now()
+    });
+    this.persist();
   }
 
   public grantTrial(userId: string, days = 30): DbUser {

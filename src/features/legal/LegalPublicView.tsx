@@ -12,6 +12,7 @@ import {
 import { ArrowLeft, ShieldCheck, Scale, FileText } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { legalService } from '../../services/legalService';
+import { formatVnDate } from '../../lib/dateUtils';
 
 export default function LegalPublicView() {
   const navigate = useNavigate();
@@ -139,7 +140,7 @@ export default function LegalPublicView() {
                   sx={{ borderRadius: '6px', fontWeight: 600, bgcolor: 'action.hover' }}
                 />
                 <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.78rem' }}>
-                  Hiệu lực từ ngày: <strong>{currentDoc.effectiveDate}</strong> · Cập nhật lần cuối: <strong>{currentDoc.lastUpdated}</strong>
+                  Hiệu lực từ ngày: <strong>{formatVnDate(currentDoc.effectiveDate)}</strong> · Cập nhật lần cuối: <strong>{formatVnDate(currentDoc.lastUpdated)}</strong>
                 </Typography>
               </Box>
 

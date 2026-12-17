@@ -72,7 +72,7 @@ function summarize(data: FinanceData, conversation: Turn[]) {
     debt: {
       owed: debt.totalOwed,
       lent: debt.totalLent,
-      upcoming: debt.debts.sort((a, b) => a.dueDate.localeCompare(b.dueDate)).slice(0, 10)
+      upcoming: debt.debts.filter(item => item.dueDate).sort((a, b) => (a.dueDate || '').localeCompare(b.dueDate || '')).slice(0, 10)
         .map(({ kind, remaining, dueDate, isOverdue }) => ({ kind, remaining, dueDate, isOverdue }))
     },
     savings: savings.goals.slice(0, 10).map(({ target, current, percent, deadline }) => ({ target, current, percent, deadline }))

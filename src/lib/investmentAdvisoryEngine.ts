@@ -85,6 +85,8 @@ export function evaluateInvestmentAndFinances(data: FinanceData): {
       fundValue += curVal;
     } else if (item.assetClass === 'crypto') {
       cryptoValue += curVal;
+    } else if (item.assetClass === 'currency') {
+      // FX cash diversifies currency exposure; keep it outside the stock bucket.
     } else {
       stockValue += curVal;
     }
@@ -174,6 +176,7 @@ export function evaluateInvestmentAndFinances(data: FinanceData): {
   }
 
   // RECOMMENDATION 2: Asset Rebalancing & Safe Havens
+  // FX balances diversify currency exposure but should not be labeled as stock risk.
   const totalRisky = stockValue + cryptoValue;
   const riskyPct = totalInvestedValue > 0 ? Math.round((totalRisky / totalInvestedValue) * 100) : 0;
   if (riskyPct > 65 || totalInvestedValue === 0) {
@@ -330,8 +333,11 @@ export function evaluateInvestmentAndFinances(data: FinanceData): {
   }
 
   // RECOMMENDATION 6: Credit Card & High Interest Debt Clearance
-  if (creditDue > 0 || totalDebtOwed > 0) {
-    const totalLiabilities = creditDue + totalDebtOwed;
+  const highInterestDebt = debts
+    .filter(debt => debt.kind === 'owed' && debt.interestType !== 'none' && (debt.interestRate || 0) >= 10)
+    .reduce((sum, debt) => sum + debtRemaining(debt), 0);
+  if (creditDue > 0 || highInterestDebt > 0) {
+    const totalLiabilities = creditDue + highInterestDebt;
     recommendations.push({
       id: 'rec-debt-clearance',
       category: 'defense',
@@ -339,14 +345,37 @@ export function evaluateInvestmentAndFinances(data: FinanceData): {
       badge: 'Cắt giảm chi phí lãi',
       badgeColor: '#EF4444',
       title: 'Tất toán dứt điểm dư nợ thẻ tín dụng và các khoản vay lãi suất cao',
-      summary: `Tổng dư nợ đang gánh là ${new Intl.NumberFormat('vi-VN').format(totalLiabilities)} ₫. Lãi suất thẻ tín dụng có thể lên tới 28-36%/năm.`,
-      detailedInsight: 'Thanh toán nợ lãi suất cao là kênh đầu tư có lợi suất chắc chắn 100% bằng chính mức lãi suất bạn tránh phải trả. Áp dụng chiến lược Tuyết lăn (Snowball) để xử lý triệt để.',
-      impactMetric: 'Tránh phạt lãi 28-36%/năm',
+      summary: `Dư nợ thẻ và khoản vay từ 10%/năm đang theo dõi là ${new Intl.NumberFormat('vi-VN').format(totalLiabilities)} ₫.`,
+      detailedInsight: 'Ưu tiên kiểm tra dư nợ thẻ và khoản vay lãi cao. Trả thêm có thể giảm tiền lãi tương ứng, nhưng cần đối chiếu phí tất toán trước hạn và giữ đủ quỹ dự phòng.',
+      impactMetric: 'Giảm chi phí lãi vay',
       impactColor: '#EF4444',
       priority: 'high',
       actionLabel: 'Kiểm tra & Tất toán nợ',
       actionType: 'navigate',
       targetPath: creditDue > 0 ? '/accounts' : '/debts'
+    });
+  }
+
+  const overdueReceivables = debts.filter(debt =>
+    debt.kind === 'lent' && debt.dueDate && debt.dueDate < today.toISOString().slice(0, 10) && debtRemaining(debt) > 0
+  );
+  if (overdueReceivables.length) {
+    const overdueAmount = overdueReceivables.reduce((sum, debt) => sum + debtRemaining(debt), 0);
+    recommendations.push({
+      id: 'rec-debt-collection-overdue',
+      category: 'defense',
+      categoryLabel: 'PHÒNG THỦ & RỦI RO',
+      badge: 'Khoản phải thu quá hạn',
+      badgeColor: '#D97706',
+      title: `Theo dõi ${overdueReceivables.length} khoản cho vay đã quá ngày hẹn`,
+      summary: `Còn ${new Intl.NumberFormat('vi-VN').format(overdueAmount)} ₫ chưa thu. Nên xác nhận lịch trả mới với người vay và cập nhật ngày hẹn trong sổ.`,
+      detailedInsight: 'Khoản phải thu chưa chắc thu hồi đúng hạn. Tránh tính toàn bộ số dư này như tiền mặt sẵn dùng cho chi tiêu hoặc trả nợ.',
+      impactMetric: 'Cập nhật kế hoạch thu hồi',
+      impactColor: '#D97706',
+      priority: 'medium',
+      actionLabel: 'Mở sổ khoản vay',
+      actionType: 'navigate',
+      targetPath: '/debts'
     });
   }
 

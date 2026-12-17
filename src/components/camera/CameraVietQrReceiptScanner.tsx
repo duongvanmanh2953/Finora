@@ -906,9 +906,10 @@ Thanh toán thành công qua Thẻ / VietQR`;
                         height: 24,
                         objectFit: 'contain',
                         borderRadius: '4px',
-                        bgcolor: '#ffffff',
+                        bgcolor: 'background.paper',
                         p: 0.3,
-                        border: '1px solid rgba(0,0,0,0.08)',
+                        border: '1px solid',
+                        borderColor: 'divider',
                         flexShrink: 0
                       }}
                       onError={(e: any) => { e.target.style.display = 'none'; }}
@@ -1041,7 +1042,7 @@ Thanh toán thành công qua Thẻ / VietQR`;
                         component="img"
                         src={b.logo}
                         alt={b.shortName}
-                        sx={{ width: 20, height: 20, objectFit: 'contain', borderRadius: '4px', bgcolor: '#ffffff', p: 0.25, border: '1px solid rgba(0,0,0,0.06)', flexShrink: 0 }}
+                        sx={{ width: 20, height: 20, objectFit: 'contain', borderRadius: '4px', bgcolor: 'background.paper', p: 0.25, border: '1px solid', borderColor: 'divider', flexShrink: 0 }}
                         onError={(e: any) => { e.target.style.display = 'none'; }}
                       />
                       <Typography

@@ -225,7 +225,7 @@ export function AdminLegalView() {
           <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
             <Chip size="small" label={`Phiên bản ${previewDoc?.version}`} />
             <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-              Hiệu lực: {previewDoc?.effectiveDate} · Cập nhật: {previewDoc?.lastUpdated}
+              Hiệu lực: {previewDoc?.effectiveDate ? formatVnDate(previewDoc.effectiveDate) : '—'} · Cập nhật: {previewDoc?.lastUpdated ? formatVnDate(previewDoc.lastUpdated) : '—'}
             </Typography>
           </Box>
           <Box

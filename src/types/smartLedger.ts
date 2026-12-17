@@ -26,6 +26,7 @@ export type WealthAssetCategory =
   | 'BUSINESS_EQUITY'     // Góp vốn kinh doanh / Cổ phần tư nhân
   | 'P2P_LENDING'         // Cho vay cá nhân / P2P
   | 'CRYPTO'              // Tài sản số
+  | 'FOREIGN_CURRENCY'   // Tiền mặt hoặc tiền gửi ngoại tệ
   | 'INSURANCE_CASH_VAL'  // Bảo hiểm có giá trị hoàn lại
   | 'OTHER';              // Tài sản khác
 

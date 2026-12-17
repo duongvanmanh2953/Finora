@@ -135,10 +135,13 @@ export interface Debt {
   id: string;
   name: string;
   kind: 'owed' | 'lent';
+  sourceType?: 'bank' | 'credit_card' | 'installment' | 'personal' | 'pawn' | 'other';
   principal: Money;
   startDate: string;
-  dueDate: string;
+  /** Empty or undefined means the debt has no fixed maturity date. */
+  dueDate?: string;
   interestRate?: number;
+  interestType?: 'none' | 'simple' | 'compound';
   minimumPayment?: Money;
   payments: DebtPayment[];
 }
@@ -168,8 +171,10 @@ export type AssetClass =
   | 'gold'
   | 'savings'
   | 'crypto'
+  | 'currency'
   | 'real_estate'
   | 'custom';
+export type ForeignCurrencyCode = 'USD' | 'EUR' | 'JPY' | 'AUD' | 'GBP' | 'SGD' | 'CAD';
 
 export type InvestmentTxType =
   | 'BUY'
@@ -219,6 +224,8 @@ export interface InvestmentAsset {
   symbol: string;
   name: string;
   assetClass: AssetClass;
+  /** Foreign currency code for cash holdings. Market value is stored in VND per unit. */
+  currencyCode?: ForeignCurrencyCode;
   quantity: number;
   totalCostBasis: Money;
   currentUnitPrice: Money;
@@ -354,9 +361,11 @@ export interface BillSplit {
   date: string;
   paidBy: string;
   accountId: string;
+  /** Bank account selected by the bill owner to receive repayments through per-person VietQR. */
+  paymentAccountId?: string;
   receiptUrl?: string;
   fundId?: string;
-  shares: Array<{ id: string; person: string; email?: string; userId?: string; amount: Money; status: 'owed' | 'partial' | 'paid'; paidAmount: Money; paidAt?: string; transactionId?: string }>;
+  shares: Array<{ id: string; person: string; email?: string; userId?: string; amount: Money; status: 'owed' | 'accepted' | 'partial' | 'paid'; paidAmount: Money; acceptedAt?: string; paidAt?: string; transactionId?: string }>;
   transactionId?: string;
   paymentAccount?: { bankCode?: string; bankBin?: string; accountNumber: string; accountHolderName?: string };
 }
@@ -461,6 +470,8 @@ export interface FinanceData {
   debts: Debt[];
   recurring: RecurringTransaction[];
   notifications: Notification[];
+  /** Client-side audit trail for edits and deletions across personal finance records. */
+  activityLog?: FinanceActivityEvent[];
   quickTemplates: QuickTemplate[];
   investments?: InvestmentAsset[];
   investmentTransactions?: InvestmentTransaction[];
@@ -479,4 +490,17 @@ export interface FinanceData {
   onboardingCompleted?: boolean;
   onboardingProfile?: { household: 'personal' | 'family' | 'group'; priorities: string[]; wantsSharedFund: boolean };
   server_version?: number;
+}
+
+export interface FinanceActivityEvent {
+  id: string;
+  date: string;
+  entityType: string;
+  entityId: string;
+  action: 'created' | 'updated' | 'deleted';
+  title: string;
+  detail: string;
+  actor?: string;
+  previousAmount?: Money;
+  amount?: Money;
 }

@@ -116,7 +116,7 @@ export default function Settings() {
     { url: '/categories', label: 'Danh mục thu chi', category: 'Tài chính' },
     { url: '/assets', label: 'Tài sản & Đầu tư', category: 'Tài sản & Đầu tư' },
     { url: '/savings', label: 'Mục tiêu tiết kiệm', category: 'Tài sản & Đầu tư' },
-    { url: '/debts', label: 'Quản lý nợ & Cho vay', category: 'Tài sản & Đầu tư' },
+    { url: '/debts', label: 'Vay & Nợ tài chính', category: 'Tài sản & Đầu tư' },
     { url: '/reports', label: 'Báo cáo & Phân tích', category: 'Hệ thống' },
     { url: '/pricing', label: 'Bảng giá & Gói cước', category: 'Hệ thống' },
     { url: '/settings', label: 'Cài đặt hệ thống', category: 'Hệ thống' }

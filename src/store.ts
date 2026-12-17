@@ -3,6 +3,7 @@ import type { FinanceData } from './types';
 import { mockFinanceService, getAuthToken } from './services/financeService';
 import { networkManager, type NetworkState } from './lib/offline/networkStatus';
 import { outboxManager } from './lib/offline/outboxManager';
+import { auditCollectionChanges } from './lib/activityAudit';
 
 export interface ToastInfo {
   message: string;
@@ -36,7 +37,7 @@ interface State {
   closePricing: () => void;
   register: (name: string, email: string, password?: string) => Promise<void>;
   login: (email: string, password?: string) => Promise<void>;
-  oauthLogin: (name: string, email: string, provider: string, idToken: string) => Promise<void>;
+  oauthLogin: (name: string, email: string, provider: 'google', idToken: string) => Promise<void>;
   startGuest: () => Promise<void>;
   logout: () => Promise<void>;
 }
@@ -77,7 +78,7 @@ export const useFinance = create<State>((set, get) => {
     data: null,
     loading: true,
     error: null,
-    theme: (typeof localStorage !== 'undefined' && localStorage.getItem('finora:theme') as 'light' | 'dark') || 'light',
+    theme: (typeof localStorage !== 'undefined' && localStorage.getItem('finora:theme') as 'light' | 'dark') || 'dark',
     balanceVisible: typeof localStorage !== 'undefined' && localStorage.getItem('finora:balance-visible') === 'true',
     toast: null,
     lastSnapshot: null,
@@ -117,6 +118,17 @@ export const useFinance = create<State>((set, get) => {
     if (!previous) return false;
     const clonedPrev = structuredClone(previous);
     const next = fn(structuredClone(previous));
+    const auditedCollections: Array<[string, unknown[] | undefined, unknown[] | undefined]> = [
+      ['Tài khoản', previous.accounts, next.accounts], ['Danh mục', previous.categories, next.categories],
+      ['Giao dịch', previous.transactions, next.transactions], ['Ngân sách', previous.budgets, next.budgets],
+      ['Mục tiêu tiết kiệm', previous.goals, next.goals], ['Khoản nợ', previous.debts, next.debts],
+      ['Khoản định kỳ', previous.recurring, next.recurring], ['Tài sản đầu tư', previous.investments, next.investments],
+      ['Lệnh đầu tư', previous.investmentTransactions, next.investmentTransactions], ['Kỳ lương', previous.payrolls, next.payrolls],
+      ['Hợp đồng thu nhập', previous.incomeContracts, next.incomeContracts], ['Thanh toán QR', previous.paymentIntents, next.paymentIntents],
+      ['Quỹ chung', previous.sharedFunds, next.sharedFunds], ['Chia bill', previous.billSplits, next.billSplits]
+    ];
+    const auditEvents = auditedCollections.flatMap(([type, before, after]) => auditCollectionChanges(before, after, type).map(event => ({ ...event, actor: previous.user.name || previous.user.email })));
+    next.activityLog = [...(previous.activityLog || []), ...auditEvents].slice(-2000);
     try {
       await mockFinanceService.save(next);
       const isOffline = typeof navigator !== 'undefined' && !navigator.onLine;
@@ -155,11 +167,19 @@ export const useFinance = create<State>((set, get) => {
 
   undo: async () => {
     const snapshot = get().lastSnapshot;
+    const current = get().data;
     if (!snapshot) return;
     try {
-      await mockFinanceService.save(snapshot);
+      const undoCollections: Array<[string, unknown[] | undefined, unknown[] | undefined]> = [
+        ['Giao dịch', current?.transactions, snapshot.transactions], ['Khoản nợ', current?.debts, snapshot.debts],
+        ['Mục tiêu tiết kiệm', current?.goals, snapshot.goals], ['Quỹ chung', current?.sharedFunds, snapshot.sharedFunds],
+        ['Chia bill', current?.billSplits, snapshot.billSplits]
+      ];
+      const inverseEvents = undoCollections.flatMap(([type, before, after]) => auditCollectionChanges(before, after, type).map(event => ({ ...event, detail: `Hoàn tác: ${event.detail}`, actor: current?.user.name || current?.user.email })));
+      const restored = { ...snapshot, activityLog: [...(current?.activityLog || snapshot.activityLog || []), ...inverseEvents].slice(-2000) };
+      await mockFinanceService.save(restored);
       set({
-        data: snapshot,
+        data: restored,
         lastSnapshot: null,
         toast: { message: 'Đã hoàn tác thao tác vừa rồi', severity: 'info' }
       });
@@ -216,7 +236,7 @@ export const useFinance = create<State>((set, get) => {
     }
   },
 
-  oauthLogin: async (name: string, email: string, provider = 'google', idToken = '') => {
+  oauthLogin: async (name: string, email: string, provider: 'google' = 'google', idToken = '') => {
     try {
       const nextData = await mockFinanceService.oauthLoginUser(name, email, provider, idToken);
       set({ data: nextData, error: null });

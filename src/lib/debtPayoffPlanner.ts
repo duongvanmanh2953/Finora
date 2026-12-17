@@ -26,7 +26,10 @@ export function calculateDebtPayoffPlan(
       id: debt.id,
       name: debt.name,
       balance: debtRemaining(debt),
+      principalBalance: debtRemaining(debt),
+      accruedInterest: 0,
       rate: Math.max(0, debt.interestRate || 0),
+      interestType: debt.interestType || ((debt.interestRate || 0) > 0 ? 'compound' as const : 'none' as const),
       minimum: Math.max(0, debt.minimumPayment || 0)
     }))
     .filter(debt => debt.balance > 0);
@@ -45,8 +48,13 @@ export function calculateDebtPayoffPlan(
     const active = balances.filter(debt => debt.balance > 0);
     let monthInterest = 0;
     for (const debt of active) {
-      const interest = Math.round(debt.balance * debt.rate / 100 / 12);
-      debt.balance += interest;
+      const interest = debt.interestType === 'none' ? 0 : Math.round(
+        (debt.interestType === 'simple' ? debt.principalBalance : debt.balance) * debt.rate / 100 / 12
+      );
+      if (debt.interestType === 'simple') {
+        debt.accruedInterest += interest;
+        debt.balance = debt.principalBalance + debt.accruedInterest;
+      } else debt.balance += interest;
       monthInterest += interest;
     }
     totalInterest += monthInterest;
@@ -54,7 +62,15 @@ export function calculateDebtPayoffPlan(
     let remainingBudget = monthlyBudget;
     for (const debt of active) {
       const payment = Math.min(debt.balance, debt.minimum, remainingBudget);
-      debt.balance -= payment;
+      if (debt.interestType === 'simple') {
+        const paidInterest = Math.min(debt.accruedInterest, payment);
+        debt.accruedInterest -= paidInterest;
+        debt.principalBalance = Math.max(0, debt.principalBalance - (payment - paidInterest));
+        debt.balance = debt.principalBalance + debt.accruedInterest;
+      } else {
+        debt.balance -= payment;
+        debt.principalBalance = debt.balance;
+      }
       remainingBudget -= payment;
       totalPaid += payment;
     }
@@ -66,7 +82,15 @@ export function calculateDebtPayoffPlan(
     for (const debt of priority) {
       if (remainingBudget <= 0) break;
       const payment = Math.min(debt.balance, remainingBudget);
-      debt.balance -= payment;
+      if (debt.interestType === 'simple') {
+        const paidInterest = Math.min(debt.accruedInterest, payment);
+        debt.accruedInterest -= paidInterest;
+        debt.principalBalance = Math.max(0, debt.principalBalance - (payment - paidInterest));
+        debt.balance = debt.principalBalance + debt.accruedInterest;
+      } else {
+        debt.balance -= payment;
+        debt.principalBalance = debt.balance;
+      }
       remainingBudget -= payment;
       totalPaid += payment;
       if (debt.balance === 0 && !firstPaidOff) firstPaidOff = debt.name;

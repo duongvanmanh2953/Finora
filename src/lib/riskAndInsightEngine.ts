@@ -100,7 +100,7 @@ export function calculateTrueSpendableBalance(data: FinanceData): TrueSpendableR
 
   // 4. Debts due this month (Owed)
   const debtsDueThisMonth = data.debts
-    .filter(d => d.kind === 'owed' && d.dueDate.startsWith(currentMonth))
+    .filter(d => d.kind === 'owed' && Boolean(d.dueDate?.startsWith(currentMonth)))
     .reduce((sum, d) => sum + debtRemaining(d), 0);
 
   // True Balance
@@ -161,7 +161,7 @@ export function analyzeFinancialRisks(data: FinanceData): RiskAlert[] {
   data.debts.forEach(d => {
     if (d.kind === 'owed') {
       const rem = debtRemaining(d);
-      if (rem > 0) {
+      if (rem > 0 && d.dueDate) {
         const daysLeft = differenceInCalendarDays(parseISO(d.dueDate), today);
         if (daysLeft >= 0 && daysLeft <= 3) {
           alerts.push({
@@ -209,7 +209,7 @@ export function analyzeFinancialRisks(data: FinanceData): RiskAlert[] {
 
   const debtsDueNext7Days = data.debts
     .filter(d => {
-      if (d.kind !== 'owed') return false;
+      if (d.kind !== 'owed' || !d.dueDate) return false;
       const days = differenceInCalendarDays(parseISO(d.dueDate), today);
       return days >= 0 && days <= 7;
     })
@@ -321,6 +321,7 @@ export function calculateInvestmentSummary(investments: InvestmentAsset[] = []):
     bond: { label: 'Trái phiếu', color: '#6366f1' },
     gold: { label: 'Vàng SJC / 9999', color: '#f59e0b' },
     crypto: { label: 'Tài sản số', color: '#f97316' },
+    currency: { label: 'Ngoại tệ', color: '#0d9488' },
     savings: { label: 'Tiết kiệm', color: '#10b981' },
     real_estate: { label: 'Bất động sản', color: '#ec4899' },
     custom: { label: 'Tài sản khác', color: '#64748b' }
@@ -333,6 +334,7 @@ export function calculateInvestmentSummary(investments: InvestmentAsset[] = []):
     bond: 0,
     gold: 0,
     crypto: 0,
+    currency: 0,
     savings: 0,
     real_estate: 0,
     custom: 0

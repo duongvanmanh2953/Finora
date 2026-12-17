@@ -32,6 +32,8 @@ import {
 } from '../../components/mui/MuiInputs';
 import type { RecurringTransaction } from '../../types';
 import { recordRecurring } from './recordRecurring';
+import { Capacitor } from '@capacitor/core';
+import { requestLocalFinoraNotifications } from '../../components/family/BankNotificationSuggestions';
 
 export default function Recurring() {
   const data = useFinance(s => s.data)!;
@@ -158,8 +160,8 @@ export default function Recurring() {
             <Empty text="Chưa có lịch chi cố định. Tạo lịch tiền nhà, điện nước, thuê bao hoặc lương để theo dõi ngày đến hạn hàng tháng." />
         </Card>
       )}
-      <Alert severity="info" sx={{ mb: 2 }}>
-        Nhắc hạn xuất hiện trong trung tâm thông báo khi Finora đang mở hoặc khi bạn quay lại ứng dụng. Tự động ghi nhận chỉ thêm giao dịch vào sổ Finora; ứng dụng không tự chuyển tiền từ ngân hàng.
+      <Alert severity="info" sx={{ mb: 2 }} action={Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android' ? <Button color="inherit" size="small" onClick={() => void requestLocalFinoraNotifications()}>Bật thông báo thiết bị</Button> : undefined}>
+        {Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android' ? 'Finora sẽ nhắc khoản đến hạn ngay cả khi ứng dụng đóng, nếu bạn cho phép thông báo Android.' : 'Nhắc hạn được thêm vào trung tâm thông báo khi mở hoặc quay lại ứng dụng. Trình duyệt và iOS chưa hỗ trợ nhắc nền của Finora.'} Tự động ghi nhận chỉ thêm giao dịch vào sổ Finora; ứng dụng không tự chuyển tiền từ ngân hàng.
       </Alert>
 
       {/* Upcoming Bills Radar Banner */}

@@ -7,9 +7,9 @@ export function AdminSettingsView() {
   if (error) return <Alert severity="error">{error}</Alert>;
   if (!data) return <LinearProgress aria-label="Đang tải cấu hình quản trị" />;
 
-  const { gemini, email, googleOAuth, facebookOAuth, payOS } = data.services;
+  const { gemini, email, googleOAuth, payOS } = data.services;
   const settings = [
-    ['Gemini', gemini], ['Email Resend', email], ['Google OAuth', googleOAuth], ['Facebook OAuth', facebookOAuth],
+    ['Gemini', gemini], ['Email Resend', email], ['Google OAuth', googleOAuth],
     ['Bật thanh toán', payOS.paymentsEnabled], ['Bật payOS', payOS.enabled],
     ['Thông tin xác thực payOS', payOS.credentialsConfigured], ['Phê duyệt thanh toán', payOS.legalApproved]
   ] as const;

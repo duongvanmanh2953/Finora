@@ -21,8 +21,12 @@ import {
   TablePagination,
   ToggleButtonGroup,
   ToggleButton,
+  Tabs,
+  Tab,
   IconButton,
-  Tooltip
+  Tooltip,
+  FormControlLabel,
+  Checkbox
 } from '@mui/material';
 
 import { useFinance } from '../../store';
@@ -41,6 +45,14 @@ import {
 } from '../../components/mui/MuiInputs';
 import type { Debt, DebtPayment, Transaction } from '../../types';
 import { DebtPayoffPlanner } from './DebtPayoffPlanner';
+import { evaluateInvestmentAndFinances } from '../../lib/investmentAdvisoryEngine';
+import { AlertTitle } from '@mui/material';
+import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip as ChartTooltip } from 'recharts';
+
+const DEBT_SOURCE_LABELS: Record<NonNullable<Debt['sourceType']>, string> = {
+  bank: 'Ngân hàng', credit_card: 'Thẻ tín dụng', installment: 'Vay trả góp / BNPL',
+  personal: 'Vay cá nhân', pawn: 'Cầm đồ', other: 'Khác'
+};
 
 export default function Debts() {
   const data = useFinance(s => s.data)!;
@@ -78,32 +90,39 @@ export default function Debts() {
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(6);
+  const [activeKind, setActiveKind] = useState<Debt['kind']>('owed');
+  const [noDeadline, setNoDeadline] = useState(false);
 
   const blank = {
     name: '',
     kind: 'owed' as Debt['kind'],
+    sourceType: 'bank' as NonNullable<Debt['sourceType']>,
     principal: '',
     startDate: todayKey(),
     dueDate: '',
     interestRate: '0',
+    interestType: 'none' as NonNullable<Debt['interestType']>,
     minimumPayment: '0'
   };
   const [form, setForm] = useState(blank);
 
   const start = (d?: Debt) => {
     setEdit(d || null);
+    setNoDeadline(Boolean(d && !d.dueDate));
     setForm(
       d
         ? {
             name: d.name,
             kind: d.kind,
+            sourceType: d.sourceType || 'other',
             principal: String(d.principal),
             startDate: d.startDate,
-            dueDate: d.dueDate,
+            dueDate: d.dueDate || '',
             interestRate: String(d.interestRate || 0),
+            interestType: d.interestType || ((d.interestRate || 0) > 0 ? 'compound' : 'none'),
             minimumPayment: String(d.minimumPayment || 0)
           }
-        : blank
+        : { ...blank, kind: activeKind }
     );
     setError('');
     setOpen(true);
@@ -114,15 +133,15 @@ export default function Debts() {
     const principal = Number(form.principal),
       interestRate = Number(form.interestRate),
       minimumPayment = Number(form.minimumPayment);
-    if (!form.name.trim() || !Number.isInteger(principal) || principal <= 0 || form.dueDate < form.startDate || interestRate < 0 || !Number.isInteger(minimumPayment) || minimumPayment < 0) {
+    if (!form.name.trim() || !Number.isInteger(principal) || principal <= 0 || (form.dueDate && form.dueDate < form.startDate) || interestRate < 0 || !Number.isInteger(minimumPayment) || minimumPayment < 0) {
       setError('Kiểm tra tên, số tiền và ngày hạn trả');
       return;
     }
     update(x => ({
       ...x,
       debts: edit
-        ? x.debts.map(d => (d.id === edit.id ? { ...d, ...form, principal, interestRate, minimumPayment } : d))
-        : [...x.debts, { id: uid(), ...form, principal, interestRate, minimumPayment, payments: [] }]
+        ? x.debts.map(d => (d.id === edit.id ? { ...d, ...form, dueDate: noDeadline ? undefined : (form.dueDate || undefined), principal, interestRate: form.interestType === 'none' ? 0 : interestRate, minimumPayment } : d))
+        : [...x.debts, { id: uid(), ...form, dueDate: noDeadline ? undefined : (form.dueDate || undefined), principal, interestRate: form.interestType === 'none' ? 0 : interestRate, minimumPayment, payments: [] }]
     }));
     setOpen(false);
   };
@@ -208,18 +227,29 @@ export default function Debts() {
     .filter(d => d.kind === 'lent')
     .reduce((n, d) => n + debtRemaining(d), 0);
 
-  const dueDebts = data.debts.filter(
+  const visibleDebts = data.debts.filter(d => d.kind === activeKind);
+  const activeTotal = activeKind === 'owed' ? owed : lent;
+
+  const dueDebts = visibleDebts.filter(
     d =>
       debtRemaining(d) > 0 &&
-      d.dueDate <= new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10)
+      Boolean(d.dueDate) && d.dueDate! <= new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10)
   );
+  const recommendations = evaluateInvestmentAndFinances(data).recommendations.filter(r => activeKind === 'owed'
+    ? r.id === 'rec-debt-clearance'
+    : r.id === 'rec-debt-collection-overdue');
+  const debtComposition = visibleDebts.map((debt, index) => ({
+    name: debt.name,
+    value: debtRemaining(debt),
+    color: ['#355E52', '#D49A45', '#6D83A8', '#B96F64', '#8B78A8', '#4F8A78'][index % 6]
+  })).filter(debt => debt.value > 0);
 
   return (
     <>
       <PageHead
-        eyebrow="SỔ NỢ & CHO VAY"
-        title="Quản lý Vay & Nợ"
-        subtitle="Ghi nhớ ai đang nợ bạn, bạn đang nợ ai, kèm lịch nhắc nhở đến hạn tự động."
+        eyebrow="VAY TÀI CHÍNH & NỢ TÀI CHÍNH"
+        title="Vay tài chính, nợ tài chính"
+        subtitle="Theo dõi dư nợ, lãi suất, lịch đáo hạn và kế hoạch hoàn trả."
         actions={
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <HelpButton pageKey="debts" />
@@ -235,7 +265,7 @@ export default function Debts() {
                 {refreshing ? 'Đang cập nhật...' : 'Cập nhật'}
               </Button>
             </Tooltip>
-            <AddToOverviewButton moduleId="debts" moduleName="Quản lý nợ & Cho vay" />
+            <AddToOverviewButton moduleId="debts" moduleName="Vay & Nợ tài chính" />
             <Button
               id="tour-debts-add-btn"
               variant="contained"
@@ -249,11 +279,24 @@ export default function Debts() {
                 boxShadow: '0 2px 6px rgba(21, 150, 107, 0.25)'
               }}
             >
-              Thêm khoản nợ
+              {activeKind === 'owed' ? 'Thêm khoản vay' : 'Thêm khoản cho vay'}
             </Button>
           </Box>
         }
       />
+
+      <Card variant="outlined" sx={{ mb: 2.5, borderRadius: '8px', overflow: 'hidden' }}>
+        <Tabs
+          value={activeKind}
+          onChange={(_, value: Debt['kind']) => { setActiveKind(value); setPage(0); }}
+          variant="standard"
+          aria-label="Phân loại khoản vay và cho vay"
+          sx={{ minHeight: 36, px: 1, '& .MuiTab-root': { minHeight: 36, minWidth: { xs: 120, sm: 150 }, py: 0.5, px: 1.5, textTransform: 'none', fontSize: '0.82rem', fontWeight: 600 }, '& .MuiTabs-indicator': { height: 2 } }}
+        >
+          <Tab value="owed" label={`Vay tài chính · ${data.debts.filter(d => d.kind === 'owed').length}`} />
+          <Tab value="lent" label={`Nợ cần thu · ${data.debts.filter(d => d.kind === 'lent').length}`} />
+        </Tabs>
+      </Card>
 
       {/* Due Date Radar Banner */}
       {dueDebts.length > 0 && (
@@ -276,12 +319,12 @@ export default function Debts() {
           <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
             {dueDebts.map(d => {
               const rem = debtRemaining(d);
-              const isOverdue = d.dueDate < todayKey();
+              const isOverdue = Boolean(d.dueDate && d.dueDate < todayKey());
               return (
                 <Chip
                   key={d.id}
                   icon={isOverdue ? <AlertTriangle size={12} color="#dc2626" /> : <Bell size={12} color="#d97706" />}
-                  label={balanceVisible ? `${d.kind === 'owed' ? 'Cần trả' : 'Cần thu'} ${d.name}: ${money(rem)} (${isOverdue ? 'Quá hạn' : `Hạn ${dateLabel(d.dueDate)}`})` : `${d.kind === 'owed' ? 'Cần trả' : 'Cần thu'} ${d.name}: ••••••`}
+                  label={balanceVisible ? `${d.kind === 'owed' ? 'Cần trả' : 'Cần thu'} ${d.name}: ${money(rem)} (${isOverdue ? 'Quá hạn' : d.dueDate ? `Hạn ${dateLabel(d.dueDate)}` : 'Vô thời hạn'})` : `${d.kind === 'owed' ? 'Cần trả' : 'Cần thu'} ${d.name}: ••••••`}
                   size="small"
                   onClick={() => (d.kind === 'lent' ? setReminderDebt(d) : setPay(d))}
                   sx={{
@@ -297,25 +340,50 @@ export default function Debts() {
         </Card>
       )}
 
-      <DebtPayoffPlanner debts={data.debts} />
+      {activeKind === 'owed' && <DebtPayoffPlanner debts={data.debts.filter(d => d.kind === 'owed')} />}
+
+      <Card variant="outlined" sx={{ mb: 2, p: { xs: 1.75, sm: 2.25 }, borderRadius: '8px' }}>
+        <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Tỷ trọng {activeKind === 'owed' ? 'dư nợ' : 'khoản cần thu'}</Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>Phân bổ theo số dư còn lại của từng khoản.</Typography>
+        {debtComposition.length ? <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '190px 1fr' }, alignItems: 'center', gap: 1 }}>
+          <Box sx={{ width: '100%', height: 180 }}><ResponsiveContainer width="100%" height="100%"><PieChart>
+            <Pie data={debtComposition} dataKey="value" nameKey="name" innerRadius={48} outerRadius={76} paddingAngle={2} stroke="none">
+              {debtComposition.map(item => <Cell key={item.name} fill={item.color} />)}
+            </Pie>
+            <ChartTooltip formatter={value => balanceVisible ? money(Number(value)) : '••••••'} />
+          </PieChart></ResponsiveContainer></Box>
+          <Box sx={{ display: 'grid', gap: 0.8 }}>{debtComposition.map(item => <Box key={item.name} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, typography: 'body2' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8, minWidth: 0 }}><Box sx={{ width: 9, height: 9, borderRadius: '50%', flexShrink: 0, bgcolor: item.color }} /><Typography variant="body2" noWrap>{item.name}</Typography></Box>
+            <Typography variant="body2" sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}><PrivateAmount>{money(item.value)}</PrivateAmount> · {activeTotal > 0 ? Math.round(item.value / activeTotal * 100) : 0}%</Typography>
+          </Box>)}</Box>
+        </Box> : <Typography variant="body2" color="text.secondary" sx={{ py: 2 }}>Chưa có số dư để thể hiện tỷ trọng.</Typography>}
+      </Card>
+
+      {recommendations.length > 0 && (
+        <Alert severity="warning" sx={{ mb: 2, borderRadius: '8px' }}>
+          <AlertTitle sx={{ fontWeight: 700 }}>Khuyến nghị tài chính · Khoản vay</AlertTitle>
+          {recommendations.map(item => <Typography key={item.id} variant="body2" sx={{ mt: 0.5 }}><strong>{item.title}</strong> — {item.summary}</Typography>)}
+          <Typography variant="caption" sx={{ display: 'block', mt: 1 }}>Gợi ý tham khảo theo dữ liệu hiện có; hãy đối chiếu hợp đồng và phí thực tế trước khi quyết định.</Typography>
+        </Alert>
+      )}
 
       <div id="tour-debts-summary" className="grid-stats finora-summary-grid" style={{ marginBottom: 20 }}>
         <div className="card stat finance-tone-expense">
-          <span className="stat-label">Cần trả (Tôi nợ)</span>
-          <div className="stat-value negative">{<PrivateAmount>{money(owed)}</PrivateAmount>}</div>
+          <span className="stat-label">{activeKind === 'owed' ? 'Tổng dư nợ phải trả' : 'Tổng cần thu hồi'}</span>
+          <div className={`stat-value ${activeKind === 'owed' ? 'negative' : 'positive'}`}><PrivateAmount>{money(activeTotal)}</PrivateAmount></div>
         </div>
         <div className="card stat finance-tone-income">
-          <span className="stat-label">Cần thu (Người khác nợ tôi)</span>
-          <div className="stat-value positive">{<PrivateAmount>{money(lent)}</PrivateAmount>}</div>
+          <span className="stat-label">Khoản đang theo dõi</span>
+          <div className="stat-value">{visibleDebts.length}</div>
         </div>
         <div className="card stat finance-tone-orange">
           <span className="stat-label">Sắp hoặc đã đến hạn</span>
           <div className="stat-value">
             {
-              data.debts.filter(
+              visibleDebts.filter(
                 d =>
                   debtRemaining(d) > 0 &&
-                  d.dueDate <= new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10)
+                  Boolean(d.dueDate) && d.dueDate! <= new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10)
               ).length
             }
           </div>
@@ -325,7 +393,7 @@ export default function Debts() {
       {/* View Mode Toggle Header */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, flexWrap: 'wrap', gap: 1 }}>
         <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-          Danh sách sổ nợ ({data.debts.length})
+          {activeKind === 'owed' ? 'Danh sách khoản tôi đi vay' : 'Danh sách khoản tôi cho vay'} ({visibleDebts.length})
         </Typography>
 
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -370,25 +438,25 @@ export default function Debts() {
         /* BENTO GRID VIEW OF DEBTS                   */
         /* ========================================== */
         <Box>
-          {data.debts.length === 0 ? (
+          {visibleDebts.length === 0 ? (
             <Card variant="outlined" sx={{ p: { xs: 2.5, sm: 3 }, textAlign: 'left', border: 0, borderRadius: '8px', bgcolor: 'background.paper', boxShadow: 'var(--card-rest-shadow)' }}>
               <Typography variant="subtitle2" sx={{ color: 'text.primary', fontWeight: 600, mb: 0.5 }}>
                 Sổ nợ đang trống
               </Typography>
               <Typography variant="body2" sx={{ color: 'text.secondary', mb: 1.5 }}>
-                Thêm khoản bạn đang nợ hoặc khoản cần thu để theo dõi số dư và ngày đến hạn.
+                {activeKind === 'owed' ? 'Theo dõi khoản bạn đang vay, lịch trả và dư nợ còn lại.' : 'Theo dõi khoản bạn cho người khác vay, lịch thu hồi và số dư còn phải thu.'}
               </Typography>
               <Button size="small" variant="contained" startIcon={<Plus size={14} />} onClick={() => start()}>
-                Thêm khoản nợ
+                {activeKind === 'owed' ? 'Thêm khoản vay' : 'Thêm khoản cho vay'}
               </Button>
             </Card>
           ) : (
             <div className="tiles">
-            {data.debts
+            {visibleDebts
               .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
               .map(d => {
                 const remaining = debtRemaining(d);
-                const overdue = d.dueDate < todayKey() && remaining > 0;
+                const overdue = Boolean(d.dueDate && d.dueDate < todayKey()) && remaining > 0;
                 return (
                   <Card
                     variant="outlined"
@@ -426,7 +494,7 @@ export default function Debts() {
                       {d.name}
                     </Typography>
                     <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5 }}>
-                      Bắt đầu {dateLabel(d.startDate)} · Hạn {dateLabel(d.dueDate)}
+                      {DEBT_SOURCE_LABELS[d.sourceType || 'other']} · Bắt đầu {dateLabel(d.startDate)} · {d.dueDate ? `Đáo hạn ${dateLabel(d.dueDate)}` : 'Vô thời hạn'}
                     </Typography>
 
                     <Typography variant="h5" sx={{ fontWeight: 600, mb: 1 }}>
@@ -435,7 +503,7 @@ export default function Debts() {
 
                     <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5 }}>
                       Còn lại từ {<PrivateAmount>{money(d.principal)}</PrivateAmount>}
-                      {d.interestRate ? ` · Lãi suất tham khảo ${d.interestRate}%` : ''}
+                      {d.interestType === 'none' || (!d.interestType && !d.interestRate) ? ' · Không lãi' : ` · ${d.interestRate || 0}%/năm · ${d.interestType === 'simple' ? 'lãi đơn' : 'lãi kép'}`}
                     </Typography>
 
                     <Progress
@@ -506,10 +574,10 @@ export default function Debts() {
           )}
 
           {/* Grid Pagination */}
-          {data.debts.length > 0 && (
+          {visibleDebts.length > 0 && (
             <TablePagination
               component="div"
-              count={data.debts.length}
+              count={visibleDebts.length}
               page={page}
               onPageChange={(_, p) => setPage(p)}
               rowsPerPage={rowsPerPage}
@@ -549,7 +617,7 @@ export default function Debts() {
                 </TableRow>
               </TableHead>
               <TableBody>
-                {data.debts.length === 0 ? (
+                {visibleDebts.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={8} align="center" sx={{ py: 5, color: 'text.secondary' }}>
                       <Typography variant="body2" sx={{ color: 'text.secondary', fontStyle: 'italic' }}>
@@ -558,11 +626,11 @@ export default function Debts() {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  data.debts
+                  visibleDebts
                     .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
                     .map(d => {
                     const remaining = debtRemaining(d);
-                    const overdue = d.dueDate < todayKey() && remaining > 0;
+                    const overdue = Boolean(d.dueDate && d.dueDate < todayKey()) && remaining > 0;
                     const pct = ((d.principal - remaining) / d.principal) * 100;
                     return (
                       <TableRow key={d.id} hover>
@@ -574,7 +642,7 @@ export default function Debts() {
                                 {d.name}
                               </Typography>
                               <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                                Bắt đầu: {d.startDate}
+                                Bắt đầu: {dateLabel(d.startDate)}
                               </Typography>
                             </Box>
                           </Box>
@@ -616,7 +684,7 @@ export default function Debts() {
                         </TableCell>
 
                         <TableCell sx={{ fontSize: '0.825rem' }}>
-                          {dateLabel(d.dueDate)}
+                          {d.dueDate ? dateLabel(d.dueDate) : 'Vô thời hạn'}
                         </TableCell>
 
                         <TableCell>
@@ -702,7 +770,7 @@ export default function Debts() {
 
           <TablePagination
             component="div"
-            count={data.debts.length}
+            count={visibleDebts.length}
             page={page}
             onPageChange={(_, p) => setPage(p)}
             rowsPerPage={rowsPerPage}
@@ -734,7 +802,7 @@ export default function Debts() {
         }}
       >
         <DialogTitle sx={{ fontWeight: 600 }}>
-          {edit ? 'Sửa khoản nợ' : 'Thêm khoản nợ mới'}
+          {edit ? 'Sửa khoản theo dõi' : activeKind === 'owed' ? 'Thêm khoản vay mới' : 'Thêm khoản cho vay mới'}
         </DialogTitle>
         <DialogContent dividers sx={{ display: 'grid', gap: 2, pt: '16px !important' }}>
           {error && <Alert severity="error">{error}</Alert>}
@@ -755,6 +823,12 @@ export default function Debts() {
               { value: 'lent', label: 'Người khác nợ tôi (Cho vay)' }
             ]}
           />
+          <MuiSelect
+            label="Kênh vay / bên cho vay"
+            value={form.sourceType}
+            onChange={val => setForm({ ...form, sourceType: val as NonNullable<Debt['sourceType']> })}
+            options={Object.entries(DEBT_SOURCE_LABELS).map(([value, label]) => ({ value, label }))}
+          />
           <MuiCurrencyInput
             label="Số tiền gốc (₫)"
             value={form.principal}
@@ -767,15 +841,28 @@ export default function Debts() {
             onChange={val => setForm({ ...form, startDate: val })}
           />
           <MuiDatePicker
-            label="Hạn thanh toán"
+            label="Ngày đáo hạn (để trống nếu vô thời hạn)"
             value={form.dueDate}
-            onChange={val => setForm({ ...form, dueDate: val })}
+            disabled={noDeadline}
+            onChange={val => setForm({ ...form, dueDate: val || '' })}
           />
+          <FormControlLabel control={<Checkbox checked={noDeadline} onChange={event => { setNoDeadline(event.target.checked); if (event.target.checked) setForm({ ...form, dueDate: '' }); }} />} label="Khoản vay không có ngày đáo hạn" />
           <MuiTextField
             label="Lãi suất tham khảo (%/năm)"
             type="number"
             value={form.interestRate}
+            disabled={form.interestType === 'none'}
             onChange={e => setForm({ ...form, interestRate: e.target.value })}
+          />
+          <MuiSelect
+            label="Cách tính lãi"
+            value={form.interestType}
+            onChange={val => setForm({ ...form, interestType: val as NonNullable<Debt['interestType']>, interestRate: val === 'none' ? '0' : form.interestRate === '0' ? '12' : form.interestRate })}
+            options={[
+              { value: 'none', label: 'Không lãi (vay không lãi)' },
+              { value: 'simple', label: 'Lãi đơn trên dư nợ gốc' },
+              { value: 'compound', label: 'Lãi kép trên dư nợ' }
+            ]}
           />
           {form.kind === 'owed' && (
             <MuiCurrencyInput
@@ -957,7 +1044,7 @@ export default function Debts() {
           {reminderDebt && (() => {
             const rem = debtRemaining(reminderDebt);
             const defaultAcc = data.accounts.find(a => a.id === data.user.defaultAccountId) || data.accounts[0];
-            const msg = `Chào ${reminderDebt.name}, Finora gửi lời nhắn giúp bạn khoản tiền ${balanceVisible ? money(rem) : '••••••'} mượn ngày ${dateLabel(reminderDebt.startDate)} đã đến hạn thanh toán (${dateLabel(reminderDebt.dueDate)}). Khi nào tiện nhờ bạn chuyển khoản giúp mình qua tài khoản [${defaultAcc?.name || 'Ngân hàng'}] nhé. Cảm ơn bạn nhiều!`;
+            const msg = `Chào ${reminderDebt.name}, Finora gửi lời nhắn giúp bạn khoản tiền ${balanceVisible ? money(rem) : '••••••'} mượn ngày ${dateLabel(reminderDebt.startDate)}${reminderDebt.dueDate ? ` đã đến hạn thanh toán (${dateLabel(reminderDebt.dueDate)})` : ''}. Khi nào tiện nhờ bạn chuyển khoản giúp mình qua tài khoản [${defaultAcc?.name || 'Ngân hàng'}] nhé. Cảm ơn bạn nhiều!`;
 
             return (
               <>

@@ -12,10 +12,10 @@ import type { EChartsOption } from 'echarts';
 
 const CLASS_NAMES: Record<AssetClass, string> = {
   stock: 'Cổ phiếu', fund: 'Quỹ mở', etf: 'ETF', bond: 'Trái phiếu', gold: 'Vàng',
-  crypto: 'Tài sản số', savings: 'Tiết kiệm', real_estate: 'Bất động sản', custom: 'Khác'
+  crypto: 'Tài sản số', currency: 'Ngoại tệ', savings: 'Tiết kiệm', real_estate: 'Bất động sản', custom: 'Khác'
 };
 const parseTarget = (value: string | undefined) => value?.trim() ? Number(value.trim().replace(',', '.')) : NaN;
-const CHART_COLORS = ['#355E52', '#4F8A78', '#D89B45', '#6D83A8', '#B96F64', '#8B78A8', '#6E8790', '#A3A99A', '#526A50'];
+const CHART_COLORS = ['#355E52', '#4F8A78', '#D89B45', '#6D83A8', '#B96F64', '#8B78A8', '#6E8790', '#A3A99A', '#526A50', '#0D9488'];
 
 export function InvestmentAllocationPanel({ assets, transactions }: { assets: Array<InvestmentAsset & { calculatedCurrentValue?: number }>; transactions: InvestmentTransaction[] }) {
   const { data, update, balanceVisible } = useFinance();
@@ -75,6 +75,7 @@ export function InvestmentAllocationPanel({ assets, transactions }: { assets: Ar
     grid: { top: 22, right: 48, bottom: 38, left: 68 },
     tooltip: {
       trigger: 'axis',
+      triggerOn: 'click',
       backgroundColor: chartSurface,
       borderColor: chartBorder,
       textStyle: { color: chartColor('--text-primary', '#202A26') },
@@ -123,8 +124,8 @@ export function InvestmentAllocationPanel({ assets, transactions }: { assets: Ar
         encode: { x: 0, y: [1, 2] },
         tooltip: { show: false }
       },
-      { name: 'Tỷ lệ kỳ vọng', type: 'line', yAxisIndex: 1, data: projectionChartData.map(point => point.expectedReturnPct), smooth: 0.2, showSymbol: false, lineStyle: { color: '#3977C5', width: 2.5, cap: 'round' }, emphasis: { focus: 'series', scale: 1.2 } },
-      { name: 'Tỷ lệ thực tế', type: 'line', yAxisIndex: 1, data: projectionChartData.map(point => point.actualReturnPct), smooth: 0.2, showSymbol: false, lineStyle: { color: '#D89B45', width: 2.5, cap: 'round' }, emphasis: { focus: 'series', scale: 1.2 } }
+      { name: 'Tỷ lệ kỳ vọng', type: 'line', yAxisIndex: 1, data: projectionChartData.map(point => point.expectedReturnPct), smooth: 0.22, smoothMonotone: 'x', showSymbol: false, lineStyle: { color: '#3977C5', width: 2.75, cap: 'round', join: 'round' }, emphasis: { focus: 'series', scale: 1.2 } },
+      { name: 'Tỷ lệ thực tế', type: 'line', yAxisIndex: 1, data: projectionChartData.map(point => point.actualReturnPct), smooth: 0.22, smoothMonotone: 'x', showSymbol: false, lineStyle: { color: '#D89B45', width: 2.75, cap: 'round', join: 'round' }, emphasis: { focus: 'series', scale: 1.2 } }
     ]
   };
   const allocationItems = classes.length === 1
@@ -470,7 +471,7 @@ export function InvestmentAllocationPanel({ assets, transactions }: { assets: Ar
                   animationDuration: 450,
                   aria: { enabled: true, description: 'Giá trị danh mục và vốn gốc theo các mốc đã ghi nhận.' },
                   grid: { top: 12, right: 16, bottom: 36, left: 62 },
-                  tooltip: { trigger: 'axis', backgroundColor: chartSurface, borderColor: chartBorder, textStyle: { color: chartColor('--text-primary', '#202A26') }, formatter: (items: any) => {
+                  tooltip: { trigger: 'axis', triggerOn: 'click', backgroundColor: chartSurface, borderColor: chartBorder, textStyle: { color: chartColor('--text-primary', '#202A26') }, formatter: (items: any) => {
                     const rows = Array.isArray(items) ? items : [items];
                     const point = historyData[rows[0]?.dataIndex];
                     const amount = (value: number | null) => value == null ? '—' : balanceVisible ? money(value) : '••••••';
@@ -480,8 +481,8 @@ export function InvestmentAllocationPanel({ assets, transactions }: { assets: Ar
                   xAxis: { type: 'category', boundaryGap: false, data: historyData.map(point => point.label), axisLabel: { color: chartText, hideOverlap: true }, axisLine: { lineStyle: { color: chartBorder } }, axisTick: { show: false } },
                   yAxis: { type: 'value', axisLabel: { color: chartText, formatter: (value: number) => new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(value) }, splitLine: { lineStyle: { color: chartGrid } } },
                   series: [
-                    { name: 'Giá trị hiện tại', type: 'line', data: historyData.map(point => point.totalValue), smooth: 0.18, showSymbol: false, connectNulls: false, lineStyle: { color: '#355E52', width: 2.5, cap: 'round' }, emphasis: { focus: 'series', scale: 1.2 } },
-                    { name: 'Vốn gốc', type: 'line', data: historyData.map(point => point.totalCostBasis), smooth: 0.18, showSymbol: false, connectNulls: false, lineStyle: { color: '#D89B45', width: 2, type: 'dashed', cap: 'round' }, emphasis: { focus: 'series', scale: 1.2 } }
+                    { name: 'Giá trị hiện tại', type: 'line', data: historyData.map(point => point.totalValue), smooth: 0.24, smoothMonotone: 'x', showSymbol: false, connectNulls: false, lineStyle: { color: '#355E52', width: 2.5, cap: 'round', join: 'round' }, emphasis: { focus: 'series', scale: 1.2 } },
+                    { name: 'Vốn gốc', type: 'line', data: historyData.map(point => point.totalCostBasis), smooth: 0.24, smoothMonotone: 'x', showSymbol: false, connectNulls: false, lineStyle: { color: '#D89B45', width: 2, type: 'dashed', cap: 'round', join: 'round' }, emphasis: { focus: 'series', scale: 1.2 } }
                   ]
                 } as EChartsOption} />}
               </Box>
@@ -491,7 +492,7 @@ export function InvestmentAllocationPanel({ assets, transactions }: { assets: Ar
                   animationDuration: 400,
                   aria: { enabled: true, description: 'Tiền nạp và rút theo các giao dịch đã ghi nhận.' },
                   grid: { top: 12, right: 14, bottom: 38, left: 62 },
-                  tooltip: { trigger: 'axis', backgroundColor: chartSurface, borderColor: chartBorder, textStyle: { color: chartColor('--text-primary', '#202A26') }, formatter: (items: any) => {
+                  tooltip: { trigger: 'axis', triggerOn: 'click', backgroundColor: chartSurface, borderColor: chartBorder, textStyle: { color: chartColor('--text-primary', '#202A26') }, formatter: (items: any) => {
                     const rows = Array.isArray(items) ? items : [items];
                     const point = cashflowData[rows[0]?.dataIndex];
                     const amount = (value: number) => balanceVisible ? money(value) : '••••••';

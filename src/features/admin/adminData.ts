@@ -18,7 +18,6 @@ export interface AdminHealth {
     database: 'available' | 'unavailable';
     email: boolean;
     googleOAuth: boolean;
-    facebookOAuth: boolean;
     gemini: boolean;
     payOS: { enabled: boolean; paymentsEnabled: boolean; legalApproved: boolean; credentialsConfigured: boolean };
   };

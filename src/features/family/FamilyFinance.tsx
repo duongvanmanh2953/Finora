@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Autocomplete, Box, Button, Card, Chip, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, Tabs, Tab, TextField, Typography } from '@mui/material';
-import { Users, ReceiptText, Check, Camera, QrCode, Copy, Share2 } from 'lucide-react';
+import { Alert, Autocomplete, Box, Button, Card, Chip, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, ListItemIcon, ListItemText, Menu, MenuItem, Stack, Tabs, Tab, TextField, Typography } from '@mui/material';
+import { Users, ReceiptText, Check, Camera, QrCode, Copy, Share2, MoreVertical, Eye, Pencil, Trash2 } from 'lucide-react';
 import { PageHead } from '../../components/ui';
 import { ModalFormField, ModalFormGrid } from '../../components/ui/ModalFormGrid';
 import { MuiCurrencyInput, MuiDatePicker } from '../../components/mui/MuiInputs';
@@ -8,7 +8,7 @@ import { useFinance } from '../../store';
 import { money, uid, todayKey } from '../../lib/finance';
 import type { BillSplit, SharedFund, Transaction } from '../../types';
 import type { FamilyWorkspace } from '../../types/familyWorkspace';
-import { acceptBillShare as acceptBillShareApi, acceptFundContribution, acceptPendingFamilyInvite, createFamilyWorkspace, inviteEmailToFamilyWorkspace, joinFamilyWorkspace, listFamilyWorkspaces, listPendingFamilyInvites, suggestFamilyUsers, updateFamilyWorkspace } from '../../services/familyWorkspaceService';
+import { acknowledgeBillShare as acknowledgeBillShareApi, acceptFundContribution, acceptPendingFamilyInvite, createFamilyWorkspace, inviteEmailToFamilyWorkspace, joinFamilyWorkspace, listFamilyWorkspaces, listPendingFamilyInvites, suggestFamilyUsers, updateFamilyWorkspace } from '../../services/familyWorkspaceService';
 import { ApiError } from '../../services/authenticatedApi';
 import { CameraVietQrReceiptScanner, type CameraScanResult } from '../../components/camera/CameraVietQrReceiptScanner';
 import { BankNotificationSuggestions } from '../../components/family/BankNotificationSuggestions';
@@ -16,6 +16,8 @@ import { processReceiptFile, readImageAsDataUrl, validateReceiptFile } from '../
 import { useLocation, useNavigate } from 'react-router-dom';
 import { generateVietQrDeepLink } from '../../lib/vietQrScanner';
 import { navigateToAuth } from '../../lib/domainRouting';
+import { BANK_APP_REGISTRY } from '../../lib/banking/bankAppRegistry';
+import { formatDate } from '../../utils/formatDate';
 
 const blankFund = () => ({ name: '', purpose: 'household' as SharedFund['purpose'], purposeLabel: '', memberNames: 'Bạn, Người thân', amount: '0', dueDate: todayKey(), accountId: '', frequency: 'monthly' as 'weekly'|'monthly'|'once' });
 
@@ -44,9 +46,11 @@ export default function FamilyFinance() {
   const [fundOpen, setFundOpen] = useState(false);
   const [editingFundId, setEditingFundId] = useState<string | null>(null);
   const [deleteFundTarget, setDeleteFundTarget] = useState<SharedFund | null>(null);
+  const [fundActionMenu, setFundActionMenu] = useState<{ anchor: HTMLElement; fund: SharedFund } | null>(null);
   const [billOpen, setBillOpen] = useState(false);
   const [editingBillId, setEditingBillId] = useState<string | null>(null);
   const [deleteBillTarget, setDeleteBillTarget] = useState<BillSplit | null>(null);
+  const [detailBill, setDetailBill] = useState<BillSplit | null>(null);
   const [billPeople, setBillPeople] = useState<string[]>([]);
   const [peopleQuery, setPeopleQuery] = useState('');
   const [debouncedPeopleQuery, setDebouncedPeopleQuery] = useState('');
@@ -54,6 +58,7 @@ export default function FamilyFinance() {
   const [billAllocations, setBillAllocations] = useState<Record<string, string>>({});
   const [billStep, setBillStep] = useState(0);
   const [historyTab, setHistoryTab] = useState<'active' | 'history'>('active');
+  const [billTab, setBillTab] = useState<'reminders' | 'paidByMe' | 'completed'>('reminders');
   const section: 'funds' | 'bills' = location.pathname.endsWith('/bills') ? 'bills' : 'funds';
   const [scanningBill, setScanningBill] = useState(false);
   const [cameraScanOpen, setCameraScanOpen] = useState(false);
@@ -61,24 +66,27 @@ export default function FamilyFinance() {
   const [settleTarget, setSettleTarget] = useState<{ bill: BillSplit; shareId: string; person: string; amountLeft: number } | null>(null);
   const [settlementAmount, setSettlementAmount] = useState('');
   const [qrTarget, setQrTarget] = useState<{ bill: BillSplit; person: string; amount: number } | null>(null);
+  const [qrImageError, setQrImageError] = useState(false);
   const [settlementAccountId, setSettlementAccountId] = useState(data.accounts[0]?.id || '');
-  const [acceptTarget, setAcceptTarget] = useState<{ kind: 'fund'; fund: SharedFund; contributionId: string; name: string; amount: number } | { kind: 'bill'; bill: BillSplit; shareId: string; name: string; amount: number } | null>(null);
+  const [acceptTarget, setAcceptTarget] = useState<{ kind: 'fund'; fund: SharedFund; contributionId: string; name: string; amount: number } | null>(null);
   const [acceptAccountId, setAcceptAccountId] = useState(data.accounts[0]?.id || '');
   const [fundForm, setFundForm] = useState(blankFund());
-  const [billForm, setBillForm] = useState({ name: '', merchant: '', total: '0', date: todayKey(), paidBy: data.user.name || 'Bạn', accountId: data.accounts[0]?.id || '', people: '', fundId: '', splitMode: 'equal' as 'equal'|'custom', sharesText: '', receiptUrl: '' });
+  const [billForm, setBillForm] = useState({ name: '', merchant: '', total: '0', date: todayKey(), paidBy: data.user.name || 'Bạn', accountId: data.accounts[0]?.id || '', receiveAccountId: data.accounts.find(account => account.accountNumber)?.id || '', people: '', fundId: '', splitMode: 'equal' as 'equal'|'custom', sharesText: '', receiptUrl: '' });
   const receiptRef = useRef<HTMLInputElement>(null);
   const knownBillIds = useRef<Set<string> | null>(null);
   const knownWorkspaceVersions = useRef<Map<string, number> | null>(null);
   const accountName = (id: string) => data.accounts.find(a => a.id === id)?.name || (activeWorkspace ? 'Tài khoản cá nhân của thành viên' : 'Tài khoản đã xóa');
-  const getPaymentDetails = (bill: BillSplit) => bill.paymentAccount || (() => {
-    const account = data.accounts.find(item => item.id === bill.accountId);
+  const getPaymentDetails = (bill: BillSplit) => (bill.paymentAccount?.accountNumber ? bill.paymentAccount : undefined) || (() => {
+    const account = data.accounts.find(item => item.id === (bill.paymentAccountId || bill.accountId));
     return account?.accountNumber ? { bankCode: account.bankCode, bankBin: account.bankBin, accountNumber: account.accountNumber, accountHolderName: account.accountHolderName } : undefined;
   })();
   const getPaymentQr = (bill: BillSplit, person: string, amount: number) => {
     const account = getPaymentDetails(bill);
-    return account?.accountNumber && (account.bankBin || account.bankCode)
-      ? generateVietQrDeepLink(account.bankBin || account.bankCode!, account.accountNumber, amount, `Tra bill ${bill.name} ${person}`)
-      : undefined;
+    if (!account?.accountNumber) return undefined;
+    const bankCode = (account.bankCode || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const bank = BANK_APP_REGISTRY.find(item => [item.id, item.shortName, item.name].some(value => value.toLowerCase().replace(/[^a-z0-9]/g, '') === bankCode) || item.bin === account.bankBin);
+    const bankIdentifier = account.bankBin?.length === 6 ? account.bankBin : bank?.bin;
+    return bankIdentifier ? generateVietQrDeepLink(bankIdentifier, account.accountNumber, amount, `Tra bill ${bill.name} ${person}`).replace('-compact2.png', '-qr_only.png') : undefined;
   };
   const copyBillPayment = async () => {
     if (!qrTarget) return;
@@ -89,13 +97,35 @@ export default function FamilyFinance() {
     try { await navigator.clipboard.writeText(details); notify('Đã sao chép thông tin và liên kết VietQR để gửi.'); }
     catch { notify({ message: 'Không thể sao chép tự động. Hãy mở mã VietQR rồi chụp hoặc chia sẻ ảnh.', severity: 'warning' }); }
   };
+  const shareBillQr = async () => {
+    if (!qrTarget) return;
+    const url = getPaymentQr(qrTarget.bill, qrTarget.person, qrTarget.amount);
+    if (!url) return;
+    const title = `QR trả bill ${qrTarget.bill.name}`;
+    const text = `${qrTarget.person} chuyển ${money(qrTarget.amount)}₫ cho ${qrTarget.bill.paidBy}.`;
+    try {
+      if (navigator.share && navigator.canShare) {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error('QR image unavailable');
+        const file = new File([await response.blob()], `vietqr-${qrTarget.bill.id}-${qrTarget.person}.png`, { type: 'image/png' });
+        if (navigator.canShare({ files: [file] })) await navigator.share({ title, text, files: [file] });
+        else await navigator.share({ title, text, url });
+      } else if (navigator.share) await navigator.share({ title, text, url });
+      else await copyBillPayment();
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return;
+      await copyBillPayment();
+    }
+  };
+  const openBillQr = (bill: BillSplit, person: string, amount: number) => { setQrImageError(false); setQrTarget({ bill, person, amount }); };
   const balances = useMemo(() => bills.flatMap(b => b.shares).filter(s => s.status !== 'paid').reduce((sum, s) => sum + Math.max(0, s.amount - s.paidAmount), 0), [bills]);
   const activeFunds = visibleFunds.filter(fund => fund.active);
   const historyFunds = visibleFunds.filter(fund => !fund.active || fund.contributions.some(contribution => Boolean(contribution.paidAt)) || fund.expenses.length > 0);
   const activeBills = bills.filter(bill => bill.shares.some(share => share.status !== 'paid'));
+  const billsPaidByMe = bills.filter(bill => bill.paidBy.trim().toLocaleLowerCase() === (data.user.name || '').trim().toLocaleLowerCase());
   const historyBills = bills.filter(bill => bill.shares.length > 0 && bill.shares.every(share => share.status === 'paid'));
   const shownFunds = historyTab === 'active' ? activeFunds : historyFunds;
-  const shownBills = historyTab === 'active' ? activeBills : historyBills;
+  const shownBills = billTab === 'reminders' ? activeBills : billTab === 'paidByMe' ? billsPaidByMe : historyBills;
   useEffect(() => { const timer = window.setTimeout(() => setDebouncedPeopleQuery(peopleQuery.trim().toLowerCase()), 300); return () => window.clearTimeout(timer); }, [peopleQuery]);
   useEffect(() => { if (debouncedPeopleQuery.length < 3 || !debouncedPeopleQuery.includes('@')) { setAccountSuggestions([]); return; } let active = true; void suggestFamilyUsers(debouncedPeopleQuery).then(items => { if (active) setAccountSuggestions(items.map(item => ({...item}))); }).catch(() => { if (active) setAccountSuggestions([]); }); return () => { active = false; }; }, [debouncedPeopleQuery]);
   const participantOptions = useMemo(() => { const names = [data.user.name || 'Bạn', ...(activeWorkspace?.members.map(member => member.name) || []), ...bills.flatMap(bill => bill.shares.map(share => share.email ? `${share.person} <${share.email}>` : share.person))]; return [...new Set(names.filter(Boolean))]; }, [data.user.name, activeWorkspace, bills]);
@@ -151,39 +181,45 @@ export default function FamilyFinance() {
     setAcceptAccountId(data.accounts[0]?.id || '');
   };
 
-  const approveBillShare = (bill: BillSplit, shareId: string) => {
+  const acknowledgeBillShare = async (bill: BillSplit, shareId: string) => {
     const share = bill.shares.find(item => item.id === shareId);
-    if (!share) return;
-    setAcceptTarget({ kind: 'bill', bill, shareId, name: bill.name, amount: Math.max(0, share.amount - share.paidAmount) });
-    setAcceptAccountId(data.accounts[0]?.id || '');
+    if (!share || share.status === 'paid' || share.status === 'accepted') return;
+    if (activeWorkspace) {
+      try {
+        const saved = await acknowledgeBillShareApi(activeWorkspace.id, bill.id, shareId);
+        setWorkspaces(current => current.map(item => item.id === saved.id ? saved : item));
+        setBillTab('reminders');
+        notify('Đã đồng ý khoản nợ. Bill vẫn nằm trong Nhắc nợ; dùng QR của chủ bill để thanh toán.');
+      } catch (error) { notify({ message: error instanceof Error ? error.message : 'Không thể xác nhận khoản nợ.', severity: 'error' }); }
+      return;
+    }
+    const updated = { ...bill, shares: bill.shares.map(item => item.id === shareId ? { ...item, status: 'accepted' as const, acceptedAt: todayKey() } : item) };
+    if (await saveFamilyData(visibleFunds, bills.map(item => item.id === bill.id ? updated : item), 'Đã đồng ý khoản nợ. Bill vẫn nằm trong Nhắc nợ để bạn thanh toán bằng QR.')) setBillTab('reminders');
   };
 
   const acceptAndRecord = async () => {
     if (!acceptTarget || !acceptAccountId || acceptTarget.amount <= 0) return;
     const transactionId = uid();
-    const isFund = acceptTarget.kind === 'fund';
     const transaction: Transaction = {
       id: transactionId,
-      name: isFund ? `Góp quỹ · ${acceptTarget.name}` : `Chia bill · ${acceptTarget.name}`,
+      name: `Góp quỹ · ${acceptTarget.name}`,
       amount: acceptTarget.amount,
       type: 'expense',
       categoryId: data.categories.find(category => /tiết kiệm|quỹ|ăn uống|hóa đơn|khác/i.test(category.name))?.id,
       accountId: acceptAccountId,
       date: todayKey(),
       method: 'shared_finance_acceptance',
-      note: isFund ? `Đã chấp thuận và góp vào quỹ ${acceptTarget.name}.` : `Đã chấp thuận phần bill ${acceptTarget.name}.`,
+      note: `Đã chấp thuận và góp vào quỹ ${acceptTarget.name}.`,
       status: 'completed'
     };
     const savedLocally = await update(current => ({ ...current, transactions: [transaction, ...(current.transactions || [])] }), '');
     if (!savedLocally) return;
     if (!activeWorkspace) { await update(current => ({ ...current, transactions: current.transactions.filter(item => item.id !== transactionId) }), 'Đã hoàn tác khoản chi vì sổ chung không còn được chọn.'); notify({message:'Chọn lại sổ chung để chấp thuận yêu cầu.',severity:'warning'}); return; }
     try {
-      const saved = acceptTarget.kind === 'fund'
-        ? await acceptFundContribution(activeWorkspace.id, acceptTarget.fund.id, acceptTarget.contributionId, acceptAccountId, transactionId)
-        : await acceptBillShareApi(activeWorkspace.id, acceptTarget.bill.id, acceptTarget.shareId, transactionId);
+      const saved = await acceptFundContribution(activeWorkspace.id, acceptTarget.fund.id, acceptTarget.contributionId, acceptAccountId, transactionId);
       setWorkspaces(current => current.map(item => item.id === saved.id ? saved : item));
       setAcceptTarget(null);
-      notify(`Đã ghi chi ${money(acceptTarget.amount)}₫ vào tài khoản. ${isFund ? 'Khoản này đã được cộng vào quỹ chung.' : 'Khoản nợ chia bill đã được thanh toán.'}`);
+      notify(`Đã ghi chi ${money(acceptTarget.amount)}₫ vào tài khoản và góp vào quỹ chung.`);
     } catch (error) {
       await update(current => ({ ...current, transactions: current.transactions.filter(item => item.id !== transactionId) }), 'Đã hoàn tác khoản chi vì chưa chấp thuận được yêu cầu.');
       notify({message:error instanceof Error ? error.message : 'Không thể chấp thuận yêu cầu.',severity:'error'});
@@ -228,20 +264,20 @@ export default function FamilyFinance() {
       allocations = people.map(({person,email}) => ({ person, email, amount: per + (remainder-- > 0 ? 1 : 0) }));
     }
     if (!billForm.name.trim() || total <= 0 || !billForm.accountId || allocations.length < 2) { notify({ message: 'Nhập mô tả, tổng tiền, tài khoản và ít nhất hai phần chia hợp lệ.', severity: 'warning' }); return; }
-    if (!allocations.some(item => item.person === (billForm.paidBy.trim() || data.user.name))) { notify({ message: 'Danh sách chia phải có phần của người đã trả bill.', severity: 'warning' }); return; }
     const oldBill = bills.find(bill => bill.id === editingBillId);
-    const payoutAccount = data.accounts.find(account => account.id === billForm.accountId);
-    const split: BillSplit = { id: editingBillId || uid(), name: billForm.name.trim(), merchant: billForm.merchant.trim() || undefined, total, date: billForm.date, paidBy: billForm.paidBy.trim() || data.user.name, accountId: billForm.accountId, paymentAccount: payoutAccount?.accountNumber ? { bankCode: payoutAccount.bankCode, bankBin: payoutAccount.bankBin, accountNumber: payoutAccount.accountNumber, accountHolderName: payoutAccount.accountHolderName } : oldBill?.paymentAccount, fundId: billForm.fundId || undefined, receiptUrl: billForm.receiptUrl || undefined, shares: allocations.map(({ person, amount, email }) => { const oldShare = oldBill?.shares.find(share => share.person === person); const paidAmount = oldShare?.paidAmount ?? (person === (billForm.paidBy.trim() || data.user.name) ? amount : 0); return { id: oldShare?.id || uid(), person, email, amount, paidAmount: Math.min(amount, paidAmount), status: paidAmount >= amount ? 'paid' : paidAmount > 0 ? 'partial' : 'owed' }; }) };
+    if (!oldBill && !allocations.some(item => item.person.trim().toLocaleLowerCase() === (billForm.paidBy.trim() || data.user.name).trim().toLocaleLowerCase())) { notify({ message: 'Danh sách chia phải có phần của người đã trả bill.', severity: 'warning' }); return; }
+    const payoutAccount = data.accounts.find(account => account.id === billForm.receiveAccountId && account.accountNumber);
+    const split: BillSplit = { id: editingBillId || uid(), name: billForm.name.trim(), merchant: billForm.merchant.trim() || undefined, total, date: billForm.date, paidBy: billForm.paidBy.trim() || data.user.name, accountId: billForm.accountId, paymentAccountId: payoutAccount?.id || oldBill?.paymentAccountId, paymentAccount: payoutAccount?.accountNumber ? { bankCode: payoutAccount.bankCode, bankBin: payoutAccount.bankBin, accountNumber: payoutAccount.accountNumber, accountHolderName: payoutAccount.accountHolderName } : oldBill?.paymentAccount, fundId: billForm.fundId || undefined, receiptUrl: billForm.receiptUrl || undefined, shares: allocations.map(({ person, amount, email }) => { const oldShare = oldBill?.shares.find(share => (email && share.email?.toLowerCase() === email.toLowerCase()) || share.person.trim().toLocaleLowerCase() === person.trim().toLocaleLowerCase()); const paidAmount = oldShare?.paidAmount ?? (person === (billForm.paidBy.trim() || data.user.name) ? amount : 0); return { id: oldShare?.id || uid(), person, email, amount, paidAmount: Math.min(amount, paidAmount), status: paidAmount >= amount ? 'paid' : paidAmount > 0 ? 'partial' : 'owed' }; }) };
     const nextFunds = visibleFunds.map(f => ({ ...f, expenses: f.expenses.filter(expense => expense.id !== split.id) })).map(f => f.id !== split.fundId ? f : { ...f, expenses: [{ id: split.id, name: split.name, amount: split.total, date: split.date, paidBy: split.paidBy, accountId: split.accountId }, ...f.expenses] });
     const nextBills = editingBillId ? bills.map(bill => bill.id === editingBillId ? split : bill) : [split, ...bills];
     if (!await saveFamilyData(nextFunds, nextBills, editingBillId ? 'Đã cập nhật bill.' : 'Đã lưu bill và các khoản cần thu hồi. Bill này chỉ theo dõi đối soát, chưa tạo giao dịch chi.')) return;
-    setBillOpen(false); setBillForm({ name: '', merchant: '', total: '0', date: todayKey(), paidBy: data.user.name || 'Bạn', accountId: data.accounts[0]?.id || '', people: '', fundId: '', splitMode: 'equal', sharesText: '', receiptUrl: '' });
+    setBillOpen(false); setBillForm({ name: '', merchant: '', total: '0', date: todayKey(), paidBy: data.user.name || 'Bạn', accountId: data.accounts[0]?.id || '', receiveAccountId: data.accounts.find(account => account.accountNumber)?.id || '', people: '', fundId: '', splitMode: 'equal', sharesText: '', receiptUrl: '' });
     setBillPeople([]); setBillAllocations({}); setEditingBillId(null);
   };
 
-  const openEditBill = (bill: BillSplit) => { setEditingBillId(bill.id); setBillStep(2); setBillPeople(bill.shares.map(share => share.email ? `${share.person} <${share.email}>` : share.person)); setBillAllocations(Object.fromEntries(bill.shares.map(share => [share.email ? `${share.person} <${share.email}>` : share.person, String(share.amount)]))); setBillForm({ name: bill.name, merchant: bill.merchant || '', total: String(bill.total), date: bill.date, paidBy: bill.paidBy, accountId: bill.accountId, people: '', fundId: bill.fundId || '', splitMode: 'custom', sharesText: '', receiptUrl: bill.receiptUrl || '' }); setBillOpen(true); };
+  const openEditBill = (bill: BillSplit) => { setEditingBillId(bill.id); setBillStep(0); setBillPeople(bill.shares.map(share => share.email ? `${share.person} <${share.email}>` : share.person)); setBillAllocations(Object.fromEntries(bill.shares.map(share => [share.email ? `${share.person} <${share.email}>` : share.person, String(share.amount)]))); setBillForm({ name: bill.name, merchant: bill.merchant || '', total: String(bill.total), date: bill.date, paidBy: bill.paidBy, accountId: bill.accountId, receiveAccountId: bill.paymentAccountId || bill.accountId, people: '', fundId: bill.fundId || '', splitMode: 'custom', sharesText: '', receiptUrl: bill.receiptUrl || '' }); setBillOpen(true); };
   const deleteBill = async () => { if (!deleteBillTarget) return; const nextFunds = visibleFunds.map(fund => ({ ...fund, expenses: fund.expenses.filter(expense => expense.id !== deleteBillTarget.id) })); if (await saveFamilyData(nextFunds, bills.filter(bill => bill.id !== deleteBillTarget.id), 'Đã xóa bill.')) setDeleteBillTarget(null); };
-  const openNewBill = () => { setEditingBillId(null); setBillStep(0); setBillPeople([]); setBillAllocations({}); setPeopleQuery(''); setBillForm({ name: '', merchant: '', total: '0', date: todayKey(), paidBy: data.user.name || 'Bạn', accountId: data.accounts[0]?.id || '', people: '', fundId: '', splitMode: 'equal', sharesText: '', receiptUrl: '' }); setBillOpen(true); };
+  const openNewBill = () => { setEditingBillId(null); setBillStep(0); setBillPeople([]); setBillAllocations({}); setPeopleQuery(''); setBillForm({ name: '', merchant: '', total: '0', date: todayKey(), paidBy: data.user.name || 'Bạn', accountId: data.accounts[0]?.id || '', receiveAccountId: data.accounts.find(account => account.accountNumber)?.id || '', people: '', fundId: '', splitMode: 'equal', sharesText: '', receiptUrl: '' }); setBillOpen(true); };
   const closeBillDialog = () => { setBillOpen(false); setEditingBillId(null); setBillStep(0); setBillPeople([]); setBillAllocations({}); setPeopleQuery(''); };
 
 
@@ -322,8 +358,8 @@ export default function FamilyFinance() {
   return <Box>
     <BankNotificationSuggestions bills={bills} onConfirmBillSettlement={updatedBill => saveFamilyData(visibleFunds, bills.map(bill => bill.id === updatedBill.id ? updatedBill : bill), 'Đã xác nhận thanh toán bill trong sổ chung.')} />
     {pendingInvites.map(invite => <Alert key={invite.id} severity="info" sx={{ mb: 1 }} action={<Button color="inherit" size="small" onClick={() => void acceptInvite(invite.id)}>Chấp thuận</Button>}>Lời mời tham gia sổ “{invite.workspaceName}”. Chấp thuận để xem và sử dụng quỹ, bill được chia sẻ.</Alert>)}
-    {section === 'funds' && visibleFunds.flatMap(fund => fund.contributions.filter(contribution => contribution.memberEmail?.toLowerCase() === data.user.email?.toLowerCase() && !contribution.paidAt).map(contribution => <Alert key={`fund-request-${fund.id}-${contribution.id}`} severity="info" sx={{ mb: 1 }} action={<Button color="inherit" size="small" onClick={() => void approveFundUse(fund, contribution.id)}>Xem & chấp thuận</Button>}>Quỹ “{fund.name}” đề nghị bạn góp {money(contribution.amount)}₫ vào {contribution.dueDate}. Chấp thuận sẽ ghi khoản chi và trừ tiền từ tài khoản bạn chọn.</Alert>))}
-    {section === 'bills' && bills.flatMap(bill => bill.shares.filter(share => share.email?.toLowerCase() === data.user.email?.toLowerCase() && share.status !== 'paid').map(share => <Alert key={`bill-request-${bill.id}-${share.id}`} severity="info" sx={{ mb: 1 }} action={<Button color="inherit" size="small" onClick={() => approveBillShare(bill, share.id)}>Xem & chấp thuận</Button>}>Bill “{bill.name}” ({bill.date}), người trả {bill.paidBy}, phần của bạn {money(share.amount-share.paidAmount)}₫. Chấp thuận sẽ ghi khoản chi và trừ tiền từ tài khoản bạn chọn.</Alert>))}
+    {section === 'funds' && visibleFunds.flatMap(fund => fund.contributions.filter(contribution => contribution.memberEmail?.toLowerCase() === data.user.email?.toLowerCase() && !contribution.paidAt).map(contribution => <Alert key={`fund-request-${fund.id}-${contribution.id}`} severity="info" sx={{ mb: 1 }} action={<Button color="inherit" size="small" onClick={() => void approveFundUse(fund, contribution.id)}>Xem & chấp thuận</Button>}>Quỹ “{fund.name}” đề nghị bạn góp {money(contribution.amount)}₫ vào {formatDate(contribution.dueDate)}. Chấp thuận sẽ ghi khoản chi và trừ tiền từ tài khoản bạn chọn.</Alert>))}
+    {section === 'bills' && bills.flatMap(bill => bill.shares.filter(share => share.email?.toLowerCase() === data.user.email?.toLowerCase() && share.status === 'owed').map(share => <Alert key={`bill-request-${bill.id}-${share.id}`} severity="info" sx={{ mb: 1 }} action={<Button color="inherit" size="small" onClick={() => void acknowledgeBillShare(bill, share.id)}>Đồng ý sẽ trả</Button>}>Bạn được nhắc trả {money(share.amount-share.paidAmount)}₫ cho “{bill.name}”, chủ bill {bill.paidBy}. Đồng ý chỉ chuyển khoản này vào mục Nhắc nợ; bạn sẽ thanh toán bằng QR của chủ bill.</Alert>))}
     <PageHead eyebrow="TÀI CHÍNH CHUNG" title={section === 'funds' ? 'Quỹ chung' : 'Chia bill & khoản cần thu'} subtitle={activeWorkspace ? `Sổ ${activeWorkspace.name} đang đồng bộ với ${activeWorkspace.members.length} thành viên.` : section === 'funds' ? 'Lập kế hoạch góp tiền chung theo người, kỳ hạn và tài khoản.' : 'Ghi khoản bạn đã ứng, chia cho từng người và theo dõi tiền đã thu.'} actions={<Button disabled={!canEditWorkspace} startIcon={section === 'funds' ? <Users size={17}/> : <ReceiptText size={17}/>} variant="contained" onClick={() => section === 'funds' ? setFundOpen(true) : openNewBill()}>{section === 'funds' ? 'Tạo quỹ chung' : 'Chia bill'}</Button>} />
     <Stack direction="row" spacing={1} sx={{ mb: 2, borderBottom: '1px solid', borderColor: 'divider' }}>
       <Button onClick={() => navigate('/family/funds')} startIcon={<Users size={16}/>} sx={{ borderRadius: 0, borderBottom: section === 'funds' ? '2px solid' : '2px solid transparent', borderColor: section === 'funds' ? 'primary.main' : 'transparent', color: section === 'funds' ? 'primary.main' : 'text.secondary', fontWeight: section === 'funds' ? 700 : 500 }}>Quỹ chung</Button>
@@ -343,13 +379,28 @@ export default function FamilyFinance() {
     {section === 'funds' && <Card variant="outlined" sx={{ p: 0, mb: 2, overflow: 'hidden' }}><Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' } }}><Box sx={{ p: 2, borderBottom: { xs: '1px solid', sm: 0 }, borderColor: 'divider', borderRight: { sm: '1px solid' } }}><Typography variant="caption" color="text.secondary">Quỹ đang hoạt động</Typography><Typography variant="h5" sx={{ fontWeight: 700 }}>{visibleFunds.filter(f => f.active).length}</Typography></Box><Box sx={{ p: 2, borderBottom: { xs: '1px solid', sm: 0 }, borderColor: 'divider', borderRight: { sm: '1px solid' } }}><Typography variant="caption" color="text.secondary">Kỳ góp chưa ghi nhận</Typography><Typography variant="h5" sx={{ fontWeight: 700, color: 'warning.dark' }}>{money(visibleFunds.flatMap(f => f.contributions).filter(c => !c.paidAt).reduce((sum, c) => sum + c.amount, 0))}₫</Typography></Box><Box sx={{ p: 2 }}><Typography variant="caption" color="text.secondary">Chi đã gắn quỹ</Typography><Typography variant="h5" sx={{ fontWeight: 700, color: 'primary.main' }}>{money(visibleFunds.flatMap(f => f.expenses).reduce((sum, expense) => sum + expense.amount, 0))}₫</Typography></Box></Box></Card>}
     {section === 'funds' && <><Typography variant="h6" sx={{ mb: 1 }}>Quỹ và khoản góp</Typography>
     <Tabs value={historyTab} onChange={(_, value) => setHistoryTab(value)} sx={{ mb: 1.5, borderBottom: 1, borderColor: 'divider' }}><Tab value="active" label={`Đang hoạt động (${activeFunds.length})`} /><Tab value="history" label={`Lịch sử (${historyFunds.length})`} /></Tabs>
-    {shownFunds.length === 0 ? <Card variant="outlined" sx={{ p: 2, mb: 2 }}><Typography color="text.secondary">{historyTab === 'active' ? 'Chưa có quỹ hoặc kỳ góp nào đang chờ. Tạo quỹ để bắt đầu theo dõi khoản góp.' : 'Chưa có lịch sử góp tiền hoặc chi tiêu quỹ.'}</Typography></Card> : <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' }, gap: 1.5, mb: 2 }}>{shownFunds.map(f => { const contributed = f.contributions.filter(c => c.paidAt).reduce((sum,c) => sum+c.amount,0); const spent = f.expenses.reduce((sum,e) => sum+e.amount,0); const fundContributions = f.contributions.filter(c => historyTab === 'history' ? (!f.active || Boolean(c.paidAt)) : (f.active && !c.paidAt)); return <Card key={f.id} variant="outlined" sx={{ p: 2 }}><Stack direction="row" sx={{ justifyContent:'space-between', flexWrap:'wrap', gap:1 }}><Box><Typography sx={{ fontWeight:700 }}>{f.name}</Typography><Typography variant="caption" color="text.secondary">{f.memberNames.join(' · ')} · Chi từ quỹ ghi nhận trên {accountName(f.contributions[0]?.accountId || '')}</Typography></Box><Stack direction="row" spacing={0.5} sx={{ alignItems: "center", flexWrap:'wrap' }}><Chip size="small" color="primary" variant="outlined" label="Chung" /><Chip size="small" label={f.purpose === 'custom' ? (f.purposeLabel || 'Khác') : f.purpose === 'parents' ? 'Gửi bố mẹ' : f.purpose === 'trip' ? 'Du lịch' : 'Góp chung'} /><Button size="small" disabled={!canEditWorkspace} onClick={() => openEditFund(f)}>Sửa</Button><Button size="small" color="error" disabled={!canEditWorkspace} onClick={() => setDeleteFundTarget(f)}>Xóa</Button></Stack></Stack><Typography variant="body2" sx={{ mt:1 }}>Góp đã ghi {money(contributed)}₫ · Chi đã gắn quỹ {money(spent)}₫ · Chênh lệch ghi nhận {money(contributed-spent)}₫</Typography><Stack spacing={1} sx={{ mt: 1.5 }}>{fundContributions.length ? fundContributions.map(c => <Stack key={c.id} direction={{ xs:'column', sm:'row' }} sx={{ alignItems:{ xs:'stretch', sm:'center' }, justifyContent:'space-between', gap:0.75, borderTop:'1px solid', borderColor:'divider', pt:1 }}><Typography variant="body2">{c.memberName}: {money(c.amount)}₫/{c.frequency === 'weekly' ? 'tuần' : c.frequency === 'once' ? 'một lần' : 'tháng'} · hạn {c.dueDate}{c.approvalStatus === 'pending' ? ' · chờ chấp thuận quỹ' : ''}</Typography>{c.paidAt ? <Chip size="small" color="success" label="Đã ghi nhận"/> : c.memberEmail?.toLowerCase() === data.user.email?.toLowerCase() ? <Button size="small" onClick={() => void approveFundUse(f,c.id)}>{c.approvalStatus === 'pending' ? 'Chấp thuận & góp' : 'Góp vào quỹ'}</Button> : c.approvalStatus === 'pending' ? <Chip size="small" label="Chờ thành viên"/> : <Button disabled={!canEditWorkspace} size="small" onClick={() => void markContribution(f, c.id)}>Ghi nhận góp thủ công</Button>}</Stack>) : <Typography variant="body2" color="text.secondary">Không có kỳ góp thuộc mục này.</Typography>}</Stack></Card>; })}</Box>}
+    {shownFunds.length === 0 ? <Card variant="outlined" sx={{ p: 2, mb: 2 }}><Typography color="text.secondary">{historyTab === 'active' ? 'Chưa có quỹ hoặc kỳ góp nào đang chờ. Tạo quỹ để bắt đầu theo dõi khoản góp.' : 'Chưa có lịch sử góp tiền hoặc chi tiêu quỹ.'}</Typography></Card> : <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' }, gap: 1.5, mb: 2 }}>{shownFunds.map(f => { const contributed = f.contributions.filter(c => c.paidAt).reduce((sum,c) => sum+c.amount,0); const spent = f.expenses.reduce((sum,e) => sum+e.amount,0); const fundContributions = f.contributions.filter(c => historyTab === 'history' ? (!f.active || Boolean(c.paidAt)) : (f.active && !c.paidAt)); return <Card key={f.id} variant="outlined" sx={{ p: 2, position: 'relative' }}><IconButton size="small" aria-label={`Thao tác quỹ ${f.name}`} disabled={!canEditWorkspace} onClick={event => setFundActionMenu({ anchor: event.currentTarget, fund: f })} sx={{ position: 'absolute', top: 8, right: 8, zIndex: 1 }}><MoreVertical size={18}/></IconButton><Stack direction="row" sx={{ justifyContent:'space-between', flexWrap:'wrap', gap:1, pr: 4 }}><Box><Typography sx={{ fontWeight:700 }}>{f.name}</Typography><Typography variant="caption" color="text.secondary">{f.memberNames.join(' · ')} · Chi từ quỹ ghi nhận trên {accountName(f.contributions[0]?.accountId || '')}</Typography></Box><Stack direction="row" spacing={0.5} sx={{ alignItems: "center", flexWrap:'wrap' }}><Chip size="small" color="primary" variant="outlined" label="Chung" /><Chip size="small" label={f.purpose === 'custom' ? (f.purposeLabel || 'Khác') : f.purpose === 'parents' ? 'Gửi bố mẹ' : f.purpose === 'trip' ? 'Du lịch' : 'Góp chung'} /></Stack></Stack><Typography variant="body2" sx={{ mt:1 }}>Góp đã ghi {money(contributed)}₫ · Chi đã gắn quỹ {money(spent)}₫ · Chênh lệch ghi nhận {money(contributed-spent)}₫</Typography><Stack spacing={1} sx={{ mt: 1.5 }}>{fundContributions.length ? fundContributions.map(c => <Stack key={c.id} direction={{ xs:'column', sm:'row' }} sx={{ alignItems:{ xs:'stretch', sm:'center' }, justifyContent:'space-between', gap:0.75, borderTop:'1px solid', borderColor:'divider', pt:1 }}><Typography variant="body2">{c.memberName}: {money(c.amount)}₫/{c.frequency === 'weekly' ? 'tuần' : c.frequency === 'once' ? 'một lần' : 'tháng'} · hạn {formatDate(c.dueDate)}{c.approvalStatus === 'pending' ? ' · chờ chấp thuận quỹ' : ''}</Typography>{c.paidAt ? <Chip size="small" color="success" label="Đã ghi nhận"/> : c.memberEmail?.toLowerCase() === data.user.email?.toLowerCase() ? <Button size="small" onClick={() => void approveFundUse(f,c.id)}>{c.approvalStatus === 'pending' ? 'Chấp thuận & góp' : 'Góp vào quỹ'}</Button> : c.approvalStatus === 'pending' ? <Chip size="small" label="Chờ thành viên"/> : <Button disabled={!canEditWorkspace} size="small" onClick={() => void markContribution(f, c.id)}>Ghi nhận góp thủ công</Button>}</Stack>) : <Typography variant="body2" color="text.secondary">Không có kỳ góp thuộc mục này.</Typography>}</Stack></Card>; })}</Box>}
     </>}
     {section === 'bills' && <><Card variant="outlined" sx={{ p: 0, mb: 2, overflow: 'hidden', borderLeft: '4px solid', borderLeftColor: 'warning.main' }}><Box sx={{ p: 2, display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr auto auto' }, gap: { xs: 1, sm: 4 }, alignItems: 'center' }}><Box><Typography variant="caption" color="text.secondary">Tổng còn cần thu</Typography><Typography variant="h4" sx={{ fontWeight: 750, color: 'warning.dark', fontVariantNumeric: 'tabular-nums' }}>{money(balances)}₫</Typography></Box><Box><Typography variant="caption" color="text.secondary">Người còn nợ</Typography><Typography variant="h6" sx={{ fontWeight: 700 }}>{bills.flatMap(b => b.shares).filter(s => s.status !== 'paid').length}</Typography></Box><Box><Typography variant="caption" color="text.secondary">Phần đã quyết toán</Typography><Typography variant="h6" sx={{ fontWeight: 700, color: 'success.main' }}>{bills.reduce((sum, bill) => sum + bill.shares.filter(share => share.status === 'paid').length, 0)}</Typography></Box></Box></Card>{bills.some(bill => bill.shares.some(share => share.status !== 'paid' && !getPaymentQr(bill, share.person, share.amount - share.paidAmount))) && <Alert severity="info" sx={{ mb: 2 }} action={<Button color="inherit" size="small" onClick={() => navigate('/accounts')}>Cài đặt tài khoản nhận</Button>}>Thêm ngân hàng, số tài khoản và tên chủ tài khoản để tạo VietQR đúng số tiền cho từng người nợ.</Alert>}<Typography variant="h6" sx={{ mb: 1 }}>Bill đã chia</Typography>
-    <Tabs value={historyTab} onChange={(_, value) => setHistoryTab(value)} sx={{ mb: 1.5, borderBottom: 1, borderColor: 'divider' }}><Tab value="active" label={`Đang hoạt động (${activeBills.length})`} /><Tab value="history" label={`Lịch sử (${historyBills.length})`} /></Tabs>
-    {shownBills.length === 0 ? <Card variant="outlined" sx={{ p: 2 }}><Typography color="text.secondary">{historyTab === 'active' ? 'Không còn bill nào cần thu hoặc đối soát.' : 'Chưa có bill nào được quyết toán hoàn tất.'}</Typography></Card> : <Stack spacing={1.5}>{shownBills.map(b => <Card key={b.id} variant="outlined" sx={{ p: 2 }}><Stack direction="row" sx={{ justifyContent:'space-between', flexWrap:'wrap', gap:1 }}><Box><Typography sx={{ fontWeight:700 }}>{b.name}{b.merchant ? ` · ${b.merchant}` : ''}</Typography><Typography variant="caption" color="text.secondary">{b.date} · {b.paidBy} đã trả {money(b.total)}₫ từ {accountName(b.accountId)}{b.fundId ? ` · gắn quỹ ${visibleFunds.find(f => f.id === b.fundId)?.name || ''}` : ''} · đối soát độc lập</Typography></Box><Stack direction="row" spacing={0.5} sx={{ alignItems: "center", flexWrap:'wrap' }}><Chip label={`${b.shares.filter(s => s.status === 'paid').length}/${b.shares.length} đã quyết toán`} color={b.shares.every(share => share.status === 'paid') ? 'success' : 'warning'} /><Button size="small" disabled={!canEditWorkspace} onClick={() => openEditBill(b)}>Sửa</Button><Button size="small" color="error" disabled={!canEditWorkspace} onClick={() => setDeleteBillTarget(b)}>Xóa</Button></Stack></Stack><Stack direction="row" sx={{ gap:1, flexWrap:'wrap', mt:1.25 }}>{b.shares.map(s => <Stack key={s.id} direction="row" spacing={.5} sx={{ alignItems: 'center' }}>{s.email?.toLowerCase() === data.user.email?.toLowerCase() && s.status !== 'paid' ? <Button size="small" color="warning" variant="outlined" onClick={() => approveBillShare(b,s.id)}>Ghi chi {money(s.amount-s.paidAmount)}₫</Button> : <Chip color={s.status === 'paid' ? 'success' : 'warning'} icon={s.status === 'paid' ? <Check size={14}/> : undefined} label={`${s.person}: ${money(s.amount - s.paidAmount)}₫ còn nợ${s.paidAmount > 0 && s.status !== 'paid' ? ` (đã trả ${money(s.paidAmount)}₫)` : ''}`} onClick={s.status === 'paid' || !canEditWorkspace ? undefined : () => { setSettleTarget({ bill:b, shareId:s.id, person:s.person, amountLeft:s.amount-s.paidAmount }); setSettlementAmount(String(s.amount-s.paidAmount)); setSettlementAccountId(data.accounts[0]?.id || ''); }} />}{s.status !== 'paid' && <Button size="small" startIcon={<QrCode size={14}/>} disabled={!getPaymentQr(b, s.person, s.amount - s.paidAmount)} onClick={() => setQrTarget({ bill: b, person: s.person, amount: s.amount - s.paidAmount })}>QR</Button>}</Stack>)}</Stack></Card>)}</Stack>}
+    <Tabs value={billTab} onChange={(_, value) => setBillTab(value)} sx={{ mb: 1.5, borderBottom: 1, borderColor: 'divider' }}><Tab value="reminders" label={`Nhắc nợ (${activeBills.length})`} /><Tab value="paidByMe" label={`Tôi đã ứng (${billsPaidByMe.length})`} /><Tab value="completed" label={`Đã hoàn thành (${historyBills.length})`} /></Tabs>
+    {shownBills.length === 0 ? <Card variant="outlined" sx={{ p: 2 }}><Typography color="text.secondary">{billTab === 'reminders' ? 'Không còn khoản nợ cần nhắc.' : billTab === 'paidByMe' ? 'Bạn chưa có bill nào đã ứng.' : 'Chưa có khoản nào hoàn thành.'}</Typography></Card> : <Stack spacing={1.5}>{shownBills.map(b => <Card key={b.id} variant="outlined" sx={{ p: 2 }}><Stack direction="row" sx={{ justifyContent:'space-between', flexWrap:'wrap', gap:1 }}><Box><Typography sx={{ fontWeight:700 }}>{b.name}{b.merchant ? ` · ${b.merchant}` : ''}</Typography><Typography variant="caption" color="text.secondary">{formatDate(b.date)} · {b.paidBy} đã trả {money(b.total)}₫ từ {accountName(b.accountId)}{b.fundId ? ` · gắn quỹ ${visibleFunds.find(f => f.id === b.fundId)?.name || ''}` : ''} · đối soát độc lập</Typography></Box><Stack direction="row" spacing={0.5} sx={{ alignItems: "center", flexWrap:'wrap' }}><Chip label={`${b.shares.filter(s => s.status === 'paid').length}/${b.shares.length} đã quyết toán`} color={b.shares.every(share => share.status === 'paid') ? 'success' : 'warning'} /><Button size="small" startIcon={<Eye size={15}/>} onClick={() => setDetailBill(b)}>Chi tiết</Button><Button size="small" disabled={!canEditWorkspace} onClick={() => openEditBill(b)}>Sửa</Button><Button size="small" color="error" disabled={!canEditWorkspace} onClick={() => setDeleteBillTarget(b)}>Xóa</Button></Stack></Stack><Stack direction="row" sx={{ gap:1, flexWrap:'wrap', mt:1.25 }}>{b.shares.map(s => <Stack key={s.id} direction="row" spacing={.5} sx={{ alignItems: 'center' }}>{s.email?.toLowerCase() === data.user.email?.toLowerCase() && s.status === 'owed' ? <Button size="small" color="warning" variant="outlined" onClick={() => void acknowledgeBillShare(b,s.id)}>Đồng ý sẽ trả</Button> : <Chip color={s.status === 'paid' ? 'success' : s.status === 'accepted' ? 'info' : 'warning'} icon={s.status === 'paid' ? <Check size={14}/> : undefined} label={`${s.person}: ${s.status === 'paid' ? 'Đã hoàn thành' : s.status === 'accepted' ? 'Đã đồng ý · đang nợ' : `${money(s.amount - s.paidAmount)}₫ còn nợ`}${s.paidAmount > 0 && s.status !== 'paid' ? ` (đã trả ${money(s.paidAmount)}₫)` : ''}`} onClick={s.status === 'paid' || !canEditWorkspace || s.email?.toLowerCase() === data.user.email?.toLowerCase() ? undefined : () => { setSettleTarget({ bill:b, shareId:s.id, person:s.person, amountLeft:s.amount-s.paidAmount }); setSettlementAmount(String(s.amount-s.paidAmount)); setSettlementAccountId(data.accounts[0]?.id || ''); }} />}{s.status !== 'paid' && <Button size="small" startIcon={<QrCode size={14}/>} onClick={() => openBillQr(b, s.person, Math.max(0, s.amount - s.paidAmount))}>QR</Button>}</Stack>)}</Stack></Card>)}</Stack>}
 
     </>}
+    <Menu anchorEl={fundActionMenu?.anchor || null} open={Boolean(fundActionMenu)} onClose={() => setFundActionMenu(null)}>
+      <MenuItem onClick={() => { if (fundActionMenu) openEditFund(fundActionMenu.fund); setFundActionMenu(null); }}><ListItemIcon><Pencil size={16}/></ListItemIcon><ListItemText>Sửa quỹ</ListItemText></MenuItem>
+      <MenuItem sx={{ color: 'error.main' }} onClick={() => { if (fundActionMenu) setDeleteFundTarget(fundActionMenu.fund); setFundActionMenu(null); }}><ListItemIcon sx={{ color: 'error.main' }}><Trash2 size={16}/></ListItemIcon><ListItemText>Xóa quỹ</ListItemText></MenuItem>
+    </Menu>
+    <Dialog open={Boolean(detailBill)} onClose={() => setDetailBill(null)} fullWidth maxWidth="md" slotProps={{ paper: { sx: { borderRadius: 3 } } }}>
+      <DialogTitle>Chi tiết bill · {detailBill?.name || ''}</DialogTitle>
+      <DialogContent>
+        {detailBill && <Stack spacing={1.5} sx={{ pt: 1 }}>
+          <Card variant="outlined" sx={{ p: 1.5 }}><Typography variant="body2">{formatDate(detailBill.date)} · {detailBill.paidBy} đã ứng {money(detailBill.total)}₫ · {detailBill.merchant || 'Không có thông tin nơi bán'}</Typography><Typography variant="caption" color="text.secondary">Tiền hoàn sẽ chuyển về tài khoản của chủ bill: {getPaymentDetails(detailBill)?.accountHolderName || detailBill.paidBy} · {getPaymentDetails(detailBill)?.bankCode || getPaymentDetails(detailBill)?.bankBin || 'chưa chọn ngân hàng'} · {getPaymentDetails(detailBill)?.accountNumber || 'chưa có số tài khoản'}.</Typography></Card>
+          <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Phần của từng người</Typography>
+          {detailBill.shares.map(share => { const remaining = Math.max(0, share.amount - share.paidAmount); const canPay = remaining > 0; return <Card key={share.id} variant="outlined" sx={{ p: 1.5 }}><Stack direction={{ xs: 'column', sm: 'row' }} sx={{ alignItems: { xs: 'stretch', sm: 'center' }, justifyContent: 'space-between', gap: 1 }}><Box sx={{ minWidth: 0 }}><Typography sx={{ fontWeight: 650 }}>{share.person}{share.email ? ` · ${share.email}` : ''}</Typography><Typography variant="body2" color="text.secondary">Phần {money(share.amount)}₫{share.paidAmount > 0 ? ` · Đã trả ${money(share.paidAmount)}₫` : ''} · Còn {money(remaining)}₫</Typography></Box><Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}><Chip size="small" color={share.status === 'paid' ? 'success' : share.status === 'accepted' ? 'info' : share.status === 'partial' ? 'warning' : 'default'} label={share.status === 'paid' ? 'Đã hoàn thành' : share.status === 'accepted' ? 'Đã đồng ý · đang nợ' : share.status === 'partial' ? 'Trả một phần' : 'Chưa đồng ý'} />{canPay && <Button size="small" variant="outlined" startIcon={<QrCode size={15}/>} onClick={() => openBillQr(detailBill, share.person, remaining)}>QR {money(remaining)}₫</Button>}</Stack></Stack></Card>; })}
+        </Stack>}
+      </DialogContent>
+      <DialogActions><Button onClick={() => setDetailBill(null)}>Đóng</Button><Button disabled={!canEditWorkspace || !detailBill} onClick={() => { if (detailBill) openEditBill(detailBill); setDetailBill(null); }}>Chỉnh sửa bill</Button></DialogActions>
+    </Dialog>
     <Dialog open={fundOpen} onClose={() => setFundOpen(false)} fullWidth maxWidth="md" slotProps={{ paper: { sx: { borderRadius: 3 } } }}>
       <DialogTitle sx={{ pb: 0.5 }}>{editingFundId ? 'Chỉnh sửa quỹ chung' : 'Tạo quỹ chung'}</DialogTitle>
       <DialogContent><ModalFormGrid sx={{ pt: 1.5 }}>
@@ -371,7 +422,7 @@ export default function FamilyFinance() {
       <DialogTitle sx={{ pb: 0.5 }}>{editingBillId ? 'Chỉnh sửa bill' : 'Chia bill'}</DialogTitle>
       <DialogContent>
         <Stack direction="row" spacing={1} sx={{ mt: 1, mb: 2 }} aria-label="Các bước chia bill">
-          {['Thông tin bill', 'Chọn người', 'Chia tiền'].map((label, index) => <Box key={label} sx={{ flex: 1, borderBottom: 2, borderColor: index <= billStep ? 'primary.main' : 'divider', pb: 1 }}><Typography variant="caption" color={index === billStep ? 'primary.main' : 'text.secondary'} sx={{ fontWeight: index === billStep ? 700 : 500 }}>{index + 1}. {label}</Typography></Box>)}
+          {['Thông tin bill', 'Chọn người', 'Chia tiền'].map((label, index) => <Box key={label} onClick={() => setBillStep(index)} role="button" tabIndex={0} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') setBillStep(index); }} sx={{ flex: 1, borderBottom: 2, borderColor: index <= billStep ? 'primary.main' : 'divider', pb: 1, cursor: 'pointer' }}><Typography variant="caption" color={index === billStep ? 'primary.main' : 'text.secondary'} sx={{ fontWeight: index === billStep ? 700 : 500 }}>{index + 1}. {label}</Typography></Box>)}
         </Stack>
         <ModalFormGrid sx={{ mt: 0.5 }}>
           {billStep === 0 && <>
@@ -386,6 +437,7 @@ export default function FamilyFinance() {
             <ModalFormField><MuiDatePicker label="Ngày thanh toán" value={billForm.date} onChange={v => setBillForm({...billForm,date:v || todayKey()})} /></ModalFormField>
             <ModalFormField><TextField label="Người đã trả" value={billForm.paidBy} onChange={e => setBillForm({...billForm,paidBy:e.target.value})} fullWidth /></ModalFormField>
             <ModalFormField><TextField select label="Tài khoản đã trả" value={billForm.accountId} onChange={e => setBillForm({...billForm,accountId:e.target.value})} fullWidth>{data.accounts.map(a => <MenuItem key={a.id} value={a.id}>{a.name}</MenuItem>)}</TextField></ModalFormField>
+            <ModalFormField><TextField select label="Tài khoản chủ bill nhận tiền" value={billForm.receiveAccountId} onChange={e => setBillForm({...billForm,receiveAccountId:e.target.value})} fullWidth helperText="Đây là tài khoản nhận tiền hoàn; khác với tài khoản đã dùng thanh toán bill." slotProps={{ select: { renderValue: (selected: unknown) => { const account = data.accounts.find(item => item.id === selected); return account ? `${account.name} · ${account.accountNumber}` : 'Chưa chọn tài khoản nhận'; } } }}><MenuItem value="">Chưa chọn tài khoản nhận</MenuItem>{data.accounts.filter(account => account.accountNumber).map(account => <MenuItem key={account.id} value={account.id} sx={{ maxWidth: '100%' }}><Typography noWrap sx={{ minWidth: 0 }}>{account.name} · {account.accountNumber} · {account.accountHolderName || data.user.name}</Typography></MenuItem>)}</TextField>{billForm.receiveAccountId && <Button size="small" sx={{ mt: .25 }} onClick={() => setBillForm(current => ({...current, receiveAccountId: ''}))}>Bỏ chọn tài khoản nhận</Button>}</ModalFormField>
             {visibleFunds.length > 0 && <ModalFormField><TextField select label="Quỹ chịu khoản chi (không bắt buộc)" value={billForm.fundId} onChange={e => setBillForm({...billForm,fundId:e.target.value})} fullWidth><MenuItem value="">Không gắn quỹ</MenuItem>{visibleFunds.map(f => <MenuItem key={f.id} value={f.id}>{f.name}</MenuItem>)}</TextField></ModalFormField>}
             {billForm.receiptUrl && <ModalFormField wide><Box><img src={billForm.receiptUrl} alt="Ảnh hóa đơn đã tải lên" style={{ maxWidth:'100%', maxHeight:180, objectFit:'contain', borderRadius:8 }} />{ocrConfidence !== null && <Alert severity={ocrConfidence >= .75 ? 'success' : 'warning'} sx={{ mt:1 }}>Độ tin cậy đọc ảnh khoảng {Math.round(ocrConfidence*100)}%. Hãy kiểm tra tổng tiền và ngày.</Alert>}</Box></ModalFormField>}
           </>}
@@ -395,8 +447,8 @@ export default function FamilyFinance() {
             {billPeople.length > 0 && <ModalFormField wide><Box><Typography variant="subtitle2" sx={{ mb: 1 }}>Đã chọn ({billPeople.length})</Typography><Stack spacing={0.75}>{billPeople.map(person => <Stack key={person} direction="row" sx={{ justifyContent:'space-between', alignItems:'center', borderBottom:1, borderColor:'divider', py:0.75 }}><Typography>{person}</Typography><Button size="small" onClick={() => {setBillPeople(current => current.filter(item => item !== person)); setBillAllocations(current => {const next={...current}; delete next[person]; return next;});}}>Bỏ chọn</Button></Stack>)}</Stack></Box></ModalFormField>}
           </>}
           {billStep === 2 && <>
-            <ModalFormField wide><Stack direction="row" sx={{ alignItems:'center', justifyContent:'space-between', gap:1 }}><Box><Typography variant="subtitle1" sx={{ fontWeight:700 }}>Phân bổ {money(Number(billForm.total))}₫</Typography><Typography variant="body2" color="text.secondary">{billPeople.length} người tham gia</Typography></Box><Button onClick={() => { const total=Math.round(Number(billForm.total)); const each=Math.floor(total/Math.max(billPeople.length,1)); let remainder=total-each*Math.max(billPeople.length,1); setBillAllocations(Object.fromEntries(billPeople.map(person => [person,String(each+(remainder-- > 0 ? 1 : 0))]))); setBillForm(current => ({...current,splitMode:'equal'})); }}>Chia đều</Button></Stack></ModalFormField>
-            {billPeople.map(person => <ModalFormField key={person} wide><Stack direction="row" spacing={1.5} sx={{ alignItems:'center', justifyContent:'space-between', borderBottom:1, borderColor:'divider', pb:1 }}><Typography sx={{ flex:1, minWidth:0, overflowWrap:'anywhere' }}>{person}</Typography><TextField label="Số tiền (₫)" type="number" value={billAllocations[person] ?? ''} onChange={event => {setBillForm(current => ({...current,splitMode:'custom'})); setBillAllocations(current => ({...current,[person]:event.target.value}));}} sx={{ width:{xs:150,sm:190} }} /></Stack></ModalFormField>)}
+            <ModalFormField wide><Stack direction="row" sx={{ alignItems:'center', justifyContent:'space-between', gap:1 }}><Box><Typography variant="subtitle1" sx={{ fontWeight:700 }}>Phân bổ {money(Number(billForm.total))}₫</Typography><Typography variant="body2" color="text.secondary">{billPeople.length} người tham gia</Typography></Box><Button variant="outlined" onClick={() => { const total=Math.round(Number(billForm.total)); const each=Math.floor(total/Math.max(billPeople.length,1)); let remainder=total-each*Math.max(billPeople.length,1); setBillAllocations(Object.fromEntries(billPeople.map(person => [person,String(each+(remainder-- > 0 ? 1 : 0))]))); setBillForm(current => ({...current,splitMode:'equal'})); }}>Chia đều</Button></Stack></ModalFormField>
+            {billPeople.map(person => <ModalFormField key={person} wide><Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ alignItems:{ xs:'stretch', sm:'center' }, justifyContent:'space-between', borderBottom:1, borderColor:'divider', pb:1, minWidth: 0 }}><Typography sx={{ flex:1, minWidth:0, overflowWrap:'break-word', wordBreak:'normal' }}>{person}</Typography><MuiCurrencyInput fitContent label="Số tiền" value={billAllocations[person] ?? ''} showCalculator={false} showDenominations={false} onChange={value => {setBillForm(current => ({...current,splitMode:'custom'})); setBillAllocations(current => ({...current,[person]:value}));}} sx={{ width:{xs:'100%',sm:190}, maxWidth:190, flexShrink: 0, '& .MuiInputBase-root': { minHeight: 40 }, '& .MuiInputBase-input': { py: 1 } }} /></Stack></ModalFormField>)}
             <ModalFormField wide><Alert severity={remainingTotal === 0 ? 'success' : 'warning'}>Còn lại {money(remainingTotal)}₫ trên tổng bill {money(Number(billForm.total))}₫.</Alert></ModalFormField>
             <ModalFormField wide><Typography variant="body2" color="text.secondary">Người đã trả bill cũng cần có trong danh sách chia. Tổng các phần phải khớp với tổng bill.</Typography></ModalFormField>
           </>}
@@ -404,8 +456,8 @@ export default function FamilyFinance() {
         </ModalFormGrid>
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2.5, justifyContent:'space-between' }}>
-        <Button onClick={billStep === 0 ? closeBillDialog : () => setBillStep(current => current - 1)}>{billStep === 0 ? 'Hủy' : 'Quay lại'}</Button>
-        {billStep < 2 ? <Button variant="contained" disabled={!canEditWorkspace || (billStep === 0 && (!billForm.name.trim() || Number(billForm.total) <= 0 || !billForm.accountId))} onClick={() => { if (billStep === 1 && billPeople.length < 2) {notify({message:'Chọn ít nhất hai người tham gia.',severity:'warning'}); return;} if (billStep === 1 && !billPeople.some(person => person === (billForm.paidBy.trim() || data.user.name))) {notify({message:'Danh sách chia cần có người đã trả bill.',severity:'warning'}); return;} setBillStep(current => current + 1); }}>Tiếp tục</Button> : <Button disabled={!canEditWorkspace || remainingTotal !== 0 || billPeople.length < 2} variant="contained" onClick={() => void saveBill()}>{editingBillId ? 'Lưu thay đổi' : 'Lưu bill'}</Button>}
+        <Button variant="outlined" onClick={billStep === 0 ? closeBillDialog : () => setBillStep(current => current - 1)}>{billStep === 0 ? 'Hủy' : 'Quay lại'}</Button>
+        {billStep < 2 ? <Button variant="contained" disabled={!canEditWorkspace || (billStep === 0 && (!billForm.name.trim() || Number(billForm.total) <= 0 || !billForm.accountId))} onClick={() => { if (billStep === 1 && billPeople.length < 2) {notify({message:'Chọn ít nhất hai người tham gia.',severity:'warning'}); return;} if (!editingBillId && billStep === 1 && !billPeople.some(person => person.trim().toLocaleLowerCase() === (billForm.paidBy.trim() || data.user.name).trim().toLocaleLowerCase())) {notify({message:'Danh sách chia cần có người đã trả bill.',severity:'warning'}); return;} setBillStep(current => current + 1); }}>Tiếp tục</Button> : <Button disabled={!canEditWorkspace || remainingTotal !== 0 || billPeople.length < 2} variant="contained" onClick={() => void saveBill()}>{editingBillId ? 'Lưu thay đổi' : 'Lưu bill'}</Button>}
       </DialogActions>
     </Dialog>
     <Dialog open={cameraScanOpen} onClose={() => setCameraScanOpen(false)} fullWidth maxWidth="sm" slotProps={{ paper: { sx: { borderRadius: 3 } } }}>
@@ -413,16 +465,16 @@ export default function FamilyFinance() {
       <DialogContent><CameraVietQrReceiptScanner onScanComplete={handleBillCameraResult} onClose={() => setCameraScanOpen(false)} /></DialogContent>
       <DialogActions><Button onClick={() => setCameraScanOpen(false)}>Đóng · quay lại chia bill</Button></DialogActions>
     </Dialog>
-    <Dialog open={!!qrTarget} onClose={() => setQrTarget(null)} fullWidth maxWidth="xs">
-      <DialogTitle>VietQR thanh toán bill</DialogTitle>
-      <DialogContent>
+    <Dialog open={!!qrTarget} onClose={() => setQrTarget(null)} fullWidth maxWidth="sm" slotProps={{ paper: { sx: { maxHeight: "calc(100dvh - 32px)", borderRadius: 1 } } }}>
+      <DialogTitle sx={{ flexShrink: 0 }}>VietQR thanh toán bill</DialogTitle>
+      <DialogContent sx={{ overflowY: "auto", minHeight: 0 }}>
         {qrTarget && (() => {
           const account = getPaymentDetails(qrTarget.bill);
           const qr = getPaymentQr(qrTarget.bill, qrTarget.person, qrTarget.amount);
           return qr && account ? <Stack spacing={1.5} sx={{ pt: 1, alignItems: 'center' }}>
             <Typography sx={{ textAlign: 'center' }}>{qrTarget.person} · {qrTarget.bill.name}</Typography>
             <Typography variant="h5" sx={{ fontWeight: 700 }}>{money(qrTarget.amount)}₫</Typography>
-            <Box component="img" src={qr} alt={`VietQR ${money(qrTarget.amount)} đồng cho bill ${qrTarget.bill.name}`} sx={{ width: 240, height: 240, objectFit: 'contain', border: '1px solid', borderColor: 'divider', borderRadius: 2 }} />
+            {!qrImageError && <Box component="img" src={qr} onError={() => setQrImageError(true)} alt={`VietQR ${money(qrTarget.amount)} đồng cho bill ${qrTarget.bill.name}`} sx={{ width: { xs: 'min(78vw, 320px)', sm: 320 }, height: { xs: 'min(78vw, 320px)', sm: 320 }, objectFit: 'contain', p: 2, bgcolor: '#fff', colorScheme: 'only light', border: '1px solid #E5E7EB', borderRadius: 0, imageRendering: 'pixelated' }} />}{qrImageError && <Alert severity="warning" sx={{ width: '100%' }}>Không tải được ảnh QR từ VietQR. Bạn vẫn có thể sao chép STK, số tiền và nội dung chuyển khoản bên dưới.</Alert>}
             <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center' }}>{account.bankCode || account.bankBin} · {account.accountNumber}<br />{account.accountHolderName || qrTarget.bill.paidBy}</Typography>
             <Alert severity="info" sx={{ width: '100%' }}>Người nợ có thể quét mã bằng app ngân hàng. Nếu họ không dùng Finora, hãy gửi ảnh QR hoặc sao chép thông tin chuyển khoản cho họ.</Alert>
           </Stack> : <Alert severity="warning">Bill này chưa có STK nhận tiền. Chủ bill cần nhập ngân hàng, số tài khoản và tên chủ tài khoản trong Tài khoản để tạo VietQR.</Alert>;
@@ -431,12 +483,12 @@ export default function FamilyFinance() {
       <DialogActions>
         <Button onClick={() => setQrTarget(null)}>Đóng</Button>
         <Button startIcon={<Copy size={16}/>} disabled={!qrTarget || !getPaymentQr(qrTarget.bill, qrTarget.person, qrTarget.amount)} onClick={() => void copyBillPayment()}>Sao chép thông tin</Button>
-        <Button startIcon={<Share2 size={16}/>} disabled={!qrTarget || !getPaymentQr(qrTarget.bill, qrTarget.person, qrTarget.amount)} onClick={() => { if (!qrTarget) return; const url = getPaymentQr(qrTarget.bill, qrTarget.person, qrTarget.amount); if (url && navigator.share) void navigator.share({ title: `Thanh toán bill ${qrTarget.bill.name}`, text: `${qrTarget.person} · ${money(qrTarget.amount)}₫`, url }); else void copyBillPayment(); }}>Gửi QR</Button>
+        <Button startIcon={<Share2 size={16}/>} disabled={!qrTarget || !getPaymentQr(qrTarget.bill, qrTarget.person, qrTarget.amount)} onClick={() => void shareBillQr()}>Gửi QR cho người này</Button>
       </DialogActions>
     </Dialog>
     <Dialog open={!!deleteFundTarget} onClose={() => setDeleteFundTarget(null)} fullWidth maxWidth="xs" slotProps={{ paper:{ sx:{ borderRadius:3 } } }}><DialogTitle sx={{pb:.5}}>Xóa quỹ chung?</DialogTitle><DialogContent><Typography color="text.secondary">Quỹ “{deleteFundTarget?.name}” sẽ bị xóa. Các bill đã gắn với quỹ vẫn được giữ lại.</Typography></DialogContent><DialogActions sx={{px:3,pb:2.5}}><Button onClick={() => setDeleteFundTarget(null)}>Giữ lại</Button><Button color="error" variant="contained" onClick={() => void deleteFund()}>Xóa quỹ</Button></DialogActions></Dialog>
     <Dialog open={!!deleteBillTarget} onClose={() => setDeleteBillTarget(null)} fullWidth maxWidth="xs" slotProps={{ paper:{ sx:{ borderRadius:3 } } }}><DialogTitle sx={{pb:.5}}>Xóa bill này?</DialogTitle><DialogContent><Typography color="text.secondary">“{deleteBillTarget?.name}” và các khoản đối soát liên quan sẽ bị xóa khỏi sổ chung.</Typography></DialogContent><DialogActions sx={{px:3,pb:2.5}}><Button onClick={() => setDeleteBillTarget(null)}>Giữ lại</Button><Button color="error" variant="contained" onClick={() => void deleteBill()}>Xóa bill</Button></DialogActions></Dialog>
-    <Dialog open={!!acceptTarget} onClose={() => setAcceptTarget(null)} fullWidth maxWidth="xs"><DialogTitle>{acceptTarget?.kind === 'fund' ? 'Chấp thuận khoản góp quỹ' : 'Chấp thuận phần bill'}</DialogTitle><DialogContent><Stack spacing={1.5} sx={{pt:1}}><Alert severity="info">Khi chấp thuận, Finora sẽ ghi khoản chi {money(acceptTarget?.amount || 0)}₫ vào sổ và trừ số dư tài khoản bạn chọn.</Alert><Typography variant="body2">{acceptTarget?.kind === 'fund' ? `Khoản góp vào quỹ “${acceptTarget.name}”.` : `Phần bạn cần trả cho bill “${acceptTarget?.name}”.`}</Typography><TextField select label="Trừ từ tài khoản" value={acceptAccountId} onChange={e => setAcceptAccountId(e.target.value)}>{data.accounts.map(account => <MenuItem key={account.id} value={account.id}>{account.name}</MenuItem>)}</TextField></Stack></DialogContent><DialogActions><Button onClick={() => setAcceptTarget(null)}>Để sau</Button><Button disabled={!acceptAccountId || data.accounts.length === 0} variant="contained" onClick={() => void acceptAndRecord()}>Chấp thuận & ghi khoản chi</Button></DialogActions></Dialog>
+    <Dialog open={!!acceptTarget} onClose={() => setAcceptTarget(null)} fullWidth maxWidth="xs"><DialogTitle>Chấp thuận khoản góp quỹ</DialogTitle><DialogContent><Stack spacing={1.5} sx={{pt:1}}><Alert severity="info">Khi chấp thuận, Finora sẽ ghi khoản chi {money(acceptTarget?.amount || 0)}₫ vào sổ và trừ số dư tài khoản bạn chọn.</Alert><Typography variant="body2">{acceptTarget ? `Khoản góp vào quỹ “${acceptTarget.name}”.` : ''}</Typography><TextField select label="Trừ từ tài khoản" value={acceptAccountId} onChange={e => setAcceptAccountId(e.target.value)}>{data.accounts.map(account => <MenuItem key={account.id} value={account.id}>{account.name}</MenuItem>)}</TextField></Stack></DialogContent><DialogActions><Button onClick={() => setAcceptTarget(null)}>Để sau</Button><Button disabled={!acceptAccountId || data.accounts.length === 0} variant="contained" onClick={() => void acceptAndRecord()}>Chấp thuận & ghi khoản chi</Button></DialogActions></Dialog>
     <Dialog open={!!settleTarget} onClose={() => setSettleTarget(null)} fullWidth maxWidth="xs"><DialogTitle>Ghi nhận tiền đã thu</DialogTitle><DialogContent><Stack spacing={1.5} sx={{pt:1}}><Typography>{settleTarget?.person} còn nợ {money(settleTarget?.amountLeft || 0)}₫. Khi xác nhận, khoản thu được cộng vào tài khoản nhận.</Typography><MuiCurrencyInput label="Số tiền nhận lần này (₫)" value={settlementAmount} onChange={setSettlementAmount} /><TextField select label="Cộng vào tài khoản" value={settlementAccountId} onChange={e => setSettlementAccountId(e.target.value)}>{data.accounts.map(account => <MenuItem key={account.id} value={account.id}>{account.name}</MenuItem>)}</TextField></Stack></DialogContent><DialogActions><Button onClick={() => setSettleTarget(null)}>Hủy</Button><Button disabled={!canEditWorkspace || !settlementAccountId} variant="contained" onClick={() => void settleShare()}>Ghi thu & cộng tiền</Button></DialogActions></Dialog>
   </Box>;
 }

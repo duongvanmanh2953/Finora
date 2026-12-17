@@ -40,7 +40,8 @@ import { VERIFIED_VN_MARKET_CATALOG } from '../../lib/vietnamMarketService';
 import { recordInvestmentSnapshot } from '../../lib/investmentHistory';
 import { marketApiClient } from '../../services/marketApiClient';
 import type { WealthAssetCategory, RiskLevel, InvestmentNote } from '../../types/smartLedger';
-import type { InvestmentAsset, AssetClass, InvestmentTransaction } from '../../types';
+import type { InvestmentAsset, AssetClass, InvestmentTransaction, ForeignCurrencyCode } from '../../types';
+import { DEFAULT_EXCHANGE_RATES } from '../../lib/currencyEngine';
 
 interface AddInvestmentModalProps {
   open: boolean;
@@ -113,6 +114,16 @@ const ASSET_CATEGORIES: CategoryOption[] = [
     color: '#D97706'
   },
   {
+    id: 'FOREIGN_CURRENCY',
+    assetClass: 'currency',
+    label: 'Ngoại tệ tích trữ',
+    sub: 'USD, EUR, JPY và tỷ giá thị trường',
+    icon: Coins,
+    defaultRisk: 'LOW',
+    defaultReturn: 0,
+    color: '#0D9488'
+  },
+  {
     id: 'REAL_ESTATE',
     assetClass: 'real_estate',
     label: 'Bất động sản',
@@ -181,6 +192,7 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData, dest
   const [unitPrice, setUnitPrice] = useState<string>('200000');
   const [unit, setUnit] = useState('cổ phiếu');
   const [unitPriceSource, setUnitPriceSource] = useState<'reference'|'market'|'manual'|'loading'>('manual');
+  const [foreignCurrency, setForeignCurrency] = useState<ForeignCurrencyCode>('USD');
   const priceLookupId = useRef(0);
   const [expectedReturn, setExpectedReturn] = useState<number>(12);
   const [recurringAmount, setRecurringAmount] = useState('');
@@ -211,7 +223,8 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData, dest
           gold: 'GOLD_PHYSICAL',
           real_estate: 'REAL_ESTATE',
           bond: 'BOND',
-          savings: 'SAVINGS_TERM'
+          savings: 'SAVINGS_TERM',
+          currency: 'FOREIGN_CURRENCY'
         };
         setSelectedCategory(classMap[anyData.assetClass] || 'STOCK_VN');
       }
@@ -223,6 +236,7 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData, dest
       setQuantity(String(anyData.quantity ?? 1));
       setUnitPrice(String(anyData.currentUnitPrice ?? (anyData.quantity ? Math.round(amt / anyData.quantity) : amt)));
       setUnit(anyData.unit || (anyData.assetClass === 'gold' ? 'lượng' : anyData.assetClass === 'fund' ? 'CCQ' : 'cổ phiếu'));
+      setForeignCurrency((anyData.currencyCode || 'USD') as ForeignCurrencyCode);
       setUnitPriceSource(anyData.freshness === 'reference' ? 'reference' : anyData.freshness ? 'market' : 'manual');
       setExpectedReturn(anyData.annualYieldRate ?? anyData.expectedAnnualReturnPct ?? 10);
       setRecurringAmount(anyData.recurringContributionAmount ? String(anyData.recurringContributionAmount) : '');
@@ -242,6 +256,7 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData, dest
       setQuantity('100');
       setUnitPrice('200000');
       setUnit('cổ phiếu');
+      setForeignCurrency('USD');
       setUnitPriceSource('manual');
       setExpectedReturn(destination === 'capital' ? ASSET_CATEGORIES.find(c => c.id === defaultCategory)?.defaultReturn || 10 : 12);
       setRecurringAmount('');
@@ -285,6 +300,31 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData, dest
   );
 
   const numericAmount = parseInt(amountStr.replace(/\D/g, ''), 10) || 0;
+
+  useEffect(() => {
+    if (!open || selectedCategory !== 'FOREIGN_CURRENCY') return;
+    let cancelled = false;
+    const pair = `${foreignCurrency}VND=X`;
+    setSymbol(pair);
+    setName(`Tiền tích trữ ${foreignCurrency}`);
+    setUnit(foreignCurrency);
+    setUnitPriceSource('loading');
+    void marketApiClient.getQuote(pair).then(quote => {
+      if (cancelled) return;
+      const rate = quote && quote.currentPrice > 0 ? quote.currentPrice : DEFAULT_EXCHANGE_RATES[foreignCurrency];
+      setUnitPrice(String(rate));
+      setUnitPriceSource(quote && quote.currentPrice > 0 ? 'market' : 'reference');
+      const qty = Number(quantity) || 100;
+      setAmountStr(String(Math.round(qty * rate)));
+    }).catch(() => {
+      if (cancelled) return;
+      const rate = DEFAULT_EXCHANGE_RATES[foreignCurrency];
+      setUnitPrice(String(rate));
+      setUnitPriceSource('reference');
+      setAmountStr(String(Math.round((Number(quantity) || 100) * rate)));
+    });
+    return () => { cancelled = true; };
+  }, [open, selectedCategory, foreignCurrency]);
 
   // When category changes, set defaults
   const handleSelectCategory = (cat: CategoryOption) => {
@@ -361,7 +401,7 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData, dest
     const catalogItem = VERIFIED_VN_MARKET_CATALOG.find(item => item.symbol === symbol.trim().toUpperCase());
     const savedUnit = unit || catalogItem?.unit || (selectedCategory === 'GOLD_PHYSICAL' ? 'lượng' : selectedCategory === 'FUND_OPEN' ? 'CCQ' : 'cổ phiếu');
     const isTermAsset = ['SAVINGS_TERM', 'CERTIFICATE_OF_DEPOSIT', 'BOND'].includes(selectedCategory);
-    const saveAsCapitalNote = isEditingCapitalNote || (!isEdit && destination === 'capital' && !['STOCK_VN', 'FUND_OPEN', 'GOLD_PHYSICAL'].includes(selectedCategory));
+    const saveAsCapitalNote = isEditingCapitalNote || (!isEdit && destination === 'capital' && !['STOCK_VN', 'FUND_OPEN', 'GOLD_PHYSICAL', 'FOREIGN_CURRENCY'].includes(selectedCategory));
 
     // Handle Edit Mode Update
     if (isEdit && initialData) {
@@ -375,6 +415,7 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData, dest
               symbol: (symbol.trim() || finalTitle).toUpperCase(),
               name: finalTitle,
               assetClass: currentCat.assetClass,
+              currencyCode: selectedCategory === 'FOREIGN_CURRENCY' ? foreignCurrency : undefined,
               quantity: cleanQty,
               totalCostBasis: numericAmount,
               currentUnitPrice: cleanUnitPrice,
@@ -474,6 +515,7 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData, dest
       symbol: (symbol.trim() || finalTitle).toUpperCase(),
       name: finalTitle,
       assetClass: currentCat.assetClass,
+      currencyCode: selectedCategory === 'FOREIGN_CURRENCY' ? foreignCurrency : undefined,
       quantity: cleanQty,
       totalCostBasis: numericAmount,
       currentUnitPrice: cleanUnitPrice,
@@ -570,6 +612,7 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData, dest
               ? 'Khoản này được theo dõi trong Sổ vốn để ghi nhận vốn góp, cho vay hoặc khoản cần thu hồi.'
               : 'Cổ phiếu, quỹ và tài sản đang nắm giữ được ghi vào Vị thế danh mục.'}
           </Typography>
+          {selectedCategory === 'FOREIGN_CURRENCY' && <Typography variant="caption" color="text.secondary">Số ngoại tệ được quy đổi sang VND theo tỷ giá thị trường khi có dữ liệu. Giá trị này được cộng vào tổng tài sản và cập nhật cùng lịch sử danh mục; đây là khoản tích trữ, chưa dùng làm tài khoản thanh toán ngoại tệ.</Typography>}
           {/* STEP 1: Select Asset Class Cards */}
           <Box>
             <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', display: 'block', mb: 1, textTransform: 'uppercase' }}>
@@ -686,9 +729,12 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData, dest
             </Box>
 
             {/* Amount & Return */}
+            {selectedCategory === 'FOREIGN_CURRENCY' && <TextField select size="small" label="Loại ngoại tệ" value={foreignCurrency} onChange={event => setForeignCurrency(event.target.value as ForeignCurrencyCode)}>
+              {(['USD', 'EUR', 'JPY', 'AUD', 'GBP', 'SGD', 'CAD'] as ForeignCurrencyCode[]).map(code => <MenuItem key={code} value={code}>{code}</MenuItem>)}
+            </TextField>}
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1.5fr 1fr' }, gap: 1.5 }}>
               <MuiCurrencyInput
-                label="Số vốn đầu tư (₫)"
+                label={selectedCategory === 'FOREIGN_CURRENCY' ? 'Giá trị quy đổi (₫)' : 'Số vốn đầu tư (₫)'}
                 value={amountStr}
                 onChange={val => {
                   setAmountStr(val);
@@ -697,7 +743,7 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData, dest
                   if (qty > 0) setUnitPrice(String(Math.round(n / qty)));
                 }}
               />
-              <TextField
+              {selectedCategory !== 'FOREIGN_CURRENCY' && <TextField
                 size="small"
                 label="Lãi suất kỳ vọng (%/năm)"
                 type="number"
@@ -708,7 +754,7 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData, dest
                     endAdornment: <InputAdornment position="end">%</InputAdornment>
                   }
                 }}
-              />
+              />}
             </Box>
 
             {/* Term & Maturity for Savings, Certificate of Deposit, Bonds */}
@@ -788,11 +834,11 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData, dest
             )}
 
             {/* Optional Quantity and Unit Price */}
-            {['STOCK_VN', 'FUND_OPEN', 'GOLD_PHYSICAL'].includes(selectedCategory) && (
+            {['STOCK_VN', 'FUND_OPEN', 'GOLD_PHYSICAL', 'FOREIGN_CURRENCY'].includes(selectedCategory) && (
               <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: '1fr 1fr 1fr' }, gap: 1.5 }}>
                 <TextField
                   size="small"
-                  label={`Số lượng (${unit})`}
+                  label={`Số lượng (${selectedCategory === 'FOREIGN_CURRENCY' ? foreignCurrency : unit})`}
                   value={quantity}
                   onChange={e => {
                     setQuantity(e.target.value);
@@ -801,7 +847,7 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData, dest
                     if (q > 0 && p > 0) setAmountStr(String(Math.round(q * p)));
                   }}
                 />
-                <TextField select size="small" label="Đơn vị" value={unit} onChange={event => {
+                {selectedCategory !== 'FOREIGN_CURRENCY' && <TextField select size="small" label="Đơn vị" value={unit} onChange={event => {
                   const nextUnit = event.target.value;
                   const oldPrice = Number(unitPrice) || 0;
                   const converted = unit === 'lượng' && nextUnit === 'chỉ' ? oldPrice / 10 : unit === 'chỉ' && nextUnit === 'lượng' ? oldPrice * 10 : oldPrice;
@@ -811,10 +857,10 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData, dest
                   if (qty > 0 && converted > 0) setAmountStr(String(Math.round(qty * converted)));
                 }}>
                   {(selectedCategory === 'GOLD_PHYSICAL' ? ['chỉ', 'lượng'] : selectedCategory === 'FUND_OPEN' ? ['CCQ'] : ['cổ phiếu']).map(option => <MenuItem key={option} value={option}>{option}</MenuItem>)}
-                </TextField>
+                </TextField>}
                 <MuiNumberInput
                   size="small"
-                  label="Đơn giá mua"
+                  label={selectedCategory === 'FOREIGN_CURRENCY' ? `Tỷ giá 1 ${foreignCurrency} = VND` : 'Đơn giá mua'}
                   value={unitPrice}
                   showCurrencySymbol={true}
                   onChange={val => {

@@ -92,7 +92,7 @@ export function DebtPayoffPlanner({ debts }: { debts: Debt[] }) {
                       // Keep the x-axis labels and legend in separate bands. The previous
                       // 38px bottom grid let the legend sit on top of the axis (Ox).
                       grid: { top: 24, right: 52, bottom: 64, left: 64, containLabel: true },
-                      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: (items: any) => {
+                      tooltip: { trigger: 'axis', triggerOn: 'click', axisPointer: { type: 'shadow' }, formatter: (items: any) => {
                         const rows = Array.isArray(items) ? items : [items];
                         const point = chartData[rows[0]?.dataIndex];
                         return `${point?.label ?? ''}<br/>${rows.map(row => `${row.marker}${row.seriesName}: ${row.seriesName === 'Thời gian còn lại' ? `${row.value} tháng` : money(Number(row.value))}`).join('<br/>')}`;

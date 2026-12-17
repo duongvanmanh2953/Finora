@@ -766,6 +766,18 @@ td,
   margin-bottom: 24px;
 }
 
+/* Keep offline collections fully mounted, while browsers skip layout/paint for
+   rows and cards outside the viewport (native content-visibility virtualization). */
+.content .tiles > *,
+.content .MuiCard-root,
+.content .MuiListItem-root,
+.content .MuiTableBody-root > .MuiTableRow-root,
+.content [role="listitem"],
+.content .finance-list-item {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 112px;
+}
+
 @media (max-width: 1280px) {
   .tiles {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1390,7 +1402,8 @@ td,
   .MuiDialog-root:not(.finora-fullscreen-dialog, .finora-bottom-sheet) .MuiDialog-paper:not(.MuiDialog-paperFullScreen, .mobile-bottom-sheet) {
     margin: 10px !important;
     width: calc(100% - 20px) !important;
-    max-height: calc(100% - 20px);
+    max-height: min(calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px), calc(100vh - 24px)) !important;
+    min-height: 0;
   }
 
   .MuiDialog-paper.mobile-bottom-sheet {

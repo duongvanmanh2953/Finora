@@ -8,8 +8,4 @@
     <!-- Google Auth Configuration -->
     <string name="server_client_id">1012760872089-ed3a19tlm8k2dhd3jr40mi0vpcekvb6d.apps.googleusercontent.com</string>
 
-    <!-- Facebook Login Configuration -->
-    <string name="facebook_app_id">YOUR_FACEBOOK_APP_ID</string>
-    <string name="facebook_client_token">YOUR_FACEBOOK_CLIENT_TOKEN</string>
-    <string name="fb_login_protocol_scheme">fbYOUR_FACEBOOK_APP_ID</string>
 </resources>

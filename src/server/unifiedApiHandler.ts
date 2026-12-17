@@ -44,7 +44,7 @@ function authDelivery(req: IncomingMessage, userId: string, tokens: { accessToke
   return {};
 }
 
-async function verifyFirebaseIdentityToken(idToken: string, expectedProvider: 'google' | 'facebook') {
+async function verifyFirebaseIdentityToken(idToken: string) {
   const apiKey = process.env.VITE_FIREBASE_API_KEY?.trim();
   if (!apiKey || !idToken || idToken.length > 12_000) {
     throw new Error('Không thể xác minh thông tin đăng nhập từ nhà cung cấp.');
@@ -63,8 +63,7 @@ async function verifyFirebaseIdentityToken(idToken: string, expectedProvider: 'g
     providerUserInfo?: Array<{ providerId?: string }>;
   }> };
   const account = payload.users?.[0];
-  const providerId = expectedProvider === 'google' ? 'google.com' : 'facebook.com';
-  if (!account?.email || !account.emailVerified || !account.providerUserInfo?.some(info => info.providerId === providerId)) {
+  if (!account?.email || !account.emailVerified || !account.providerUserInfo?.some(info => info.providerId === 'google.com')) {
     throw new Error('Tài khoản OAuth chưa xác minh email hoặc không đúng nhà cung cấp.');
   }
   return { email: account.email.trim().toLowerCase(), name: account.displayName?.trim() || account.email.split('@')[0] };
@@ -358,7 +357,7 @@ export async function handleUnifiedApiRequest(req: IncomingMessage, res: ServerR
       const body = await parseBody(req);
       const input = z.object({
         idToken: z.string().min(20).max(12_000),
-        provider: z.enum(['google', 'facebook'])
+        provider: z.literal('google')
       }).safeParse(body);
       if (!input.success) {
         sendJson(res, 400, { success: false, error: 'Thông tin xác thực OAuth không hợp lệ.' });
@@ -366,8 +365,8 @@ export async function handleUnifiedApiRequest(req: IncomingMessage, res: ServerR
       }
 
       try {
-        const identity = await verifyFirebaseIdentityToken(input.data.idToken, input.data.provider);
-        const result = db.oauthLogin(identity.name, identity.email, input.data.provider, clientIp, userAgent);
+        const identity = await verifyFirebaseIdentityToken(input.data.idToken);
+        const result = db.oauthLogin(identity.name, identity.email, 'google', clientIp, userAgent);
         res.setHeader('Set-Cookie', authCookies(req, result.accessToken, result.refreshToken));
 
         sendJson(res, 200, {
@@ -750,6 +749,10 @@ export async function handleUnifiedApiRequest(req: IncomingMessage, res: ServerR
           const body = await parseBody(req);
           sendJson(res, 200, { success: true, data: db.acceptWorkspaceBillShare(user.id, acceptBillMatch[1], acceptBillMatch[2], acceptBillMatch[3], String(body?.transactionId || '')) }); return true;
         }
+        const acknowledgeBillMatch = pathname.match(/^\/api\/family\/workspaces\/([^/]+)\/bills\/([^/]+)\/shares\/([^/]+)\/acknowledge$/);
+        if (acknowledgeBillMatch && req.method === 'POST') {
+          sendJson(res, 200, { success: true, data: db.acknowledgeWorkspaceBillShare(user.id, acknowledgeBillMatch[1], acknowledgeBillMatch[2], acknowledgeBillMatch[3]) }); return true;
+        }
         const acceptFundMatch = pathname.match(/^\/api\/family\/workspaces\/([^/]+)\/funds\/([^/]+)\/contributions\/([^/]+)\/accept$/);
         if (acceptFundMatch && req.method === 'POST') {
           const body = await parseBody(req);
@@ -1118,7 +1121,6 @@ export async function handleUnifiedApiRequest(req: IncomingMessage, res: ServerR
             database: db.getStorageStatus(),
             email: emailService.isConfigured(),
             googleOAuth: Boolean(process.env.GOOGLE_CLIENT_ID),
-            facebookOAuth: Boolean(process.env.FACEBOOK_APP_ID),
             gemini: isGeminiConfigured(),
             payOS: {
               enabled: PAYOS_ENABLED,

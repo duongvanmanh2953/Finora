@@ -2156,6 +2156,8 @@ export default function Transactions() {
               rules={{ required: 'Vui lòng nhập số tiền' }}
               render={({ field }) => (
                 <MuiCurrencyInput
+                  fitContent
+                  sx={{ width: { xs: '100%', sm: 260 }, maxWidth: '100%' }}
                   label="Số tiền (₫)"
                   value={field.value}
                   onChange={val => field.onChange(val)}

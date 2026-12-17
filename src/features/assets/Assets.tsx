@@ -25,7 +25,7 @@ import {
 } from 'lucide-react';
 
 import { useFinance } from '../../store';
-import { money, todayKey, formatVnDate } from '../../lib/finance';
+import { balance, debtRemaining, money, todayKey, formatVnDate } from '../../lib/finance';
 import { PageHead, Confirm } from '../../components/ui';
 import { HelpButton } from '../../components/HelpButton';
 import { marketApiClient } from '../../services/marketApiClient';
@@ -83,12 +83,14 @@ export default function Assets() {
     setRefreshing(true);
     void (async () => {
       try {
-        const symbols = latestInvestments.filter(inv => inv.assetClass === 'stock').map(inv => inv.symbol.toUpperCase());
+        const symbols = latestInvestments.filter(inv => inv.assetClass === 'stock' || inv.assetClass === 'currency').map(inv => inv.symbol.toUpperCase());
         const quotesMap = await marketApiClient.getQuotes(symbols);
         await update(d => {
           const investments = (d.investments || []).map(inv => {
             const symbolKey = inv.symbol.toUpperCase();
-            const quote = inv.assetClass === 'stock' ? (quotesMap[symbolKey] || quotesMap[`${symbolKey}.VN`]) : undefined;
+            const quote = inv.assetClass === 'currency'
+              ? quotesMap[symbolKey]
+              : inv.assetClass === 'stock' ? (quotesMap[symbolKey] || quotesMap[`${symbolKey}.VN`]) : undefined;
             if (quote && quote.currentPrice > 0) {
               return { ...inv, currentUnitPrice: quote.currentPrice, freshness: (quote.dataStatus as any) || 'realtime', updatedAt: todayKey() };
             }
@@ -150,15 +152,24 @@ export default function Assets() {
   // Tính toán Tổng tài sản, Tài sản ròng & Cơ cấu rủi ro chuẩn Fintech
   const totalCashBalance = useMemo(() => {
     return (data.accounts || [])
-      .filter(a => a.type === 'cash' || a.type === 'bank' || a.type === 'ewallet')
-      .reduce((sum, a) => sum + (a.openingBalance || 0), 0);
-  }, [data.accounts]);
+      .filter(a => a.active && (a.type === 'cash' || a.type === 'bank' || a.type === 'ewallet' || a.type === 'savings'))
+      .reduce((sum, a) => sum + balance(a, data.transactions || []), 0);
+  }, [data.accounts, data.transactions]);
 
   const totalLiabilities = useMemo(() => {
     return (data.debts || [])
       .filter(d => d.kind === 'owed')
-      .reduce((sum, d) => sum + (d.principal || 0), 0);
-  }, [data.debts]);
+      .reduce((sum, d) => sum + debtRemaining(d), 0) + (data.accounts || [])
+        .filter(a => a.active && a.type === 'credit_card')
+        .reduce((sum, accountItem) => {
+          const currentBalance = balance(accountItem, data.transactions || []);
+          return sum + Math.max(0, -currentBalance);
+        }, 0);
+  }, [data.debts, data.accounts, data.transactions]);
+
+  const receivablesBalance = useMemo(() => (data.debts || [])
+    .filter(d => d.kind === 'lent')
+    .reduce((sum, d) => sum + debtRemaining(d), 0), [data.debts]);
 
   const netWorthSummary = useMemo(() => {
     return calculateComprehensiveNetWorth(
@@ -166,9 +177,10 @@ export default function Assets() {
       notes,
       totalLiabilities,
       hideRiskyAssets,
-      investments
+      investments,
+      receivablesBalance
     );
-  }, [totalCashBalance, notes, totalLiabilities, hideRiskyAssets, investments]);
+  }, [totalCashBalance, notes, totalLiabilities, hideRiskyAssets, investments, receivablesBalance]);
 
   // Toggle Safe Mode
   const handleToggleSafeMode = async (hide: boolean) => {
@@ -184,12 +196,14 @@ export default function Assets() {
     try {
       // Read the latest store snapshot: this may run immediately after an asset was added.
       const latestInvestments = useFinance.getState().data?.investments || [];
-      const symbols = latestInvestments.filter(inv => inv.assetClass === 'stock').map(inv => inv.symbol.toUpperCase());
+      const symbols = latestInvestments.filter(inv => inv.assetClass === 'stock' || inv.assetClass === 'currency').map(inv => inv.symbol.toUpperCase());
       const quotesMap = await marketApiClient.getQuotes(symbols);
       await update(d => {
         const investments = (d.investments || []).map(inv => {
           const symbolKey = inv.symbol.toUpperCase();
-          const quote = inv.assetClass === 'stock' ? (quotesMap[symbolKey] || quotesMap[`${symbolKey}.VN`]) : undefined;
+          const quote = inv.assetClass === 'currency'
+            ? quotesMap[symbolKey]
+            : inv.assetClass === 'stock' ? (quotesMap[symbolKey] || quotesMap[`${symbolKey}.VN`]) : undefined;
           if (quote && quote.currentPrice > 0) {
             return { ...inv, currentUnitPrice: quote.currentPrice, freshness: (quote.dataStatus as any) || 'realtime', updatedAt: todayKey() };
           }

@@ -6,11 +6,13 @@ import { networkManager } from '../../lib/offline/networkStatus';
 export interface SplashScreenProps {
   onFinish?: () => void;
   minimumDurationMs?: number;
+  persistent?: boolean;
 }
 
 export function SplashScreen({
   onFinish,
-  minimumDurationMs = 1200
+  minimumDurationMs = 1200,
+  persistent = false
 }: SplashScreenProps) {
   const [progress, setProgress] = useState(15);
   const [fading, setFading] = useState(false);
@@ -20,6 +22,8 @@ export function SplashScreen({
     const unsub = networkManager.subscribe(state => {
       setIsOffline(state === 'OFFLINE');
     });
+
+    if (persistent) return () => unsub();
 
     const interval = setInterval(() => {
       setProgress(prev => {
@@ -41,7 +45,7 @@ export function SplashScreen({
       clearTimeout(timer);
       unsub();
     };
-  }, [minimumDurationMs, onFinish]);
+  }, [minimumDurationMs, onFinish, persistent]);
 
   return (
     <Box
@@ -167,8 +171,8 @@ export function SplashScreen({
       {/* Bottom Footer & Progress Line */}
       <Box sx={{ width: '100%', maxWidth: 220, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5 }}>
         <LinearProgress
-          variant="determinate"
-          value={progress}
+          variant={persistent ? 'indeterminate' : 'determinate'}
+          value={persistent ? undefined : progress}
           sx={{
             width: '100%',
             height: 3,

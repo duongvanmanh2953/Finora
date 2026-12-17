@@ -816,7 +816,7 @@ export default function Savings() {
                                 {g.name}
                               </Typography>
                               <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                                Bắt đầu: {g.startDate}
+                                Bắt đầu: {dateLabel(g.startDate)}
                               </Typography>
                               {g.isShared && <Chip size="small" color="primary" variant="outlined" label="Chung" sx={{ ml: 1, height: 20 }} />}
                             </Box>
@@ -1142,7 +1142,7 @@ export default function Savings() {
         <DialogTitle>Ghi nhận lãi tiết kiệm thực nhận</DialogTitle>
         <DialogContent dividers sx={{ display: 'grid', gap: 1.5 }}>
           <Typography variant="body2" color="text.secondary">Nhập số lãi ngân hàng thực trả. Số tiền sẽ được cộng vào tài khoản của mục tiêu và lưu riêng với lãi ước tính.</Typography>
-          <TextField label="Lãi thực nhận (₫)" type="number" value={interestAmount} onChange={event => setInterestAmount(event.target.value)} slotProps={{ htmlInput: { min: 0, step: 1 } }} autoFocus />
+          <MuiCurrencyInput label="Lãi thực nhận" value={interestAmount} onChange={setInterestAmount} showCalculator={false} showDenominations={false} autoFocus />
           <TextField label="Ngày nhận lãi" type="date" value={interestDate} onChange={event => setInterestDate(event.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
           {error && <Alert severity="error">{error}</Alert>}
         </DialogContent>

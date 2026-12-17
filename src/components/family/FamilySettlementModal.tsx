@@ -10,7 +10,8 @@ import {
   Typography,
   Chip,
   Avatar,
-  Paper
+  Paper,
+  useTheme
 } from '@mui/material';
 import { Users, ArrowRight, CheckCircle2, Wallet } from 'lucide-react';
 import {
@@ -34,6 +35,11 @@ export const FamilySettlementModal: React.FC<FamilySettlementModalProps> = ({
   sharedAccountName = 'Ví Chung Gia Đình'
 }) => {
   const primaryColor = FINORA_TOKENS.brand.primary;
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
+  const successTone = FINORA_TOKENS.semantic.success[isDark ? 'dark' : 'light'];
+  const dangerTone = FINORA_TOKENS.semantic.danger[isDark ? 'dark' : 'light'];
+  const neutralTone = FINORA_TOKENS.semantic.neutral[isDark ? 'dark' : 'light'];
   const balanceVisible = useFinance(state => state.balanceVisible);
 
   // Demo default members for Duo/Family
@@ -71,7 +77,7 @@ export const FamilySettlementModal: React.FC<FamilySettlementModalProps> = ({
           sx={{
             p: 1,
             borderRadius: 2,
-            backgroundColor: 'rgba(53, 94, 82, 0.1)',
+            backgroundColor: isDark ? 'rgba(197,160,89,0.16)' : FINORA_TOKENS.brand.primarySoft,
             color: primaryColor,
             display: 'flex'
           }}
@@ -96,8 +102,10 @@ export const FamilySettlementModal: React.FC<FamilySettlementModalProps> = ({
             p: 2,
             mb: 2.5,
             borderRadius: 2.5,
-            background: 'linear-gradient(135deg, rgba(16,185,129,0.08) 0%, rgba(59,130,246,0.08) 100%)',
-            border: '1px solid rgba(16,185,129,0.2)'
+            background: isDark
+              ? 'linear-gradient(135deg, rgba(197,160,89,0.16) 0%, rgba(197,160,89,0.06) 100%)'
+              : 'linear-gradient(135deg, #FFF8E7 0%, #F8F4EA 100%)',
+            border: `1px solid ${isDark ? 'rgba(197,160,89,0.32)' : '#E8D5A3'}`
           }}
         >
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -113,7 +121,7 @@ export const FamilySettlementModal: React.FC<FamilySettlementModalProps> = ({
               icon={<Wallet size={14} />}
               label={`${members.length} Thành viên`}
               size="small"
-              sx={{ fontWeight: 600, backgroundColor: 'rgba(255,255,255,0.7)' }}
+              sx={{ fontWeight: 600, color: isDark ? '#FDE68A' : '#674D19', bgcolor: isDark ? 'rgba(197,160,89,0.18)' : '#F2E5C2' }}
             />
           </Box>
         </Paper>
@@ -157,7 +165,11 @@ export const FamilySettlementModal: React.FC<FamilySettlementModalProps> = ({
 
                 <Box sx={{ textAlign: 'right' }}>
                   {isSettled ? (
-                    <Chip label="Cân bằng" size="small" color="default" variant="outlined" />
+                    <Chip
+                      label="Cân bằng"
+                      size="small"
+                      sx={{ fontWeight: 600, color: neutralTone.text, bgcolor: neutralTone.bg, border: `1px solid ${neutralTone.border}` }}
+                    />
                   ) : (
                     <Chip
                       label={
@@ -166,8 +178,12 @@ export const FamilySettlementModal: React.FC<FamilySettlementModalProps> = ({
                           : `Cần trả ${balanceVisible ? money(Math.abs(mb.netBalance)) : '••••••'}`
                       }
                       size="small"
-                      color={isCreditor ? 'success' : 'error'}
-                      sx={{ fontWeight: 600 }}
+                      sx={{
+                        fontWeight: 700,
+                        color: isCreditor ? successTone.text : dangerTone.text,
+                        bgcolor: isCreditor ? successTone.bg : dangerTone.bg,
+                        border: `1px solid ${isCreditor ? successTone.border : dangerTone.border}`
+                      }}
                     />
                   )}
                 </Box>
@@ -196,22 +212,22 @@ export const FamilySettlementModal: React.FC<FamilySettlementModalProps> = ({
                   p: 1.5,
                   borderRadius: 2,
                   bgcolor: 'background.default',
-                  border: '1px dashed rgba(59,130,246,0.3)',
+                  border: `1px solid ${isDark ? 'rgba(197,160,89,0.28)' : '#E5D8B9'}`,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between'
                 }}
               >
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <Typography variant="body2" sx={{ fontWeight: 600, color: 'error.main' }}>
+                  <Typography variant="body2" sx={{ fontWeight: 600, color: dangerTone.text }}>
                     {st.fromName}
                   </Typography>
                   <ArrowRight size={16} color="#6b7280" />
-                  <Typography variant="body2" sx={{ fontWeight: 600, color: 'success.main' }}>
+                  <Typography variant="body2" sx={{ fontWeight: 600, color: successTone.text }}>
                     {st.toName}
                   </Typography>
                 </Box>
-                <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'primary.main' }}>
+                <Typography variant="subtitle2" sx={{ fontWeight: 700, color: isDark ? '#F0D477' : primaryColor }}>
                   {<PrivateAmount>{money(st.amount)}</PrivateAmount>}
                 </Typography>
               </Paper>

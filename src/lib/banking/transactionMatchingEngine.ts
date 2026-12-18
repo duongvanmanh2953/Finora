@@ -10,6 +10,7 @@
 
 import type { PaymentIntent, Transaction, Account, Category } from '../../types';
 import { todayKey, uid } from '../finance';
+import { BANK_APP_REGISTRY } from './bankAppRegistry';
 
 export interface IncomingBankNotification {
   id: string; // Notification unique ID or hash
@@ -21,9 +22,40 @@ export interface IncomingBankNotification {
   timestamp: number; // Milliseconds
   referenceId?: string;
   recipientInfo?: string;
+  senderName?: string;
+  senderAccountNumber?: string;
+  senderBankName?: string;
+  recipientName?: string;
+  recipientAccountNumber?: string;
+  recipientBankName?: string;
   description?: string;
   accountNumber?: string;
   balanceAfter?: number;
+}
+
+function normalizeBankText(value: string) {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
+}
+
+function captureBankField(original: string, pattern: RegExp): string | undefined {
+  let normalized = '';
+  const sourceStart: number[] = [];
+  const sourceEnd: number[] = [];
+  for (let offset = 0; offset < original.length;) {
+    const point = String.fromCodePoint(original.codePointAt(offset)!);
+    const end = offset + point.length;
+    const folded = normalizeBankText(point);
+    normalized += folded;
+    for (let index = 0; index < folded.length; index++) { sourceStart.push(offset); sourceEnd.push(end); }
+    offset = end;
+  }
+  const match = pattern.exec(normalized);
+  if (!match?.[1]) return undefined;
+  const groupOffset = match[0].indexOf(match[1]);
+  const start = match.index + groupOffset;
+  const end = start + match[1].length;
+  const raw = original.slice(sourceStart[start] ?? 0, sourceEnd[end - 1] ?? original.length);
+  return raw.trim().replace(/[;,|]+$/, '').trim() || undefined;
 }
 
 export interface MatchEvaluationResult {
@@ -70,29 +102,25 @@ export function parseBankNotificationText(
   text: string,
   timestamp = Date.now()
 ): IncomingBankNotification | null {
-  const combined = `${title || ''} ${text || ''}`.trim();
+  const original = `${title || ''} ${text || ''}`.trim();
+  const combined = normalizeBankText(original);
   if (!combined) return null;
 
-  // 1. Detect Direction: Check for debit / expense indicators
-  // Vietnamese bank patterns for money out: -100,000; GD: -; Tru: ; Thanh toan: ; Rut tien: ; Chuyen khoan:
-  const isDebit =
-    combined.includes('-') ||
-    /tr[uừ]\s*ti[eề]n/i.test(combined) ||
-    /thanh\s*to[aá]n/i.test(combined) ||
-    /chuy[eể]n\s*kho[aả]n/i.test(combined) ||
-    /ph[ií]\s*d[iị]ch\s*v[uụ]/i.test(combined) ||
-    /r[uú]t\s*ti[eề]n/i.test(combined);
-
+  // Prefer explicit credit phrases first. The native listener also recognizes
+  // these patterns, so keep its accepted notification formats in sync here.
   const isCredit =
-    combined.includes('+') ||
-    /c[oộ]ng\s*ti[eề]n/i.test(combined) ||
-    /nh[aậ]n\s*ti[eề]n/i.test(combined);
+    /(?:nhan\s*tien|cong\s*tien|ghi\s*co|tien\s*vao|credit|received|nap\s*tien|sell\s*order\s*filled|lenh\s*ban)/i.test(combined) ||
+    combined.includes('+');
+  const isDebit = !isCredit && (
+    /(?:tru\s*tien|thanh\s*toan|chuyen\s*khoan|ghi\s*no|tien\s*ra|phi\s*dich\s*vu|rut\s*tien|debit|paid|payment|buy\s*order\s*filled|lenh\s*mua|mua\s*hang)/i.test(combined) ||
+    combined.includes('-')
+  );
 
-  if (!isDebit && !isCredit) {
+  if (!isDebit && !isCredit && !/(?:bien\s*dong\s*so\s*du|transaction\s*(?:alert|successful)|giao\s*dich\s*thanh\s*cong)/i.test(combined)) {
     return null; // Not a balance change notification
   }
 
-  const direction: 'IN' | 'OUT' = isDebit ? 'OUT' : 'IN';
+  const direction: 'IN' | 'OUT' = isDebit || (!isCredit && /(?:ghi\s*no|debit|tru\s*tien|tien\s*ra)/i.test(combined)) ? 'OUT' : 'IN';
 
   // 2. Extract Amount
   // Matches: -150,000 VND; -150.000VND; 150000d; 150,000d
@@ -100,9 +128,10 @@ export function parseBankNotificationText(
   const candidates = [...combined.matchAll(amountRegex)];
   const preferred = candidates.find(match => {
     const start = match.index || 0;
-    const prefix = combined.slice(Math.max(0, start - 30), start).toLowerCase();
+    const prefix = combined.slice(Math.max(0, start - 44), start);
     const token = match[0];
-    return /[-+]/.test(token) || /(?:vnd|vnđ|đ|\bd\b)/i.test(token) || /(?:gd|giao\s*dich|giao\s*dịch|số\s*tiền|so\s*tien|thanh\s*toán|amount)\s*[:=\-]?\s*$/i.test(prefix);
+    if (/(?:so\s*du|balance|tai\s*khoan|account|stk)\s*[:=\-]?\s*$/i.test(prefix)) return false;
+    return /[-+]/.test(token) || /(?:vnd|vnđ|đ|\bd\b)/i.test(token) || /(?:gd|giao\s*dich|so\s*tien|thanh\s*toan|amount|nhan|cong|tru)\s*[:=\-]?\s*$/i.test(prefix);
   });
   const matches = preferred ? [preferred[0]] : candidates.map(match => match[0]);
 
@@ -123,27 +152,30 @@ export function parseBankNotificationText(
 
   // 3. Extract Reference ID (Ref: 123456, Ma GD: 123456, FT23...)
   let referenceId: string | undefined;
-  const refMatch = combined.match(/(?:ref|m[aã]\s*gd|s[oố]\s*gd|ft)[\s:]*([A-Za-z0-9_-]{5,20})/i);
-  if (refMatch && refMatch[1]) {
-    referenceId = refMatch[1].trim();
-  }
+  referenceId = captureBankField(original, /(?:ref(?:erence)?|ma\s*(?:gd|giao\s*dich)|so\s*gd|transaction\s*id|trace|rrn|ft)\s*[:#-]?\s*([a-z0-9_-]{5,30})/i);
 
   // 4. Extract Transfer Content / Description
-  let description: string | undefined;
-  const descMatch = combined.match(/(?:nd|n[oộ]i\s*dung|memo|ly\s*do)[\s:]*([^.]+?)(?:[\n.]|$)/i);
-  if (descMatch && descMatch[1]) {
-    description = descMatch[1].trim();
-  }
+  const labeledDescription = captureBankField(original, /(?:\bnd\b|noi\s*dung|memo|ly\s*do|transfer\s*content|noi\s*dung\s*chuyen\s*khoan|description)\s*[:=\-]?\s*([^\n;|]+?)(?=[;|]|\s{2,}|\s+(?:ma\s*(?:gd|giao\s*dich)|ref|stk|so\s*tai\s*khoan)\s*[:=]|$)/i);
+  const cleanedDescription = original
+    .replace(/(?:[-+]?\s*)?(?:(?:\d{1,3}[.,]){1,4}\d{3}|\d{4,15})(?:\s*(?:VND|vnđ|đ|d))?/gi, ' ')
+    .replace(/(?:ref(?:erence)?|ma\s*(?:gd|giao\s*dich)|so\s*gd|transaction\s*id|trace|rrn|ft)\s*[:#-]?\s*[a-z0-9_-]{4,30}/gi, ' ')
+    .replace(/(?:so\s*du|balance|số dư|tai\s*khoan|account|stk)\s*[:#-]?\s*[\w*.x-]+/gi, ' ')
+    .replace(/\b(?:bien dong so du|giao dich thanh cong|thanh toan thanh cong|ban da|tai khoan|so du|luc|vao ngay)\b/gi, ' ')
+    .replace(/\s+/g, ' ').replace(/^[\s:;,.·-]+|[\s:;,.·-]+$/g, '').trim();
+  const description = labeledDescription || (cleanedDescription.length >= 3 ? cleanedDescription.slice(0, 120) : undefined);
 
   // 5. Extract Destination/Recipient Account if mentioned
-  let recipientInfo: string | undefined;
-  const recipMatch = combined.match(/(?:den|t[oớ]i|nguoi\s*nhan|stk)[\s:]*([0-9]{6,20})/i);
-  if (recipMatch && recipMatch[1]) {
-    recipientInfo = recipMatch[1].trim();
-  }
+  const senderAccountNumber = captureBankField(original, /(?:stk\s*gui|so\s*tk\s*gui|tai\s*khoan\s*gui|from\s*account|sender\s*account|tu\s*tk|gui\s*tu)\s*[:#-]?\s*([0-9*x]{4,24})/i);
+  const recipientAccountNumber = captureBankField(original, /(?:stk\s*nhan|so\s*tk\s*nhan|tai\s*khoan\s*nhan|den\s*tk|chuyen\s*den|to\s*account|beneficiary\s*account)\s*[:#-]?\s*([0-9*x]{4,24})/i);
+  const senderName = captureBankField(original, /(?:ten\s*nguoi\s*gui|nguoi\s*gui|sender|from)\s*[:=\-]?\s*([^,;\n|]+)/i);
+  const recipientName = captureBankField(original, /(?:ten\s*nguoi\s*nhan|nguoi\s*nhan|beneficiary|recipient|to)\s*[:=\-]?\s*([^,;\n|]+)/i);
+  const senderBankName = captureBankField(original, /(?:ngan\s*hang\s*gui|bank\s*gui|sender\s*bank|from\s*bank)\s*[:=\-]?\s*([^,;\n|]+)/i);
+  const recipientBankName = captureBankField(original, /(?:ngan\s*hang\s*nhan|bank\s*nhan|recipient\s*bank|to\s*bank)\s*[:=\-]?\s*([^,;\n|]+)/i);
+  const recipientInfo = recipientAccountNumber || captureBankField(original, /(?:den|toi|nguoi\s*nhan)\s*[:#-]?\s*([0-9*x]{4,24})/i);
 
   // Bank code derivation from package
-  let bankCode = 'UNKNOWN';
+  const app = BANK_APP_REGISTRY.find(bank => bank.androidPackageId === packageName);
+  let bankCode = app?.id.toUpperCase();
   if (packageName.includes('vcbmobile')) bankCode = 'VCB';
   else if (packageName.includes('mbmobile')) bankCode = 'MB';
   else if (packageName.includes('techcombank')) bankCode = 'TCB';
@@ -152,7 +184,12 @@ export function parseBankNotificationText(
   else if (packageName.includes('vpbank')) bankCode = 'VPB';
   else if (packageName.includes('tpb')) bankCode = 'TPB';
   else if (packageName.includes('acb')) bankCode = 'ACB';
+  else if (packageName.includes('sacombank')) bankCode = 'STB';
+  else if (packageName.includes('vib')) bankCode = 'VIB';
   else if (packageName.includes('mservice')) bankCode = 'MOMO';
+  else if (packageName.includes('zalopay')) bankCode = 'ZALOPAY';
+  else if (packageName.includes('cake')) bankCode = 'CAKE';
+  else if (packageName.includes('timo')) bankCode = 'TIMO';
 
   return {
     id: `notif_${timestamp}_${amount}`,
@@ -164,6 +201,12 @@ export function parseBankNotificationText(
     timestamp,
     referenceId,
     recipientInfo,
+    senderName,
+    senderAccountNumber,
+    senderBankName,
+    recipientName,
+    recipientAccountNumber,
+    recipientBankName,
     description
   };
 }

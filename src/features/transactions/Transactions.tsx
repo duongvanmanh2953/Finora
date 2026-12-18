@@ -164,6 +164,18 @@ export default function Transactions() {
   const [receiptExpanded, setReceiptExpanded] = useState(false);
 
   const viewMode = getTransactionView(params);
+  useEffect(() => {
+    if (params.get('bankNotifications') !== '1') return;
+    const timer = window.setTimeout(() => {
+      document.getElementById('bank-notification-suggestions')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setParams(previous => {
+        const next = new URLSearchParams(previous);
+        next.delete('bankNotifications');
+        return next;
+      }, { replace: true });
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [params, setParams]);
   const changeView = (view: TransactionView) => {
     setParams(prev => {
       const next = new URLSearchParams(prev);

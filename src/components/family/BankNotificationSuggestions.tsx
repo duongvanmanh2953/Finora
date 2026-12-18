@@ -13,7 +13,7 @@ import { MuiCurrencyInput } from '../mui/MuiInputs';
 import { App } from '@capacitor/app';
 
 interface BankEvent { packageName: string; amount: number; direction: 'IN'|'OUT'; timestamp: number; notificationKey?: string; title?: string; text?: string }
-interface BankNotificationPlugin { hasAccess(): Promise<{ enabled: boolean }>; openSettings(): Promise<void>; requestLocalAlerts(): Promise<void>; scheduleRecurringReminders(options: { schedules: RecurringTransaction[] }): Promise<void>; drainPending(): Promise<{ events: BankEvent[] }>; addListener(eventName: 'transaction', listener: (event: BankEvent) => void): Promise<PluginListenerHandle> }
+interface BankNotificationPlugin { hasAccess(): Promise<{ enabled: boolean }>; hasLocalAlertsPermission(): Promise<{ enabled: boolean }>; openSettings(): Promise<void>; requestLocalAlerts(): Promise<void>; scheduleRecurringReminders(options: { schedules: RecurringTransaction[] }): Promise<void>; drainPending(): Promise<{ events: BankEvent[] }>; addListener(eventName: 'transaction', listener: (event: BankEvent) => void): Promise<PluginListenerHandle> }
 const BankNotification = registerPlugin<BankNotificationPlugin>('BankNotification');
 export const requestLocalFinoraNotifications = () => BankNotification.requestLocalAlerts();
 
@@ -38,8 +38,18 @@ function matchBankAccount(event: BankEvent, bankCode: string | undefined, accoun
     const digits = (account.accountNumber || '').replace(/\D/g, '');
     return digits.length >= 4 && (raw.includes(digits) || raw.includes(digits.slice(-4)));
   });
+  // Only attach a bank account when the notification identifies its number, or
+  // there is exactly one account for this bank. Never guess across same-bank accounts.
   if (byAccountNumber.length === 1) return byAccountNumber[0];
   return candidates.length === 1 ? candidates[0] : undefined;
+}
+
+function bankAppLabel(packageName: string) {
+  return BANK_APP_REGISTRY.find(bank => bank.androidPackageId === packageName)?.name || 'Ngân hàng / ứng dụng khác';
+}
+
+function bankCodeLabel(code?: string) {
+  return !code || code === 'UNKNOWN' ? 'Ngân hàng khác' : code;
 }
 
 async function ingestBankEvent(event: BankEvent, userId: string, accounts: Account[]) {
@@ -47,12 +57,19 @@ async function ingestBankEvent(event: BankEvent, userId: string, accounts: Accou
   const parsed = parseBankNotificationText(event.packageName, event.title || '', event.text || fallback, event.timestamp);
   if (!parsed || parsed.amount !== Number(event.amount)) return;
   const fingerprint = event.notificationKey
-    ? `${parsed.packageName}:${event.notificationKey}:${parsed.amount}:${parsed.direction}:${parsed.timestamp}`
+    ? `${parsed.packageName}:${event.notificationKey}:${parsed.amount}:${parsed.direction}`
     : `${parsed.bankCode}:${parsed.amount}:${parsed.direction}:${parsed.referenceId || Math.floor(parsed.timestamp / 30000)}`;
   const existing = readInbox(userId);
   if (existing.some(item => item.fingerprint === fingerprint)) return;
   const matchedAccount = matchBankAccount(event, parsed.bankCode, accounts);
-  const suggestion: PendingBankSuggestion = { id: uid(), fingerprint, packageName: parsed.packageName, bankCode: parsed.bankCode, amount: parsed.amount, direction: parsed.direction, timestamp: parsed.timestamp, description: parsed.description || parsed.recipientInfo || event.text, accountId: matchedAccount?.id, status: 'pending' };
+  // The native listener has already classified credit vs debit using explicit
+  // incoming phrases. Keep that classification authoritative (the parser can
+  // mistake a minus sign in a reference/date for a debit).
+  const recipientDigits = (parsed.recipientInfo || '').replace(/\D/g, '');
+  const recipientAccount = event.direction === 'OUT' && recipientDigits.length >= 4
+    ? accounts.find(account => { const number = (account.accountNumber || '').replace(/\D/g, ''); return number.length >= 6 && number === recipientDigits; })
+    : undefined;
+  const suggestion: PendingBankSuggestion = { id: uid(), fingerprint, packageName: parsed.packageName, bankCode: parsed.bankCode, amount: parsed.amount, direction: event.direction, timestamp: parsed.timestamp, notificationTitle: event.title, notificationText: event.text, referenceId: parsed.referenceId, senderName: parsed.senderName, senderAccountNumber: parsed.senderAccountNumber, senderBankName: parsed.senderBankName, recipientName: parsed.recipientName, recipientAccountNumber: parsed.recipientAccountNumber, recipientBankName: parsed.recipientBankName, description: parsed.description || parsed.recipientInfo || event.text, recipientInfo: parsed.recipientInfo, accountId: matchedAccount?.id, recipientAccountId: recipientAccount?.id, status: 'pending' };
   writeInbox(userId, [suggestion, ...existing]);
   // The native listener posts a generic local notification when permission is granted.
 }
@@ -71,7 +88,9 @@ export function BankNotificationMonitor() {
     let active = true;
     let listener: PluginListenerHandle | undefined;
     let appListener: PluginListenerHandle | undefined;
-    const drain = async () => { const result = await BankNotification.drainPending().catch(() => ({ events: [] })); if (active && userId) await Promise.all((result.events || []).map(event => ingestBankEvent(event, userId, accounts))); };
+    // drainPending clears the native queue, so do not call it until the signed-in
+    // user's local inbox is known. Otherwise events arriving during app startup vanish.
+    const drain = async () => { if (!userId) return; const result = await BankNotification.drainPending().catch(() => ({ events: [] })); if (active) await Promise.all((result.events || []).map(event => ingestBankEvent(event, userId, accounts))); };
     void drain();
     void BankNotification.addListener('transaction', event => { if (userId) void ingestBankEvent(event, userId, accounts); }).then(handle => { listener = handle; });
     void App.addListener('appStateChange', ({ isActive }) => { if (isActive) void drain(); }).then(handle => { appListener = handle; });
@@ -86,6 +105,7 @@ export function BankNotificationSuggestions({ bills, onConfirmBillSettlement }: 
   const userId = data.user.id;
   const [localSuggestions, setLocalSuggestions] = useState<PendingBankSuggestion[]>(() => readInbox(userId));
   const [enabled, setEnabled] = useState(false);
+  const [alertsEnabled, setAlertsEnabled] = useState(false);
   const [selected, setSelected] = useState<PendingBankSuggestion | null>(null);
   const [accountId, setAccountId] = useState(data.accounts[0]?.id || '');
   const [transactionName, setTransactionName] = useState('');
@@ -94,7 +114,6 @@ export function BankNotificationSuggestions({ bills, onConfirmBillSettlement }: 
   const [previousMatch, setPreviousMatch] = useState<string | null>(null);
   const [possibleExisting, setPossibleExisting] = useState<Transaction | null>(null);
   const native = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
-
   useEffect(() => {
     const refresh = () => setLocalSuggestions(readInbox(userId));
     refresh();
@@ -106,15 +125,19 @@ export function BankNotificationSuggestions({ bills, onConfirmBillSettlement }: 
   useEffect(() => {
     if (!native) return;
     let active = true;
-    void BankNotification.hasAccess().then(result => { if (active) setEnabled(result.enabled); });
-    const handle = App.addListener('appStateChange', ({ isActive }) => { if (isActive) void BankNotification.hasAccess().then(result => setEnabled(result.enabled)); });
+    const refreshPermissions = async () => {
+      const [access, alerts] = await Promise.all([BankNotification.hasAccess(), BankNotification.hasLocalAlertsPermission()]);
+      if (active) { setEnabled(access.enabled); setAlertsEnabled(alerts.enabled); }
+    };
+    void refreshPermissions();
+    const handle = App.addListener('appStateChange', ({ isActive }) => { if (isActive) void refreshPermissions(); });
     return () => { active = false; void handle.then(item => item.remove()); };
   }, [native]);
 
   const confirm = async () => {
     if (!selected || !accountId || Number(transactionAmount) <= 0) return;
     const saved = await update(current => ({ ...current,
-      transactions: [{ id: uid(), name: transactionName.trim() || `${selected.bankCode || 'Ngân hàng'} · Giao dịch đã xác nhận`, amount: Math.round(Number(transactionAmount)), type: selected.direction === 'OUT' ? 'expense' : 'income', categoryId: categoryId || undefined, accountId, date: new Date(selected.timestamp).toISOString().slice(0,10), method: 'bank_notification', note: `Xác nhận từ thông báo ${selected.bankCode || 'ngân hàng'}. Đối chiếu sao kê để tránh ghi trùng.`, status: 'completed' as const }, ...current.transactions],
+      transactions: [{ id: uid(), name: transactionName.trim() || `${bankCodeLabel(selected.bankCode)} · Giao dịch đã xác nhận`, amount: Math.round(Number(transactionAmount)), type: selected.direction === 'OUT' ? 'expense' : 'income', categoryId: categoryId || undefined, accountId, date: new Date(selected.timestamp).toISOString().slice(0,10), method: 'bank_notification', note: `Xác nhận từ thông báo ${bankCodeLabel(selected.bankCode)}. Đối chiếu sao kê để tránh ghi trùng.`, status: 'completed' as const }, ...current.transactions],
     }), 'Đã thêm giao dịch từ gợi ý ngân hàng. Hãy đối chiếu sao kê nếu có kết nối tự động khác.');
     if (!saved) return;
     const next = localSuggestions.map(item => item.id === selected.id ? { ...item, status: 'accepted' as const } : item);
@@ -145,12 +168,22 @@ export function BankNotificationSuggestions({ bills, onConfirmBillSettlement }: 
     setSelected(item);
     setPossibleExisting(candidate || null);
     setAccountId(prior?.accountId || item.accountId || data.accounts[0]?.id || '');
-    setTransactionName(prior?.name || item.description || `${item.bankCode || 'Ngân hàng'} · Giao dịch`);
+    setTransactionName(prior?.name || item.description || `${bankCodeLabel(item.bankCode)} · Giao dịch`);
     setTransactionAmount(String(item.amount));
     setCategoryId(prior?.categoryId || data.categories.find(c => c.type === type && !c.hidden)?.id || '');
     setPreviousMatch(candidate ? `Nội dung người chuyển có thể khớp giao dịch đã ghi: ${candidate.name}.` : prior ? `Gợi ý từ giao dịch trước: ${prior.name}${prior.note ? ` · ${prior.note}` : ''}` : null);
   };
   const dismiss = (item: PendingBankSuggestion) => { const next = localSuggestions.map(s => s.id === item.id ? { ...s, status: 'dismissed' as const } : s); writeInbox(userId, next); setLocalSuggestions(next); };
+  const confirmInternalTransfer = async (item: PendingBankSuggestion) => {
+    if (!item.accountId || !item.recipientAccountId || item.accountId === item.recipientAccountId) return;
+    const source = data.accounts.find(account => account.id === item.accountId);
+    const target = data.accounts.find(account => account.id === item.recipientAccountId);
+    if (!source || !target) return;
+    const saved = await update(current => ({ ...current, transactions: [{ id: uid(), name: `Chuyển tiền · ${source.name} → ${target.name}`, amount: item.amount, type: 'transfer', accountId: source.id, toAccountId: target.id, date: new Date(item.timestamp).toISOString().slice(0, 10), method: 'bank_notification', note: `Người dùng xác nhận thông báo ${bankCodeLabel(item.bankCode)} có số tài khoản nhận khớp tài khoản ${target.name}.`, status: 'completed' as const }, ...current.transactions] }), 'Đã ghi nhận chuyển khoản nội bộ từ gợi ý ngân hàng.');
+    if (!saved) return;
+    const next = localSuggestions.map(suggestion => suggestion.id === item.id ? { ...suggestion, status: 'accepted' as const } : suggestion);
+    writeInbox(userId, next); setLocalSuggestions(next);
+  };
   const pending = localSuggestions.filter(item => item.status === 'pending');
   const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const matchedSettlement = (item: PendingBankSuggestion) => {
@@ -177,7 +210,7 @@ export function BankNotificationSuggestions({ bills, onConfirmBillSettlement }: 
       accountId: item.accountId || data.accounts[0]?.id || '',
       date: new Date(item.timestamp).toISOString().slice(0, 10),
       method: 'bank_notification',
-      note: `Người dùng xác nhận khớp thông báo ${item.bankCode || 'ngân hàng'} với bill ${match.bill.name}.`,
+      note: `Người dùng xác nhận khớp thông báo ${bankCodeLabel(item.bankCode)} với bill ${match.bill.name}.`,
       status: 'completed'
     };
     if (!transaction.accountId) return;
@@ -205,8 +238,8 @@ export function BankNotificationSuggestions({ bills, onConfirmBillSettlement }: 
     const next = localSuggestions.map(suggestion => suggestion.id === item.id ? { ...suggestion, status: 'accepted' as const } : suggestion);
     writeInbox(userId, next); setLocalSuggestions(next);
   };
-  return <Box sx={{ mb: 2 }}><Card variant="outlined" sx={{ p: 2 }}><Stack direction="row" sx={{ justifyContent:'space-between', gap:1, flexWrap:'wrap', alignItems:'center' }}><Box><Typography sx={{ fontWeight:700, display:'flex', alignItems:'center', gap:.8 }}><BellRing size={17}/> Gợi ý giao dịch từ ngân hàng</Typography><Typography variant="caption" color="text.secondary">Chỉ Android có thể đọc thông báo ngân hàng sau khi bạn bật quyền hệ thống. Gợi ý giữ trên thiết bị, không tải lên; giao dịch chỉ lưu sau khi bạn xác nhận.</Typography></Box>{native ? <Stack direction="row" spacing={1} sx={{ flexWrap:'wrap' }}><Button size="small" variant="outlined" onClick={() => void BankNotification.requestLocalAlerts()}>Bật thông báo cục bộ</Button><Button size="small" startIcon={<Smartphone size={16}/>} variant="outlined" onClick={() => void BankNotification.openSettings()}>{enabled ? 'Quản lý quyền đọc' : 'Bật quyền đọc'}</Button></Stack> : <Chip size="small" label="Không đọc được thông báo ngân hàng trên web / iOS" />}</Stack>
-    {native && <Alert severity={enabled ? 'success' : 'info'} sx={{ mt: 1.5 }}>{enabled ? 'Quyền đọc thông báo đang bật. Finora chỉ lọc ứng dụng ngân hàng được hỗ trợ.' : 'Chưa bật quyền. Bạn có thể bật hoặc thu hồi quyền trong cài đặt Android.'} iOS và trình duyệt không thể đọc thông báo từ ứng dụng ngân hàng khác.</Alert>}
-    {pending.length > 0 && <Stack spacing={1} sx={{ mt: 1.5 }}>{pending.map(item => { const settlement = matchedSettlement(item); const matchedAccount = data.accounts.find(account => account.id === item.accountId); return <Box key={item.id} sx={{ borderTop:'1px solid', borderColor:'divider', pt:1 }}><Stack direction="row" sx={{ display:'flex', justifyContent:'space-between', alignItems:'center', gap:1, flexWrap:'wrap' }}><Box><Typography variant="body2">{item.direction === 'OUT' ? 'Tiền ra' : 'Tiền vào'} · {money(item.amount)}₫ · {item.bankCode || 'Ngân hàng'}{matchedAccount ? ` · ${matchedAccount.name}` : ''}</Typography><Typography variant="caption" color="text.secondary">{new Date(item.timestamp).toLocaleString('vi-VN')}{item.description ? ` · ${item.description}` : ''}</Typography></Box><Stack direction="row" spacing={1}><Button size="small" onClick={() => void dismiss(item)}>Bỏ qua</Button><Button size="small" variant="contained" onClick={() => startReview(item)}>Kiểm tra & ghi sổ</Button></Stack></Stack>{settlement && <Alert severity="info" sx={{ mt:1 }} action={<Button color="inherit" size="small" onClick={() => void confirmSettlement(item)}>Xác nhận đã trả</Button>}>Có thể bạn đã thanh toán phần bill “{settlement.bill.name}” của {settlement.share.person} ({money(settlement.remaining)}₫). Nội dung và số tiền khớp; hãy xác nhận để cập nhật lịch sử.</Alert>}</Box>; })}</Stack>}
+  return <Box id="bank-notification-suggestions" sx={{ mb: 2, scrollMarginTop: 88 }}><Card variant="outlined" sx={{ p: { xs: 1.5, sm: 2 }, overflow: 'hidden' }}><Stack direction={{ xs:'column', sm:'row' }} sx={{ justifyContent:'space-between', gap:1.25, alignItems:{ xs:'stretch', sm:'center' } }}><Box sx={{ minWidth:0 }}><Typography sx={{ fontWeight:700, display:'flex', alignItems:'center', gap:.8 }}><BellRing size={17}/> Gợi ý giao dịch từ ngân hàng {pending.length > 0 && <Chip size="small" color="primary" label={pending.length} />}</Typography><Typography variant="caption" color="text.secondary" sx={{ display:'block', mt:.35, lineHeight:1.45 }}>Android đọc thông báo ngân hàng khi được cấp quyền. Gợi ý lưu trên thiết bị; giao dịch chỉ được ghi sau khi bạn xác nhận.</Typography></Box>{native ? <Stack direction={{ xs:'column', sm:'row' }} spacing={.75} sx={{ flexShrink:0 }}>{!alertsEnabled && <Button size="small" variant="outlined" onClick={() => void BankNotification.requestLocalAlerts()}>Cấp quyền thông báo</Button>}{!enabled && <Button size="small" startIcon={<Smartphone size={16}/>} variant="outlined" onClick={() => void BankNotification.openSettings()}>Bật quyền đọc ngân hàng</Button>}</Stack> : <Chip size="small" sx={{ alignSelf:{ xs:'flex-start', sm:'center' } }} label="Chỉ hỗ trợ đọc trên Android" />}</Stack>
+    {native && <Alert severity={enabled && localSuggestions.length ? 'success' : 'info'} sx={{ mt: 1.25, py: 0, '& .MuiAlert-message': { minWidth: 0, overflowWrap:'anywhere' } }}><Typography variant="body2">{enabled ? localSuggestions[0] ? `Đã cấp quyền đọc. Lần gần nhất nhận diện ${localSuggestions[0].bankCode || 'ngân hàng'} lúc ${new Date(localSuggestions[0].timestamp).toLocaleString('vi-VN')}.` : 'Đã cấp quyền đọc, nhưng Finora chưa ghi nhận thông báo giao dịch ngân hàng nào trên thiết bị này.' : 'Chưa cấp quyền đọc. Nhấn “Bật quyền đọc ngân hàng”, sau đó bật Finora trong Cài đặt Android.'}</Typography><Typography variant="body2" sx={{ mt:.4 }}>{alertsEnabled ? 'Thông báo Finora: đã được cấp quyền.' : 'Thông báo Finora: chưa được cấp quyền Android.'}</Typography></Alert>}
+    {pending.length > 0 && <Stack spacing={1} sx={{ mt: 1.25 }}>{pending.map(item => { const settlement = matchedSettlement(item); const matchedAccount = data.accounts.find(account => account.id === item.accountId); const recipientAccount = data.accounts.find(account => account.id === item.recipientAccountId); const ownBank = bankAppLabel(item.packageName); return <Box key={item.id} sx={{ border:1, borderColor:'divider', borderRadius:2, p:{ xs:1.25, sm:1.5 }, minWidth:0 }}><Stack direction={{ xs:'column', sm:'row' }} sx={{ justifyContent:'space-between', alignItems:{ xs:'stretch', sm:'center' }, gap:1 }}><Box sx={{ minWidth:0 }}><Typography variant="body2" sx={{ fontWeight:700, overflowWrap:'anywhere' }}>{recipientAccount ? 'Có thể là chuyển khoản nội bộ' : item.direction === 'OUT' ? 'Tiền ra' : 'Tiền vào'} · {money(item.amount)}₫ · {bankCodeLabel(item.bankCode)}{matchedAccount ? ` · ${matchedAccount.name}` : ''}{recipientAccount ? ` → ${recipientAccount.name}` : ''}</Typography><Typography variant="caption" color="text.secondary" sx={{ display:'block', mt:.35, overflowWrap:'anywhere' }}>{new Date(item.timestamp).toLocaleString('vi-VN')}{item.description ? ` · ${item.description}` : ''}</Typography><Box component="details" sx={{ mt:.75, fontSize:13, '& summary': { cursor:'pointer', color:'primary.main', fontWeight:600, minHeight:36, display:'flex', alignItems:'center' }, '& .bank-detail': { overflowWrap:'anywhere', mt:.4 } }}><summary>Xem dữ liệu đã đọc</summary><Typography className="bank-detail" variant="caption" sx={{ display: 'block' }}>Ứng dụng phát thông báo: {ownBank} ({item.packageName})</Typography><Typography className="bank-detail" variant="caption" sx={{ display: 'block' }}>Ngân hàng của giao dịch: {item.direction === 'OUT' ? ownBank + ' (tài khoản gửi)' : ownBank + ' (tài khoản nhận)'}{item.direction === 'OUT' ? item.recipientBankName ? ` → ${item.recipientBankName}` : '' : item.senderBankName ? ` ← ${item.senderBankName}` : ''}</Typography><Typography className="bank-detail" variant="caption" sx={{ display: 'block' }}>Người gửi: {item.senderName || (item.direction === 'OUT' ? 'Bạn (suy ra từ tiền ra)' : 'Không có trong nội dung thông báo')}{item.senderAccountNumber ? ` · STK ${item.senderAccountNumber}` : ''}{item.senderBankName ? ` · ${item.senderBankName}` : ''}</Typography><Typography className="bank-detail" variant="caption" sx={{ display: 'block' }}>Người nhận: {item.recipientName || (item.direction === 'IN' ? 'Bạn (suy ra từ tiền vào)' : 'Không có trong nội dung thông báo')}{item.recipientAccountNumber ? ` · STK ${item.recipientAccountNumber}` : ''}{item.recipientBankName ? ` · ${item.recipientBankName}` : ''}</Typography><Typography className="bank-detail" variant="caption" sx={{ display: 'block' }}>Mã giao dịch: {item.referenceId || 'Không trích xuất được'}</Typography><Typography className="bank-detail" variant="caption" sx={{ display: 'block' }}>Nội dung chuyển khoản: {item.description || 'Không trích xuất được'}</Typography><Typography className="bank-detail" variant="caption" sx={{ display: 'block' }}>Tiêu đề gốc: {item.notificationTitle || 'Trống'}</Typography><Typography className="bank-detail" variant="caption" sx={{ display: 'block' }}>Thông báo gốc: {item.notificationText || 'Trống'}</Typography></Box></Box><Stack direction="row" spacing={.75} sx={{ flexShrink:0, '& .MuiButton-root': { minHeight:40, px:1, whiteSpace:'nowrap' } }}><Button size="small" onClick={() => void dismiss(item)}>Bỏ qua</Button>{recipientAccount && matchedAccount && recipientAccount.id !== matchedAccount.id ? <Button size="small" variant="contained" onClick={() => void confirmInternalTransfer(item)}>Xác nhận chuyển khoản</Button> : <Button size="small" variant="contained" onClick={() => startReview(item)}>Kiểm tra & ghi sổ</Button>}</Stack></Stack>{settlement && <Alert severity="info" sx={{ mt:1, alignItems:'flex-start', '& .MuiAlert-action': { alignItems:'center', pl:1, mr:0 } }} action={<Button color="inherit" size="small" sx={{ whiteSpace:'nowrap' }} onClick={() => void confirmSettlement(item)}>Xác nhận đã trả</Button>}>Có thể bạn đã thanh toán phần bill “{settlement.bill.name}” của {settlement.share.person} ({money(settlement.remaining)}₫). Nội dung và số tiền khớp; hãy xác nhận để cập nhật lịch sử.</Alert>}</Box>; })}</Stack>}
   </Card><Dialog open={!!selected} onClose={() => { setSelected(null); setPossibleExisting(null); }} fullWidth maxWidth="xs"><DialogTitle>Kiểm tra giao dịch</DialogTitle><DialogContent><Typography sx={{ mb:1 }}>Thông báo ngân hàng gợi ý {selected?.direction === 'OUT' ? 'chi tiêu' : 'thu nhập'}. Sửa thông tin trước khi lưu; hãy kiểm tra giao dịch chưa được ghi nhận ở nơi khác.</Typography>{previousMatch && <Alert severity={possibleExisting ? 'warning' : 'info'} sx={{ mb:1 }} action={possibleExisting ? <Button color="inherit" size="small" onClick={() => void confirmExisting()}>Đã ghi nhận</Button> : undefined}>{previousMatch}{possibleExisting ? ` · ${money(possibleExisting.amount)}₫ ngày ${dateLabel(possibleExisting.date)}. Đối chiếu vào giao dịch này để tránh ghi trùng.` : ''}</Alert>}<Stack spacing={1.25}><TextField label="Tên giao dịch" value={transactionName} onChange={e => setTransactionName(e.target.value)} /><MuiCurrencyInput label="Số tiền (₫)" value={transactionAmount} onChange={setTransactionAmount} /><TextField select fullWidth label="Danh mục" value={categoryId} onChange={e => setCategoryId(e.target.value)}><MenuItem value="">Chưa phân loại</MenuItem>{data.categories.filter(c => c.type === (selected?.direction === 'OUT' ? 'expense' : 'income') && !c.hidden).map(c => <MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>)}</TextField><TextField select fullWidth label="Tài khoản" value={accountId} onChange={e => setAccountId(e.target.value)}>{data.accounts.map(a => <MenuItem key={a.id} value={a.id}>{a.name}</MenuItem>)}</TextField></Stack></DialogContent><DialogActions><Button onClick={() => { setSelected(null); setPossibleExisting(null); }}>Hủy</Button><Button variant="contained" startIcon={<Check size={16}/>} onClick={() => void confirm()}>Thêm giao dịch</Button></DialogActions></Dialog></Box>;
 }

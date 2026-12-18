@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Box, Card, Chip, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { Box, Card, Chip, MenuItem, Stack, Tabs, Tab, TextField, Typography } from '@mui/material';
 import { History, ArrowDownLeft, ArrowUpRight, PiggyBank, HandCoins, Users, TrendingUp } from 'lucide-react';
 import { useFinance } from '../../store';
 import { money } from '../../lib/finance';
@@ -9,12 +9,14 @@ import { PrivateAmount } from '../../components/common/PrivateAmount';
 import { listFamilyWorkspaces } from '../../services/familyWorkspaceService';
 import type { FamilyWorkspace } from '../../types/familyWorkspace';
 import { VirtualizedList } from '../../components/ui/VirtualizedList';
+import { BankNotificationSuggestions } from '../../components/family/BankNotificationSuggestions';
 
 type Entry = { id: string; date: string; title: string; detail: string; amount: number; kind: string; icon: typeof History };
 
 export default function ActivityHistory() {
   const data = useFinance(s => s.data)!;
   const [filter, setFilter] = useState('all');
+  const [section, setSection] = useState<'history' | 'actions'>('history');
   const [workspaces, setWorkspaces] = useState<FamilyWorkspace[]>([]);
   useEffect(() => { let active = true; void listFamilyWorkspaces().then(items => { if (active) setWorkspaces(items); }).catch(() => undefined); return () => { active = false; }; }, [data.user.id]);
   const entries = useMemo(() => {
@@ -41,10 +43,16 @@ export default function ActivityHistory() {
     return all.sort((a, b) => b.date.localeCompare(a.date));
   }, [data, workspaces]);
   const visible = filter === 'all' ? entries : entries.filter(item => item.kind === filter);
-  return <Box><PageHead eyebrow="NHẬT KÝ TÀI CHÍNH" title="Lịch sử hoạt động" subtitle="Giao dịch, trả nợ, góp tiết kiệm và hoạt động quỹ/bill được xếp chung theo thời gian." actions={<History size={22} />} />
+  return <Box><PageHead eyebrow="NHẬT KÝ TÀI CHÍNH" title="Lịch sử hoạt động" subtitle="Theo dõi hoạt động tài chính và rà soát gợi ý từ thông báo ngân hàng." actions={<History size={22} />} />
+    <Tabs value={section} onChange={(_, value) => setSection(value)} sx={{ mb: 2 }} aria-label="Lịch sử và đề xuất hành động">
+      <Tab value="history" label="Lịch sử hoạt động" />
+      <Tab value="actions" label="Đề xuất hành động" />
+    </Tabs>
+    {section === 'actions' ? <BankNotificationSuggestions /> : <>
     <TextField select size="small" label="Loại hoạt động" value={filter} onChange={e => setFilter(e.target.value)} sx={{ mb: 2, minWidth: 200 }}>
       <MenuItem value="all">Tất cả ({entries.length})</MenuItem><MenuItem value="transaction">Giao dịch & thu nhập</MenuItem><MenuItem value="debt">Nợ</MenuItem><MenuItem value="savings">Tiết kiệm</MenuItem><MenuItem value="investment">Đầu tư</MenuItem><MenuItem value="shared">Quỹ chung & chia bill</MenuItem><MenuItem value="audit">Nhật ký tạo, sửa, xóa</MenuItem>
     </TextField>
     {visible.length ? <VirtualizedList items={visible} getKey={item => item.id} estimateHeight={86} renderItem={item => { const Icon = item.icon; return <Card variant="outlined" sx={{ p: 1.5, mb: 1 }}><Stack direction="row" sx={{ alignItems: 'center', gap: 1.5 }}><Box sx={{ width: 38, height: 38, borderRadius: 2, bgcolor: 'action.hover', display: 'grid', placeItems: 'center', flexShrink: 0 }}><Icon size={18}/></Box><Box sx={{ flex: 1, minWidth: 0 }}><Typography sx={{ fontWeight: 650 }}>{item.title}</Typography><Typography variant="caption" color="text.secondary">{formatVnDate(item.date)} · {item.detail}</Typography></Box><Chip size="small" color={item.kind === 'transaction' ? 'default' : 'info'} label={<PrivateAmount>{money(item.amount)}₫</PrivateAmount>} /></Stack></Card>; }} /> : <Card variant="outlined" sx={{ p: 3, textAlign: 'center' }}><Typography color="text.secondary">Chưa có hoạt động trong mục này.</Typography></Card>}
+    </>}
   </Box>;
 }

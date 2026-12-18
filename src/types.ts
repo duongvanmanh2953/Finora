@@ -383,9 +383,19 @@ export interface PendingBankSuggestion {
   amount: Money;
   direction: 'IN' | 'OUT';
   timestamp: number;
+  notificationTitle?: string;
+  notificationText?: string;
+  referenceId?: string;
+  senderName?: string;
+  senderAccountNumber?: string;
+  senderBankName?: string;
+  recipientName?: string;
+  recipientAccountNumber?: string;
+  recipientBankName?: string;
   description?: string;
   recipientInfo?: string;
   accountId?: string;
+  recipientAccountId?: string;
   status: 'pending' | 'accepted' | 'dismissed';
 }
 

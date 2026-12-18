@@ -91,6 +91,25 @@ function ScrollToTop() {
   return null;
 }
 
+function NativeNotificationNavigation() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    const openTarget = (url?: string | null) => {
+      if (!url) return;
+      try {
+        if (new URL(url).host === 'bank-notifications') {
+          navigate('/transactions?bankNotifications=1', { replace: false });
+        }
+      } catch { /* Ignore unrelated native deep links. */ }
+    };
+    const listener = CapApp.addListener('appUrlOpen', ({ url }) => openTarget(url));
+    void CapApp.getLaunchUrl().then(result => openTarget(result?.url));
+    return () => { void listener.then(handle => handle.remove()); };
+  }, [navigate]);
+  return null;
+}
+
 function RedirectToTransactions({ view }: { view: 'calendar' | 'recurring' }) {
   const { search, hash } = useLocation();
   const params = new URLSearchParams(search);
@@ -332,6 +351,7 @@ function App() {
         <CssBaseline />
         <BrowserRouter>
           <ScrollToTop />
+          <NativeNotificationNavigation />
           <GlobalModalAutoFocus />
           <GlobalNotificationToast />
         <AnnouncementModal />

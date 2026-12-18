@@ -25,17 +25,26 @@ import {
 import { useFinance } from '../store';
 import { stashGuestMigrationData } from '../services/financeService';
 import { navigateToAuth } from '../lib/domainRouting';
+import { Confirm } from './ui';
+import type { FinanceData } from '../types';
 
 interface CloudSyncModalProps {
   open: boolean;
   onClose: () => void;
+  backupOnly?: boolean;
 }
 
-export function CloudSyncModal({ open, onClose }: CloudSyncModalProps) {
+export function CloudSyncModal({ open, onClose, backupOnly = false }: CloudSyncModalProps) {
   const navigate = useNavigate();
   const { data, update, notify } = useFinance();
   const [syncing, setSyncing] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [pendingImport, setPendingImport] = useState<FinanceData | null>(null);
+
+  const handleClose = () => {
+    setPendingImport(null);
+    onClose();
+  };
 
   if (!data) return null;
 
@@ -85,18 +94,17 @@ export function CloudSyncModal({ open, onClose }: CloudSyncModalProps) {
 
   const handleImportJson = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
 
     const reader = new FileReader();
     reader.onload = async event => {
       try {
         const parsed = JSON.parse(event.target?.result as string);
-        if (!parsed.transactions || !parsed.accounts) {
+        if (!Array.isArray(parsed.transactions) || !Array.isArray(parsed.accounts) || !parsed.user?.id || !Array.isArray(parsed.categories)) {
           throw new Error('Định dạng tệp không hợp lệ');
         }
-        await update(() => parsed, 'Đã khôi phục dữ liệu từ tệp sao lưu thành công');
-        notify('Đã khôi phục dữ liệu');
-        onClose();
+        setPendingImport(parsed as FinanceData);
       } catch {
         notify({ message: 'Tệp JSON không hợp lệ hoặc bị lỗi định dạng', severity: 'error' });
       }
@@ -104,10 +112,22 @@ export function CloudSyncModal({ open, onClose }: CloudSyncModalProps) {
     reader.readAsText(file);
   };
 
+  const confirmImport = async () => {
+    if (!pendingImport) return;
+    const imported = pendingImport;
+    setPendingImport(null);
+    const saved = await update(() => imported, 'Đã khôi phục dữ liệu từ tệp sao lưu thành công');
+    if (saved) {
+      notify('Đã khôi phục dữ liệu');
+      handleClose();
+    }
+  };
+
   return (
+    <>
     <Dialog
       open={open}
-      onClose={onClose}
+      onClose={handleClose}
       maxWidth="sm"
       fullWidth
       slotProps={{
@@ -125,7 +145,7 @@ export function CloudSyncModal({ open, onClose }: CloudSyncModalProps) {
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <HardDrive size={20} color="#0f766e" />
           <Typography variant="h6" sx={{ fontWeight: 600 }}>
-            Lưu trữ Offline & Đồng bộ Cloud
+            {backupOnly ? 'Sao lưu & khôi phục dữ liệu' : 'Lưu trữ Offline & Đồng bộ Cloud'}
           </Typography>
         </Box>
         <Chip
@@ -143,7 +163,9 @@ export function CloudSyncModal({ open, onClose }: CloudSyncModalProps) {
 
       <DialogContent sx={{ pt: 1.5 }}>
         <Alert severity="info" variant="outlined" sx={{ mb: 2.5, borderRadius: '4px' }}>
-          Tích Sản hoạt động theo nguyên lý <strong>Local-First (Ưu tiên ngoại tuyến)</strong>: Toàn bộ sổ thu chi được lưu trực tiếp trên thiết bị của bạn. Chỉ khi bạn bấm &ldquo;Đồng bộ lên Cloud&rdquo;, dữ liệu mới được đẩy lên máy chủ đám mây an toàn.
+          {backupOnly
+            ? <>Tệp JSON chứa dữ liệu tài chính của bạn. Hãy lưu ở nơi riêng tư. Khi khôi phục, Finora sẽ hỏi xác nhận trước khi thay thế sổ hiện tại.</>
+            : <>Tích Sản hoạt động theo nguyên lý <strong>Local-First (Ưu tiên ngoại tuyến)</strong>: Toàn bộ sổ thu chi được lưu trực tiếp trên thiết bị của bạn. Chỉ khi bạn bấm &ldquo;Đồng bộ lên Cloud&rdquo;, dữ liệu mới được đẩy lên máy chủ đám mây an toàn.</>}
         </Alert>
 
         {syncing && <LinearProgress sx={{ mb: 2, borderRadius: 1 }} />}
@@ -193,16 +215,26 @@ export function CloudSyncModal({ open, onClose }: CloudSyncModalProps) {
               </Typography>
             </Box>
           </Box>
-          <Box sx={{ mt: 1.5, display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11.5, color: 'var(--text-muted)' }}>
+          {!backupOnly && <Box sx={{ mt: 1.5, display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11.5, color: 'var(--text-muted)' }}>
             <span>Lần đồng bộ Cloud gần nhất:</span>
             <strong style={{ color: lastSyncStr ? 'var(--text-primary)' : 'var(--text-muted)' }}>
               {lastSyncStr || 'Chưa đồng bộ (Chỉ lưu Offline)'}
             </strong>
-          </Box>
+          </Box>}
         </Box>
 
         {/* Action Buttons */}
-        {isGuest ? (
+        {backupOnly ? (
+          <Box sx={{ display: 'flex', gap: 1.5 }}>
+            <Button variant="outlined" color="inherit" startIcon={<FileDown size={15} />} onClick={handleExportJson} fullWidth sx={{ minHeight: 44, textTransform: 'none' }}>
+              Xuất bản sao JSON
+            </Button>
+            <Button variant="outlined" color="inherit" component="label" startIcon={<FileUp size={15} />} fullWidth sx={{ minHeight: 44, textTransform: 'none' }}>
+              Nhập bản sao JSON
+              <input type="file" accept=".json,application/json" hidden onChange={handleImportJson} />
+            </Button>
+          </Box>
+        ) : isGuest ? (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             <Box sx={{ p: 2, borderRadius: '8px', bgcolor: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.3)' }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
@@ -304,10 +336,18 @@ export function CloudSyncModal({ open, onClose }: CloudSyncModalProps) {
       </DialogContent>
 
       <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button onClick={onClose} color="inherit">
+        <Button onClick={handleClose} color="inherit">
           Đóng
         </Button>
       </DialogActions>
     </Dialog>
+      <Confirm
+        open={Boolean(pendingImport)}
+        onClose={() => setPendingImport(null)}
+        onConfirm={() => void confirmImport()}
+        title="Thay thế sổ hiện tại?"
+        message={pendingImport ? `Tệp này có ${pendingImport.transactions.length} giao dịch và ${pendingImport.accounts.length} tài khoản. Khôi phục sẽ thay thế toàn bộ dữ liệu Finora hiện tại trên thiết bị này.` : ''}
+      />
+    </>
   );
 }

@@ -272,17 +272,24 @@ export default function Reports() {
   const renderHeroComposedChart = (
     chartHeight: number | `${number}%` = 380,
     _chartWidth: number | `${number}%` = '100%',
-    isFullscreen = false
+    _isFullscreen = false
   ) => {
     const renderedHeight = unifiedTrend.length ? chartHeight : (isCompactViewport ? 140 : 180);
-    const minWidth = isFullscreen ? Math.max(760, unifiedTrend.length * 48) : '100%';
+    const visiblePoints = isCompactViewport ? 7 : 12;
     const chartOption: EChartsOption = {
       animationDuration: 250,
       color: ['#168AAD', '#E07A1F'],
-      grid: { top: 42, right: 42, bottom: 28, left: 12, containLabel: true },
+      grid: { top: isCompactViewport ? 18 : 42, right: isCompactViewport ? 28 : 42, bottom: 28, left: 12, containLabel: true },
       tooltip: {
         trigger: 'axis',
-        triggerOn: 'click',
+        triggerOn: 'mousemove|click|mousewheel',
+        confine: false,
+        hideDelay: 900,
+        position: (point, _params, _dom, _rect, size) => {
+          const x = Math.max(8, Math.min(point[0] + 12, size.viewSize[0] - size.contentSize[0] - 8));
+          const y = point[1] > size.viewSize[1] * 0.55 ? point[1] - size.contentSize[1] - 12 : point[1] + 12;
+          return [x, Math.max(8, y)];
+        },
         axisPointer: { type: 'shadow' },
         backgroundColor: theme.palette.background.paper,
         borderColor: theme.palette.divider,
@@ -299,7 +306,7 @@ export default function Reports() {
           return [label, ...values].join('<br/>');
         }
       },
-      legend: { show: true, top: 2, left: 'center', textStyle: { color: theme.palette.text.secondary, fontSize: 10 }, data: ['Thu nhập', 'Chi tiêu', 'Tăng trưởng thu nhập', 'Tăng trưởng chi tiêu'] },
+      legend: { show: !isCompactViewport, top: 2, left: 'center', textStyle: { color: theme.palette.text.secondary, fontSize: 10 }, data: ['Thu nhập', 'Chi tiêu', 'Tăng trưởng thu nhập', 'Tăng trưởng chi tiêu'] },
       xAxis: {
         type: 'category',
         data: unifiedTrend.map(item => item.shortLabel),
@@ -307,6 +314,10 @@ export default function Reports() {
         axisLine: { lineStyle: { color: theme.palette.divider } },
         axisLabel: { color: theme.palette.text.secondary, fontSize: isCompactViewport ? 10 : 11, hideOverlap: true }
       },
+      dataZoom: unifiedTrend.length > visiblePoints ? [
+        { type: 'inside', xAxisIndex: 0, zoomOnMouseWheel: false, moveOnMouseMove: true, moveOnMouseWheel: true, filterMode: 'filter', startValue: Math.max(0, unifiedTrend.length - visiblePoints), endValue: unifiedTrend.length - 1 },
+        { type: 'slider', xAxisIndex: 0, height: 12, bottom: 2, showDetail: false, brushSelect: false, startValue: Math.max(0, unifiedTrend.length - visiblePoints), endValue: unifiedTrend.length - 1 }
+      ] : [],
       yAxis: [{
         type: 'value',
         axisLabel: { color: theme.palette.text.secondary, fontSize: 10, formatter: value => balanceVisible ? shortMoney(Number(value)) : '•••' },
@@ -320,8 +331,17 @@ export default function Reports() {
       ]
     };
     return (
-      <Box sx={{ width: '100%', minWidth: 0, overflowX: 'auto', overflowY: 'hidden', WebkitOverflowScrolling: 'touch' }}>
-        <Box sx={{ width: '100%', minWidth, height: renderedHeight, minHeight: typeof renderedHeight === 'number' ? renderedHeight : 180 }}>
+      <Box sx={{ width: '100%', minWidth: 0 }}>
+        {isCompactViewport && <Box role="group" aria-label="Chú giải biểu đồ" sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.25, mb: 1, px: 0.5 }}>
+          {[
+            ['#168AAD', 'Thu nhập'], ['#E07A1F', 'Chi tiêu'], ['#356B8C', 'Tăng trưởng thu nhập'], ['#A84D4D', 'Tăng trưởng chi tiêu']
+          ].map(([color, label]) => <Box key={label} sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.6, minWidth: 0 }}>
+            <Box sx={{ width: 9, height: 9, borderRadius: 1, bgcolor: color, flexShrink: 0 }} />
+            <Typography variant="caption" sx={{ color: 'text.secondary', lineHeight: 1.3 }}>{label}</Typography>
+          </Box>)}
+        </Box>}
+        <Box sx={{ width: '100%', minWidth: 0, overflow: 'hidden' }}>
+        <Box sx={{ width: '100%', minWidth: 0, height: renderedHeight, minHeight: typeof renderedHeight === 'number' ? renderedHeight : 180 }}>
           {unifiedTrend.length ? (
             <ReactECharts
               option={chartOption}
@@ -335,6 +355,7 @@ export default function Reports() {
               <Typography variant="body2" sx={{ color: 'text.secondary', textAlign: 'center', fontSize: 13 }}>Chưa có dữ liệu dòng tiền trong khoảng thời gian này</Typography>
             </Box>
           )}
+        </Box>
         </Box>
       </Box>
     );

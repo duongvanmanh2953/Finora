@@ -76,7 +76,13 @@ export function AssetProjectionSection({
           grid: { top: 18, right: 16, bottom: 58, left: 62 },
           tooltip: {
             trigger: 'axis',
-            triggerOn: 'click',
+            triggerOn: 'mousemove|click|mousewheel',
+            hideDelay: 900,
+            position: (point, _params, _dom, _rect, size) => {
+              const x = Math.max(8, Math.min(point[0] + 12, size.viewSize[0] - size.contentSize[0] - 8));
+              const y = point[1] > size.viewSize[1] * 0.55 ? point[1] - size.contentSize[1] - 12 : point[1] + 12;
+              return [x, Math.max(8, y)];
+            },
             backgroundColor: chartSurface,
             borderColor: chartBorder,
             textStyle: { color: chartColor('--text-primary', '#202A26') },
@@ -101,6 +107,10 @@ export function AssetProjectionSection({
             textStyle: { color: 'var(--text-secondary)', fontSize: 10 },
             data: ['Vốn tự tích lũy', 'Kịch bản Thận trọng', `Kịch bản Cơ sở (${expectedRate}%)`, 'Kịch bản Tích cực', 'Sức mua sau lạm phát']
           },
+          dataZoom: chartData.length > 8 ? [
+            { type: 'inside', xAxisIndex: 0, zoomOnMouseWheel: false, moveOnMouseMove: true, moveOnMouseWheel: true, filterMode: 'filter', startValue: Math.max(0, chartData.length - 8), endValue: chartData.length - 1 },
+            { type: 'slider', xAxisIndex: 0, height: 10, bottom: 24, showDetail: false, brushSelect: false, startValue: Math.max(0, chartData.length - 8), endValue: chartData.length - 1 }
+          ] : [],
           xAxis: { type: 'category', data: chartData.map(point => point.name), axisLabel: { color: chartText, hideOverlap: true }, axisLine: { lineStyle: { color: chartBorder } }, axisTick: { show: false } },
           yAxis: { type: 'value', axisLabel: { color: chartText, formatter: (value: number) => `${(value / 1_000_000).toFixed(0)}tr` }, splitLine: { lineStyle: { color: chartGrid } } },
           series: [
@@ -312,7 +322,6 @@ export function AssetProjectionSection({
       >
         <FullscreenChartContent>
           {({ height }) => {
-            const minProjectionWidth = chartData.length > 5 ? Math.max(chartData.length * 70, 650) : '100%';
             return (
               <Box
                 sx={{
@@ -321,9 +330,7 @@ export function AssetProjectionSection({
                   minHeight: height,
                   display: 'flex',
                   flexDirection: 'column',
-                  overflowX: 'auto',
-                  overflowY: 'hidden',
-                  WebkitOverflowScrolling: 'touch',
+                  overflow: 'hidden',
                   pb: 1,
                   '&::-webkit-scrollbar': { height: 6 },
                   '&::-webkit-scrollbar-track': { bgcolor: 'transparent' },
@@ -334,7 +341,7 @@ export function AssetProjectionSection({
                   }
                 }}
               >
-                <Box sx={{ width: '100%', minWidth: minProjectionWidth, height: '100%', flex: 1 }}>
+                <Box sx={{ width: '100%', minWidth: 0, height: '100%', flex: 1 }}>
                   {renderProjectionChart('100%', height)}
                 </Box>
               </Box>

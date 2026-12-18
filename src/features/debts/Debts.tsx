@@ -45,6 +45,7 @@ import {
 } from '../../components/mui/MuiInputs';
 import type { Debt, DebtPayment, Transaction } from '../../types';
 import { DebtPayoffPlanner } from './DebtPayoffPlanner';
+import { FullscreenChartToggle } from '../../components/ui/FullscreenModal';
 import { evaluateInvestmentAndFinances } from '../../lib/investmentAdvisoryEngine';
 import { AlertTitle } from '@mui/material';
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from 'recharts';
@@ -351,10 +352,10 @@ export default function Debts() {
 
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '1fr 1fr' }, gap: 2, mb: 2 }}>
       <Card variant="outlined" sx={{ p: { xs: 1.75, sm: 2.25 }, borderRadius: '8px' }}>
-        <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Tỷ trọng {activeKind === 'owed' ? 'dư nợ' : 'khoản cần thu'}</Typography>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}><Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Tỷ trọng {activeKind === 'owed' ? 'dư nợ' : 'khoản cần thu'}</Typography><FullscreenChartToggle targetId="debt-composition-chart" /></Box>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>Phân bổ theo số dư còn lại của từng khoản.</Typography>
         {debtComposition.length ? <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '190px 1fr' }, alignItems: 'center', gap: 1 }}>
-          <Box sx={{ width: '100%', height: 180 }}><ResponsiveContainer width="100%" height="100%"><PieChart>
+          <Box id="debt-composition-chart" sx={{ width: '100%', height: 180 }}><ResponsiveContainer width="100%" height="100%"><PieChart>
             <Pie data={debtComposition} dataKey="value" nameKey="name" innerRadius={48} outerRadius={76} paddingAngle={2} stroke="none">
               {debtComposition.map(item => <Cell key={item.name} fill={item.color} />)}
             </Pie>
@@ -367,9 +368,9 @@ export default function Debts() {
         </Box> : <Typography variant="body2" color="text.secondary" sx={{ py: 2 }}>Chưa có số dư để thể hiện tỷ trọng.</Typography>}
       </Card>
       <Card variant="outlined" sx={{ p: { xs: 1.75, sm: 2.25 }, borderRadius: '8px' }}>
-        <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>{activeKind === 'owed' ? 'Đã trả và còn phải trả' : 'Đã thu và còn cần thu'}</Typography>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}><Typography variant="subtitle1" sx={{ fontWeight: 700 }}>{activeKind === 'owed' ? 'Đã trả và còn phải trả' : 'Đã thu và còn cần thu'}</Typography><FullscreenChartToggle targetId="debt-repayment-chart" /></Box>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>Mỗi thanh là tổng khoản vay; màu xanh là {activeKind === 'owed' ? 'đã trả' : 'đã thu'}, màu vàng là {activeKind === 'owed' ? 'còn phải trả' : 'còn cần thu'}.</Typography>
-        {repaymentProgress.length ? <Box sx={{ width: '100%', height: Math.max(180, repaymentProgress.length * 42 + 30) }}><ResponsiveContainer width="100%" height="100%"><BarChart data={repaymentProgress} layout="vertical" barCategoryGap={12} margin={{ left: 8, right: 16, top: 4, bottom: 4 }}>
+        {repaymentProgress.length ? <Box id="debt-repayment-chart" sx={{ width: '100%', height: Math.max(180, repaymentProgress.length * 42 + 30) }}><ResponsiveContainer width="100%" height="100%"><BarChart data={repaymentProgress} layout="vertical" barCategoryGap={12} margin={{ left: 8, right: 16, top: 4, bottom: 4 }}>
           <CartesianGrid strokeDasharray="3 3" horizontal={false} vertical={{ stroke: 'var(--mui-palette-divider, #e5e7eb)' }} />
           <XAxis type="number" hide />
           <YAxis type="category" dataKey="name" width={120} tick={{ fontSize: 12, fill: 'var(--mui-palette-text-secondary, #64748b)' }} tickLine={false} axisLine={false} />

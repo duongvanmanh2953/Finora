@@ -54,7 +54,9 @@ import {
   Avatar,
   Divider,
   Badge,
-  Popover
+  Popover,
+  Tabs,
+  Tab
 } from '@mui/material';
 import { useFinance } from '../store';
 import {
@@ -90,9 +92,12 @@ const navOverview: NavItemConfig[] = [
   { url: '/', label: 'Tổng quan', icon: LayoutDashboard }
 ];
 
+const navActivity: NavItemConfig[] = [
+  { url: '/history', label: 'Lịch sử hoạt động', icon: History }
+];
+
 const navFinance: NavItemConfig[] = [
   { url: '/transactions', label: 'Giao dịch', icon: ArrowLeftRight },
-  { url: '/history', label: 'Lịch sử hoạt động', icon: History },
   { url: '/recurring', label: 'Khoản cố định', icon: CalendarClock },
   { url: '/accounts', label: 'Tài khoản & Ví', icon: Wallet },
   { url: '/family/funds', label: 'Quỹ chung', icon: Users },
@@ -114,6 +119,7 @@ const navSystem: NavItemConfig[] = [
 ];
 
 const allNavItems: NavItemConfig[] = [
+  ...navActivity,
   ...navOverview,
   ...navFinance,
   ...navWealth,
@@ -127,6 +133,7 @@ export function Layout() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [notiAnchorEl, setNotiAnchorEl] = useState<null | HTMLElement>(null);
+  const [notificationTab, setNotificationTab] = useState<'actions' | 'all'>('actions');
   const notiOpen = Boolean(notiAnchorEl);
   const [aiDrawerOpen, setAiDrawerOpen] = useState(false);
   const [cloudSyncOpen, setCloudSyncOpen] = useState(false);
@@ -151,7 +158,33 @@ export function Layout() {
   const [logoutDialogOpen, setLogoutDialogOpen] = useState(false);
 
   const notifications = data?.notifications || [];
-  const unreadNotiCount = notifications.filter(n => !n.read).length;
+  const [pendingBankSuggestions, setPendingBankSuggestions] = useState<Array<{ id: string; title: string; date: string; read: false; isBankAction: true }>>([]);
+  useEffect(() => {
+    if (!data?.user.id) { setPendingBankSuggestions([]); return; }
+    const refresh = () => {
+      try {
+        const items = JSON.parse(localStorage.getItem(`finora:bank-suggestions:${data.user.id}`) || '[]') as Array<{ id: string; fingerprint?: string; bankCode?: string; amount: number; timestamp: number; direction: 'IN' | 'OUT'; status: string }>;
+        setPendingBankSuggestions(items.filter(item => item.status === 'pending').map(item => ({
+          id: `bank-action:${item.id}`,
+          title: `Cần xác nhận giao dịch ngân hàng · ${item.direction === 'OUT' ? 'Tiền ra' : 'Tiền vào'} ${Number(item.amount).toLocaleString('vi-VN')}₫ · ${item.bankCode && item.bankCode !== 'UNKNOWN' ? item.bankCode : 'Ngân hàng khác'}`,
+          date: new Date(item.timestamp).toISOString().slice(0, 10),
+          read: false as const,
+          isBankAction: true as const
+        })));
+      } catch { setPendingBankSuggestions([]); }
+    };
+    refresh();
+    window.addEventListener('finora-bank-suggestions-updated', refresh);
+    window.addEventListener('storage', refresh);
+    return () => {
+      window.removeEventListener('finora-bank-suggestions-updated', refresh);
+      window.removeEventListener('storage', refresh);
+    };
+  }, [data?.user.id]);
+  const unreadNotiCount = notifications.filter(n => !n.read).length + pendingBankSuggestions.length;
+  const allNotificationItems = [...pendingBankSuggestions, ...notifications];
+  const actionNotificationItems = allNotificationItems.filter(n => 'isBankAction' in n || n.title.toLowerCase().includes('nhắc thanh toán'));
+  const visibleNotificationItems = notificationTab === 'actions' ? actionNotificationItems : allNotificationItems;
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const recurringExecutionInFlight = useRef(false);
 
@@ -317,6 +350,7 @@ export function Layout() {
   };
 
   const favoriteNavItems = allNavItems.filter(item => favorites.includes(item.url));
+  const unpinnedActivity = navActivity.filter(item => !favorites.includes(item.url));
   const unpinnedOverview = navOverview.filter(item => !favorites.includes(item.url));
   const unpinnedFinance = navFinance.filter(item => !favorites.includes(item.url));
   const unpinnedWealth = navWealth.filter(item => !favorites.includes(item.url));
@@ -520,7 +554,7 @@ export function Layout() {
               <span className="brandmark" style={{ marginTop: 2 }}>
                 <img src="/logo.png?v=20261105" alt="Finora" className="brandmark-img" />
               </span>
-              <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+              <Box sx={{ display: { xs: 'none', md: 'flex' }, flexDirection: 'column', minWidth: 0 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                   <span style={{ fontWeight: 600, letterSpacing: '-0.01em', fontSize: 17, color: 'var(--text-primary)', lineHeight: 1.2 }}>
                     Finora
@@ -603,6 +637,13 @@ export function Layout() {
                 </div>
                 {favoriteNavItems.map(item => renderNavItem(item, true))}
               </Box>
+            )}
+
+            {unpinnedActivity.length > 0 && (
+              <>
+                <div className="navlabel">HOẠT ĐỘNG</div>
+                {unpinnedActivity.map(item => renderNavItem(item))}
+              </>
             )}
 
             {/* 1. TỔNG QUAN (Chỉ hiện nếu chưa ghim vào Yêu thích) */}
@@ -1298,27 +1339,47 @@ export function Layout() {
                     </Box>
                   </Box>
 
+                  <Tabs
+                    value={notificationTab}
+                    onChange={(_, value: 'actions' | 'all') => setNotificationTab(value)}
+                    variant="fullWidth"
+                    aria-label="Lọc thông báo"
+                    sx={{ minHeight: 42, borderBottom: '1px solid var(--border-subtle)', '& .MuiTab-root': { minHeight: 42, textTransform: 'none', fontSize: '0.8rem', fontWeight: 600 } }}
+                  >
+                    <Tab value="actions" label={`Cần hành động${actionNotificationItems.length ? ` · ${actionNotificationItems.length}` : ''}`} />
+                    <Tab value="all" label="Thông báo" />
+                  </Tabs>
+
                   {/* Notification List */}
                   <Box sx={{ maxHeight: 380, overflowY: 'auto' }}>
-                    {notifications.length === 0 ? (
+                    {visibleNotificationItems.length === 0 ? (
                       <Box sx={{ p: 4, textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 }}>
                         <Box sx={{ p: 1.5, borderRadius: '50%', bgcolor: 'action.hover', color: 'text.secondary', mb: 0.5 }}>
                           <BellOff size={28} />
                         </Box>
                         <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary' }}>
-                          Không có thông báo nào
+                          {notificationTab === 'actions' ? 'Không có việc cần hành động' : 'Không có thông báo nào'}
                         </Typography>
                         <Typography variant="caption" sx={{ color: 'text.secondary', maxWidth: 220 }}>
                           Mọi cập nhật tài chính, nhắc nợ và cảnh báo ngân sách sẽ hiển thị tại đây.
                         </Typography>
                       </Box>
                     ) : (
-                      notifications.map(n => {
+                      visibleNotificationItems.map(n => {
                         const iconProps = getNotiIconProps(n.title);
                         return (
                           <Box
                             key={n.id}
-                            onClick={() => handleToggleNotiRead(n.id)}
+                            onClick={() => {
+                              setNotiAnchorEl(null);
+                              if ('isBankAction' in n) {
+                                navigate('/transactions?bankNotifications=1');
+                                return;
+                              }
+                              handleToggleNotiRead(n.id);
+                              const title = n.title.toLowerCase();
+                              if (title.includes('nhắc thanh toán')) navigate('/transactions?view=recurring');
+                            }}
                             sx={{
                               p: '12px 16px',
                               display: 'flex',
@@ -1384,7 +1445,7 @@ export function Layout() {
                             </Box>
 
                             {/* Delete Single Button */}
-                            <IconButton
+                            {!('isBankAction' in n) && <IconButton
                               size="small"
                               className="noti-del-btn"
                               onClick={(e) => handleDeleteNoti(e, n.id)}
@@ -1399,7 +1460,7 @@ export function Layout() {
                               aria-label="Xóa thông báo này"
                             >
                               <Trash2 size={13} />
-                            </IconButton>
+                            </IconButton>}
                           </Box>
                         );
                       })
@@ -1407,10 +1468,10 @@ export function Layout() {
                   </Box>
 
                   {/* Footer */}
-                  {notifications.length > 0 && (
+                  {visibleNotificationItems.length > 0 && (
                     <Box sx={{ p: '8px 16px', bgcolor: 'action.hover', display: 'flex', justifyContent: 'center' }}>
                       <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.72rem' }}>
-                        Nhấn vào thông báo để đánh dấu đã đọc
+                        Nhấn vào mục để mở phần liên quan
                       </Typography>
                     </Box>
                   )}

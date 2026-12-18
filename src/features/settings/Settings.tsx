@@ -39,6 +39,7 @@ import { HelpButton } from '../../components/HelpButton';
 import { MuiTextField, MuiSelect } from '../../components/mui/MuiInputs';
 import { isProUser } from '../../lib/subscription';
 import { APP_LOCK_CHANGED_EVENT, appLockKey, authenticateWithDevice } from '../../components/AppLockGuard';
+import { CloudSyncModal } from '../../components/CloudSyncModal';
 
 export default function Settings() {
   const data = useFinance(s => s.data)!;
@@ -51,6 +52,7 @@ export default function Settings() {
   const [day, setDay] = useState(data.user.financialMonthStart);
   const [alerts, setAlerts] = useState(localStorage.getItem('finora:alerts') !== 'off');
   const [resetOpen, setResetOpen] = useState(false);
+  const [backupOpen, setBackupOpen] = useState(false);
   const [showFavGuide, setShowFavGuide] = useState(false);
   const [appLockEnabled, setAppLockEnabled] = useState(() =>
     localStorage.getItem(appLockKey(data.user.id)) === 'true'
@@ -436,12 +438,12 @@ export default function Settings() {
                   Quản lý dữ liệu & Sao lưu
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                  Quản lý danh mục thu chi, xuất file CSV dự phòng và khôi phục cài đặt
+                  Xuất CSV, sao lưu/khôi phục sổ JSON hoặc đặt lại dữ liệu mẫu
                 </Typography>
               </Box>
             </Box>
 
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' }, gap: 1.5 }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' }, gap: 1.5 }}>
               <Link to="/categories" style={{ textDecoration: 'none' }}>
                 <Button
                   fullWidth
@@ -460,6 +462,23 @@ export default function Settings() {
                   Danh mục thu chi
                 </Button>
               </Link>
+
+              <Button
+                variant="outlined"
+                color="inherit"
+                startIcon={<Database size={15} />}
+                onClick={() => setBackupOpen(true)}
+                sx={{
+                  height: 44,
+                  borderRadius: '8px',
+                  fontWeight: 600,
+                  textTransform: 'none',
+                  fontSize: '0.82rem',
+                  borderColor: 'var(--border-subtle)'
+                }}
+              >
+                Sao lưu / khôi phục JSON
+              </Button>
 
               <Button
                 variant="outlined"
@@ -496,7 +515,7 @@ export default function Settings() {
                   fontSize: '0.82rem'
                 }}
               >
-                Khôi phục dữ liệu
+                Đặt lại dữ liệu mẫu
               </Button>
             </Box>
           </Card>
@@ -795,6 +814,7 @@ export default function Settings() {
         title="Khôi phục dữ liệu mẫu ban đầu"
         message="Mọi thay đổi trên thiết bị này sẽ được thay thế bằng bộ dữ liệu mẫu ban đầu của Tích Sản."
       />
+      <CloudSyncModal open={backupOpen} onClose={() => setBackupOpen(false)} backupOnly />
     </>
   );
 }

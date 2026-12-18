@@ -1723,6 +1723,26 @@ div[class*="MuiPopover"] .MuiBackdrop-root {
   min-width: 0 !important;
 }
 
+.chart-fullscreen-active {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 1400 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  max-height: none !important;
+  box-sizing: border-box !important;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)) !important;
+  background: var(--bg-surface, #fff) !important;
+  overflow: auto !important;
+}
+.chart-fullscreen-active > .recharts-responsive-container,
+.chart-fullscreen-active > div:has(> .recharts-responsive-container),
+.chart-fullscreen-active > div:has(> .echarts-for-react) {
+  height: calc(100% - 8px) !important;
+  min-height: 0 !important;
+  width: 100% !important;
+}
+
 /* Keep chart hover cards readable in both themes instead of Recharts' default grey. */
 .recharts-default-tooltip {
   background-color: var(--bg-surface) !important;

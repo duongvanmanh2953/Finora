@@ -92,6 +92,7 @@ import { FullscreenModal, FullscreenButton, FullscreenChartContent } from '../..
 import { HorizontalScrollBox } from '../../components/common/HorizontalScrollBox';
 import { ChartPeriodFilter, type ChartPeriod } from '../../components/charts/ChartPeriodFilter';
 import { readPinnedOverviewModules, togglePinModuleToOverview } from '../../lib/overviewWidgets';
+import { AndroidPermissionsNotice } from '../../components/dashboard/AndroidPermissionsNotice';
 
 type CashflowPeriod = ChartPeriod;
 const EXPENSE_CHART_SHADES = ['#E34B43', '#3282D2', '#7554CF', '#08A0A4', '#20A35A', '#C56B16'];
@@ -383,6 +384,7 @@ export default function Dashboard() {
   return (
     <Box sx={{ pb: 6, width: '100%', maxWidth: '100%', minWidth: 0, boxSizing: 'border-box' }}>
       <OnboardingSetup />
+      <AndroidPermissionsNotice />
       {/* Phone home: one clear decision area, then only the most useful context. */}
       <Box sx={{ display: 'none', px: { xs: 0, sm: 1 }, pb: 2 }}>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2.25 }}>
@@ -603,7 +605,7 @@ export default function Dashboard() {
           </Typography>
         </Box>
 
-        {/* Right Controls: Month Selector, Visibility, + Thêm giao dịch */}
+        {/* Right Controls: Month Selector, Visibility, Thêm giao dịch */}
         <Box
           sx={{
             display: 'flex',
@@ -811,7 +813,7 @@ export default function Dashboard() {
                 </Box>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: 1, borderTop: '1px solid var(--border-subtle)' }}>
                   <Button size="small" variant="contained" startIcon={<Plus size={14} />} onClick={() => navigate('/assets')} sx={{ textTransform: 'none', fontWeight: 600, fontSize: '0.75rem', borderRadius: '6px' }}>
-                    + Thêm đầu tư
+                    Thêm đầu tư
                   </Button>
                   <Button size="small" onClick={() => navigate('/assets')} sx={{ textTransform: 'none', fontSize: '0.75rem' }}>
                     Chi tiết →
@@ -842,7 +844,7 @@ export default function Dashboard() {
                 </Box>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: 1, borderTop: '1px solid var(--border-subtle)' }}>
                   <Button size="small" variant="contained" startIcon={<Plus size={14} />} onClick={() => navigate('/savings')} sx={{ textTransform: 'none', fontWeight: 600, fontSize: '0.75rem', borderRadius: '6px' }}>
-                    + Thêm mục tiêu
+                    Thêm mục tiêu
                   </Button>
                   <Button size="small" onClick={() => navigate('/savings')} sx={{ textTransform: 'none', fontSize: '0.75rem' }}>
                     Chi tiết →
@@ -873,7 +875,7 @@ export default function Dashboard() {
                 </Box>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: 1, borderTop: '1px solid var(--border-subtle)' }}>
                   <Button size="small" variant="contained" startIcon={<Plus size={14} />} onClick={() => navigate('/debts')} sx={{ textTransform: 'none', fontWeight: 600, fontSize: '0.75rem', borderRadius: '6px' }}>
-                    + Thêm khoản nợ
+                    Thêm khoản nợ
                   </Button>
                   <Button size="small" onClick={() => navigate('/debts')} sx={{ textTransform: 'none', fontSize: '0.75rem' }}>
                     Chi tiết →
@@ -904,7 +906,7 @@ export default function Dashboard() {
                 </Box>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: 1, borderTop: '1px solid var(--border-subtle)' }}>
                   <Button size="small" variant="contained" startIcon={<Plus size={14} />} onClick={() => navigate('/income')} sx={{ textTransform: 'none', fontWeight: 600, fontSize: '0.75rem', borderRadius: '6px' }}>
-                    + Thêm hợp đồng
+                    Thêm hợp đồng
                   </Button>
                   <Button size="small" onClick={() => navigate('/income')} sx={{ textTransform: 'none', fontSize: '0.75rem' }}>
                     Chi tiết →
@@ -935,7 +937,7 @@ export default function Dashboard() {
                 </Box>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: 1, borderTop: '1px solid var(--border-subtle)' }}>
                   <Button size="small" variant="contained" startIcon={<Plus size={14} />} onClick={() => navigate('/budgets')} sx={{ textTransform: 'none', fontWeight: 600, fontSize: '0.75rem', borderRadius: '6px', bgcolor: 'var(--brand-primary)', '&:hover': { bgcolor: 'var(--brand-primary-dark)' } }}>
-                    + Tạo ngân sách
+                    Tạo ngân sách
                   </Button>
                   <Button size="small" onClick={() => navigate('/budgets')} sx={{ textTransform: 'none', fontSize: '0.75rem' }}>
                     Chi tiết →
@@ -966,7 +968,7 @@ export default function Dashboard() {
                 </Box>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: 1, borderTop: '1px solid var(--border-subtle)' }}>
                   <Button size="small" variant="contained" startIcon={<Plus size={14} />} onClick={() => navigate('/recurring')} sx={{ textTransform: 'none', fontWeight: 600, fontSize: '0.75rem', borderRadius: '6px' }}>
-                    + Tạo định kỳ
+                    Tạo định kỳ
                   </Button>
                   <Button size="small" onClick={() => navigate('/recurring')} sx={{ textTransform: 'none', fontSize: '0.75rem' }}>
                     Chi tiết →
@@ -1073,7 +1075,10 @@ export default function Dashboard() {
           <HorizontalScrollBox buttonSize={28} scrollStep={240}>
             <Box
               sx={{
-                width: '100%',
+                // Give each day enough room to scan on phones; keep the chart
+                // inside the horizontal scroller instead of compressing bars.
+                width: { xs: Math.max(560, cashflowDataset.length * 38), sm: '100%' },
+                flexShrink: 0,
                 minWidth: 0,
                 height: { xs: 190, sm: 240 }
               }}
@@ -1105,6 +1110,8 @@ export default function Dashboard() {
                     <ReferenceLine y={0} stroke="var(--border-subtle)" strokeWidth={1} />
                     <RechartsTooltip
                       cursor={false}
+                      portal={typeof document !== 'undefined' ? document.body : undefined}
+                      allowEscapeViewBox={{ x: true, y: true }}
                       content={({ active, payload, label }: any) => {
                         if (!active || !payload || !payload.length) return null;
                         const d = payload[0]?.payload;

@@ -221,3 +221,34 @@ export function FullscreenButton({
     </Tooltip>
   );
 }
+
+/** Expands an existing responsive chart in place so its plot can use the full screen width. */
+export function FullscreenChartToggle({ targetId, title = 'Mở rộng biểu đồ' }: { targetId: string; title?: string }) {
+  const [active, setActive] = useState(false);
+  useEffect(() => {
+    const target = document.getElementById(targetId);
+    if (!target) return;
+    target.classList.toggle('chart-fullscreen-active', active);
+    return () => target.classList.remove('chart-fullscreen-active');
+  }, [active, targetId]);
+  return (
+    <Tooltip title={active ? 'Thu nhỏ biểu đồ' : title}>
+      <IconButton
+        size="small"
+        aria-label={active ? 'Thu nhỏ biểu đồ' : title}
+        aria-pressed={active}
+        onClick={() => {
+          if (active) setActive(false);
+          else if (document.getElementById(targetId)) setActive(true);
+        }}
+        sx={{
+          ...(active ? { position: 'fixed', top: 'max(8px, env(safe-area-inset-top))', right: 'max(8px, env(safe-area-inset-right))', zIndex: 1501, bgcolor: 'background.paper', boxShadow: 2 } : {}),
+          color: 'text.secondary',
+          '&:hover': { color: 'primary.main', bgcolor: 'action.hover' }
+        }}
+      >
+        {active ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
+      </IconButton>
+    </Tooltip>
+  );
+}

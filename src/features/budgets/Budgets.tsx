@@ -44,6 +44,7 @@ import {
 import type { Budget } from '../../types';
 
 import { SixJarsView } from '../jars/SixJarsView';
+import { FullscreenChartToggle } from '../../components/ui/FullscreenModal';
 
 export default function Budgets() {
   const data = useFinance(s => s.data)!;
@@ -259,9 +260,9 @@ export default function Budgets() {
 
       {activeTab === 'categories' && budgets.length > 0 && (
         <Card variant="outlined" sx={{ p: { xs: 1.5, sm: 2 }, mb: 2.5, borderRadius: '10px' }}>
-          <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>Hạn mức và số đã chi</Typography>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}><Typography variant="subtitle2" sx={{ fontWeight: 700 }}>Hạn mức và số đã chi</Typography><FullscreenChartToggle targetId="budget-limit-chart" /></Box>
           <Typography variant="caption" color="text.secondary">So sánh số tiền thực chi với hạn mức theo từng ngân sách trong tháng đã chọn.</Typography>
-          <Box role="img" aria-label="Biểu đồ cột so sánh số tiền đã chi với hạn mức từng ngân sách" sx={{ width: '100%', height: Math.max(220, budgets.length * 48), mt: 1.5 }}>
+          <Box id="budget-limit-chart" role="img" aria-label="Biểu đồ cột so sánh số tiền đã chi với hạn mức từng ngân sách" sx={{ width: '100%', height: Math.max(220, budgets.length * 48), mt: 1.5 }}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={budgets.map(budget => ({ name: budget.name, limit: budget.limit, spent: budgetSpent(budget, data.transactions) }))} layout="vertical" margin={{ top: 4, right: 20, bottom: 4, left: 8 }}>
                 <CartesianGrid strokeDasharray="3 3" horizontal={false} />
@@ -279,11 +280,11 @@ export default function Budgets() {
 
       {activeTab === 'categories' && (
         <Card variant="outlined" sx={{ p: { xs: 1.5, sm: 2 }, mb: 2.5, borderRadius: '10px' }}>
-          <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>Ngân sách và chi tiêu qua 6 tháng</Typography>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}><Typography variant="subtitle2" sx={{ fontWeight: 700 }}>Ngân sách và chi tiêu qua 6 tháng</Typography><FullscreenChartToggle targetId="budget-history-chart" /></Box>
           <Typography variant="caption" color="text.secondary">So sánh hạn mức với chi tiêu trong các ngân sách đã lập; tháng thiếu ngân sách không được ước lượng.</Typography>
           {budgetHistory.filter(item => item.limit !== undefined && item.limit > 0).length < 2 ? (
             <Alert severity="info" sx={{ mt: 1.5 }}>Lưu ngân sách ở ít nhất hai tháng để xem xu hướng đối chiếu.</Alert>
-          ) : <Box role="img" aria-label="Biểu đồ cột so sánh hạn mức và chi tiêu theo tháng" sx={{ width: '100%', height: 250, mt: 1.5 }}>
+          ) : <Box id="budget-history-chart" role="img" aria-label="Biểu đồ cột so sánh hạn mức và chi tiêu theo tháng" sx={{ width: '100%', height: 250, mt: 1.5 }}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={budgetHistory} margin={{ top: 8, right: 16, bottom: 4, left: 8 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} />

@@ -54,6 +54,12 @@ public class BankNotificationPlugin extends Plugin {
         JSObject result = new JSObject(); result.put("enabled", allowed); call.resolve(result);
     }
 
+    @PluginMethod public void hasLocalAlertsPermission(PluginCall call) {
+        boolean allowed = android.os.Build.VERSION.SDK_INT < 33 ||
+            getContext().checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+        JSObject result = new JSObject(); result.put("enabled", allowed); call.resolve(result);
+    }
+
     @PluginMethod public void openSettings(PluginCall call) {
         Intent intent = new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);

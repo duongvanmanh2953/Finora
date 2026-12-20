@@ -34,7 +34,7 @@ export interface MarketQuote {
   currency: string;
   marketTimestamp: number;
   fetchedAt: number;
-  source: 'yahoo' | 'finnhub' | 'vietnam_catalog' | 'manual';
+  source: 'yahoo' | 'finnhub' | 'vietnam_catalog' | 'igold' | 'manual';
   dataStatus: DataFreshness;
   isStale?: boolean;
 

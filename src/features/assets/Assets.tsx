@@ -75,16 +75,14 @@ export default function Assets() {
     setRefreshing(true);
     void (async () => {
       try {
-        const symbols = latestInvestments.filter(inv => inv.assetClass === 'stock' || inv.assetClass === 'currency').map(inv => inv.symbol.toUpperCase());
+        const symbols = latestInvestments.filter(inv => inv.assetClass === 'stock' || inv.assetClass === 'currency' || inv.assetClass === 'gold').map(inv => inv.symbol.toUpperCase());
         const quotesMap = await marketApiClient.getQuotes(symbols);
         await update(d => {
           const investments = (d.investments || []).map(inv => {
             const symbolKey = inv.symbol.toUpperCase();
-            const quote = inv.assetClass === 'currency'
-              ? quotesMap[symbolKey]
-              : inv.assetClass === 'stock' ? (quotesMap[symbolKey] || quotesMap[`${symbolKey}.VN`]) : undefined;
+            const quote = quotesMap[symbolKey] || quotesMap[`${symbolKey}.VN`];
             if (quote && quote.currentPrice > 0) {
-              return { ...inv, currentUnitPrice: quote.currentPrice, freshness: (quote.dataStatus as any) || 'realtime', updatedAt: todayKey() };
+              return { ...inv, currentUnitPrice: quote.currentPrice, freshness: (quote.dataStatus as any) || 'realtime', priceSource: quote.source === 'igold' ? 'iGold' : quote.source, updatedAt: todayKey() };
             }
             return inv;
           });
@@ -187,16 +185,14 @@ export default function Assets() {
     try {
       // Read the latest store snapshot: this may run immediately after an asset was added.
       const latestInvestments = useFinance.getState().data?.investments || [];
-      const symbols = latestInvestments.filter(inv => inv.assetClass === 'stock' || inv.assetClass === 'currency').map(inv => inv.symbol.toUpperCase());
+      const symbols = latestInvestments.filter(inv => inv.assetClass === 'stock' || inv.assetClass === 'currency' || inv.assetClass === 'gold').map(inv => inv.symbol.toUpperCase());
       const quotesMap = await marketApiClient.getQuotes(symbols);
       await update(d => {
         const investments = (d.investments || []).map(inv => {
           const symbolKey = inv.symbol.toUpperCase();
-          const quote = inv.assetClass === 'currency'
-            ? quotesMap[symbolKey]
-            : inv.assetClass === 'stock' ? (quotesMap[symbolKey] || quotesMap[`${symbolKey}.VN`]) : undefined;
+          const quote = quotesMap[symbolKey] || quotesMap[`${symbolKey}.VN`];
           if (quote && quote.currentPrice > 0) {
-            return { ...inv, currentUnitPrice: quote.currentPrice, freshness: (quote.dataStatus as any) || 'realtime', updatedAt: todayKey() };
+            return { ...inv, currentUnitPrice: quote.currentPrice, freshness: (quote.dataStatus as any) || 'realtime', priceSource: quote.source === 'igold' ? 'iGold' : quote.source, updatedAt: todayKey() };
           }
           return inv;
         });
@@ -278,6 +274,9 @@ export default function Assets() {
           </Box>
         }
       />
+      <Typography variant="caption" color="text.secondary" sx={{ mt: -2 }}>
+        Giá SJC tự đồng bộ là giá mua vào theo lượng tại TP.HCM. Nguồn: <a href="https://igoldvn.com/gia-vang-sjc" target="_blank" rel="noreferrer">iGold</a>.
+      </Typography>
 
       {/* 2. Master Net Worth Control Header & Dual Mode Bento */}
       <Box id="tour-asset-net-worth">

@@ -276,6 +276,9 @@ export function FullscreenChartToggle({ targetId, title = 'Mở rộng biểu đ
           <IconButton aria-label="Đóng biểu đồ" onClick={() => setActive(false)}><Minimize2 size={17} /></IconButton>
         </DialogTitle>
         <DialogContent dividers sx={{ overflow: 'auto', touchAction: 'pan-x pan-y' }}>
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1.25 }}>
+            Chú giải màu và đơn vị được hiển thị ngay trên biểu đồ. Di chuột hoặc chạm vào một mốc để xem số liệu chi tiết.
+          </Typography>
           <Box ref={snapshotRef} sx={{ width: '100%', minWidth: 0 }} />
         </DialogContent>
       </Dialog>

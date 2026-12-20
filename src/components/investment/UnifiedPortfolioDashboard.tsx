@@ -676,8 +676,8 @@ export function UnifiedPortfolioDashboard({
                         {asset.calculatedCurrentUnitPrice > 0 ? <PrivateAmount>{money(asset.calculatedCurrentUnitPrice)}</PrivateAmount> : 'Chưa có giá'}
                       </Typography>
                     </Box>
-                    <Tooltip title={asset.freshness === 'reference' ? 'Giá trong danh mục chỉ để tham khảo, không phải báo giá trực tiếp.' : `Nguồn giá: ${asset.freshnessLabel}`}>
-                      <Chip size="small" variant="outlined" label={`${asset.freshnessLabel}${asset.freshness === 'reference' ? ' · không live' : asset.updatedAt ? ` · ${formatVnDate(asset.updatedAt)}` : ''}`} sx={{ mt: .75, height: 22, fontSize: 10 }} />
+                    <Tooltip title={asset.freshness === 'reference' ? 'Giá trong danh mục chỉ để tham khảo, không phải báo giá trực tiếp.' : `Nguồn giá: ${asset.priceSource || asset.freshnessLabel}${asset.symbol.toUpperCase() === 'SJC' && asset.priceSource === 'iGold' ? ' · giá mua vào SJC TP.HCM, đơn vị VND/lượng' : ''}`}>
+                      <Chip size="small" variant="outlined" label={`${asset.priceSource === 'iGold' ? 'iGold · giá mua vào' : asset.freshnessLabel}${asset.freshness === 'reference' ? ' · không live' : asset.updatedAt ? ` · ${formatVnDate(asset.updatedAt)}` : ''}`} sx={{ mt: .75, height: 22, fontSize: 10 }} />
                     </Tooltip>
                   </Box>}
 

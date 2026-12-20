@@ -134,6 +134,33 @@ export class MarketDataService {
 
     const cacheKey = `quote:${s}`;
     return this.cache.getOrFetch(cacheKey, 60, async () => {
+      // iGold's free public feed only covers SJC one-tael bars in HCMC.
+      // Use the buyback price because portfolio value represents what the holder could sell for.
+      if (s === 'SJC') {
+        try {
+          const response = await fetch('https://api.igoldvn.com/api/v1/public/prices/latest?products=sjc-gold-bar-1l-hcm', { headers: { Accept: 'application/json', 'Accept-Language': 'vi' }, signal: AbortSignal.timeout(5000) });
+          if (response.ok) {
+            const payload = await response.json();
+            const item = payload?.data?.prices?.find((price: any) => price?.id === 'sjc-gold-bar-1l-hcm');
+            const price = Number(item?.buy);
+            if (Number.isFinite(price) && price > 0) {
+              const fetchedAt = Date.now();
+              const publishedAt = Date.parse(item.publishedAt || payload.timestamp || '');
+              return {
+                symbol: s, currentPrice: price, change: Number(item.change?.buy) || 0,
+                changePercent: Number(item.change?.buyPercent) || 0,
+                dayHigh: price, dayLow: price, open: price,
+                previousClose: price - (Number(item.change?.buy) || 0), currency: 'VND',
+                marketTimestamp: Number.isFinite(publishedAt) ? Math.floor(publishedAt / 1000) : Math.floor(fetchedAt / 1000),
+                fetchedAt, source: 'igold', dataStatus: 'delayed', exchange: 'SJC · TP.HCM',
+                shortName: 'Vàng miếng SJC · giá mua vào'
+              };
+            }
+          }
+        } catch {
+          // Continue to Yahoo; existing manual/reference value remains available in the portfolio.
+        }
+      }
       // 1. Try Yahoo Finance first
       try {
         const raw = await this.yahooClient.quote(s);

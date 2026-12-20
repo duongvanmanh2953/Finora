@@ -42,17 +42,18 @@ export function InvestmentAllocationPanel({ assets, transactions }: { assets: Ar
       : Number.isFinite(asset.annualYieldRate) ? Number(asset.annualYieldRate) : 0;
     return sum + base * rate;
   }, 0) / Math.max(1, totalValue);
-  const [projectionMode, setProjectionMode] = useState<'recurring' | 'once'>('recurring');
-  const projectionYears = 10;
+  const [projectionPeriod, setProjectionPeriod] = useState<3 | 6 | 12 | 36 | 60 | 120>(120);
+  const projectionMonths = projectionPeriod;
+  const projectionPeriodLabel = projectionPeriod < 12
+    ? `${projectionPeriod} tháng`
+    : `${projectionPeriod / 12} năm`;
   const projectionData = useMemo(() => {
     const annualRate = Math.max(-95, Math.min(100, expectedAnnualRate)) / 100;
     const monthlyRate = Math.pow(1 + annualRate, 1 / 12) - 1;
     const actualReturnPct = costBasis > 0 ? (totalValue / costBasis - 1) * 100 : 0;
     let projected = totalValue;
-    return Array.from({ length: projectionYears * 12 + 1 }, (_, month) => {
-      const contribution = projectionMode === 'once'
-        ? (month === 1 ? assets.reduce((sum, asset) => sum + (asset.recurringContributionAmount || 0), 0) : 0)
-        : assets.reduce((sum, asset) => {
+    return Array.from({ length: projectionMonths + 1 }, (_, month) => {
+      const contribution = assets.reduce((sum, asset) => {
           const interval = Math.max(1, asset.recurringContributionIntervalMonths || 1);
           return month > 0 && month % interval === 0 ? sum + (asset.recurringContributionAmount || 0) : sum;
         }, 0);
@@ -60,19 +61,20 @@ export function InvestmentAllocationPanel({ assets, transactions }: { assets: Ar
       const invested = totalValue + assets.reduce((sum, asset) => {
         const interval = Math.max(1, asset.recurringContributionIntervalMonths || 1);
         const amount = asset.recurringContributionAmount || 0;
-        return sum + (projectionMode === 'once' ? (month > 0 && amount > 0 ? amount : 0) : Math.floor(month / interval) * amount);
+        return sum + Math.floor(month / interval) * amount;
       }, 0);
       const expectedGrowth = Math.round(projected - invested);
       const projectedValue = Math.round(projected);
       const investedValue = Math.round(invested);
-      return { month, label: month === 0 ? 'Hiện tại' : `Năm ${month / 12}`, projectedValue, investedValue, barScaleValue: Math.max(projectedValue, investedValue), expectedGrowth, actualReturnPct, expectedReturnPct: invested > 0 ? (expectedGrowth / invested) * 100 : 0 };
+      const label = month === 0 ? 'Hiện tại' : month % 12 === 0 ? `Năm ${month / 12}` : `Tháng ${month}`;
+      return { month, label, projectedValue, investedValue, barScaleValue: Math.max(projectedValue, investedValue), expectedGrowth, actualReturnPct, expectedReturnPct: invested > 0 ? (expectedGrowth / invested) * 100 : 0 };
     });
-  }, [assets, totalValue, costBasis, expectedAnnualRate, projectionYears, projectionMode]);
-  const projectionChartData = projectionData.filter(point => point.month % 12 === 0);
+  }, [assets, totalValue, costBasis, expectedAnnualRate, projectionMonths]);
+  const projectionChartData = projectionData.filter(point => point.month === 0 || point.month === projectionMonths || point.month % (projectionMonths <= 12 ? 1 : projectionMonths <= 36 ? 3 : 12) === 0);
   const projectionChartOption: EChartsOption = {
     animationDuration: 500,
-    aria: { enabled: true, description: `Mô phỏng giá trị danh mục trong ${projectionYears} năm.` },
-    grid: { top: 22, right: 48, bottom: 38, left: 68 },
+    aria: { enabled: true, description: `Mô phỏng giá trị danh mục trong ${projectionPeriodLabel}, có tính vốn hiện tại và lịch góp định kỳ đã thiết lập cho từng tài sản.` },
+    grid: { top: 28, right: 48, bottom: 38, left: 68 },
     tooltip: {
       trigger: 'axis',
       triggerOn: 'click',
@@ -112,13 +114,13 @@ export function InvestmentAllocationPanel({ assets, transactions }: { assets: Ar
           const base = api.coord([index, 0]);
           const principalTop = api.coord([index, principal]);
           const projectedTop = api.coord([index, projected]);
-          const band = api.size([1, 0])[0] * 0.38;
+          const band = Math.min(12, api.size([1, 0])[0] * 0.18);
           const x = base[0] - band / 2;
           const principalHeight = Math.max(0, base[1] - principalTop[1]);
           const pnlHeight = Math.abs(projectedTop[1] - principalTop[1]);
           return { type: 'group', children: [
-            { type: 'rect', shape: { x, y: principalTop[1], width: band, height: principalHeight, r: [4, 4, 0, 0] }, style: { fill: '#3977C5' } },
-            ...(pnlHeight > 0 ? [{ type: 'rect', shape: { x, y: Math.min(principalTop[1], projectedTop[1]), width: band, height: pnlHeight, r: 3 }, style: { fill: projected >= principal ? '#2F9B67' : '#D84444' } }] : [])
+            { type: 'rect', shape: { x, y: principalTop[1], width: band, height: principalHeight }, style: { fill: '#3977C5' } },
+            ...(pnlHeight > 0 ? [{ type: 'rect', shape: { x, y: Math.min(principalTop[1], projectedTop[1]), width: band, height: pnlHeight }, style: { fill: projected >= principal ? '#2F9B67' : '#D84444' } }] : [])
           ] };
         },
         encode: { x: 0, y: [1, 2] },
@@ -384,16 +386,17 @@ export function InvestmentAllocationPanel({ assets, transactions }: { assets: Ar
         <Box sx={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 1.5, flexWrap: 'wrap', mb: 1 }}>
           <Box>
             <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>Tăng trưởng tài sản & mô phỏng</Typography>
-            <Typography variant="caption" color="text.secondary">Mô phỏng dùng lợi suất đã nhập cho từng tài sản; tài sản chưa có lợi suất được tính 0%.</Typography>
+            <Typography variant="caption" color="text.secondary">Khoảng mô phỏng: {projectionPeriodLabel}. Tính vốn hiện tại cùng mọi khoản góp một lần và lịch góp định kỳ đã đặt; tài sản chưa có lợi suất được tính 0%.</Typography>
           </Box>
           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-            <Select size="small" value={projectionMode} onChange={event => setProjectionMode(event.target.value as typeof projectionMode)} inputProps={{ 'aria-label': 'Cách góp trong dự phóng' }} sx={{ minWidth: 150 }}><MenuItem value="recurring">Theo chu kỳ đã đặt</MenuItem><MenuItem value="once">Góp một lần</MenuItem></Select>
+            <Select size="small" value={projectionPeriod} onChange={event => setProjectionPeriod(Number(event.target.value) as typeof projectionPeriod)} inputProps={{ 'aria-label': 'Khoảng thời gian mô phỏng' }} sx={{ minWidth: 160 }}><MenuItem value={3}>3 tháng</MenuItem><MenuItem value={6}>6 tháng</MenuItem><MenuItem value={12}>1 năm</MenuItem><MenuItem value={36}>3 năm</MenuItem><MenuItem value={60}>5 năm</MenuItem><MenuItem value={120}>10 năm</MenuItem></Select>
           </Box>
         </Box>
-        <Box component="figure" aria-label={`Biểu đồ vốn gốc và tỷ lệ lãi/lỗ kỳ vọng, thực tế trong ${projectionYears} năm`} sx={{ m: 0, width: '100%' }}>
+        <Box component="figure" aria-label={`Biểu đồ vốn gốc và tỷ lệ lãi/lỗ kỳ vọng, thực tế trong ${projectionPeriodLabel}`} sx={{ m: 0, width: '100%' }}>
           <Box sx={{ height: { xs: 280, md: 320 }, width: '100%' }}>
           <ReactECharts option={projectionChartOption} notMerge lazyUpdate style={{ height: '100%', width: '100%' }} />
           </Box>
+          <Typography variant="caption" color="text.secondary" component="figcaption">Mỗi cột là một mốc trong khoảng đã chọn. Cột xanh là vốn hiện có cộng các khoản góp; đoạn xanh lá/đỏ là lãi/lỗ mô phỏng. Đường xanh biểu thị lợi suất kỳ vọng, đường vàng là tỷ lệ lãi/lỗ thực tế hiện tại. Hover hoặc chạm mốc để xem số tiền chi tiết.</Typography>
           <Box sx={{ display: 'flex', justifyContent: 'center', columnGap: { xs: 1.5, sm: 3 }, rowGap: 1, flexWrap: 'wrap', mt: 2, mb: 1 }}>
             <Typography variant="caption" sx={{ color: '#3977C5', whiteSpace: 'nowrap' }}>■ Vốn gốc</Typography>
             <Typography variant="caption" sx={{ color: actualProfit >= 0 ? '#2F9B67' : '#D84444', whiteSpace: 'nowrap' }}>■ Lãi / lỗ</Typography>
@@ -500,6 +503,7 @@ export function InvestmentAllocationPanel({ assets, transactions }: { assets: Ar
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2 }}>
               <Box sx={{ minWidth: 0, height: 280 }}>
                 <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>Giá trị và vốn gốc</Typography>
+                <Typography variant="caption" color="text.secondary">Giá trị danh mục lấy từ snapshot đã lưu; vốn gốc là chi phí mua tích lũy ở cùng mốc.</Typography>
                 {historyData.length < 2 ? <Alert severity="info">Cần thêm mốc định giá để xem xu hướng tài sản.</Alert> : <ReactECharts notMerge lazyUpdate style={{ height: '100%', width: '100%' }} option={{
                   animationDuration: 450,
                   aria: { enabled: true, description: 'Giá trị danh mục và vốn gốc theo các mốc đã ghi nhận.' },
@@ -525,6 +529,7 @@ export function InvestmentAllocationPanel({ assets, transactions }: { assets: Ar
               </Box>
               <Box sx={{ minWidth: 0, height: 280 }}>
                 <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>Tiền nạp và rút theo giao dịch</Typography>
+                <Typography variant="caption" color="text.secondary">Nạp/mua thêm và rút/bán/đáo hạn được cộng theo ngày giao dịch trong khoảng đã chọn.</Typography>
                 {cashflowByDate.length === 0 ? <Alert severity="info">Chưa có giao dịch nạp, bán hoặc đáo hạn trong giai đoạn này; các ngày vẫn hiển thị ở mức 0.</Alert> : <ReactECharts notMerge lazyUpdate style={{ height: '100%', width: '100%' }} option={{
                   animationDuration: 400,
                   aria: { enabled: true, description: 'Tiền nạp và rút theo các giao dịch đã ghi nhận.' },

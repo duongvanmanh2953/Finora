@@ -246,6 +246,7 @@ export interface InvestmentAsset {
   targetStopLoss?: Money;
   riskRewardRatio?: number;
   freshness?: DataFreshness;
+  priceSource?: string;
   notes?: string;
 
   // Unified Vietnam Investment Extensions

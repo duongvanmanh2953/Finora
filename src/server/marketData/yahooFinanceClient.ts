@@ -26,6 +26,13 @@ export class YahooFinanceClient {
       .filter(item => item.assetClass === 'stock')
       .map(item => item.symbol.toUpperCase())
   );
+  // Exchange-traded funds have Yahoo Vietnam tickers too. Open-ended fund NAVs
+  // are not exchange quotes and must not be presented as live stock prices.
+  private vnEtfSymbols = new Set<string>(
+    VERIFIED_VN_MARKET_CATALOG
+      .filter(item => item.assetClass === 'fund' && /^(E1V|FUE)/i.test(item.symbol))
+      .map(item => item.symbol.toUpperCase())
+  );
 
   constructor(options?: YahooFinanceClientOptions) {
     if (options?.yfInstance) {
@@ -98,6 +105,10 @@ export class YahooFinanceClient {
     }
 
     // 6. Check if it's in Vietnamese catalog or standard 3-character VN stock ticker
+    if (this.vnEtfSymbols.has(original)) {
+      return { querySymbol: `${original}.VN`, originalSymbol: original, isVnStock: true };
+    }
+
     if (this.vnStockSymbols.has(original) || (/^[A-Z]{3}$/.test(original) && !['SPY', 'VOO', 'QQQ', 'DIA', 'IWM', 'AMD', 'BAC', 'DIS'].includes(original))) {
       return { querySymbol: `${original}.VN`, originalSymbol: original, isVnStock: true };
     }

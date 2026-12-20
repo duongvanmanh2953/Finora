@@ -796,6 +796,14 @@ td,
     grid-template-columns: 1fr;
     gap: 12px;
   }
+
+  .tiles .tile {
+    padding: 14px !important;
+  }
+
+  .sidebar-header .brand > .MuiBox-root {
+    max-width: min(190px, calc(100vw - 110px));
+  }
 }
 
 .tile {

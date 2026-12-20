@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Box, Button, ButtonBase, Card, Chip, Dialog, DialogContent, DialogTitle, IconButton, InputAdornment, LinearProgress, MenuItem, Select, TextField, Typography } from '@mui/material';
-import { Save, Scale, X } from 'lucide-react';
+import { Maximize2, Save, Scale, X } from 'lucide-react';
 import { useFinance } from '../../store';
 import { money } from '../../lib/finance';
 import { PrivateAmount } from '../common/PrivateAmount';
@@ -134,6 +134,8 @@ export function InvestmentAllocationPanel({ assets, transactions }: { assets: Ar
   const [targets, setTargets] = useState<Record<string, string>>({});
   const [period, setPeriod] = useState<ChartPeriod>('7days');
   const [selectedInsight, setSelectedInsight] = useState<string | null>(null);
+  const [allocationPieOpen, setAllocationPieOpen] = useState(false);
+  const [allocationPieWidth, setAllocationPieWidth] = useState(640);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   useEffect(() => {
@@ -147,9 +149,6 @@ export function InvestmentAllocationPanel({ assets, transactions }: { assets: Ar
 
   const selectedAssetIds = new Set(assets.map(asset => asset.id));
   const scopedTransactions = transactions.filter(transaction => selectedAssetIds.has(transaction.assetId));
-  const realized = scopedTransactions.reduce((sum, transaction) => sum + (transaction.realizedPnL || 0), 0);
-  const dividends = scopedTransactions.filter(transaction => transaction.type === 'DIVIDEND_CASH' || transaction.type === 'BOND_COUPON').reduce((sum, transaction) => sum + transaction.totalAmount, 0);
-  const fees = scopedTransactions.reduce((sum, transaction) => sum + transaction.fee + transaction.tax, 0);
   const periodStart = new Date();
   periodStart.setHours(0, 0, 0, 0);
   if (period === '7days') periodStart.setDate(periodStart.getDate() - 6);
@@ -160,7 +159,17 @@ export function InvestmentAllocationPanel({ assets, transactions }: { assets: Ar
     periodStart.setMonth(periodStart.getMonth() - months + 1, 1);
   }
   const periodStartTime = periodStart.getTime();
-  const rangeSnapshots = (data?.investmentSnapshots || [])
+  const periodTransactions = scopedTransactions.filter(transaction => new Date(`${transaction.date.slice(0, 10)}T00:00:00`).getTime() >= periodStartTime);
+  const realized = periodTransactions.reduce((sum, transaction) => sum + (transaction.realizedPnL || 0), 0);
+  const dividends = periodTransactions.filter(transaction => transaction.type === 'DIVIDEND_CASH' || transaction.type === 'BOND_COUPON').reduce((sum, transaction) => sum + transaction.totalAmount, 0);
+  const fees = periodTransactions.reduce((sum, transaction) => sum + transaction.fee + transaction.tax, 0);
+  useEffect(() => {
+    const resize = () => setAllocationPieWidth(Math.max(300, Math.min(900, window.innerWidth - 48)));
+    resize();
+    window.addEventListener('resize', resize);
+    return () => window.removeEventListener('resize', resize);
+  }, []);
+  const allSnapshots = (data?.investmentSnapshots || [])
     .filter(point => new Date(point.capturedAt).getTime() >= periodStartTime)
     .map(point => {
       const classValues = point.assetClassValues;
@@ -180,6 +189,27 @@ export function InvestmentAllocationPanel({ assets, transactions }: { assets: Ar
       };
     })
     .sort((a, b) => a.capturedAt.localeCompare(b.capturedAt));
+  const rangeSnapshots = allSnapshots;
+  const baselineSnapshot = (data?.investmentSnapshots || [])
+    .filter(point => new Date(point.capturedAt).getTime() < periodStartTime)
+    .sort((a, b) => a.capturedAt.localeCompare(b.capturedAt))
+    .map(point => {
+      const value = point.assetClassValues
+        ? classes.reduce((sum, assetClass) => sum + (point.assetClassValues?.[assetClass] || 0), 0)
+        : point.totalValue;
+      const costBasis = point.assetClassCostBasis
+        ? classes.reduce((sum, assetClass) => sum + (point.assetClassCostBasis?.[assetClass] || 0), 0)
+        : point.totalCostBasis;
+      return {
+        ...point,
+        totalValue: value,
+        totalCostBasis: costBasis,
+        label: new Intl.DateTimeFormat('vi-VN', period === '7days' || period === '30days' ? { day: '2-digit', month: '2-digit' } : period === '10years' ? { year: 'numeric' } : { month: 'short', year: '2-digit' }).format(new Date(point.capturedAt)),
+        returnPct: costBasis > 0 ? (value / costBasis - 1) * 100 : 0,
+        profitAmount: value - costBasis
+      };
+    })
+    .slice(-1)[0];
   const historyData = (() => {
     if (!rangeSnapshots.length) return [];
     const isDayBucket = period === '7days' || period === '30days';
@@ -194,7 +224,7 @@ export function InvestmentAllocationPanel({ assets, transactions }: { assets: Ar
     const end = new Date();
     end.setHours(0, 0, 0, 0);
     const complete: typeof rangeSnapshots = [];
-    let lastPoint: typeof rangeSnapshots[number] | undefined;
+    let lastPoint: typeof rangeSnapshots[number] | undefined = baselineSnapshot;
     while (cursor <= end) {
       const key = keyFor(cursor);
       const point = points.get(key);
@@ -207,9 +237,10 @@ export function InvestmentAllocationPanel({ assets, transactions }: { assets: Ar
       const value = lastPoint?.totalValue ?? null;
       const costBasis = lastPoint?.totalCostBasis ?? null;
       const fallbackPoint = lastPoint || { capturedAt: capturedAt.toISOString(), totalValue: 0, totalCostBasis: 0, label: '', returnPct: 0, profitAmount: 0 };
+      const pointCapturedAt = point?.capturedAt || (complete.length === 0 && baselineSnapshot ? baselineSnapshot.capturedAt : capturedAt.toISOString());
       complete.push({
         ...fallbackPoint,
-        capturedAt: capturedAt.toISOString(),
+        capturedAt: pointCapturedAt,
         label: new Intl.DateTimeFormat('vi-VN', isDayBucket ? { day: '2-digit', month: '2-digit' } : isYearBucket ? { year: 'numeric' } : { month: 'short', year: '2-digit' }).format(cursor),
         totalValue: value,
         totalCostBasis: costBasis,
@@ -270,12 +301,13 @@ export function InvestmentAllocationPanel({ assets, transactions }: { assets: Ar
     const first = historyData[0];
     const last = historyData[historyData.length - 1];
     const startTime = new Date(first.capturedAt).getTime();
+    const periodStartForReturn = Math.max(startTime, periodStartTime);
     const endTime = new Date(last.capturedAt).getTime();
-    const elapsed = endTime - startTime;
+    const elapsed = endTime - periodStartForReturn;
     if (elapsed <= 0) return null;
     const periodTransactions = scopedTransactions.filter(tx => {
       const time = new Date(tx.date).getTime();
-      return time > startTime && time <= endTime;
+      return time >= periodStartForReturn && time <= endTime;
     });
     let netFlows = 0;
     let weightedFlows = 0;
@@ -294,7 +326,7 @@ export function InvestmentAllocationPanel({ assets, transactions }: { assets: Ar
         ? tx.totalAmount + tx.fee + tx.tax
         : -(tx.totalAmount - tx.fee - tx.tax);
       netFlows += amount;
-      weightedFlows += amount * ((endTime - time) / elapsed);
+      weightedFlows += amount * Math.max(0, (endTime - time) / elapsed);
     }
     const denominator = first.totalValue + weightedFlows;
     if (denominator <= 0) return null;
@@ -304,7 +336,7 @@ export function InvestmentAllocationPanel({ assets, transactions }: { assets: Ar
       days: Math.max(1, Math.round(elapsed / 86400000)),
       actualReturnPct,
     };
-  }, [historyData, scopedTransactions]);
+  }, [historyData, scopedTransactions, periodStartTime]);
   const latestPoint = historyData.length ? historyData[historyData.length - 1] : null;
   const latestPerformance = latestPoint ? { ...latestPoint, returnPct: performanceComparison?.actualReturnPct ?? latestPoint.returnPct } : null;
 
@@ -343,9 +375,9 @@ export function InvestmentAllocationPanel({ assets, transactions }: { assets: Ar
       </Box>
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(5, 1fr)' }, gap: 0, mb: 2, borderBlock: '1px solid', borderColor: 'divider' }}>
         <Summary label="Lãi/lỗ thực tế theo giá hiện tại" value={actualProfit} onClick={() => setSelectedInsight('Lãi/lỗ thực tế theo giá hiện tại')} />
-        <Summary label="Lãi/lỗ đã chốt" value={realized} onClick={() => setSelectedInsight('Lãi/lỗ đã chốt')} />
-        <Summary label="Cổ tức / coupon" value={dividends} onClick={() => setSelectedInsight('Cổ tức / coupon')} />
-        <Summary label="Phí & thuế ghi nhận" value={fees} onClick={() => setSelectedInsight('Phí & thuế ghi nhận')} />
+        <Summary label="Lãi/lỗ đã chốt trong kỳ" value={realized} onClick={() => setSelectedInsight('Lãi/lỗ đã chốt trong kỳ')} />
+        <Summary label="Cổ tức / coupon trong kỳ" value={dividends} onClick={() => setSelectedInsight('Cổ tức / coupon trong kỳ')} />
+        <Summary label="Phí & thuế trong kỳ" value={fees} onClick={() => setSelectedInsight('Phí & thuế trong kỳ')} />
         <Summary label="Giá trị danh mục" value={totalValue} onClick={() => setSelectedInsight('Giá trị danh mục')} />
       </Box>
       <Box sx={{ mb: 2.5, pb: 2, borderBottom: '1px solid', borderColor: 'divider' }}>
@@ -376,7 +408,8 @@ export function InvestmentAllocationPanel({ assets, transactions }: { assets: Ar
       ) : (
         <>
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'minmax(180px, 0.7fr) 1.3fr' }, alignItems: 'center', gap: 2, mb: 2 }}>
-            <Box component="figure" aria-label={`Biểu đồ cơ cấu danh mục, tổng giá trị ${money(totalValue)}`} sx={{ m: 0, display: 'flex', justifyContent: 'center', py: 1 }}>
+            <Box component="figure" aria-label={`Biểu đồ cơ cấu danh mục, tổng giá trị ${money(totalValue)}`} sx={{ m: 0, display: 'flex', justifyContent: 'center', py: 1, position: 'relative' }}>
+              <IconButton aria-label="Phóng to biểu đồ cơ cấu danh mục" onClick={() => setAllocationPieOpen(true)} size="small" sx={{ position: 'absolute', right: 0, top: 0, zIndex: 1 }}><Maximize2 size={16} /></IconButton>
               <PieChart
                 height={220}
                 width={260}
@@ -429,7 +462,7 @@ export function InvestmentAllocationPanel({ assets, transactions }: { assets: Ar
                 </Typography>}
               </Box>
             )}
-            {rangeSnapshots.length < 2 && <Alert severity="info" sx={{ mb: 2 }}>Chưa đủ mốc định giá để vẽ xu hướng. Finora ghi nhận mốc khi thêm vị thế hoặc đồng bộ giá; dữ liệu cũ không được suy diễn lại.</Alert>}
+            {historyData.length < 2 && <Alert severity="info" sx={{ mb: 2 }}>Chưa đủ mốc định giá để vẽ xu hướng. Finora ghi nhận mốc khi thêm vị thế hoặc đồng bộ giá; dữ liệu cũ không được suy diễn lại.</Alert>}
           </Box>
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' }, columnGap: 2, px: { xs: 0, sm: 1 } }}>
             {classes.map(assetClass => {
@@ -463,14 +496,18 @@ export function InvestmentAllocationPanel({ assets, transactions }: { assets: Ar
           <IconButton aria-label="Đóng biểu đồ" onClick={() => setSelectedInsight(null)}><X size={18} /></IconButton>
         </DialogTitle>
         <DialogContent dividers>
-          {rangeSnapshots.length < 2 && cashflowByDate.length === 0 ? <Alert severity="info">Chưa có đủ mốc định giá hoặc giao dịch trong giai đoạn này để vẽ biểu đồ. Các mốc mới sẽ được ghi khi thêm vị thế hoặc đồng bộ giá.</Alert> : (
+          {historyData.length < 2 && cashflowByDate.length === 0 ? <Alert severity="info">Chưa có đủ mốc định giá hoặc giao dịch trong giai đoạn này để vẽ biểu đồ. Các mốc mới sẽ được ghi khi thêm vị thế hoặc đồng bộ giá.</Alert> : (
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2 }}>
               <Box sx={{ minWidth: 0, height: 280 }}>
                 <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>Giá trị và vốn gốc</Typography>
-                {rangeSnapshots.length < 2 ? <Alert severity="info">Cần thêm mốc định giá để xem xu hướng tài sản.</Alert> : <ReactECharts notMerge lazyUpdate style={{ height: '100%', width: '100%' }} option={{
+                {historyData.length < 2 ? <Alert severity="info">Cần thêm mốc định giá để xem xu hướng tài sản.</Alert> : <ReactECharts notMerge lazyUpdate style={{ height: '100%', width: '100%' }} option={{
                   animationDuration: 450,
                   aria: { enabled: true, description: 'Giá trị danh mục và vốn gốc theo các mốc đã ghi nhận.' },
-                  grid: { top: 12, right: 16, bottom: 36, left: 62 },
+                  grid: { top: 12, right: 16, bottom: historyData.length > 12 ? 54 : 36, left: 62 },
+                  dataZoom: historyData.length > 12 ? [
+                    { type: 'inside', xAxisIndex: 0, zoomOnMouseWheel: false, moveOnMouseMove: true, moveOnMouseWheel: true, filterMode: 'filter', startValue: Math.max(0, historyData.length - 12), endValue: historyData.length - 1 },
+                    { type: 'slider', xAxisIndex: 0, height: 12, bottom: 2, showDetail: false, brushSelect: false, startValue: Math.max(0, historyData.length - 12), endValue: historyData.length - 1 }
+                  ] : [],
                   tooltip: { trigger: 'axis', triggerOn: 'click', backgroundColor: chartSurface, borderColor: chartBorder, textStyle: { color: chartColor('--text-primary', '#202A26') }, formatter: (items: any) => {
                     const rows = Array.isArray(items) ? items : [items];
                     const point = historyData[rows[0]?.dataIndex];
@@ -491,7 +528,11 @@ export function InvestmentAllocationPanel({ assets, transactions }: { assets: Ar
                 {cashflowByDate.length === 0 ? <Alert severity="info">Chưa có giao dịch nạp, bán hoặc đáo hạn trong giai đoạn này; các ngày vẫn hiển thị ở mức 0.</Alert> : <ReactECharts notMerge lazyUpdate style={{ height: '100%', width: '100%' }} option={{
                   animationDuration: 400,
                   aria: { enabled: true, description: 'Tiền nạp và rút theo các giao dịch đã ghi nhận.' },
-                  grid: { top: 12, right: 14, bottom: 38, left: 62 },
+                  grid: { top: 12, right: 14, bottom: cashflowData.length > 12 ? 56 : 38, left: 62 },
+                  dataZoom: cashflowData.length > 12 ? [
+                    { type: 'inside', xAxisIndex: 0, zoomOnMouseWheel: false, moveOnMouseMove: true, moveOnMouseWheel: true, filterMode: 'filter', startValue: Math.max(0, cashflowData.length - 12), endValue: cashflowData.length - 1 },
+                    { type: 'slider', xAxisIndex: 0, height: 12, bottom: 2, showDetail: false, brushSelect: false, startValue: Math.max(0, cashflowData.length - 12), endValue: cashflowData.length - 1 }
+                  ] : [],
                   tooltip: { trigger: 'axis', triggerOn: 'click', backgroundColor: chartSurface, borderColor: chartBorder, textStyle: { color: chartColor('--text-primary', '#202A26') }, formatter: (items: any) => {
                     const rows = Array.isArray(items) ? items : [items];
                     const point = cashflowData[rows[0]?.dataIndex];
@@ -510,6 +551,22 @@ export function InvestmentAllocationPanel({ assets, transactions }: { assets: Ar
             </Box>
           )}
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>Giá trị được lấy từ snapshot đã lưu; dòng tiền lấy từ sổ giao dịch. Không nội suy dữ liệu lịch sử chưa được ghi nhận.</Typography>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={allocationPieOpen} onClose={() => setAllocationPieOpen(false)} fullWidth maxWidth="md">
+        <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+          <Box><Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Cơ cấu danh mục đầu tư</Typography><Typography variant="caption" color="text.secondary">Tỷ trọng theo giá trị hiện tại</Typography></Box>
+          <IconButton aria-label="Đóng biểu đồ" onClick={() => setAllocationPieOpen(false)}><X size={18} /></IconButton>
+        </DialogTitle>
+        <DialogContent dividers sx={{ display: 'grid', placeItems: 'center', minHeight: { xs: 360, sm: 560 } }}>
+          <PieChart
+            height={500}
+            width={allocationPieWidth}
+            colors={classes.map((_, index) => CHART_COLORS[index % CHART_COLORS.length])}
+            series={[{ data: allocationItems.map(item => ({ id: item.id, value: item.value, label: item.label })), innerRadius: 80, outerRadius: 190, paddingAngle: 2, cornerRadius: 3, highlightScope: { fade: 'global', highlight: 'item' } }]}
+            hideLegend
+            sx={{ maxWidth: '100%', '& .MuiChartsTooltip-root': { zIndex: 2, backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', border: '1px solid var(--border-subtle)', borderRadius: 1 } }}
+          />
         </DialogContent>
       </Dialog>
     </Card>

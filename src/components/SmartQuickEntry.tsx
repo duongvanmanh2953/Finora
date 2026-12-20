@@ -1174,6 +1174,18 @@ export function SmartQuickEntryModal({
   const originalTransactionAmount = transactionCurrency !== 'VND' && /^[0-9]+[.,][0-9]{1,2}$/.test(amountDraft.trim())
     ? Number(amountDraft.trim().replace(',', '.'))
     : parsed.amount;
+  const amountDraftDisplay = transactionCurrency === 'VND' && /^\d+$/.test(amountDraft)
+    ? Number(amountDraft).toLocaleString('vi-VN')
+    : amountDraft;
+  const quickAmountOptions = entryType === 'saving'
+    ? SAVING_QUICK_AMOUNTS
+    : entryType === 'income' && isSalaryMode
+      ? SALARY_QUICK_AMOUNTS
+      : EXPENSE_QUICK_AMOUNTS;
+  const typedSmallAmount = /^\d{1,3}$/.test(amountDraft) ? Number(amountDraft) : 0;
+  const inlineAmountOptions = typedSmallAmount > 0
+    ? [typedSmallAmount * 1000, typedSmallAmount * 10000, typedSmallAmount * 100000].map(value => ({ value, label: new Intl.NumberFormat('vi-VN').format(value) }))
+    : quickAmountOptions.slice(0, 4);
 
   // AI NLP command parser
   const nlpQuota = data ? checkNlpUsage(data) : { allowed: true, remaining: 5 };
@@ -2654,12 +2666,16 @@ export function SmartQuickEntryModal({
                   <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1, pb: 1.25, borderBottom: `1px solid ${activeTheme.borderSubtle}` }}>
                     <InputBase
                       inputRef={inputRef}
-                      value={amountDraft}
+                      value={amountDraftDisplay}
                       onChange={e => {
-                        const value = e.target.value.replace(/[^\d.,kKmMtrỷTỶngànnghìnđ₫ ]/g, '');
-                        setAmountDraft(value);
-                        const amount = parseNaturalLanguageInput(value, entryType).amount;
-                        setOverrideAmount(value.trim() ? amount : 0);
+                        const raw = e.target.value;
+                        const value = raw.replace(/[^\d.,kKmMtrỷTỶngànnghìnđ₫ ]/g, '');
+                        const normalized = transactionCurrency === 'VND' && /^[\d.,\s]*$/.test(value)
+                          ? value.replace(/[.,\s]/g, '')
+                          : value;
+                        setAmountDraft(normalized);
+                        const amount = parseNaturalLanguageInput(normalized, entryType).amount;
+                        setOverrideAmount(normalized.trim() ? amount : 0);
                       }}
                       onKeyDown={e => {
                         if (e.key === 'Enter') {
@@ -2674,6 +2690,16 @@ export function SmartQuickEntryModal({
                     />
                     <Typography sx={{ color: activeColor, fontSize: 18, fontWeight: 600, flexShrink: 0 }}>{entryType === 'saving' || entryType === 'invest' ? '₫' : CURRENCY_METADATA[transactionCurrency].symbol}</Typography>
                   </Box>
+                  {transactionCurrency === 'VND' && <Box aria-label="Gợi ý số tiền nhập nhanh" sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>
+                    {inlineAmountOptions.map(option => <Chip
+                      key={option.value}
+                      size="small"
+                      label={option.label}
+                      clickable
+                      onClick={() => handleApplyQuickAmount(option.value, option.label)}
+                      sx={{ height: 26, fontSize: 11.5, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}
+                    />)}
+                  </Box>}
                   {entryType !== 'saving' && entryType !== 'invest' && <>
       <Box sx={{ display: 'grid', gridTemplateColumns: transactionCurrency === 'VND' ? 'minmax(150px, 220px)' : 'minmax(130px, 180px) minmax(150px, 1fr)', gap: 1, alignItems: 'center' }}>
                     <MuiSelect

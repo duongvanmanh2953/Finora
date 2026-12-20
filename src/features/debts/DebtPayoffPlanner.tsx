@@ -64,7 +64,7 @@ export function DebtPayoffPlanner({ debts }: { debts: Debt[] }) {
         <Metric icon={<CircleDollarSign size={16} />} label="Dư nợ còn lại" value={money(outstanding)} />
         <Metric icon={<CalendarClock size={16} />} label="Khoản tối thiểu đã khai báo" value={money(minimumRequired)} />
         <Box sx={{ gridColumn: { xs: 'span 2', md: 'auto' }, p: 1.5, bgcolor: 'action.hover' }}>
-          <MuiCurrencyInput label="Ngân sách trả mỗi tháng" value={budget} onChange={setBudget} showCalculator={false} showDenominations={false} />
+          <MuiCurrencyInput label="Ngân sách trả mỗi tháng" value={budget} onChange={setBudget} showCalculator={false} />
         </Box>
       </Box>
 
@@ -91,7 +91,11 @@ export function DebtPayoffPlanner({ debts }: { debts: Debt[] }) {
                       aria: { enabled: true, description: 'Dự báo dư nợ, khoản trả, lãi phát sinh và thời gian còn lại.' },
                       // Keep the x-axis labels and legend in separate bands. The previous
                       // 38px bottom grid let the legend sit on top of the axis (Ox).
-                      grid: { top: 24, right: 52, bottom: 64, left: 64, containLabel: true },
+                      grid: { top: 24, right: 52, bottom: chartData.length > 12 ? 82 : 64, left: 64, containLabel: true },
+                      dataZoom: chartData.length > 12 ? [
+                        { type: 'inside', xAxisIndex: 0, zoomOnMouseWheel: false, moveOnMouseMove: true, moveOnMouseWheel: true, filterMode: 'filter', startValue: Math.max(0, chartData.length - 12), endValue: chartData.length - 1 },
+                        { type: 'slider', xAxisIndex: 0, height: 12, bottom: 22, showDetail: false, brushSelect: false, startValue: Math.max(0, chartData.length - 12), endValue: chartData.length - 1 }
+                      ] : [],
                       tooltip: { trigger: 'axis', triggerOn: 'click', axisPointer: { type: 'shadow' }, formatter: (items: any) => {
                         const rows = Array.isArray(items) ? items : [items];
                         const point = chartData[rows[0]?.dataIndex];

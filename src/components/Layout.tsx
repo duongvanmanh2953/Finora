@@ -554,7 +554,7 @@ export function Layout() {
               <span className="brandmark" style={{ marginTop: 2 }}>
                 <img src="/logo.png?v=20261105" alt="Finora" className="brandmark-img" />
               </span>
-              <Box sx={{ display: { xs: 'none', md: 'flex' }, flexDirection: 'column', minWidth: 0 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0, maxWidth: { xs: 190, md: 'none' } }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                   <span style={{ fontWeight: 600, letterSpacing: '-0.01em', fontSize: 17, color: 'var(--text-primary)', lineHeight: 1.2 }}>
                     Finora
@@ -586,7 +586,7 @@ export function Layout() {
                     whiteSpace: 'nowrap'
                   }}
                 >
-                  Tích Sản · Quản lý tài chính cá nhân
+                  Tích Sản · Tài chính cá nhân
                 </Typography>
               </Box>
               <button

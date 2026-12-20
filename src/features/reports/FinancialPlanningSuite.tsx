@@ -140,7 +140,7 @@ function CashflowForecastPanel() {
           <Typography variant="caption" color="text.secondary">Kịch bản thay đổi thu nhập: {incomeChange > 0 ? '+' : ''}{incomeChange}%</Typography>
           <Slider value={incomeChange} min={-60} max={40} step={5} onChange={(_, value) => setIncomeChange(value as number)} aria-label="Thay đổi thu nhập dự kiến" />
         </Box>
-        <MuiCurrencyInput label="Chi phí phát sinh một lần (₫)" value={oneOffExpense} onChange={setOneOffExpense} showCalculator={false} showDenominations={false} conceal={!balanceVisible} />
+        <MuiCurrencyInput label="Chi phí phát sinh một lần (₫)" value={oneOffExpense} onChange={setOneOffExpense} showCalculator={false} conceal={!balanceVisible} />
       </Box>
       {firstNegative && <Alert severity="warning" sx={{ mt: 1 }}>Kịch bản này cho thấy số dư có thể âm từ {firstNegative.label}. Hãy điều chỉnh thu nhập, chi phí hoặc khoản dự phòng.</Alert>}
       <Box sx={{ width: '100%', height: 220, mt: 1.5, minWidth: 0 }}>
@@ -226,10 +226,10 @@ function RetirementSimulatorPanel() {
         <NumberField label="Tuổi hiện tại" value={input.age} onChange={setNumber('age')} />
         <NumberField label="Tuổi nghỉ hưu" value={input.retireAge} onChange={setNumber('retireAge')} />
         <NumberField label="Mô phỏng đến tuổi" value={input.horizonAge} onChange={setNumber('horizonAge')} />
-        <MuiCurrencyInput label="Tài sản đầu tư hiện tại (₫)" value={input.assets} onChange={value => setInput(current => ({ ...current, assets: Number(value) || 0 }))} showCalculator={false} showDenominations={false} conceal={!balanceVisible} />
-        <MuiCurrencyInput label="Góp đầu tư/tháng (₫)" value={input.contribution} onChange={value => setInput(current => ({ ...current, contribution: Number(value) || 0 }))} showCalculator={false} showDenominations={false} conceal={!balanceVisible} />
-        <MuiCurrencyInput label="Chi tiêu hưu trí/tháng (₫)" value={input.spending} onChange={value => setInput(current => ({ ...current, spending: Number(value) || 0 }))} showCalculator={false} showDenominations={false} conceal={!balanceVisible} />
-        <MuiCurrencyInput label="Lương hưu dự kiến/tháng (₫)" value={input.pension} onChange={value => setInput(current => ({ ...current, pension: Number(value) || 0 }))} showCalculator={false} showDenominations={false} conceal={!balanceVisible} />
+        <MuiCurrencyInput label="Tài sản đầu tư hiện tại (₫)" value={input.assets} onChange={value => setInput(current => ({ ...current, assets: Number(value) || 0 }))} showCalculator={false} conceal={!balanceVisible} />
+        <MuiCurrencyInput label="Góp đầu tư/tháng (₫)" value={input.contribution} onChange={value => setInput(current => ({ ...current, contribution: Number(value) || 0 }))} showCalculator={false} conceal={!balanceVisible} />
+        <MuiCurrencyInput label="Chi tiêu hưu trí/tháng (₫)" value={input.spending} onChange={value => setInput(current => ({ ...current, spending: Number(value) || 0 }))} showCalculator={false} conceal={!balanceVisible} />
+        <MuiCurrencyInput label="Lương hưu dự kiến/tháng (₫)" value={input.pension} onChange={value => setInput(current => ({ ...current, pension: Number(value) || 0 }))} showCalculator={false} conceal={!balanceVisible} />
         <NumberField label="Lợi nhuận trung bình (%/năm)" value={input.returnRate} onChange={setNumber('returnRate')} />
         <NumberField label="Biến động (%/năm)" value={input.volatility} onChange={setNumber('volatility')} />
         <NumberField label="Lạm phát (%/năm)" value={input.inflation} onChange={setNumber('inflation')} />
@@ -282,7 +282,7 @@ function HouseholdScenarioPanel() {
           <Typography variant="caption" color="text.secondary">Mức giảm thu nhập hộ: {incomeShock}%</Typography>
           <Slider value={incomeShock} min={0} max={80} step={5} onChange={(_, value) => setIncomeShock(value as number)} aria-label="Mức giảm thu nhập hộ gia đình" />
         </Box>
-        <MuiCurrencyInput label="Chi phí phát sinh (₫)" value={emergency} onChange={setEmergency} showCalculator={false} showDenominations={false} conceal={!balanceVisible} />
+        <MuiCurrencyInput label="Chi phí phát sinh (₫)" value={emergency} onChange={setEmergency} showCalculator={false} conceal={!balanceVisible} />
       </Box>
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(4, 1fr)' }, gap: 1.25, mt: 1 }}>
         <Metric label="Thu nhập chung / tháng" value={`${money(household.income)}₫`} />

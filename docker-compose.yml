@@ -74,7 +74,7 @@ services:
       - path: .env
         required: false
     volumes:
-      - ./.data:/app/.data
+      - finora-api-data:/app/.data
     restart: unless-stopped
     networks:
       - default
@@ -82,3 +82,6 @@ services:
 networks:
   default:
     name: finora_default
+
+volumes:
+  finora-api-data:

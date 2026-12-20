@@ -5,7 +5,7 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import type { PluginListenerHandle } from '@capacitor/core';
 import { useFinance } from '../../store';
 import { parseBankNotificationText } from '../../lib/banking/transactionMatchingEngine';
-import { uid, money, dateLabel } from '../../lib/finance';
+import { debtRemaining, uid, money, dateLabel } from '../../lib/finance';
 import type { BillSplit, PendingBankSuggestion, RecurringTransaction, Transaction } from '../../types';
 import type { Account } from '../../types';
 import { BANK_APP_REGISTRY } from '../../lib/banking/bankAppRegistry';
@@ -187,7 +187,7 @@ export function BankNotificationSuggestions({ bills, onConfirmBillSettlement }: 
   const pending = localSuggestions.filter(item => item.status === 'pending');
   const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const matchedSettlement = (item: PendingBankSuggestion) => {
-    if (!item.description) return undefined;
+    if (!item.description || !item.accountId) return undefined;
     const description = normalize(item.description);
     for (const bill of bills || data.billSplits || []) for (const share of bill.shares) {
       const remaining = Math.max(0, share.amount - share.paidAmount);
@@ -198,22 +198,95 @@ export function BankNotificationSuggestions({ bills, onConfirmBillSettlement }: 
     }
     return undefined;
   };
+  const matchedDebt = (item: PendingBankSuggestion) => {
+    if (!item.description || !item.accountId) return undefined;
+    const description = normalize(item.description);
+    const date = new Date(item.timestamp).toISOString().slice(0, 10);
+    return data.debts.find(debt => {
+      const directionMatches = (item.direction === 'OUT' && debt.kind === 'owed') || (item.direction === 'IN' && debt.kind === 'lent');
+      const name = normalize(debt.name);
+      const alreadyRecorded = debt.payments.some(payment => payment.date === date && payment.amount === item.amount);
+      return directionMatches && !alreadyRecorded && name.length >= 3 && description.includes(name) && item.amount > 0 && item.amount <= debtRemaining(debt);
+    });
+  };
+  const matchedGoal = (item: PendingBankSuggestion) => {
+    if (!item.description) return undefined;
+    const description = normalize(item.description);
+    return data.goals.find(goal => {
+      const name = normalize(goal.name);
+      if (name.length < 3 || !description.includes(name)) return false;
+      const sourceId = goal.sourceAccountId || goal.accountId;
+      const alreadyRecorded = goal.contributions.some(contribution => contribution.date === new Date(item.timestamp).toISOString().slice(0, 10) && contribution.amount === item.amount);
+      if (alreadyRecorded) return false;
+      return item.direction === 'OUT'
+        ? item.accountId === sourceId && sourceId !== goal.accountId
+        : item.direction === 'IN' && item.accountId === goal.accountId;
+    });
+  };
+  const confirmDebt = async (item: PendingBankSuggestion) => {
+    const debt = matchedDebt(item);
+    const account = data.accounts.find(account => account.id === item.accountId);
+    if (!debt || !account) return;
+    const date = new Date(item.timestamp).toISOString().slice(0, 10);
+    const transaction: Transaction = {
+      id: uid(), name: `${debt.kind === 'owed' ? 'Trả nợ' : 'Thu hồi nợ'} · ${debt.name}`,
+      amount: item.amount, type: 'transfer',
+      accountId: debt.kind === 'owed' ? account.id : 'external-debt',
+      toAccountId: debt.kind === 'lent' ? account.id : undefined,
+      date, method: 'bank_notification',
+      note: `Người dùng xác nhận khớp thông báo ${bankCodeLabel(item.bankCode)} với khoản nợ ${debt.name}.`,
+      status: 'completed'
+    };
+    const saved = await update(current => ({
+      ...current,
+      debts: current.debts.map(value => value.id === debt.id
+        ? { ...value, payments: [...value.payments, { id: uid(), amount: item.amount, date, note: 'Đối soát từ thông báo ngân hàng' }] }
+        : value),
+      transactions: [transaction, ...current.transactions]
+    }), 'Đã xác nhận giao dịch ngân hàng và cập nhật khoản nợ.');
+    if (saved) markAccepted(item);
+  };
+  const confirmGoal = async (item: PendingBankSuggestion) => {
+    const goal = matchedGoal(item);
+    if (!goal) return;
+    const sourceId = item.direction === 'OUT' ? item.accountId || goal.sourceAccountId || goal.accountId : 'external-savings';
+    const contributionAccountId = item.direction === 'OUT' ? sourceId : goal.accountId;
+    const date = new Date(item.timestamp).toISOString().slice(0, 10);
+    const transaction: Transaction = {
+      id: uid(), name: `Góp tiết kiệm · ${goal.name}`, amount: item.amount, type: 'transfer',
+      accountId: sourceId, toAccountId: goal.accountId, date, method: 'bank_notification',
+      note: `Người dùng xác nhận khớp thông báo ${bankCodeLabel(item.bankCode)} với mục tiêu ${goal.name}.`, status: 'completed'
+    };
+    const saved = await update(current => ({
+      ...current,
+      goals: current.goals.map(value => value.id === goal.id
+        ? { ...value, contributions: [...value.contributions, { id: uid(), amount: item.amount, date, accountId: contributionAccountId, annualInterestRate: value.annualInterestRate, termMonths: value.depositTermMonths }] }
+        : value),
+      transactions: [transaction, ...current.transactions]
+    }), 'Đã xác nhận giao dịch ngân hàng và cập nhật mục tiêu tiết kiệm.');
+    if (saved) markAccepted(item);
+  };
+  const markAccepted = (item: PendingBankSuggestion) => {
+    const next = localSuggestions.map(suggestion => suggestion.id === item.id ? { ...suggestion, status: 'accepted' as const } : suggestion);
+    writeInbox(userId, next);
+    setLocalSuggestions(next);
+  };
   const confirmSettlement = async (item: PendingBankSuggestion) => {
     const match = matchedSettlement(item);
     if (!match) return;
+    if (!item.accountId) return;
     const transactionId = uid();
     const transaction: Transaction = {
       id: transactionId,
       name: `${item.direction === 'OUT' ? 'Trả phần chia bill' : 'Thu tiền chia bill'} · ${match.bill.name}`,
       amount: match.remaining,
       type: item.direction === 'OUT' ? 'expense' : 'income',
-      accountId: item.accountId || data.accounts[0]?.id || '',
+      accountId: item.accountId,
       date: new Date(item.timestamp).toISOString().slice(0, 10),
       method: 'bank_notification',
       note: `Người dùng xác nhận khớp thông báo ${bankCodeLabel(item.bankCode)} với bill ${match.bill.name}.`,
       status: 'completed'
     };
-    if (!transaction.accountId) return;
     const updatedBill: BillSplit = {
         ...match.bill,
         shares: match.bill.shares.map(share => share.id !== match.share.id ? share : {
@@ -240,6 +313,14 @@ export function BankNotificationSuggestions({ bills, onConfirmBillSettlement }: 
   };
   return <Box id="bank-notification-suggestions" sx={{ mb: 2, scrollMarginTop: 88 }}><Card variant="outlined" sx={{ p: { xs: 1.5, sm: 2 }, overflow: 'hidden' }}><Stack direction={{ xs:'column', sm:'row' }} sx={{ justifyContent:'space-between', gap:1.25, alignItems:{ xs:'stretch', sm:'center' } }}><Box sx={{ minWidth:0 }}><Typography sx={{ fontWeight:700, display:'flex', alignItems:'center', gap:.8 }}><BellRing size={17}/> Gợi ý giao dịch từ ngân hàng {pending.length > 0 && <Chip size="small" color="primary" label={pending.length} />}</Typography><Typography variant="caption" color="text.secondary" sx={{ display:'block', mt:.35, lineHeight:1.45 }}>Android đọc thông báo ngân hàng khi được cấp quyền. Gợi ý lưu trên thiết bị; giao dịch chỉ được ghi sau khi bạn xác nhận.</Typography></Box>{native ? <Stack direction={{ xs:'column', sm:'row' }} spacing={.75} sx={{ flexShrink:0 }}>{!alertsEnabled && <Button size="small" variant="outlined" onClick={() => void BankNotification.requestLocalAlerts()}>Cấp quyền thông báo</Button>}{!enabled && <Button size="small" startIcon={<Smartphone size={16}/>} variant="outlined" onClick={() => void BankNotification.openSettings()}>Bật quyền đọc ngân hàng</Button>}</Stack> : <Chip size="small" sx={{ alignSelf:{ xs:'flex-start', sm:'center' } }} label="Chỉ hỗ trợ đọc trên Android" />}</Stack>
     {native && <Alert severity={enabled && localSuggestions.length ? 'success' : 'info'} sx={{ mt: 1.25, py: 0, '& .MuiAlert-message': { minWidth: 0, overflowWrap:'anywhere' } }}><Typography variant="body2">{enabled ? localSuggestions[0] ? `Đã cấp quyền đọc. Lần gần nhất nhận diện ${localSuggestions[0].bankCode || 'ngân hàng'} lúc ${new Date(localSuggestions[0].timestamp).toLocaleString('vi-VN')}.` : 'Đã cấp quyền đọc, nhưng Finora chưa ghi nhận thông báo giao dịch ngân hàng nào trên thiết bị này.' : 'Chưa cấp quyền đọc. Nhấn “Bật quyền đọc ngân hàng”, sau đó bật Finora trong Cài đặt Android.'}</Typography><Typography variant="body2" sx={{ mt:.4 }}>{alertsEnabled ? 'Thông báo Finora: đã được cấp quyền.' : 'Thông báo Finora: chưa được cấp quyền Android.'}</Typography></Alert>}
-    {pending.length > 0 && <Stack spacing={1} sx={{ mt: 1.25 }}>{pending.map(item => { const settlement = matchedSettlement(item); const matchedAccount = data.accounts.find(account => account.id === item.accountId); const recipientAccount = data.accounts.find(account => account.id === item.recipientAccountId); const ownBank = bankAppLabel(item.packageName); return <Box key={item.id} sx={{ border:1, borderColor:'divider', borderRadius:2, p:{ xs:1.25, sm:1.5 }, minWidth:0 }}><Stack direction={{ xs:'column', sm:'row' }} sx={{ justifyContent:'space-between', alignItems:{ xs:'stretch', sm:'center' }, gap:1 }}><Box sx={{ minWidth:0 }}><Typography variant="body2" sx={{ fontWeight:700, overflowWrap:'anywhere' }}>{recipientAccount ? 'Có thể là chuyển khoản nội bộ' : item.direction === 'OUT' ? 'Tiền ra' : 'Tiền vào'} · {money(item.amount)}₫ · {bankCodeLabel(item.bankCode)}{matchedAccount ? ` · ${matchedAccount.name}` : ''}{recipientAccount ? ` → ${recipientAccount.name}` : ''}</Typography><Typography variant="caption" color="text.secondary" sx={{ display:'block', mt:.35, overflowWrap:'anywhere' }}>{new Date(item.timestamp).toLocaleString('vi-VN')}{item.description ? ` · ${item.description}` : ''}</Typography><Box component="details" sx={{ mt:.75, fontSize:13, '& summary': { cursor:'pointer', color:'primary.main', fontWeight:600, minHeight:36, display:'flex', alignItems:'center' }, '& .bank-detail': { overflowWrap:'anywhere', mt:.4 } }}><summary>Xem dữ liệu đã đọc</summary><Typography className="bank-detail" variant="caption" sx={{ display: 'block' }}>Ứng dụng phát thông báo: {ownBank} ({item.packageName})</Typography><Typography className="bank-detail" variant="caption" sx={{ display: 'block' }}>Ngân hàng của giao dịch: {item.direction === 'OUT' ? ownBank + ' (tài khoản gửi)' : ownBank + ' (tài khoản nhận)'}{item.direction === 'OUT' ? item.recipientBankName ? ` → ${item.recipientBankName}` : '' : item.senderBankName ? ` ← ${item.senderBankName}` : ''}</Typography><Typography className="bank-detail" variant="caption" sx={{ display: 'block' }}>Người gửi: {item.senderName || (item.direction === 'OUT' ? 'Bạn (suy ra từ tiền ra)' : 'Không có trong nội dung thông báo')}{item.senderAccountNumber ? ` · STK ${item.senderAccountNumber}` : ''}{item.senderBankName ? ` · ${item.senderBankName}` : ''}</Typography><Typography className="bank-detail" variant="caption" sx={{ display: 'block' }}>Người nhận: {item.recipientName || (item.direction === 'IN' ? 'Bạn (suy ra từ tiền vào)' : 'Không có trong nội dung thông báo')}{item.recipientAccountNumber ? ` · STK ${item.recipientAccountNumber}` : ''}{item.recipientBankName ? ` · ${item.recipientBankName}` : ''}</Typography><Typography className="bank-detail" variant="caption" sx={{ display: 'block' }}>Mã giao dịch: {item.referenceId || 'Không trích xuất được'}</Typography><Typography className="bank-detail" variant="caption" sx={{ display: 'block' }}>Nội dung chuyển khoản: {item.description || 'Không trích xuất được'}</Typography><Typography className="bank-detail" variant="caption" sx={{ display: 'block' }}>Tiêu đề gốc: {item.notificationTitle || 'Trống'}</Typography><Typography className="bank-detail" variant="caption" sx={{ display: 'block' }}>Thông báo gốc: {item.notificationText || 'Trống'}</Typography></Box></Box><Stack direction="row" spacing={.75} sx={{ flexShrink:0, '& .MuiButton-root': { minHeight:40, px:1, whiteSpace:'nowrap' } }}><Button size="small" onClick={() => void dismiss(item)}>Bỏ qua</Button>{recipientAccount && matchedAccount && recipientAccount.id !== matchedAccount.id ? <Button size="small" variant="contained" onClick={() => void confirmInternalTransfer(item)}>Xác nhận chuyển khoản</Button> : <Button size="small" variant="contained" onClick={() => startReview(item)}>Kiểm tra & ghi sổ</Button>}</Stack></Stack>{settlement && <Alert severity="info" sx={{ mt:1, alignItems:'flex-start', '& .MuiAlert-action': { alignItems:'center', pl:1, mr:0 } }} action={<Button color="inherit" size="small" sx={{ whiteSpace:'nowrap' }} onClick={() => void confirmSettlement(item)}>Xác nhận đã trả</Button>}>Có thể bạn đã thanh toán phần bill “{settlement.bill.name}” của {settlement.share.person} ({money(settlement.remaining)}₫). Nội dung và số tiền khớp; hãy xác nhận để cập nhật lịch sử.</Alert>}</Box>; })}</Stack>}
+    {pending.length > 0 && <Stack spacing={1} sx={{ mt: 1.25 }}>{pending.map(item => { const settlement = matchedSettlement(item); const matchedAccount = data.accounts.find(account => account.id === item.accountId); const recipientAccount = data.accounts.find(account => account.id === item.recipientAccountId); const ownBank = bankAppLabel(item.packageName); return <Box key={item.id} sx={{ border:1, borderColor:'divider', borderRadius:2, p:{ xs:1.25, sm:1.5 }, minWidth:0 }}><Stack direction={{ xs:'column', sm:'row' }} sx={{ justifyContent:'space-between', alignItems:{ xs:'stretch', sm:'center' }, gap:1 }}><Box sx={{ minWidth:0 }}><Typography variant="body2" sx={{ fontWeight:700, overflowWrap:'anywhere' }}>{recipientAccount ? 'Có thể là chuyển khoản nội bộ' : item.direction === 'OUT' ? 'Tiền ra' : 'Tiền vào'} · {money(item.amount)}₫ · {bankCodeLabel(item.bankCode)}{matchedAccount ? ` · ${matchedAccount.name}` : ''}{recipientAccount ? ` → ${recipientAccount.name}` : ''}</Typography><Typography variant="caption" color="text.secondary" sx={{ display:'block', mt:.35, overflowWrap:'anywhere' }}>{new Date(item.timestamp).toLocaleString('vi-VN')}{item.description ? ` · ${item.description}` : ''}</Typography><Box component="details" sx={{ mt:.75, fontSize:13, '& summary': { cursor:'pointer', color:'primary.main', fontWeight:600, minHeight:36, display:'flex', alignItems:'center' }, '& .bank-detail': { overflowWrap:'anywhere', mt:.4 } }}><summary>Xem dữ liệu đã đọc</summary><Typography className="bank-detail" variant="caption" sx={{ display: 'block' }}>Ứng dụng phát thông báo: {ownBank} ({item.packageName})</Typography><Typography className="bank-detail" variant="caption" sx={{ display: 'block' }}>Ngân hàng của giao dịch: {item.direction === 'OUT' ? ownBank + ' (tài khoản gửi)' : ownBank + ' (tài khoản nhận)'}{item.direction === 'OUT' ? item.recipientBankName ? ` → ${item.recipientBankName}` : '' : item.senderBankName ? ` ← ${item.senderBankName}` : ''}</Typography><Typography className="bank-detail" variant="caption" sx={{ display: 'block' }}>Người gửi: {item.senderName || (item.direction === 'OUT' ? 'Bạn (suy ra từ tiền ra)' : 'Không có trong nội dung thông báo')}{item.senderAccountNumber ? ` · STK ${item.senderAccountNumber}` : ''}{item.senderBankName ? ` · ${item.senderBankName}` : ''}</Typography><Typography className="bank-detail" variant="caption" sx={{ display: 'block' }}>Người nhận: {item.recipientName || (item.direction === 'IN' ? 'Bạn (suy ra từ tiền vào)' : 'Không có trong nội dung thông báo')}{item.recipientAccountNumber ? ` · STK ${item.recipientAccountNumber}` : ''}{item.recipientBankName ? ` · ${item.recipientBankName}` : ''}</Typography><Typography className="bank-detail" variant="caption" sx={{ display: 'block' }}>Mã giao dịch: {item.referenceId || 'Không trích xuất được'}</Typography><Typography className="bank-detail" variant="caption" sx={{ display: 'block' }}>Nội dung chuyển khoản: {item.description || 'Không trích xuất được'}</Typography><Typography className="bank-detail" variant="caption" sx={{ display: 'block' }}>Tiêu đề gốc: {item.notificationTitle || 'Trống'}</Typography><Typography className="bank-detail" variant="caption" sx={{ display: 'block' }}>Thông báo gốc: {item.notificationText || 'Trống'}</Typography></Box></Box><Stack direction={{ xs: 'column', sm: 'row' }} spacing={.75} sx={{ flexShrink:0, '& .MuiButton-root': { minHeight:40, px:1, whiteSpace:'nowrap' } }}><Button size="small" onClick={() => void dismiss(item)}>Bỏ qua</Button>{recipientAccount && matchedAccount && recipientAccount.id !== matchedAccount.id ? <Button size="small" variant="contained" onClick={() => void confirmInternalTransfer(item)}>Xác nhận chuyển khoản</Button> : <Button size="small" variant="contained" onClick={() => startReview(item)}>Kiểm tra & ghi sổ</Button>}</Stack></Stack>{(() => {
+      const debt = matchedDebt(item);
+      const goal = matchedGoal(item);
+      const alertSx = { mt: 1, alignItems: 'flex-start' as const, '& .MuiAlert-action': { alignItems: 'center', pl: 1, mr: 0 } };
+      if (settlement) return <Alert severity="info" sx={alertSx} action={<Button color="inherit" size="small" sx={{ whiteSpace: 'nowrap' }} onClick={() => void confirmSettlement(item)}>Xác nhận bill</Button>}>Nội dung và số tiền có thể khớp phần bill “{settlement.bill.name}” của {settlement.share.person} ({money(settlement.remaining)}₫). Xác nhận để cập nhật lịch sử.</Alert>;
+      if (debt) return <Alert severity="info" sx={alertSx} action={<Button color="inherit" size="small" sx={{ whiteSpace: 'nowrap' }} onClick={() => void confirmDebt(item)}>{debt.kind === 'owed' ? 'Xác nhận trả nợ' : 'Xác nhận thu nợ'}</Button>}>Nội dung chuyển khoản khớp khoản nợ “{debt.name}”. Xác nhận để ghi thanh toán {money(item.amount)}₫.</Alert>;
+      if (goal) return <Alert severity="info" sx={alertSx} action={<Button color="inherit" size="small" sx={{ whiteSpace: 'nowrap' }} onClick={() => void confirmGoal(item)}>Ghi nhận góp</Button>}>Nội dung chuyển khoản khớp mục tiêu tiết kiệm “{goal.name}”. Xác nhận để ghi nhận {money(item.amount)}₫.</Alert>;
+      return null;
+    })()}</Box>; })}</Stack>}
   </Card><Dialog open={!!selected} onClose={() => { setSelected(null); setPossibleExisting(null); }} fullWidth maxWidth="xs"><DialogTitle>Kiểm tra giao dịch</DialogTitle><DialogContent><Typography sx={{ mb:1 }}>Thông báo ngân hàng gợi ý {selected?.direction === 'OUT' ? 'chi tiêu' : 'thu nhập'}. Sửa thông tin trước khi lưu; hãy kiểm tra giao dịch chưa được ghi nhận ở nơi khác.</Typography>{previousMatch && <Alert severity={possibleExisting ? 'warning' : 'info'} sx={{ mb:1 }} action={possibleExisting ? <Button color="inherit" size="small" onClick={() => void confirmExisting()}>Đã ghi nhận</Button> : undefined}>{previousMatch}{possibleExisting ? ` · ${money(possibleExisting.amount)}₫ ngày ${dateLabel(possibleExisting.date)}. Đối chiếu vào giao dịch này để tránh ghi trùng.` : ''}</Alert>}<Stack spacing={1.25}><TextField label="Tên giao dịch" value={transactionName} onChange={e => setTransactionName(e.target.value)} /><MuiCurrencyInput label="Số tiền (₫)" value={transactionAmount} onChange={setTransactionAmount} /><TextField select fullWidth label="Danh mục" value={categoryId} onChange={e => setCategoryId(e.target.value)}><MenuItem value="">Chưa phân loại</MenuItem>{data.categories.filter(c => c.type === (selected?.direction === 'OUT' ? 'expense' : 'income') && !c.hidden).map(c => <MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>)}</TextField><TextField select fullWidth label="Tài khoản" value={accountId} onChange={e => setAccountId(e.target.value)}>{data.accounts.map(a => <MenuItem key={a.id} value={a.id}>{a.name}</MenuItem>)}</TextField></Stack></DialogContent><DialogActions><Button onClick={() => { setSelected(null); setPossibleExisting(null); }}>Hủy</Button><Button variant="contained" startIcon={<Check size={16}/>} onClick={() => void confirm()}>Thêm giao dịch</Button></DialogActions></Dialog></Box>;
 }

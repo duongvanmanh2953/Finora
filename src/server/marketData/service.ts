@@ -145,26 +145,6 @@ export class MarketDataService {
         // proceed to fallbacks
       }
 
-      // 2. Check verified Vietnamese catalog
-      const vnItem = VERIFIED_VN_MARKET_CATALOG.find(item => item.symbol === s || item.symbol === s.replace(/\.VN$/, ''));
-      if (vnItem) {
-        return {
-          symbol: vnItem.symbol,
-          currentPrice: vnItem.referencePrice,
-          change: 0,
-          changePercent: 0,
-          dayHigh: vnItem.referencePrice,
-          dayLow: vnItem.referencePrice,
-          open: vnItem.referencePrice,
-          previousClose: vnItem.referencePrice,
-          currency: vnItem.symbol === 'VANG-THEGIOI' ? 'USD' : 'VND',
-          marketTimestamp: Date.now(),
-          fetchedAt: Date.now(),
-          source: 'vietnam_catalog',
-          dataStatus: 'reference'
-        };
-      }
-
       return null;
     });
   }

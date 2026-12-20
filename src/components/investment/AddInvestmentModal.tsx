@@ -191,7 +191,7 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData, dest
   const [quantity, setQuantity] = useState<string>('100');
   const [unitPrice, setUnitPrice] = useState<string>('200000');
   const [unit, setUnit] = useState('cổ phiếu');
-  const [unitPriceSource, setUnitPriceSource] = useState<'reference'|'market'|'manual'|'loading'>('manual');
+  const [unitPriceSource, setUnitPriceSource] = useState<'reference'|'market'|'manual'|'loading'|'unavailable'>('manual');
   const [foreignCurrency, setForeignCurrency] = useState<ForeignCurrencyCode>('USD');
   const priceLookupId = useRef(0);
   const [expectedReturn, setExpectedReturn] = useState<number>(12);
@@ -360,9 +360,17 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData, dest
         setUnitPrice(String(quote.currentPrice));
         setUnitPriceSource(quote.dataStatus === 'reference' ? 'reference' : 'market');
         setAmountStr(String(Math.round(qty * quote.currentPrice)));
-      } else setUnitPriceSource('reference');
+      } else {
+        setUnitPrice('');
+        setAmountStr('');
+        setUnitPriceSource('unavailable');
+      }
     } catch {
-      if (lookupId === priceLookupId.current) setUnitPriceSource('reference');
+      if (lookupId === priceLookupId.current) {
+        setUnitPrice('');
+        setAmountStr('');
+        setUnitPriceSource('unavailable');
+      }
     }
   };
 
@@ -871,7 +879,7 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData, dest
                   }}
                 />
                 <Typography variant="caption" color="text.secondary" sx={{ gridColumn: '1 / -1', mt: -.75 }}>
-                  {unitPriceSource === 'loading' ? 'Đang kiểm tra báo giá…' : unitPriceSource === 'market' ? 'Đã lấy giá từ nguồn thị trường; kiểm tra thời điểm cập nhật trước khi lưu.' : unitPriceSource === 'reference' ? 'Đang dùng giá tham khảo, không phải báo giá trực tiếp. Có thể sửa đơn giá theo chứng từ của bạn.' : 'Đơn giá do bạn nhập.'}
+                  {unitPriceSource === 'loading' ? 'Đang kiểm tra báo giá…' : unitPriceSource === 'market' ? 'Đã lấy giá từ nguồn thị trường; kiểm tra thời điểm cập nhật trước khi lưu.' : unitPriceSource === 'reference' ? 'Đang dùng giá tham khảo, không phải báo giá trực tiếp. Có thể sửa đơn giá theo chứng từ của bạn.' : unitPriceSource === 'unavailable' ? 'Máy chủ tạm thời chưa thể cập nhật giá. Vui lòng nhập giá thủ công hoặc thử lại sau.' : 'Đơn giá do bạn nhập.'}
                 </Typography>
               </Box>
             )}

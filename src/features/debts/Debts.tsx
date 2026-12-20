@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { PrivateAmount } from '../../components/common/PrivateAmount';
-import { Plus, Pencil, Trash2, History, Bell, Send, Copy, AlertTriangle, CheckCircle2, LayoutGrid, List, RotateCw } from 'lucide-react';
+import { Plus, Pencil, Trash2, History, Bell, Send, Copy, AlertTriangle, CheckCircle2, LayoutGrid, List, RotateCw, X } from 'lucide-react';
 import {
   Box,
   Button,
@@ -45,7 +45,7 @@ import {
 } from '../../components/mui/MuiInputs';
 import type { Debt, DebtPayment, Transaction } from '../../types';
 import { DebtPayoffPlanner } from './DebtPayoffPlanner';
-import { FullscreenChartToggle } from '../../components/ui/FullscreenModal';
+import { FullscreenButton, FullscreenChartToggle } from '../../components/ui/FullscreenModal';
 import { evaluateInvestmentAndFinances } from '../../lib/investmentAdvisoryEngine';
 import { AlertTitle } from '@mui/material';
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from 'recharts';
@@ -89,6 +89,7 @@ export default function Debts() {
   const [account, setAccount] = useState(data.accounts[0]?.id || '');
   const [error, setError] = useState('');
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
+  const [debtPieOpen, setDebtPieOpen] = useState(false);
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(6);
   const [activeKind, setActiveKind] = useState<Debt['kind']>('owed');
@@ -352,7 +353,7 @@ export default function Debts() {
 
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '1fr 1fr' }, gap: 2, mb: 2 }}>
       <Card variant="outlined" sx={{ p: { xs: 1.75, sm: 2.25 }, borderRadius: '8px' }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}><Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Tỷ trọng {activeKind === 'owed' ? 'dư nợ' : 'khoản cần thu'}</Typography><FullscreenChartToggle targetId="debt-composition-chart" /></Box>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}><Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Tỷ trọng {activeKind === 'owed' ? 'dư nợ' : 'khoản cần thu'}</Typography><FullscreenButton onClick={() => setDebtPieOpen(true)} title="Mở biểu đồ tỷ trọng dạng lớn" /></Box>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>Phân bổ theo số dư còn lại của từng khoản.</Typography>
         {debtComposition.length ? <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '190px 1fr' }, alignItems: 'center', gap: 1 }}>
           <Box id="debt-composition-chart" sx={{ width: '100%', height: 180 }}><ResponsiveContainer width="100%" height="100%"><PieChart>
@@ -367,6 +368,21 @@ export default function Debts() {
           </Box>)}</Box>
         </Box> : <Typography variant="body2" color="text.secondary" sx={{ py: 2 }}>Chưa có số dư để thể hiện tỷ trọng.</Typography>}
       </Card>
+      <Dialog open={debtPieOpen} onClose={() => setDebtPieOpen(false)} fullWidth maxWidth="md">
+        <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+          <Box><Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Tỷ trọng {activeKind === 'owed' ? 'dư nợ' : 'khoản cần thu'}</Typography><Typography variant="caption" color="text.secondary">Theo từng khoản đang theo dõi</Typography></Box>
+          <IconButton aria-label="Đóng biểu đồ" onClick={() => setDebtPieOpen(false)}><X size={18} /></IconButton>
+        </DialogTitle>
+        <DialogContent dividers>
+          <Box sx={{ height: { xs: 340, sm: 480 }, width: '100%' }}><ResponsiveContainer width="100%" height="100%"><PieChart>
+            <Pie data={debtComposition} dataKey="value" nameKey="name" innerRadius="42%" outerRadius="70%" paddingAngle={2} stroke="none">
+              {debtComposition.map(item => <Cell key={item.name} fill={item.color} />)}
+            </Pie>
+            <ChartTooltip formatter={value => balanceVisible ? money(Number(value)) : '••••••'} />
+          </PieChart></ResponsiveContainer></Box>
+          <Box sx={{ display: 'grid', gap: 0.75, mt: 1 }}>{debtComposition.map(item => <Box key={item.name} sx={{ display: 'flex', justifyContent: 'space-between', gap: 1 }}><Typography variant="body2">{item.name}</Typography><Typography variant="body2" sx={{ whiteSpace: 'nowrap' }}><PrivateAmount>{money(item.value)}</PrivateAmount> · {activeTotal > 0 ? Math.round(item.value / activeTotal * 100) : 0}%</Typography></Box>)}</Box>
+        </DialogContent>
+      </Dialog>
       <Card variant="outlined" sx={{ p: { xs: 1.75, sm: 2.25 }, borderRadius: '8px' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}><Typography variant="subtitle1" sx={{ fontWeight: 700 }}>{activeKind === 'owed' ? 'Đã trả và còn phải trả' : 'Đã thu và còn cần thu'}</Typography><FullscreenChartToggle targetId="debt-repayment-chart" /></Box>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>Mỗi thanh là tổng khoản vay; màu xanh là {activeKind === 'owed' ? 'đã trả' : 'đã thu'}, màu vàng là {activeKind === 'owed' ? 'còn phải trả' : 'còn cần thu'}.</Typography>

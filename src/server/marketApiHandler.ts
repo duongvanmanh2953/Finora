@@ -85,6 +85,10 @@ export async function handleMarketApiRequest(req: IncomingMessage, res: ServerRe
       const body = await parseJsonBody(req);
       const symbols: string[] = Array.isArray(body?.symbols) ? body.symbols : [];
       const quotes = await marketDataService.getQuotes(symbols);
+      if (symbols.length > 0 && Object.keys(quotes).length === 0) {
+        sendJson(res, 503, { success: false, error: 'Máy chủ tạm thời chưa thể cập nhật giá. Vui lòng thử lại sau.' });
+        return true;
+      }
       sendJson(res, 200, { success: true, data: quotes });
       return true;
     }
@@ -95,9 +99,9 @@ export async function handleMarketApiRequest(req: IncomingMessage, res: ServerRe
       const quote = await marketDataService.getQuote(symbol);
 
       if (!quote) {
-        sendJson(res, 404, {
+        sendJson(res, 503, {
           success: false,
-          error: `No quote data available for symbol ${symbol}`,
+          error: 'Máy chủ tạm thời chưa thể cập nhật giá. Vui lòng thử lại sau.',
           symbol
         });
         return true;

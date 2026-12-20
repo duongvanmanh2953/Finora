@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useId, createContext, useContext } from 'react';
+import React, { useState, useEffect, useId, useRef, createContext, useContext } from 'react';
 import {
   Dialog,
   DialogTitle,
@@ -225,30 +225,60 @@ export function FullscreenButton({
 /** Expands an existing responsive chart in place so its plot can use the full screen width. */
 export function FullscreenChartToggle({ targetId, title = 'Mở rộng biểu đồ' }: { targetId: string; title?: string }) {
   const [active, setActive] = useState(false);
+  const [chartTitle, setChartTitle] = useState('Biểu đồ');
+  const snapshotRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    if (!active || !snapshotRef.current) return;
     const target = document.getElementById(targetId);
     if (!target) return;
-    target.classList.toggle('chart-fullscreen-active', active);
-    return () => target.classList.remove('chart-fullscreen-active');
+    const heading = target.querySelector<HTMLElement>('.MuiTypography-root')?.textContent?.trim();
+    setChartTitle(heading || target.getAttribute('aria-label') || 'Biểu đồ');
+    const clone = target.cloneNode(true) as HTMLElement;
+    clone.removeAttribute('id');
+    clone.classList.remove('chart-fullscreen-active');
+    clone.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));
+    clone.querySelectorAll('.MuiIconButton-root,button,[role="button"]').forEach(element => element.remove());
+    clone.style.width = '100%';
+    clone.style.minWidth = '0';
+    clone.style.height = 'auto';
+    clone.style.minHeight = `${Math.min(720, Math.max(300, target.getBoundingClientRect().height))}px`;
+    clone.style.overflow = 'auto';
+    clone.querySelectorAll<HTMLElement>('.recharts-responsive-container').forEach(container => {
+      container.style.width = '100%';
+      container.style.height = 'min(70dvh, 680px)';
+      container.style.minHeight = '300px';
+    });
+    clone.querySelectorAll<SVGSVGElement>('svg.recharts-surface').forEach(svg => {
+      svg.setAttribute('width', '100%');
+      svg.setAttribute('height', '100%');
+      svg.style.width = '100%';
+      svg.style.height = '100%';
+    });
+    snapshotRef.current.replaceChildren(clone);
+    return () => snapshotRef.current?.replaceChildren();
   }, [active, targetId]);
   return (
-    <Tooltip title={active ? 'Thu nhỏ biểu đồ' : title}>
-      <IconButton
-        size="small"
-        aria-label={active ? 'Thu nhỏ biểu đồ' : title}
-        aria-pressed={active}
-        onClick={() => {
-          if (active) setActive(false);
-          else if (document.getElementById(targetId)) setActive(true);
-        }}
-        sx={{
-          ...(active ? { position: 'fixed', top: 'max(8px, env(safe-area-inset-top))', right: 'max(8px, env(safe-area-inset-right))', zIndex: 1501, bgcolor: 'background.paper', boxShadow: 2 } : {}),
-          color: 'text.secondary',
-          '&:hover': { color: 'primary.main', bgcolor: 'action.hover' }
-        }}
-      >
-        {active ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
-      </IconButton>
-    </Tooltip>
+    <>
+      <Tooltip title={title}>
+        <IconButton
+          size="small"
+          aria-label={title}
+          aria-pressed={active}
+          onClick={() => { if (document.getElementById(targetId)) setActive(true); }}
+          sx={{ color: 'text.secondary', '&:hover': { color: 'primary.main', bgcolor: 'action.hover' } }}
+        >
+          <Maximize2 size={17} />
+        </IconButton>
+      </Tooltip>
+      <Dialog open={active} onClose={() => setActive(false)} fullWidth maxWidth="lg">
+        <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+          <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>{chartTitle}</Typography>
+          <IconButton aria-label="Đóng biểu đồ" onClick={() => setActive(false)}><Minimize2 size={17} /></IconButton>
+        </DialogTitle>
+        <DialogContent dividers sx={{ overflow: 'auto', touchAction: 'pan-x pan-y' }}>
+          <Box ref={snapshotRef} sx={{ width: '100%', minWidth: 0 }} />
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

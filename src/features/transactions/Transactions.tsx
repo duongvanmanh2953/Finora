@@ -86,6 +86,7 @@ import type { Transaction, TxType } from '../../types';
 import { saveReceiptLocally } from '../../lib/localReceiptStorage';
 import { LocalReceiptImage } from '../../components/common/LocalReceiptImage';
 import { isLocalReceiptReference } from '../../lib/localReceiptStorage';
+import { VoiceInputButton } from '../../components/common/VoiceInputButton';
 
 type FormValues = {
   name: string;
@@ -2163,6 +2164,7 @@ export default function Transactions() {
                   placeholder="VD: Mua thực phẩm, Ăn trưa..."
                   value={field.value}
                   onChange={field.onChange}
+                  slotProps={{ input: { endAdornment: <VoiceInputButton value={field.value} onChange={field.onChange} label="Nói tên giao dịch" /> } }}
                   error={!!errors.name}
                   helperText={errors.name?.message}
                   sx={{ gridColumn: { sm: '1 / -1' } }}
@@ -2322,6 +2324,7 @@ export default function Transactions() {
                     placeholder="Ghi chú chi tiết về giao dịch..."
                     value={field.value}
                     onChange={field.onChange}
+                    slotProps={{ input: { endAdornment: <VoiceInputButton value={field.value} onChange={field.onChange} label="Đọc ghi chú giao dịch" /> } }}
                     multiline
                     minRows={3}
                     sx={{ gridColumn: { sm: '1 / -1' }, '& .MuiInputBase-root': { alignItems: 'flex-start' } }}

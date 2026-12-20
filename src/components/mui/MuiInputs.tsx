@@ -75,6 +75,10 @@ export function MuiNumberInput({
   };
 
   const displayValue = isFocused && localText !== null ? localText : formatDisplay(value);
+  const numericValue = typeof value === 'number' ? value : Number(String(value ?? '').replace(/[^\d.-]/g, '')) || 0;
+  const amountSuggestions = !showCurrencySymbol ? [] : numericValue > 0 && numericValue < 10000
+    ? [numericValue * 1000, numericValue * 10000]
+    : numericValue <= 0 ? [100000, 500000, 1000000] : [];
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     let input = e.target.value;
@@ -116,6 +120,7 @@ export function MuiNumberInput({
   };
 
   return (
+    <>
     <TextField
       {...rest}
       fullWidth
@@ -150,6 +155,17 @@ export function MuiNumberInput({
         }
       }}
     />
+    {amountSuggestions.length > 0 && <Box sx={{ display: 'flex', gap: 0.75, mt: 0.75, flexWrap: 'wrap' }}>
+      {amountSuggestions.map(amount => <Chip
+        key={amount}
+        size="small"
+        variant="outlined"
+        label={`${new Intl.NumberFormat('vi-VN').format(amount)} ${currencySymbol}`}
+        onClick={() => { onChange(amount); setLocalText(formatDisplay(amount)); }}
+        sx={{ height: 22, fontSize: '0.72rem', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}
+      />)}
+    </Box>}
+    </>
   );
 }
 
@@ -208,7 +224,8 @@ export function MuiCurrencyInput({
 
   // Smart VND Denomination Suggestions
   const suggestions = useMemo(() => {
-    if (!showDenominations || numericVal <= 0) return [];
+    if (!showDenominations) return [];
+    if (numericVal <= 0) return [100000, 500000, 1000000];
 
     // If user typed small digits like 35, suggest 35,000, 350,000, 3,500,000
     if (numericVal < 1000) {
@@ -278,7 +295,11 @@ export function MuiCurrencyInput({
               key={amt}
               label={new Intl.NumberFormat('vi-VN').format(amt) + ' ₫'}
               size="small"
-              onClick={() => onChange(String(amt))}
+              onClick={() => {
+                const formatted = new Intl.NumberFormat('vi-VN').format(amt);
+                setLocalText(formatted);
+                onChange(String(amt));
+              }}
               variant="outlined"
               sx={{
                 fontSize: '0.72rem',

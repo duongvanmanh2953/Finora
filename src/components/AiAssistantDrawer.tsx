@@ -30,6 +30,7 @@ import { FinoraButton } from './ui/FinoraButton';
 import { AIReply } from './ai/AIReply';
 import { HorizontalScrollBox } from './common/HorizontalScrollBox';
 import { maskFinancialText } from '../utils/privacy';
+import { VoiceInputButton } from './common/VoiceInputButton';
 
 export function AiAssistantDrawer({
   open,
@@ -394,6 +395,8 @@ export function AiAssistantDrawer({
             disabled={loading}
             sx={{ fontSize: { xs: 16, sm: 13.5 }, px: 1 }}
           />
+
+          <VoiceInputButton value={input} onChange={setInput} label="Nói câu hỏi cho Tích Sản AI" />
 
           <IconButton
             color="primary"

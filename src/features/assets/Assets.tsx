@@ -40,7 +40,6 @@ import { AssetProjectionSection } from '../../components/smartLedger/AssetProjec
 import {
   calculateComprehensiveNetWorth
 } from '../../lib/investmentProjectionEngine';
-import { VIETNAMESE_ASSET_CATALOG } from '../../lib/investmentEngine';
 import { recordInvestmentSnapshot } from '../../lib/investmentHistory';
 import {
   evaluateInvestmentAndFinances,
@@ -50,13 +49,6 @@ import { RecommendationActionModal } from '../../components/investment/Recommend
 import { Sparkles, ArrowRight } from 'lucide-react';
 import type { InvestmentAsset } from '../../types';
 import type { InvestmentNote } from '../../types/smartLedger';
-
-function catalogPriceForUnit(referencePrice: number | undefined, referenceUnit: string | undefined, holdingUnit: string | undefined, isGold: boolean) {
-  if (!referencePrice || !isGold || !referenceUnit || !holdingUnit) return referencePrice;
-  if (referenceUnit.toLowerCase().includes('lượng') && holdingUnit.toLowerCase().includes('chỉ')) return Math.round(referencePrice / 10);
-  if (referenceUnit.toLowerCase().includes('chỉ') && holdingUnit.toLowerCase().includes('lượng')) return referencePrice * 10;
-  return referencePrice;
-}
 
 export default function Assets() {
   const theme = useTheme();
@@ -94,13 +86,12 @@ export default function Assets() {
             if (quote && quote.currentPrice > 0) {
               return { ...inv, currentUnitPrice: quote.currentPrice, freshness: (quote.dataStatus as any) || 'realtime', updatedAt: todayKey() };
             }
-            const catalogMatch = VIETNAMESE_ASSET_CATALOG.find(c => c.symbol.toUpperCase() === symbolKey);
-            return { ...inv, currentUnitPrice: catalogPriceForUnit(catalogMatch?.referencePrice, catalogMatch?.unit, inv.unit, inv.assetClass === 'gold') || inv.currentUnitPrice, freshness: catalogMatch ? 'reference' : inv.freshness === 'manual' ? 'manual' : 'unavailable' };
+            return inv;
           });
           return { ...d, investments, investmentSnapshots: recordInvestmentSnapshot(investments, d.investmentSnapshots, new Date().toISOString()) };
         });
       } catch {
-        notify({ message: 'Không thể đồng bộ giá lúc này. Danh sách tài sản vẫn được giữ nguyên.', severity: 'warning' });
+        notify({ message: 'Máy chủ tạm thời chưa thể cập nhật giá. Vui lòng thử lại sau.', severity: 'warning' });
       } finally {
         setRefreshing(false);
       }
@@ -207,17 +198,16 @@ export default function Assets() {
           if (quote && quote.currentPrice > 0) {
             return { ...inv, currentUnitPrice: quote.currentPrice, freshness: (quote.dataStatus as any) || 'realtime', updatedAt: todayKey() };
           }
-          const catalogMatch = VIETNAMESE_ASSET_CATALOG.find(c => c.symbol.toUpperCase() === symbolKey);
-          return { ...inv, currentUnitPrice: catalogPriceForUnit(catalogMatch?.referencePrice, catalogMatch?.unit, inv.unit, inv.assetClass === 'gold') || inv.currentUnitPrice, freshness: catalogMatch ? 'reference' : inv.freshness === 'manual' ? 'manual' : 'unavailable' };
+          return inv;
         });
         return {
           ...d,
           investments,
           investmentSnapshots: recordInvestmentSnapshot(investments, d.investmentSnapshots, new Date().toISOString())
         };
-      }, 'Đã đồng bộ giá thị trường Yahoo Finance & Sổ bộ thành công!');
+      }, 'Đã cập nhật giá thị trường thành công.');
     } catch {
-      notify({ message: 'Không thể đồng bộ giá lúc này. Danh sách tài sản vẫn được giữ nguyên.', severity: 'warning' });
+      notify({ message: 'Máy chủ tạm thời chưa thể cập nhật giá. Vui lòng thử lại sau.', severity: 'warning' });
     } finally {
       setRefreshing(false);
     }

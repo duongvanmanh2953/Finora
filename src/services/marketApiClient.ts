@@ -91,37 +91,18 @@ export class MarketApiClient {
     const s = (symbol || '').trim().toUpperCase();
     if (!s) return null;
 
+    let res: Response;
     try {
-      const res = await fetch(`${this.baseUrl}/quote/${encodeURIComponent(s)}`);
-      if (res.ok) {
-        const json = await res.json();
-        return json.data;
-      }
+      res = await fetch(`${this.baseUrl}/quote/${encodeURIComponent(s)}`);
     } catch {
-      // fallback
+      throw new Error('Máy chủ tạm thời chưa thể cập nhật giá. Vui lòng thử lại sau.');
     }
-
-    // Check local catalog fallback
-    const vnItem = VERIFIED_VN_MARKET_CATALOG.find(i => i.symbol === s);
-    if (vnItem) {
-      return {
-        symbol: vnItem.symbol,
-        currentPrice: vnItem.referencePrice,
-        change: 0,
-        changePercent: 0,
-        dayHigh: vnItem.referencePrice,
-        dayLow: vnItem.referencePrice,
-        open: vnItem.referencePrice,
-        previousClose: vnItem.referencePrice,
-        currency: vnItem.symbol === 'VANG-THEGIOI' ? 'USD' : 'VND',
-        marketTimestamp: Date.now(),
-        fetchedAt: Date.now(),
-        source: 'vietnam_catalog',
-        dataStatus: 'reference'
-      };
+    if (!res.ok) {
+      throw new Error('Máy chủ tạm thời chưa thể cập nhật giá. Vui lòng thử lại sau.');
     }
-
-    return null;
+    const json = await res.json();
+    if (!json?.data) throw new Error('Máy chủ tạm thời chưa thể cập nhật giá. Vui lòng thử lại sau.');
+    return json.data;
   }
 
   /**
@@ -136,20 +117,15 @@ export class MarketApiClient {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ symbols })
       });
-      if (res.ok) {
-        const json = await res.json();
-        return json.data || {};
-      }
+      if (!res.ok) throw new Error('quote request failed');
+      const json = await res.json();
+      const quotes = json.data || {};
+      const missing = symbols.filter(symbol => !quotes[symbol.toUpperCase()] && !quotes[`${symbol.toUpperCase()}.VN`]);
+      if (missing.length) throw new Error('quote data incomplete');
+      return quotes;
     } catch {
-      // fallback to individual fetches
+      throw new Error('Máy chủ tạm thời chưa thể cập nhật giá. Vui lòng thử lại sau.');
     }
-
-    const map: Record<string, MarketQuote> = {};
-    for (const s of symbols) {
-      const q = await this.getQuote(s);
-      if (q) map[s] = q;
-    }
-    return map;
   }
 
   public async getCandles(

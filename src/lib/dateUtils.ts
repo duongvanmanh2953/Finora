@@ -1,36 +1,22 @@
 /**
- * Finora / Tích Sản — Tiện ích định dạng ngày tháng chuẩn Việt Nam (dd/mm/yyyy)
+ * Finora / Tích Sản — Hiển thị ngày giờ theo HH:mm:ss dd/mm/yyyy.
  */
 
 export function formatVnDate(dateInput?: string | Date | number | null): string {
   if (!dateInput) return '—';
 
   try {
-    // Nếu là string dạng YYYY-MM-DD hoặc ISO string: 2026-11-13...
+    // Ngày nghiệp vụ dạng YYYY-MM-DD không có giờ được hiểu là đầu ngày.
     if (typeof dateInput === 'string') {
       const trimmed = dateInput.trim();
       const match = trimmed.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
       if (match) {
-        const year = match[1];
-        const month = match[2].padStart(2, '0');
-        const day = match[3].padStart(2, '0');
-        return `${day}/${month}/${year}`;
+        const hasTime = /T\d{2}:\d{2}/.test(trimmed);
+        if (hasTime) return formatVnDateTime(trimmed);
+        return `00:00:00 ${match[3].padStart(2, '0')}/${match[2].padStart(2, '0')}/${match[1]}`;
       }
     }
-
-    const d = typeof dateInput === 'object' && dateInput instanceof Date
-      ? dateInput
-      : new Date(dateInput);
-
-    if (isNaN(d.getTime())) {
-      return String(dateInput);
-    }
-
-    const day = String(d.getDate()).padStart(2, '0');
-    const month = String(d.getMonth() + 1).padStart(2, '0');
-    const year = d.getFullYear();
-
-    return `${day}/${month}/${year}`;
+    return formatVnDateTime(dateInput);
   } catch {
     return String(dateInput);
   }
@@ -53,8 +39,9 @@ export function formatVnDateTime(dateInput?: string | Date | number | null): str
     const year = d.getFullYear();
     const hours = String(d.getHours()).padStart(2, '0');
     const minutes = String(d.getMinutes()).padStart(2, '0');
+    const seconds = String(d.getSeconds()).padStart(2, '0');
 
-    return `${hours}:${minutes} ${day}/${month}/${year}`;
+    return `${hours}:${minutes}:${seconds} ${day}/${month}/${year}`;
   } catch {
     return String(dateInput);
   }

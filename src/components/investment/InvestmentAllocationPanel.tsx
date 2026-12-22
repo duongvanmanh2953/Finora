@@ -98,34 +98,18 @@ export function InvestmentAllocationPanel({ assets, transactions }: { assets: Ar
       }
     },
     legend: { show: false },
+    dataZoom: projectionChartData.length > 8 ? [
+      { type: 'inside', xAxisIndex: 0, zoomOnMouseWheel: true, moveOnMouseMove: true, moveOnMouseWheel: true },
+      { type: 'inside', yAxisIndex: 0, zoomOnMouseWheel: true, moveOnMouseMove: true, moveOnMouseWheel: true }
+    ] : [],
     xAxis: { type: 'category', data: projectionChartData.map(point => point.label), axisLabel: { color: chartText }, axisLine: { lineStyle: { color: chartBorder } }, axisTick: { show: false } },
     yAxis: [
       { type: 'value', name: 'Giá trị', axisLabel: { color: chartText, formatter: (value: number) => new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(value) }, splitLine: { lineStyle: { color: chartGrid } } },
       { type: 'value', name: 'Tỷ lệ', position: 'right', axisLabel: { color: chartText, formatter: (value: number) => `${value}%` }, splitLine: { show: false } }
     ],
     series: [
-      {
-        name: 'Vốn gốc', type: 'custom', xAxisIndex: 0, yAxisIndex: 0,
-        data: projectionChartData.map((point, index) => [index, point.investedValue, point.projectedValue]),
-        renderItem: (_params: any, api: any): any => {
-          const index = api.value(0);
-          const principal = Math.max(0, Number(api.value(1)) || 0);
-          const projected = Math.max(0, Number(api.value(2)) || 0);
-          const base = api.coord([index, 0]);
-          const principalTop = api.coord([index, principal]);
-          const projectedTop = api.coord([index, projected]);
-          const band = Math.min(12, api.size([1, 0])[0] * 0.18);
-          const x = base[0] - band / 2;
-          const principalHeight = Math.max(0, base[1] - principalTop[1]);
-          const pnlHeight = Math.abs(projectedTop[1] - principalTop[1]);
-          return { type: 'group', children: [
-            { type: 'rect', shape: { x, y: principalTop[1], width: band, height: principalHeight }, style: { fill: '#3977C5' } },
-            ...(pnlHeight > 0 ? [{ type: 'rect', shape: { x, y: Math.min(principalTop[1], projectedTop[1]), width: band, height: pnlHeight }, style: { fill: projected >= principal ? '#2F9B67' : '#D84444' } }] : [])
-          ] };
-        },
-        encode: { x: 0, y: [1, 2] },
-        tooltip: { show: false }
-      },
+      { name: 'Vốn gốc', type: 'bar', stack: 'portfolio', barMaxWidth: 34, data: projectionChartData.map(point => point.investedValue), itemStyle: { color: '#3977C5' } },
+      { name: 'Lãi / lỗ mô phỏng', type: 'bar', stack: 'portfolio', barMaxWidth: 34, data: projectionChartData.map(point => point.projectedValue - point.investedValue), itemStyle: { color: actualProfit >= 0 ? '#2F9B67' : '#D84444' } },
       { name: 'Tỷ lệ kỳ vọng', type: 'line', yAxisIndex: 1, data: projectionChartData.map(point => point.expectedReturnPct), smooth: 0.22, smoothMonotone: 'x', showSymbol: false, lineStyle: { color: '#3977C5', width: 2.75, cap: 'round', join: 'round' }, emphasis: { focus: 'series', scale: 1.2 } },
       { name: 'Tỷ lệ thực tế', type: 'line', yAxisIndex: 1, data: projectionChartData.map(point => point.actualReturnPct), smooth: 0.22, smoothMonotone: 'x', showSymbol: false, lineStyle: { color: '#D89B45', width: 2.75, cap: 'round', join: 'round' }, emphasis: { focus: 'series', scale: 1.2 } }
     ]
@@ -137,7 +121,7 @@ export function InvestmentAllocationPanel({ assets, transactions }: { assets: Ar
   const [period, setPeriod] = useState<ChartPeriod>('7days');
   const [selectedInsight, setSelectedInsight] = useState<string | null>(null);
   const [allocationPieOpen, setAllocationPieOpen] = useState(false);
-  const [allocationPieWidth, setAllocationPieWidth] = useState(640);
+  const [allocationPieWidth, setAllocationPieWidth] = useState(() => Math.max(260, Math.min(520, window.innerWidth - 64)));
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   useEffect(() => {
@@ -166,7 +150,7 @@ export function InvestmentAllocationPanel({ assets, transactions }: { assets: Ar
   const dividends = periodTransactions.filter(transaction => transaction.type === 'DIVIDEND_CASH' || transaction.type === 'BOND_COUPON').reduce((sum, transaction) => sum + transaction.totalAmount, 0);
   const fees = periodTransactions.reduce((sum, transaction) => sum + transaction.fee + transaction.tax, 0);
   useEffect(() => {
-    const resize = () => setAllocationPieWidth(Math.max(300, Math.min(900, window.innerWidth - 48)));
+    const resize = () => setAllocationPieWidth(Math.max(260, Math.min(520, window.innerWidth - 64)));
     resize();
     window.addEventListener('resize', resize);
     return () => window.removeEventListener('resize', resize);
@@ -558,20 +542,26 @@ export function InvestmentAllocationPanel({ assets, transactions }: { assets: Ar
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>Giá trị được lấy từ snapshot đã lưu; dòng tiền lấy từ sổ giao dịch. Không nội suy dữ liệu lịch sử chưa được ghi nhận.</Typography>
         </DialogContent>
       </Dialog>
-      <Dialog open={allocationPieOpen} onClose={() => setAllocationPieOpen(false)} fullWidth maxWidth="md">
+      <Dialog open={allocationPieOpen} onClose={() => setAllocationPieOpen(false)} fullWidth maxWidth="sm" slotProps={{ paper: { sx: { maxHeight: 'calc(100dvh - 32px)', m: 1 } } }}>
         <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
           <Box><Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Cơ cấu danh mục đầu tư</Typography><Typography variant="caption" color="text.secondary">Tỷ trọng theo giá trị hiện tại</Typography></Box>
           <IconButton aria-label="Đóng biểu đồ" onClick={() => setAllocationPieOpen(false)}><X size={18} /></IconButton>
         </DialogTitle>
-        <DialogContent dividers sx={{ display: 'grid', placeItems: 'center', minHeight: { xs: 360, sm: 560 } }}>
+        <DialogContent dividers sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', justifyItems: 'center', alignContent: 'start', gap: .5, p: { xs: 1, sm: 2 }, overflowX: 'hidden' }}>
           <PieChart
-            height={500}
+            height={300}
             width={allocationPieWidth}
             colors={classes.map((_, index) => CHART_COLORS[index % CHART_COLORS.length])}
-            series={[{ data: allocationItems.map(item => ({ id: item.id, value: item.value, label: item.label })), innerRadius: 80, outerRadius: 190, paddingAngle: 2, cornerRadius: 3, highlightScope: { fade: 'global', highlight: 'item' } }]}
+            series={[{ data: allocationItems.map(item => ({ id: item.id, value: item.value, label: item.label })), innerRadius: 52, outerRadius: 112, paddingAngle: 2, cornerRadius: 3, highlightScope: { fade: 'global', highlight: 'item' } }]}
             hideLegend
             sx={{ maxWidth: '100%', '& .MuiChartsTooltip-root': { zIndex: 2, backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', border: '1px solid var(--border-subtle)', borderRadius: 1 } }}
           />
+          <Box component="ul" aria-label="Chú giải cơ cấu danh mục đầu tư" sx={{ listStyle: 'none', p: 0, m: 0, width: '100%', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: .5 }}>
+            {allocationItems.map((item, index) => <Box component="li" key={item.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: .5, p: .6, minWidth: 0, borderRadius: 1, bgcolor: 'action.hover' }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, minWidth: 0 }}><Box sx={{ width: 10, height: 10, flexShrink: 0, borderRadius: '2px', bgcolor: CHART_COLORS[index % CHART_COLORS.length] }} /><Typography variant="body2" noWrap title={item.label}>{item.label}</Typography></Box>
+              <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>{(item.value / totalValue * 100).toFixed(1)}% · {balanceVisible ? money(item.value) : '••••••'}</Typography>
+            </Box>)}
+          </Box>
         </DialogContent>
       </Dialog>
     </Card>

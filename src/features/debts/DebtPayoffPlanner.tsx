@@ -93,7 +93,8 @@ export function DebtPayoffPlanner({ debts }: { debts: Debt[] }) {
                       // 38px bottom grid let the legend sit on top of the axis (Ox).
                       grid: { top: 24, right: 52, bottom: chartData.length > 12 ? 82 : 64, left: 64, containLabel: true },
                       dataZoom: chartData.length > 12 ? [
-                        { type: 'inside', xAxisIndex: 0, zoomOnMouseWheel: false, moveOnMouseMove: true, moveOnMouseWheel: true, filterMode: 'filter', startValue: Math.max(0, chartData.length - 12), endValue: chartData.length - 1 },
+                        { type: 'inside', xAxisIndex: 0, zoomOnMouseWheel: true, moveOnMouseMove: true, moveOnMouseWheel: true, filterMode: 'filter', startValue: Math.max(0, chartData.length - 12), endValue: chartData.length - 1 },
+                        { type: 'inside', yAxisIndex: [0, 1], zoomOnMouseWheel: true, moveOnMouseMove: true, moveOnMouseWheel: true, filterMode: 'filter' },
                         { type: 'slider', xAxisIndex: 0, height: 12, bottom: 22, showDetail: false, brushSelect: false, startValue: Math.max(0, chartData.length - 12), endValue: chartData.length - 1 }
                       ] : [],
                       tooltip: { trigger: 'axis', triggerOn: 'click', axisPointer: { type: 'shadow' }, formatter: (items: any) => {

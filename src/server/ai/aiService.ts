@@ -9,6 +9,7 @@ import { AIFinancialContextService } from './aiFinancialContextService';
 import { AIActionPlanner } from './aiActionPlanner';
 import { AIActionExecutor, type ExecutionResult } from './aiActionExecutor';
 import { money } from '../../lib/finance';
+import { formatVnDateTime } from '../../lib/dateUtils';
 import { isProUser } from '../../lib/subscription';
 
 export class AIService {
@@ -66,7 +67,7 @@ export class AIService {
           quotaUsed: todayCount,
           quotaMax: 5
         },
-        timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+        timestamp: formatVnDateTime(new Date())
       };
     }
 
@@ -87,7 +88,7 @@ export class AIService {
           type: 'action_plan',
           text: `Đã soạn **${plan.actions.length} thay đổi**. Bạn có thể chỉnh sửa và chọn các mục cần ghi trước khi xác nhận.`,
           actionPlan: plan,
-          timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+          timestamp: formatVnDateTime(new Date())
         };
       }
     }
@@ -101,7 +102,7 @@ export class AIService {
           type: 'text',
           text: await generateReply(),
           source: 'gemini',
-          timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+          timestamp: formatVnDateTime(new Date())
         };
       } catch (error) {
         providerError = error instanceof Error ? error.message : 'Không thể kết nối Gemini.';
@@ -127,7 +128,7 @@ export class AIService {
         source: 'local',
         text,
         data: overview,
-        timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+        timestamp: formatVnDateTime(new Date())
       };
     }
 
@@ -151,7 +152,7 @@ export class AIService {
         source: 'local',
         text,
         data: expense,
-        timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+        timestamp: formatVnDateTime(new Date())
       };
     }
 
@@ -177,7 +178,7 @@ export class AIService {
         source: 'local',
         text,
         data: budget,
-        timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+        timestamp: formatVnDateTime(new Date())
       };
     }
 
@@ -200,7 +201,7 @@ export class AIService {
         source: 'local',
         text,
         data: inv,
-        timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+        timestamp: formatVnDateTime(new Date())
       };
     }
 
@@ -210,7 +211,7 @@ export class AIService {
       sender: 'assistant',
       type: 'error',
       text: providerError || 'Bạn có thể hỏi về tổng quan tài chính, chi tiêu tháng này, ngân sách hoặc danh mục đầu tư.',
-      timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+      timestamp: formatVnDateTime(new Date())
     };
   }
 

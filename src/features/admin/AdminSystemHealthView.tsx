@@ -28,6 +28,7 @@ import {
 import { BaseCard, MetricCard } from '../../components/ui/CardVariants';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { FinoraButton } from '../../components/ui/FinoraButton';
+import { formatVnDateTime } from '../../lib/dateUtils';
 import { useAdminData, type AdminHealth } from './adminData';
 import { marketApiClient } from '../../services/marketApiClient';
 import type { ProviderHealth } from '../../server/marketData/types';
@@ -207,7 +208,7 @@ export function AdminSystemHealthView() {
         <BaseCard>
           <Typography variant="h6">Trạng thái và cấu hình dịch vụ</Typography>
           <Typography variant="caption" color="text.secondary">
-            Cập nhật lúc {new Date(serverHealth.timestamp).toLocaleTimeString('vi-VN')}
+            Cập nhật lúc {formatVnDateTime(serverHealth.timestamp)}
           </Typography>
           <TableContainer sx={{ mt: 1 }}>
             <Table size="small">

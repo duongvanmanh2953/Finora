@@ -37,11 +37,11 @@ import {
   ArrowDownLeft,
   ArrowUpRight
 } from 'lucide-react';
-import { format, addMonths, subMonths, parseISO } from 'date-fns';
-import { vi } from 'date-fns/locale';
+import { format, addMonths, subMonths } from 'date-fns';
 
 import { useFinance } from '../../store';
 import { money, todayKey } from '../../lib/finance';
+import { formatVnDate } from '../../lib/dateUtils';
 import { recordRecurring } from '../recurring/recordRecurring';
 import {
   generateSmartCalendar,
@@ -721,7 +721,7 @@ export function SmartCalendarView({
               <Tooltip
                 key={cell.date}
                 title={[
-                  format(parseISO(cell.date), 'dd/MM/yyyy'),
+                  formatVnDate(cell.date),
                   hasTransactions ? `${cell.transactionCount} giao dịch` : 'Chưa có giao dịch',
                   hasPending && 'Có giao dịch chờ xử lý',
                   hasRecurring && 'Có lịch định kỳ',
@@ -914,9 +914,9 @@ export function SmartCalendarView({
           onClose={() => setDetailDrawerOpen(false)}
           title={
             currentSelectedDayCell?.isToday
-              ? `Hôm nay • ${format(parseISO(currentSelectedDayCell.date), 'dd/MM/yyyy')}`
+              ? `Hôm nay • ${formatVnDate(currentSelectedDayCell.date)}`
               : currentSelectedDayCell
-              ? format(parseISO(currentSelectedDayCell.date), 'EEEE, dd/MM/yyyy', { locale: vi })
+              ? formatVnDate(currentSelectedDayCell.date)
               : 'Chi tiết ngày'
           }
           subtitle={
@@ -1307,7 +1307,7 @@ export function SmartCalendarView({
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Box>
                   <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                    {format(parseISO(currentSelectedDayCell.date), 'EEEE, dd/MM/yyyy', { locale: vi })}
+                    {formatVnDate(currentSelectedDayCell.date)}
                   </Typography>
                   <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 500 }}>
                     {currentSelectedDayCell.transactionCount} giao dịch phát sinh

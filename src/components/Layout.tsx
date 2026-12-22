@@ -923,7 +923,7 @@ export function Layout() {
                 />
               </Box>
 
-              <Box sx={{ minWidth: 0, overflow: 'hidden', display: 'block' }}>
+              <Box sx={{ minWidth: 0, overflow: 'hidden', display: { xs: 'none', sm: 'block' } }}>
                 <div className="topbar-title">{title}</div>
               </Box>
             </div>
@@ -1029,6 +1029,7 @@ export function Layout() {
                   size="small"
                   onClick={handleTogglePro}
                   sx={{
+                    display: { xs: 'none', sm: 'inline-flex' },
                     width: 36,
                     height: 36,
                     minWidth: 36,

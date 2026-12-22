@@ -40,6 +40,7 @@ import {
 } from '@mui/material';
 
 import { useFinance } from '../../store';
+import { formatVnDate as formatDateTime } from '../../lib/dateUtils';
 import {
   downloadCsv,
   formatPercent,
@@ -66,13 +67,9 @@ import { FinancialPlanningSuite } from './FinancialPlanningSuite';
 
 type Period = ChartPeriod;
 
-// Helpers to format Vietnamese dd/MM/yyyy standard dates
+// Keep report dates in the same visible date-time format as the rest of Finora.
 const formatVnDate = (isoStr: string) => {
-  try {
-    return format(parseISO(isoStr), 'dd/MM/yyyy');
-  } catch {
-    return isoStr;
-  }
+  return formatDateTime(isoStr);
 };
 
 const formatVnMonth = (isoStr: string) => {
@@ -275,7 +272,6 @@ export default function Reports() {
     _isFullscreen = false
   ) => {
     const renderedHeight = unifiedTrend.length ? chartHeight : (isCompactViewport ? 140 : 180);
-    const visiblePoints = isCompactViewport ? 7 : 12;
     const chartOption: EChartsOption = {
       animationDuration: 250,
       color: ['#168AAD', '#E07A1F'],
@@ -314,9 +310,10 @@ export default function Reports() {
         axisLine: { lineStyle: { color: theme.palette.divider } },
         axisLabel: { color: theme.palette.text.secondary, fontSize: isCompactViewport ? 10 : 11, hideOverlap: true }
       },
-      dataZoom: unifiedTrend.length > visiblePoints ? [
-        { type: 'inside', xAxisIndex: 0, zoomOnMouseWheel: false, moveOnMouseMove: true, moveOnMouseWheel: true, filterMode: 'filter', startValue: Math.max(0, unifiedTrend.length - visiblePoints), endValue: unifiedTrend.length - 1 },
-        { type: 'slider', xAxisIndex: 0, height: 12, bottom: 2, showDetail: false, brushSelect: false, startValue: Math.max(0, unifiedTrend.length - visiblePoints), endValue: unifiedTrend.length - 1 }
+      // Keep chart navigation gesture based; the slider handle was misleading here.
+      dataZoom: unifiedTrend.length > 1 ? [
+        { type: 'inside', xAxisIndex: 0, zoomOnMouseWheel: true, moveOnMouseMove: true, moveOnMouseWheel: true, filterMode: 'filter' },
+        { type: 'inside', yAxisIndex: 0, zoomOnMouseWheel: true, moveOnMouseMove: true, moveOnMouseWheel: true, filterMode: 'filter' }
       ] : [],
       yAxis: [{
         type: 'value',

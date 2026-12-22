@@ -31,6 +31,7 @@ import { AIReply } from './ai/AIReply';
 import { HorizontalScrollBox } from './common/HorizontalScrollBox';
 import { maskFinancialText } from '../utils/privacy';
 import { VoiceInputButton } from './common/VoiceInputButton';
+import { formatVnDateTime } from '../lib/dateUtils';
 
 export function AiAssistantDrawer({
   open,
@@ -76,7 +77,7 @@ export function AiAssistantDrawer({
       sender: 'user',
       type: 'text',
       text: textToSend,
-      timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+      timestamp: formatVnDateTime(new Date())
     };
 
     setMessages(prev => [...prev, userMsg]);
@@ -94,7 +95,7 @@ export function AiAssistantDrawer({
           sender: 'assistant',
           type: 'error',
           text: `Đã xảy ra lỗi khi xử lý: ${err?.message || 'Không thể kết nối đến máy chủ AI'}`,
-          timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+          timestamp: formatVnDateTime(new Date())
         }
       ]);
     } finally {
@@ -119,7 +120,7 @@ export function AiAssistantDrawer({
             type: 'action_result',
             text: `### Kết quả ghi sổ\n\n${result.summaryText}\n\n` +
               result.results.map(r => `• [${r.status === 'success' ? 'THÀNH CÔNG' : 'THẤT BẠI'}]: ${r.message}`).join('\n'),
-            timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+            timestamp: formatVnDateTime(new Date())
           }
         ]);
       }
@@ -131,7 +132,7 @@ export function AiAssistantDrawer({
           sender: 'assistant',
           type: 'error',
           text: `Không thể áp dụng hành động vào Sổ cái: ${err?.message}`,
-          timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+          timestamp: formatVnDateTime(new Date())
         }
       ]);
     } finally {

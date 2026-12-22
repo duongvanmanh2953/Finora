@@ -108,7 +108,8 @@ export function AssetProjectionSection({
             data: ['Vốn tự tích lũy', 'Kịch bản Thận trọng', `Kịch bản Cơ sở (${expectedRate}%)`, 'Kịch bản Tích cực', 'Sức mua sau lạm phát']
           },
           dataZoom: chartData.length > 8 ? [
-            { type: 'inside', xAxisIndex: 0, zoomOnMouseWheel: false, moveOnMouseMove: true, moveOnMouseWheel: true, filterMode: 'filter', startValue: Math.max(0, chartData.length - 8), endValue: chartData.length - 1 },
+            { type: 'inside', xAxisIndex: 0, zoomOnMouseWheel: true, moveOnMouseMove: true, moveOnMouseWheel: true, filterMode: 'filter', startValue: Math.max(0, chartData.length - 8), endValue: chartData.length - 1 },
+            { type: 'inside', yAxisIndex: 0, zoomOnMouseWheel: true, moveOnMouseMove: true, moveOnMouseWheel: true, filterMode: 'filter' },
             { type: 'slider', xAxisIndex: 0, height: 10, bottom: 24, showDetail: false, brushSelect: false, startValue: Math.max(0, chartData.length - 8), endValue: chartData.length - 1 }
           ] : [],
           xAxis: { type: 'category', data: chartData.map(point => point.name), axisLabel: { color: chartText, hideOverlap: true }, axisLine: { lineStyle: { color: chartBorder } }, axisTick: { show: false } },

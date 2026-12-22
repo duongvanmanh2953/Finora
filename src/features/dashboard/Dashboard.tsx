@@ -64,6 +64,7 @@ import {
 } from 'recharts';
 
 import { useFinance } from '../../store';
+import { formatVnDate } from '../../lib/dateUtils';
 import {
   balance,
   budgetSpent,
@@ -305,7 +306,7 @@ export default function Dashboard() {
         ? format(parseISO(t.date), 'dd/MM')
         : isYearAggregate ? t.date.slice(0, 4) : format(parseISO(t.date.slice(0, 7) + '-01'), 'MM/yyyy');
       const full = isDayAggregate
-        ? format(parseISO(t.date), 'dd/MM/yyyy')
+        ? formatVnDate(t.date)
         : isYearAggregate ? `Năm ${t.date.slice(0, 4)}` : `Tháng ${format(parseISO(t.date.slice(0, 7) + '-01'), 'MM/yyyy')}`;
 
       const row = map.get(groupKey) || {
@@ -330,7 +331,7 @@ export default function Dashboard() {
         key,
         date: key,
         displayDate: isDayAggregate ? format(cursor, 'dd/MM') : isYearAggregate ? format(cursor, 'yyyy') : format(cursor, 'MM/yyyy'),
-        fullDate: isDayAggregate ? format(cursor, 'dd/MM/yyyy') : isYearAggregate ? `Năm ${format(cursor, 'yyyy')}` : `Tháng ${format(cursor, 'MM/yyyy')}`,
+        fullDate: isDayAggregate ? formatVnDate(cursor) : isYearAggregate ? `Năm ${format(cursor, 'yyyy')}` : `Tháng ${format(cursor, 'MM/yyyy')}`,
         income: 0,
         expense: 0,
         net: 0
@@ -1917,18 +1918,18 @@ export default function Dashboard() {
             <Box
               sx={{
                 display: 'grid',
-                gridTemplateColumns: { xs: '1fr', md: '1.2fr 1fr' },
-                gap: { xs: 2, md: 3 },
+                gridTemplateColumns: { xs: 'minmax(0, 0.9fr) minmax(0, 1.1fr)', md: '1.2fr 1fr' },
+                gap: { xs: 1, md: 3 },
                 height: '100%',
                 minHeight: height,
                 width: '100%',
                 alignItems: 'center'
               }}
             >
-              <Box sx={{ width: '100%', height: '100%', minHeight: { xs: 260, sm: 360 }, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <Box sx={{ width: '100%', height: '100%', minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <RechartsPieChart>
-                    <Pie data={expenseCategories} dataKey="value" nameKey="name" innerRadius={80} outerRadius={130} paddingAngle={3}>
+                    <Pie data={expenseCategories} dataKey="value" nameKey="name" innerRadius="48%" outerRadius="76%" paddingAngle={3}>
                       {expenseCategories.map((entry, index) => (
                         <Cell key={`cell-${index}`} fill={entry.color} />
                       ))}
@@ -1936,14 +1937,14 @@ export default function Dashboard() {
                   </RechartsPieChart>
                 </ResponsiveContainer>
               </Box>
-              <Box sx={{ display: 'grid', gap: 1.25, maxHeight: height, overflowY: 'auto', p: 0.5 }}>
+              <Box sx={{ display: 'grid', alignContent: 'center', gap: { xs: 0.5, sm: 0.75 }, minHeight: 0, overflow: 'hidden', p: 0.25 }}>
                 {expenseCategories.map((c, i) => (
-                  <Box key={c.name} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', p: 1, borderRadius: '8px', bgcolor: 'action.hover' }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                      <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: c.color }} />
-                      <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.85rem' }}>{i + 1}. {c.name}</Typography>
+                  <Box key={c.name} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 0.5, px: { xs: 0.7, sm: 1 }, py: { xs: 0.55, sm: 0.8 }, borderRadius: '8px', bgcolor: 'action.hover', minWidth: 0 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.6, minWidth: 0 }}>
+                      <Box sx={{ width: 8, height: 8, flex: '0 0 auto', borderRadius: '50%', bgcolor: c.color }} />
+                      <Typography variant="body2" sx={{ fontWeight: 600, fontSize: { xs: '0.68rem', sm: '0.85rem' }, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{i + 1}. {c.name}</Typography>
                     </Box>
-                    <Typography variant="subtitle2" sx={{ fontWeight: 600, fontSize: '0.88rem' }}>{mask(money(c.value))}</Typography>
+                    <Typography variant="subtitle2" sx={{ flex: '0 0 auto', fontWeight: 600, fontSize: { xs: '0.68rem', sm: '0.88rem' }, whiteSpace: 'nowrap' }}>{mask(money(c.value))}</Typography>
                   </Box>
                 ))}
               </Box>

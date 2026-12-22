@@ -380,7 +380,7 @@ export default function Savings() {
       accountId: goalAccountId,
       date: interestDate,
       method: 'Lãi tiền gửi',
-      note: `Lãi thực nhận cho khoản góp ${existingContribution.date}`,
+      note: `Lãi thực nhận cho khoản góp ${dateLabel(existingContribution.date)}`,
       status: 'completed',
       incomeSourceType: 'investment_yield'
     };

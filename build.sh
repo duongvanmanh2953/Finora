@@ -412,26 +412,26 @@ print_header
 if [ -z "$TARGET_MODE" ]; then
   if [ -t 0 ]; then
     echo -e "${C_BOLD}Vui lòng chọn mục tiêu muốn build:${C_RESET}"
-    echo "  [1] Build Android App (.APK)"
-    echo "  [2] Build & Khởi chạy Web (Docker Container)"
-    echo "  [3] Build cả hai (Android App + Web Docker) [Mặc định]"
+    echo "  [1] Build & khởi chạy Web (Docker) [Mặc định]"
+    echo "  [2] Build Android App (.APK)"
+    echo "  [3] Build cả hai (Android App + Web Docker)"
     echo "  [4] Chỉ build Web Frontend tĩnh (pnpm build -> dist/)"
     echo "  [0] Thoát"
     echo ""
-    read -r -p "Nhập lựa chọn của bạn [1-4] (Mặc định: 3): " USER_CHOICE
-    USER_CHOICE="${USER_CHOICE:-3}"
+    read -r -p "Nhập lựa chọn của bạn [1-4] (Mặc định: 1): " USER_CHOICE
+    USER_CHOICE="${USER_CHOICE:-1}"
 
     case "$USER_CHOICE" in
-      1) TARGET_MODE="app" ;;
-      2) TARGET_MODE="web" ;;
+      1) TARGET_MODE="web" ;;
+      2) TARGET_MODE="app" ;;
       3) TARGET_MODE="all" ;;
       4) TARGET_MODE="dist" ;;
       0) echo "Đã hủy bỏ."; exit 0 ;;
       *) echo -e "${C_RED}Lựa chọn không hợp lệ.${C_RESET}"; exit 1 ;;
     esac
   else
-    # Môi trường non-interactive (CI/CD hoặc script gọi) mặc định build cả hai
-    TARGET_MODE="all"
+    # Môi trường non-interactive (CI/CD hoặc script gọi) mặc định build web
+    TARGET_MODE="web"
   fi
 fi
 

@@ -24,7 +24,7 @@ interface State {
   pricingFeature: string | undefined;
   networkState: NetworkState;
   pendingCount: number;
-  syncNow: () => Promise<void>;
+  syncNow: () => Promise<{ synced: number; failed: number; conflicts: number; requiresPlan: number }>;
   load: () => Promise<void>;
   update: (fn: (data: FinanceData) => FinanceData, toastMessage?: string) => Promise<boolean>;
   undo: () => Promise<void>;
@@ -89,7 +89,7 @@ export const useFinance = create<State>((set, get) => {
 
     syncNow: async () => {
       const current = get().data;
-      if (!current?.user?.id) return;
+      if (!current?.user?.id) return { synced: 0, failed: 0, conflicts: 0, requiresPlan: 0 };
       const userId = current.user.id;
       get().notify({ message: 'Đang đồng bộ dữ liệu...', severity: 'info' });
       const result = await outboxManager.syncOutbox(userId, getAuthToken());
@@ -101,6 +101,7 @@ export const useFinance = create<State>((set, get) => {
         get().notify({ message: 'Dữ liệu đã được đồng bộ mới nhất', severity: 'info' });
       }
       await get().load();
+      return result;
     },
 
     load: async () => {

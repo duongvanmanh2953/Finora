@@ -1,12 +1,13 @@
-import { useState, useMemo, useEffect, useRef } from 'react';
+import { ResponsiveTabs } from '../../components/ui/ResponsiveTabs';
+import { useState, useMemo, useEffect, useRef, type FormEvent } from 'react';
 import { PrivateAmount } from '../../components/common/PrivateAmount';
 import {
   Box,
   Button,
   Card,
-  Tabs,
   Tab,
   Chip,
+  Checkbox,
   Table,
   TableBody,
   TableCell,
@@ -16,12 +17,22 @@ import {
   TablePagination,
   Typography,
   useTheme,
-  IconButton
+  IconButton,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  TextField,
+  FormControl,
+  InputLabel,
+  MenuItem,
+  Select
 } from '@mui/material';
 import {
   RefreshCw,
   Plus,
-  Trash2
+  Trash2,
+  Pencil
 } from 'lucide-react';
 
 import { useFinance } from '../../store';
@@ -46,9 +57,17 @@ import {
   type AdvisoryRecommendation
 } from '../../lib/investmentAdvisoryEngine';
 import { RecommendationActionModal } from '../../components/investment/RecommendationActionModal';
+import { ChartPeriodFilter, type ChartPeriod } from '../../components/charts/ChartPeriodFilter';
+import { MuiDatePicker } from '../../components/mui/MuiInputs';
 import { Sparkles, ArrowRight } from 'lucide-react';
-import type { InvestmentAsset } from '../../types';
+import type { InvestmentAsset, InvestmentTransaction } from '../../types';
 import type { InvestmentNote } from '../../types/smartLedger';
+
+const isMarketPriced = (asset: InvestmentAsset) => ['stock', 'currency', 'gold'].includes(asset.assetClass);
+const quoteForAsset = (quotes: Record<string, { currentPrice: number; dataStatus?: string; source?: string }>, symbol: string) => {
+  const key = symbol.toUpperCase();
+  return quotes[key] || quotes[`${key}.VN`];
+};
 
 export default function Assets() {
   const theme = useTheme();
@@ -58,13 +77,30 @@ export default function Assets() {
   const [editingInvestment, setEditingInvestment] = useState<InvestmentAsset | InvestmentNote | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [reloading, setReloading] = useState(false);
-  const [activeTab, setActiveTab] = useState<'positions' | 'ledger' | 'transactions' | 'performance' | 'projection'>('positions');
+  // Open on portfolio analytics so the charts described by this page are visible immediately.
+  const [activeTab, setActiveTab] = useState<'positions' | 'ledger' | 'transactions' | 'performance' | 'projection'>('performance');
   const [showQuickForm, setShowQuickForm] = useState(false);
   const [txPage, setTxPage] = useState(0);
   const [txRowsPerPage, setTxRowsPerPage] = useState(10);
   const [deleting, setDeleting] = useState<InvestmentAsset | null>(null);
   const [deletingTx, setDeletingTx] = useState<any | null>(null);
+  const [editingTx, setEditingTx] = useState<InvestmentTransaction | null>(null);
   const [selectedRec, setSelectedRec] = useState<AdvisoryRecommendation | null>(null);
+  const [chartPeriod, setChartPeriod] = useState<ChartPeriod>('12months');
+  const filterTo = todayKey();
+  const filterFrom = useMemo(() => {
+    const from = new Date();
+    const amount: Partial<Record<ChartPeriod, number>> = { '7days': 6, '30days': 29 };
+    if (chartPeriod === '7days' || chartPeriod === '30days') from.setDate(from.getDate() - (amount[chartPeriod] || 0));
+    else if (chartPeriod === '3months') from.setMonth(from.getMonth() - 3);
+    else if (chartPeriod === '6months') from.setMonth(from.getMonth() - 6);
+    else if (chartPeriod === '12months') from.setFullYear(from.getFullYear() - 1);
+    else if (chartPeriod === '5years') from.setFullYear(from.getFullYear() - 5);
+    else from.setFullYear(from.getFullYear() - 10);
+    return new Intl.DateTimeFormat('sv-SE').format(from);
+  }, [chartPeriod]);
+  const [filterAssetIds, setFilterAssetIds] = useState<string[]>([]);
+  useEffect(() => { setTxPage(0); }, [filterFrom, filterAssetIds]);
   const autoSyncStarted = useRef(false);
 
   useEffect(() => {
@@ -75,12 +111,15 @@ export default function Assets() {
     setRefreshing(true);
     void (async () => {
       try {
-        const symbols = latestInvestments.filter(inv => inv.assetClass === 'stock' || inv.assetClass === 'currency' || inv.assetClass === 'gold').map(inv => inv.symbol.toUpperCase());
+        const symbols = [...new Set(latestInvestments.filter(isMarketPriced).map(inv => inv.symbol.toUpperCase()))];
+        if (!symbols.length) return;
         const quotesMap = await marketApiClient.getQuotes(symbols);
+        const refreshedCount = latestInvestments.filter(inv => isMarketPriced(inv) && (quoteForAsset(quotesMap, inv.symbol)?.currentPrice || 0) > 0).length;
+        if (!refreshedCount) return;
         await update(d => {
           const investments = (d.investments || []).map(inv => {
-            const symbolKey = inv.symbol.toUpperCase();
-            const quote = quotesMap[symbolKey] || quotesMap[`${symbolKey}.VN`];
+            if (!isMarketPriced(inv)) return inv;
+            const quote = quoteForAsset(quotesMap, inv.symbol);
             if (quote && quote.currentPrice > 0) {
               return { ...inv, currentUnitPrice: quote.currentPrice, freshness: (quote.dataStatus as any) || 'realtime', priceSource: quote.source === 'igold' ? 'iGold' : quote.source, updatedAt: todayKey() };
             }
@@ -113,6 +152,50 @@ export default function Assets() {
     setDeletingTx(null);
   };
 
+  const handleSaveInvestmentTx = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!editingTx) return;
+    const form = new FormData(event.currentTarget);
+    const quantity = Number(form.get('quantity'));
+    const unitPrice = Number(form.get('unitPrice'));
+    const fee = Number(form.get('fee'));
+    const tax = Number(form.get('tax'));
+    const date = String(form.get('date') || '');
+    const note = String(form.get('note') || '').trim();
+    const realizedRaw = String(form.get('realizedPnL') || '').trim();
+    const realizedPnL = realizedRaw === '' ? undefined : Number(realizedRaw);
+    if (!date || !Number.isFinite(quantity) || quantity <= 0 || !Number.isFinite(unitPrice) || unitPrice < 0 || !Number.isFinite(fee) || fee < 0 || !Number.isFinite(tax) || tax < 0 || (realizedPnL !== undefined && !Number.isFinite(realizedPnL))) {
+      notify({ message: 'Kiểm tra ngày, số lượng, đơn giá, phí, thuế và lãi/lỗ đã chốt.', severity: 'error' });
+      return;
+    }
+    const totalAmount = quantity * unitPrice;
+    if (editingTx.type === 'BUY') {
+      const asset = (data?.investments || []).find(item => item.id === editingTx.assetId);
+      if (asset && (asset.quantity + quantity - editingTx.quantity < 0 || asset.totalCostBasis + totalAmount - editingTx.totalAmount < 0)) {
+        notify({ message: 'Không thể giảm lệnh này dưới số lượng hoặc vốn gốc hiện có của vị thế.', severity: 'error' });
+        return;
+      }
+    }
+    const saved = await update(d => {
+      const nextTx: InvestmentTransaction = { ...editingTx, date, quantity, unitPrice, totalAmount, fee, tax, realizedPnL, note: note || undefined };
+      const investments = (d.investments || []).map(asset => {
+        if (editingTx.type !== 'BUY' || asset.id !== editingTx.assetId) return asset;
+        return {
+          ...asset,
+          quantity: Math.max(0, asset.quantity + quantity - editingTx.quantity),
+          totalCostBasis: Math.max(0, asset.totalCostBasis + totalAmount - editingTx.totalAmount),
+          updatedAt: todayKey()
+        };
+      });
+      return {
+        ...d,
+        investmentTransactions: (d.investmentTransactions || []).map(tx => tx.id === editingTx.id ? nextTx : tx),
+        ...(editingTx.type === 'BUY' ? { investments, investmentSnapshots: recordInvestmentSnapshot(investments, d.investmentSnapshots, new Date().toISOString()) } : {})
+      };
+    }, 'Đã cập nhật lệnh đầu tư.');
+    if (saved) setEditingTx(null);
+  };
+
   if (!data) return null;
 
   const notes = useMemo(() => {
@@ -137,6 +220,13 @@ export default function Assets() {
   const hideRiskyAssets = Boolean(data.hideRiskyAssetsGlobal);
   const investments = data.investments || [];
   const investmentTransactions = data.investmentTransactions || [];
+  const scopedInvestments = useMemo(() => filterAssetIds.length ? investments.filter(asset => filterAssetIds.includes(asset.id)) : investments, [investments, filterAssetIds]);
+  const scopedTransactions = useMemo(() => investmentTransactions.filter(tx =>
+    (!filterAssetIds.length || filterAssetIds.includes(tx.assetId)) && tx.date.slice(0, 10) >= filterFrom && tx.date.slice(0, 10) <= filterTo
+  ), [investmentTransactions, filterAssetIds, filterFrom, filterTo]);
+  const selectedAssetTransactions = useMemo(() => investmentTransactions.filter(tx =>
+    !filterAssetIds.length || filterAssetIds.includes(tx.assetId)
+  ), [investmentTransactions, filterAssetIds]);
 
   // Tính toán Tổng tài sản, Tài sản ròng & Cơ cấu rủi ro chuẩn Fintech
   const totalCashBalance = useMemo(() => {
@@ -185,12 +275,22 @@ export default function Assets() {
     try {
       // Read the latest store snapshot: this may run immediately after an asset was added.
       const latestInvestments = useFinance.getState().data?.investments || [];
-      const symbols = latestInvestments.filter(inv => inv.assetClass === 'stock' || inv.assetClass === 'currency' || inv.assetClass === 'gold').map(inv => inv.symbol.toUpperCase());
+      const marketAssets = latestInvestments.filter(isMarketPriced);
+      const symbols = [...new Set(marketAssets.map(inv => inv.symbol.toUpperCase()))];
+      if (!symbols.length) {
+        notify({ message: 'Danh mục hiện không có mã hỗ trợ đồng bộ giá thị trường.', severity: 'info' });
+        return;
+      }
       const quotesMap = await marketApiClient.getQuotes(symbols);
+      const updatedSymbols = new Set(marketAssets.filter(inv => (quoteForAsset(quotesMap, inv.symbol)?.currentPrice || 0) > 0).map(inv => inv.symbol.toUpperCase()));
+      if (!updatedSymbols.size) {
+        notify({ message: `Chưa lấy được giá mới cho ${symbols.length} mã. Giá hiện tại được giữ nguyên; hãy thử lại sau.`, severity: 'warning' });
+        return;
+      }
       await update(d => {
         const investments = (d.investments || []).map(inv => {
-          const symbolKey = inv.symbol.toUpperCase();
-          const quote = quotesMap[symbolKey] || quotesMap[`${symbolKey}.VN`];
+          if (!isMarketPriced(inv)) return inv;
+          const quote = quoteForAsset(quotesMap, inv.symbol);
           if (quote && quote.currentPrice > 0) {
             return { ...inv, currentUnitPrice: quote.currentPrice, freshness: (quote.dataStatus as any) || 'realtime', priceSource: quote.source === 'igold' ? 'iGold' : quote.source, updatedAt: todayKey() };
           }
@@ -201,7 +301,9 @@ export default function Assets() {
           investments,
           investmentSnapshots: recordInvestmentSnapshot(investments, d.investmentSnapshots, new Date().toISOString())
         };
-      }, 'Đã cập nhật giá thị trường thành công.');
+      }, updatedSymbols.size === symbols.length
+        ? `Đã cập nhật giá ${updatedSymbols.size}/${symbols.length} mã.`
+        : `Đã cập nhật giá ${updatedSymbols.size}/${symbols.length} mã; các mã còn lại chưa có báo giá mới.`);
     } catch {
       notify({ message: 'Máy chủ tạm thời chưa thể cập nhật giá. Vui lòng thử lại sau.', severity: 'warning' });
     } finally {
@@ -249,6 +351,7 @@ export default function Assets() {
               variant="outlined"
               startIcon={<RefreshCw size={15} className={refreshing ? 'spin' : ''} />}
               onClick={handleRefreshMarketPrices}
+              disabled={refreshing}
               size="small"
               sx={{ borderRadius: '6px', textTransform: 'none', fontWeight: 600, whiteSpace: 'nowrap' }}
             >
@@ -287,6 +390,26 @@ export default function Assets() {
         />
       </Box>
 
+      {(activeTab === 'transactions' || activeTab === 'performance' || activeTab === 'projection') && <Card variant="outlined" sx={{ px: { xs: 1.5, sm: 2 }, py: 1.5, borderRadius: 2, backgroundImage: 'none' }}>
+        <Box sx={{ display: 'flex', alignItems: { xs: 'stretch', md: 'center' }, justifyContent: 'space-between', gap: 1.5, flexDirection: { xs: 'column', md: 'row' } }}>
+          <Box sx={{ minWidth: 0 }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: .25 }}>Phạm vi biểu đồ</Typography>
+            <Typography variant="caption" color="text.secondary">Chọn giai đoạn lịch sử và tài sản cần đối chiếu.</Typography>
+          </Box>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'minmax(150px, 190px) minmax(220px, 320px)' }, gap: 1, width: { xs: '100%', md: 'auto' } }}>
+            <ChartPeriodFilter value={chartPeriod} onChange={setChartPeriod} label="Giai đoạn lịch sử" />
+            <FormControl size="small" fullWidth>
+          <InputLabel id="assets-global-scope-label">Tài sản áp dụng</InputLabel>
+          <Select labelId="assets-global-scope-label" multiple value={filterAssetIds} label="Tài sản áp dụng" renderValue={value => value.length ? `${value.length} tài sản` : `Tất cả tài sản (${investments.length})`}
+            onChange={event => { const raw = event.target.value; const value = typeof raw === 'string' ? raw.split(',') : raw as string[]; setFilterAssetIds(value.includes('__all__') ? [] : value); }}>
+            <MenuItem value="__all__"><Checkbox size="small" checked={!filterAssetIds.length} />Tất cả tài sản ({investments.length})</MenuItem>
+            {investments.map(asset => <MenuItem key={asset.id} value={asset.id}><Checkbox size="small" checked={filterAssetIds.includes(asset.id)} />{asset.symbol} · {asset.name}</MenuItem>)}
+          </Select>
+        </FormControl>
+          </Box>
+        </Box>
+      </Card>}
+
       {/* 3. Navigation Tabs */}
       <Box
         id="tour-asset-tabs"
@@ -296,7 +419,7 @@ export default function Assets() {
           pb: 0.5
         }}
       >
-        <Tabs
+        <ResponsiveTabs
           value={activeTab}
           onChange={(_, v) => { setActiveTab(v); setTxPage(0); }}
           variant="scrollable"
@@ -309,12 +432,12 @@ export default function Assets() {
             }
           }}
         >
-          <Tab value="positions" label={`Đầu tư · Vị thế (${investments.length})`} />
+          <Tab value="positions" label={`Đầu tư · Vị thế (${scopedInvestments.length})`} />
           <Tab value="ledger" label={`Tài sản khác · Vốn & thu hồi (${notes.length})`} />
-          <Tab value="transactions" label={`Lệnh đầu tư (${investmentTransactions.length})`} />
+          <Tab value="transactions" label={`Lệnh đầu tư (${scopedTransactions.length})`} />
           <Tab value="performance" label="Hiệu quả danh mục" />
           <Tab value="projection" label="Dự báo tài sản" />
-        </Tabs>
+        </ResponsiveTabs>
       </Box>
 
       {/* TAB 1: VỊ THẾ DANH MỤC ĐẦU TƯ CHỨNG KHOÁN / VÀNG / CRYPTO */}
@@ -419,6 +542,7 @@ export default function Assets() {
             </Button>
           </Box>
           <UnifiedPortfolioDashboard
+            assets={scopedInvestments}
             onOpenAddModal={() => { setEditingInvestment(null); setOpenAddModal(true); }}
             onOpenOrderModal={() => { setEditingInvestment(null); setOpenAddModal(true); }}
             onEditAsset={(asset) => { setEditingInvestment(asset); setOpenAddModal(true); }}
@@ -474,8 +598,8 @@ export default function Assets() {
                 </TableRow>
               </TableHead>
               <TableBody>
-                {investmentTransactions.length > 0 ? (
-                  investmentTransactions
+                {scopedTransactions.length > 0 ? (
+                  scopedTransactions
                     .slice(txPage * txRowsPerPage, txPage * txRowsPerPage + txRowsPerPage)
                     .map(tx => (
                       <TableRow key={tx.id} hover sx={{ '& td': { py: 0.85, px: 1.25, borderBottom: '1px solid var(--border-subtle)' } }}>
@@ -505,6 +629,9 @@ export default function Assets() {
                           {tx.note || '—'}
                         </TableCell>
                         <TableCell align="right">
+                          <IconButton size="small" onClick={() => setEditingTx(tx)} title="Sửa lệnh" aria-label={`Sửa lệnh ${tx.symbol} ngày ${formatVnDate(tx.date)}`} sx={{ p: 0.5, mr: 0.5 }}>
+                            <Pencil size={14} />
+                          </IconButton>
                           <IconButton
                             size="small"
                             color="error"
@@ -532,7 +659,7 @@ export default function Assets() {
 
           <TablePagination
             component="div"
-            count={investmentTransactions.length}
+            count={scopedTransactions.length}
             page={txPage}
             onPageChange={(_, p) => setTxPage(p)}
             rowsPerPage={txRowsPerPage}
@@ -547,7 +674,7 @@ export default function Assets() {
       )}
 
       {activeTab === 'performance' && (
-        <InvestmentAllocationPanel assets={data?.investments || []} transactions={investmentTransactions} />
+        <InvestmentAllocationPanel assets={scopedInvestments} transactions={selectedAssetTransactions} startDate={filterFrom} endDate={filterTo} />
       )}
 
       {/* TAB 4: DỰ PHÓNG TÀI SẢN & TỰ DO TÀI CHÍNH (FIRE) */}
@@ -597,6 +724,27 @@ export default function Assets() {
         onConfirm={handleDeleteTx}
         onClose={() => setDeletingTx(null)}
       />
+
+      <Dialog open={Boolean(editingTx)} onClose={() => setEditingTx(null)} fullWidth maxWidth="sm">
+        <form onSubmit={handleSaveInvestmentTx}>
+          <DialogTitle>Sửa lệnh đầu tư · {editingTx?.symbol}</DialogTitle>
+          <DialogContent sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5, pt: '12px !important' }}>
+            <Typography variant="caption" color="text.secondary" sx={{ gridColumn: '1 / -1' }}>Loại lệnh và mã tài sản được giữ nguyên. Với lệnh mua, số lượng và vốn vị thế sẽ được điều chỉnh theo phần chênh lệch.</Typography>
+            <MuiDatePicker label="Ngày giao dịch" value={editingTx?.date.slice(0, 10) || todayKey()} onChange={value => { if (editingTx) setEditingTx({ ...editingTx, date: value }); }} />
+            <input type="hidden" name="date" value={editingTx?.date.slice(0, 10) || todayKey()} />
+            <TextField name="quantity" label="Số lượng" type="number" defaultValue={editingTx?.quantity} slotProps={{ htmlInput: { min: 0.00000001, step: 'any' } }} required />
+            <TextField name="unitPrice" label="Đơn giá (₫)" type="number" defaultValue={editingTx?.unitPrice} slotProps={{ htmlInput: { min: 0, step: 'any' } }} required />
+            <TextField name="fee" label="Phí (₫)" type="number" defaultValue={editingTx?.fee || 0} slotProps={{ htmlInput: { min: 0, step: 'any' } }} required />
+            <TextField name="tax" label="Thuế (₫)" type="number" defaultValue={editingTx?.tax || 0} slotProps={{ htmlInput: { min: 0, step: 'any' } }} required />
+            <TextField name="realizedPnL" label="Lãi/lỗ đã chốt (₫)" type="number" defaultValue={editingTx?.realizedPnL ?? ''} slotProps={{ htmlInput: { step: 'any' } }} />
+            <TextField name="note" label="Ghi chú" defaultValue={editingTx?.note || ''} sx={{ gridColumn: '1 / -1' }} />
+          </DialogContent>
+          <DialogActions sx={{ px: 3, pb: 2 }}>
+            <Button onClick={() => setEditingTx(null)}>Hủy</Button>
+            <Button type="submit" variant="contained">Lưu lệnh</Button>
+          </DialogActions>
+        </form>
+      </Dialog>
 
       {/* Add / Edit Investment Modal */}
       <AddInvestmentModal

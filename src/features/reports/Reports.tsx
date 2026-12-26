@@ -4,7 +4,6 @@ import {
   format,
   parseISO,
   addMonths,
-  startOfMonth,
   subDays
 } from 'date-fns';
 import {
@@ -19,6 +18,7 @@ import {
   LayoutList
 } from 'lucide-react';
 import ReactECharts from 'echarts-for-react';
+import { coloredChartTooltipRow, withFinoraChartDefaults } from '../../lib/chartUtils';
 import type { EChartsOption } from 'echarts';
 import {
   Box,
@@ -112,12 +112,12 @@ export default function Reports() {
     } else if (newPeriod === '30days') {
       setFrom(format(subDays(now, 29), 'yyyy-MM-dd'));
       setTo(format(now, 'yyyy-MM-dd'));
-    } else if (newPeriod === '3months' || newPeriod === '6months' || newPeriod === '12months' || newPeriod === '3years') {
-      const months = newPeriod === '3months' ? 3 : newPeriod === '6months' ? 6 : newPeriod === '12months' ? 12 : 36;
-      setFrom(format(startOfMonth(addMonths(now, -months + 1)), 'yyyy-MM-dd'));
+    } else if (newPeriod === '3months' || newPeriod === '6months' || newPeriod === '12months' || newPeriod === '5years') {
+      const months = newPeriod === '3months' ? 3 : newPeriod === '6months' ? 6 : newPeriod === '12months' ? 12 : 60;
+      setFrom(format(addMonths(now, -months), 'yyyy-MM-dd'));
       setTo(format(now, 'yyyy-MM-dd'));
     } else if (newPeriod === '10years') {
-      setFrom(format(new Date(now.getFullYear() - 9, 0, 1), 'yyyy-MM-dd'));
+      setFrom(format(addMonths(now, -120), 'yyyy-MM-dd'));
       setTo(format(now, 'yyyy-MM-dd'));
     }
   };
@@ -272,14 +272,14 @@ export default function Reports() {
     _isFullscreen = false
   ) => {
     const renderedHeight = unifiedTrend.length ? chartHeight : (isCompactViewport ? 140 : 180);
-    const chartOption: EChartsOption = {
+    const chartOption: EChartsOption = withFinoraChartDefaults({
       animationDuration: 250,
       color: ['#168AAD', '#E07A1F'],
       grid: { top: isCompactViewport ? 18 : 42, right: isCompactViewport ? 28 : 42, bottom: 28, left: 12, containLabel: true },
       tooltip: {
         trigger: 'axis',
         triggerOn: 'mousemove|click|mousewheel',
-        confine: false,
+        confine: true,
         hideDelay: 900,
         position: (point, _params, _dom, _rect, size) => {
           const x = Math.max(8, Math.min(point[0] + 12, size.viewSize[0] - size.contentSize[0] - 8));
@@ -297,7 +297,9 @@ export default function Reports() {
             const value = Number(point.value ?? 0);
             const isGrowth = String(point.seriesName).startsWith('Tăng trưởng');
             const display = isGrowth ? `${value > 0 ? '+' : ''}${value}%` : balanceVisible ? money(value) : '••••••';
-            return `${point.marker ?? ''}${point.seriesName}: ${display}`;
+            const seriesColor = typeof point.color === 'string' ? point.color : theme.palette.text.primary;
+            const marker = `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${seriesColor};margin-right:6px"></span>`;
+            return coloredChartTooltipRow(marker, String(point.seriesName || ''), display, seriesColor);
           });
           return [label, ...values].join('<br/>');
         }
@@ -326,7 +328,7 @@ export default function Reports() {
         { name: 'Tăng trưởng thu nhập', type: 'line', yAxisIndex: 1, smooth: true, showSymbol: true, symbolSize: 6, connectNulls: true, data: unifiedTrend.map((item, index) => index ? (unifiedTrend[index - 1].income > 0 ? Math.round((item.income - unifiedTrend[index - 1].income) / unifiedTrend[index - 1].income * 100) : item.income > 0 ? 100 : 0) : null), lineStyle: { width: 2.5 }, itemStyle: { color: '#356B8C' } },
         { name: 'Tăng trưởng chi tiêu', type: 'line', yAxisIndex: 1, smooth: true, showSymbol: true, symbolSize: 6, connectNulls: true, data: unifiedTrend.map((item, index) => index ? (unifiedTrend[index - 1].expense > 0 ? Math.round((item.expense - unifiedTrend[index - 1].expense) / unifiedTrend[index - 1].expense * 100) : item.expense > 0 ? 100 : 0) : null), lineStyle: { width: 2.5 }, itemStyle: { color: '#A84D4D' } }
       ]
-    };
+    });
     return (
       <Box sx={{ width: '100%', minWidth: 0 }}>
         {isCompactViewport && <Box role="group" aria-label="Chú giải biểu đồ" sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.25, mb: 1, px: 0.5 }}>
@@ -856,8 +858,17 @@ export default function Reports() {
             </Typography>
           </Box>
 
-          {/* Top Categories Ranking List - Card Dòng Phân Tách Rõ Ràng */}
-          <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 1.25 }}>
+          <Box sx={{ mt: 1.5, display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'minmax(190px, .85fr) minmax(0, 1.15fr)' }, alignItems: 'center', gap: 1.5 }}>
+          <Box sx={{ minWidth: 0, display: 'flex', justifyContent: 'center', position: 'relative' }}>
+            {expenseCategories.length ? <><ReactECharts notMerge lazyUpdate style={{ width: '100%', height: 280 }} option={withFinoraChartDefaults({
+              aria: { enabled: true, description: 'Tỷ trọng chi tiêu theo danh mục trong khoảng đã chọn.' },
+              tooltip: { trigger: 'item', triggerOn: 'click', confine: true, formatter: (item: any) => `${item.name}<br/><strong>${money(Number(item.value))} · ${item.percent}%</strong>` },
+              legend: { show: false },
+              series: [{ name: 'Chi tiêu', type: 'pie', radius: ['58%', '82%'], center: ['50%', '50%'], avoidLabelOverlap: true, itemStyle: { borderWidth: 0, borderColor: 'transparent' }, label: { show: false }, emphasis: { scale: true, scaleSize: 5, itemStyle: { shadowBlur: 12, shadowColor: 'rgba(0,0,0,.16)' } }, data: expenseCategories.map((item, index) => ({ name: item.name, value: item.value, itemStyle: { color: item.color || ['#355E52', '#D89B45', '#6D83A8', '#B96F64', '#8B78A8'][index % 5] } })) }]
+            } as EChartsOption)} /><Box sx={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', width: 118, textAlign: 'center', pointerEvents: 'none' }}><Typography sx={{ display: 'block', fontSize: 10, lineHeight: 1.2, color: 'text.secondary' }}>Tổng chi tiêu</Typography><Typography sx={{ display: 'block', fontSize: 12, lineHeight: 1.25, fontWeight: 700, color: 'text.primary', fontVariantNumeric: 'tabular-nums' }}>{money(expenseCategories.reduce((sum, item) => sum + item.value, 0))}</Typography></Box></> : <Typography variant="body2" color="text.secondary">Chưa có dữ liệu chi tiêu trong kỳ.</Typography>}
+          </Box>
+          {/* Top Categories Ranking List */}
+          <Box sx={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1.25 }}>
             {expenseCategories.slice(0, 5).map((c, idx) => (
               <Box
                 key={c.id}
@@ -916,6 +927,7 @@ export default function Reports() {
                 />
               </Box>
             ))}
+          </Box>
           </Box>
         </Paper>
 

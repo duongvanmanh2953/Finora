@@ -1,3 +1,4 @@
+import { ResponsiveTabs } from '../ui/ResponsiveTabs';
 import React, { useState } from 'react';
 import { PrivateAmount } from '../common/PrivateAmount';
 import {
@@ -8,7 +9,6 @@ import {
   Button,
   Box,
   Typography,
-  Tabs,
   Tab,
   TextField,
   Paper,
@@ -97,7 +97,7 @@ export const TaxAndCurrencyModal: React.FC<TaxAndCurrencyModalProps> = ({ open, 
       </DialogTitle>
 
       <Box sx={{ borderBottom: 1, borderColor: 'divider', px: 3 }}>
-        <Tabs value={tabIndex} onChange={(_, val) => setTabIndex(val)}>
+        <ResponsiveTabs value={tabIndex} onChange={(_, val) => setTabIndex(val)}>
           <Tab
             icon={<Receipt size={16} />}
             iconPosition="start"
@@ -110,7 +110,7 @@ export const TaxAndCurrencyModal: React.FC<TaxAndCurrencyModalProps> = ({ open, 
             label="Quy Đổi Đa Tiền Tệ"
             sx={{ textTransform: 'none', fontWeight: 600 }}
           />
-        </Tabs>
+        </ResponsiveTabs>
       </Box>
 
       <DialogContent sx={{ py: 2.5 }}>

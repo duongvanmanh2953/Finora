@@ -1,3 +1,4 @@
+import { recordFundPeriod } from '../../lib/fundSchedule';
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
@@ -1008,6 +1009,7 @@ class TichSanDatabase {
     if (!Array.isArray(sharedFunds) || !Array.isArray(billSplits) || sharedFunds.length > 1000 || billSplits.length > 5000) throw new Error('Dữ liệu quỹ hoặc bill không hợp lệ.');
     const nextFunds = sharedFunds as FamilyWorkspace['sharedFunds'];
     const nextBills = billSplits as FamilyWorkspace['billSplits'];
+    if (member.role !== 'owner' && JSON.stringify(nextFunds) !== JSON.stringify(workspace.sharedFunds)) throw new Error('Chỉ chủ sổ được quản lý quỹ chung.');
     const auditEvents = [
       ...auditCollectionChanges(workspace.sharedFunds, nextFunds, 'Quỹ chung'),
       ...auditCollectionChanges(workspace.billSplits, nextBills, 'Chia bill')
@@ -1016,6 +1018,24 @@ class TichSanDatabase {
     workspace.billSplits = nextBills;
     workspace.activityLog = [...(workspace.activityLog || []), ...auditEvents].slice(-2000);
     workspace.version += 1; workspace.updatedAt = new Date().toISOString();
+    this.persist();
+    return this.publicFamilyWorkspace(workspace);
+  }
+
+  public transferFamilyWorkspaceOwnership(userId: string, workspaceId: string, nextOwnerUserId: string): FamilyWorkspace {
+    this.reloadFromDiskIfNeeded();
+    const workspace = this.schema.familyWorkspaces?.[workspaceId];
+    if (!workspace || workspace.ownerUserId !== userId) throw new Error('Chỉ chủ sổ hiện tại mới được chuyển quyền chủ quỹ.');
+    if (nextOwnerUserId === userId) throw new Error('Hãy chọn một thành viên khác để bàn giao.');
+    const nextOwner = workspace.members.find(item => item.userId === nextOwnerUserId);
+    const currentOwner = workspace.members.find(item => item.userId === userId);
+    if (!nextOwner || !currentOwner) throw new Error('Người nhận bàn giao phải là thành viên của sổ chung.');
+    nextOwner.role = 'owner';
+    currentOwner.role = 'editor';
+    workspace.ownerUserId = nextOwnerUserId;
+    workspace.version += 1;
+    workspace.updatedAt = new Date().toISOString();
+    workspace.activityLog = [...(workspace.activityLog || []), { id: uid(), date: todayKey(), entityType: 'family_workspace', entityId: workspaceId, action: 'updated' as const, actor: this.schema.users[userId]?.name || this.schema.users[userId]?.email, title: 'Bàn giao quyền chủ quỹ', detail: `Đã bàn giao quyền chủ quỹ cho ${nextOwner.name}.` }].slice(-2000);
     this.persist();
     return this.publicFamilyWorkspace(workspace);
   }
@@ -1087,14 +1107,7 @@ class TichSanDatabase {
     if (!personalTransaction || personalTransaction.type !== 'expense' || personalTransaction.amount !== contribution.amount || personalTransaction.accountId !== accountId) throw new Error('Cần ghi khoản góp vào đúng tài khoản trước khi chấp thuận quỹ.');
     const paidDate = todayKey();
     const current = { ...contribution, approvalStatus: 'approved' as const, accountId, paidAt: paidDate, transactionId };
-    if (contribution.frequency === 'once') fund!.contributions = fund!.contributions.map(item => item.id === contributionId ? current : item);
-    else {
-      const nextDue = new Date(`${contribution.dueDate}T12:00:00`);
-      if (contribution.frequency === 'weekly') nextDue.setDate(nextDue.getDate() + 7);
-      else { const day = nextDue.getDate(); nextDue.setMonth(nextDue.getMonth() + 1); if (nextDue.getDate() !== day) nextDue.setDate(0); }
-      const next = { ...contribution, id: uid(), accountId, paidAt: undefined, transactionId: undefined, approvalStatus: 'approved' as const, dueDate: `${nextDue.getFullYear()}-${String(nextDue.getMonth()+1).padStart(2,'0')}-${String(nextDue.getDate()).padStart(2,'0')}` };
-      fund!.contributions = [...fund!.contributions.map(item => item.id === contributionId ? current : item), next];
-    }
+    fund!.contributions = recordFundPeriod(fund!.contributions, current);
     workspace!.version += 1; workspace!.updatedAt = new Date().toISOString(); this.persist();
     if (workspace!.ownerUserId !== userId) this.recordSharedFundCredit(workspace!.ownerUserId, contribution.fundAccountId || '', contribution.amount, transactionId, fund!.name, paidDate);
     return this.publicFamilyWorkspace(workspace!);

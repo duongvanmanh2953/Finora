@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Dialog,
@@ -10,7 +10,8 @@ import {
   Button,
   Chip,
   Alert,
-  LinearProgress
+  LinearProgress,
+  Stack
 } from '@mui/material';
 import {
   CloudUpload,
@@ -27,6 +28,7 @@ import { stashGuestMigrationData } from '../services/financeService';
 import { navigateToAuth } from '../lib/domainRouting';
 import { Confirm } from './ui';
 import type { FinanceData } from '../types';
+import { offlineStorage, type OutboxOperation } from '../lib/offline/indexedDbAdapter';
 
 interface CloudSyncModalProps {
   open: boolean;
@@ -36,10 +38,21 @@ interface CloudSyncModalProps {
 
 export function CloudSyncModal({ open, onClose, backupOnly = false }: CloudSyncModalProps) {
   const navigate = useNavigate();
-  const { data, update, notify } = useFinance();
+  const { data, update, notify, syncNow } = useFinance();
   const [syncing, setSyncing] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [syncSeverity, setSyncSeverity] = useState<'success' | 'warning' | 'error'>('success');
+  const [outboxItems, setOutboxItems] = useState<OutboxOperation[]>([]);
   const [pendingImport, setPendingImport] = useState<FinanceData | null>(null);
+
+  const refreshOutbox = async () => {
+    const userId = data?.user?.id;
+    if (userId) setOutboxItems(await offlineStorage.getOutboxOperations(userId));
+  };
+
+  useEffect(() => {
+    if (open) void refreshOutbox();
+  }, [open, data?.user?.id]);
 
   const handleClose = () => {
     setPendingImport(null);
@@ -68,16 +81,20 @@ export function CloudSyncModal({ open, onClose, backupOnly = false }: CloudSyncM
   const handleSyncToCloud = async () => {
     setSyncing(true);
     setStatusMsg(null);
-
-    // Simulate secure encrypted payload sync
-    setTimeout(() => {
-      const now = new Date();
-      const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')} - ${now.getDate()}/${now.getMonth() + 1}/${now.getFullYear()}`;
-      localStorage.setItem('finora:last_cloud_sync', timeStr);
+    try {
+      const result = await syncNow();
+      await refreshOutbox();
+      const timeStr = new Date().toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' });
+      const failedTotal = result.failed + result.conflicts + result.requiresPlan;
+      if (result.synced > 0 && failedTotal === 0) localStorage.setItem('finora:last_cloud_sync', timeStr);
+      setSyncSeverity(failedTotal > 0 ? 'warning' : 'success');
+      setStatusMsg(`Đồng bộ: ${result.synced} thành công, ${result.failed} lỗi, ${result.conflicts} xung đột, ${result.requiresPlan} mục cần gói dịch vụ.`);
+    } catch (error) {
+      setSyncSeverity('error');
+      setStatusMsg(error instanceof Error ? `Đồng bộ thất bại: ${error.message}` : 'Đồng bộ thất bại. Vui lòng thử lại.');
+    } finally {
       setSyncing(false);
-      setStatusMsg(`Đã đồng bộ ${txCount} giao dịch & ${accCount} tài khoản lên Cloud an toàn (${timeStr})`);
-      notify('Đã đồng bộ dữ liệu lên Cloud an toàn');
-    }, 1200);
+    }
   };
 
   const handleExportJson = () => {
@@ -171,7 +188,7 @@ export function CloudSyncModal({ open, onClose, backupOnly = false }: CloudSyncM
         {syncing && <LinearProgress sx={{ mb: 2, borderRadius: 1 }} />}
 
         {statusMsg && (
-          <Alert severity="success" sx={{ mb: 2, borderRadius: '4px' }}>
+          <Alert severity={syncSeverity} sx={{ mb: 2, borderRadius: '4px' }}>
             {statusMsg}
           </Alert>
         )}
@@ -306,6 +323,35 @@ export function CloudSyncModal({ open, onClose, backupOnly = false }: CloudSyncM
             >
               {syncing ? 'Đang đồng bộ...' : 'Đồng bộ lên Cloud theo yêu cầu'}
             </Button>
+
+            {outboxItems.length > 0 && (
+              <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, overflow: 'hidden' }}>
+                <Box sx={{ px: 1.5, py: 1.25, bgcolor: 'action.hover', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>Chi tiết hàng đợi đồng bộ</Typography>
+                  <Chip size="small" label={`${outboxItems.length} mục`} />
+                </Box>
+                <Stack divider={<Box sx={{ borderBottom: '1px solid', borderColor: 'divider' }} />} sx={{ maxHeight: 300, overflowY: 'auto' }}>
+                  {outboxItems.map(item => {
+                    const payload = item.payload && typeof item.payload === 'object' ? item.payload : {};
+                    const label = String(payload.name || payload.title || payload.description || `${item.entity_type} · ${item.entity_id}`);
+                    const statusLabel: Record<string, string> = { PENDING: 'Đang chờ', SYNCING: 'Đang gửi', FAILED: 'Lỗi', CONFLICT: 'Xung đột', REQUIRES_PLAN: 'Cần gói dịch vụ' };
+                    const statusColor = item.sync_status === 'CONFLICT' || item.sync_status === 'FAILED' ? 'error' : item.sync_status === 'REQUIRES_PLAN' ? 'warning' : 'default';
+                    return (
+                      <Box key={item.operation_id} sx={{ px: 1.5, py: 1.25, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: 0.75, alignItems: 'start' }}>
+                        <Box sx={{ minWidth: 0 }}>
+                          <Typography variant="body2" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{label}</Typography>
+                          <Typography variant="caption" color="text.secondary">
+                            {item.entity_type} · {item.operation_type} · {new Date(item.created_at).toLocaleString('vi-VN')}
+                          </Typography>
+                          {item.last_error && <Typography component="div" variant="caption" color="error.main" sx={{ mt: 0.25, overflowWrap: 'anywhere' }}>{item.last_error}</Typography>}
+                        </Box>
+                        <Chip size="small" color={statusColor as 'error' | 'warning' | 'default'} label={statusLabel[item.sync_status] || item.sync_status} />
+                      </Box>
+                    );
+                  })}
+                </Stack>
+              </Box>
+            )}
 
             <Box sx={{ display: 'flex', gap: 1.5 }}>
               <Button

@@ -1,3 +1,6 @@
+import { InteractiveDonut } from '../../components/charts/InteractiveDonut';
+import ReactECharts from 'echarts-for-react';
+import { chartToken, withFinoraChartDefaults } from '../../lib/chartUtils';
 import { useMemo, useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -48,20 +51,6 @@ import {
   Select,
   MenuItem
 } from '@mui/material';
-import {
-  ResponsiveContainer,
-  ComposedChart,
-  Bar,
-  Line,
-  XAxis,
-  YAxis,
-  Tooltip as RechartsTooltip,
-  CartesianGrid,
-  ReferenceLine,
-  PieChart as RechartsPieChart,
-  Pie,
-  Cell
-} from 'recharts';
 
 import { useFinance } from '../../store';
 import { formatVnDate } from '../../lib/dateUtils';
@@ -90,7 +79,6 @@ import { OnboardingSetup } from '../../components/OnboardingSetup';
 import { SmartCalendarView } from '../calendar/SmartCalendarView';
 import { HelpButton } from '../../components/HelpButton';
 import { FullscreenModal, FullscreenButton, FullscreenChartContent } from '../../components/ui/FullscreenModal';
-import { HorizontalScrollBox } from '../../components/common/HorizontalScrollBox';
 import { ChartPeriodFilter, type ChartPeriod } from '../../components/charts/ChartPeriodFilter';
 import { readPinnedOverviewModules, togglePinModuleToOverview } from '../../lib/overviewWidgets';
 import { AndroidPermissionsNotice } from '../../components/dashboard/AndroidPermissionsNotice';
@@ -132,6 +120,23 @@ export default function Dashboard() {
 
   // Cashflow chart period filter
   const [cashflowPeriod, setCashflowPeriod] = useState<CashflowPeriod>('30days');
+  const [hiddenCashflowSeries, setHiddenCashflowSeries] = useState<string[]>([]);
+  const renderCashflowChart = () => <ReactECharts style={{ height: '100%', width: '100%' }}
+    option={withFinoraChartDefaults({
+      animation: !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+      color: [chartToken('--chart-income', '#168AAD'), chartToken('--chart-expense', '#E07A1F'), chartToken('--chart-net', '#356B8C')],
+      legend: { bottom: 0, textStyle: { color: chartToken('--text-secondary', '#66736F'), fontSize: 11 }, selected: Object.fromEntries([['income', 'Thu nhập'], ['expense', 'Chi tiêu'], ['net', 'Thặng dư ròng']].map(([key, label]) => [label, !hiddenCashflowSeries.includes(key)])) },
+      grid: { left: 8, right: 12, top: 12, bottom: 42, containLabel: true },
+      tooltip: { trigger: 'axis', renderMode: 'richText', valueFormatter: value => mask(money(Number(value))) },
+      xAxis: { type: 'category', data: cashflowDataset.map(row => row.displayDate), axisTick: { show: false }, axisLabel: { color: chartToken('--text-secondary', '#66736F'), fontSize: 10 }, axisLine: { show: false } },
+      yAxis: { type: 'value', axisLabel: { formatter: (value: number) => mask(shortMoney(value)), color: chartToken('--text-secondary', '#66736F'), fontSize: 10 }, splitLine: { lineStyle: { color: chartToken('--chart-grid', '#E4E8E6'), type: 'dashed' } } },
+      series: [
+        { name: 'Thu nhập', type: 'bar', data: cashflowDataset.map(row => row.income), barMaxWidth: 18, itemStyle: { borderRadius: 4 } },
+        { name: 'Chi tiêu', type: 'bar', data: cashflowDataset.map(row => row.expense), barMaxWidth: 18, itemStyle: { borderRadius: 4 } },
+        { name: 'Thặng dư ròng', type: 'line', smooth: true, showSymbol: false, data: cashflowDataset.map(row => row.net), lineStyle: { width: 2.5 } }
+      ]
+    })}
+    onEvents={{ legendselectchanged: (event: { selected: Record<string, boolean> }) => setHiddenCashflowSeries([['income', 'Thu nhập'], ['expense', 'Chi tiêu'], ['net', 'Thặng dư ròng']].filter(([, label]) => event.selected[label] === false).map(([key]) => key)) }} />;
 
   const [fullscreenCashflowOpen, setFullscreenCashflowOpen] = useState(false);
   const [fullscreenExpenseOpen, setFullscreenExpenseOpen] = useState(false);
@@ -271,11 +276,11 @@ export default function Dashboard() {
     let from: string;
     if (cashflowPeriod === '7days') from = format(subDays(now, 6), 'yyyy-MM-dd');
     else if (cashflowPeriod === '30days') from = format(subDays(now, 29), 'yyyy-MM-dd');
-    else if (cashflowPeriod === '3months') from = format(startOfMonth(subMonths(now, 2)), 'yyyy-MM-dd');
-    else if (cashflowPeriod === '6months') from = format(startOfMonth(subMonths(now, 5)), 'yyyy-MM-dd');
-    else if (cashflowPeriod === '12months') from = format(startOfMonth(subMonths(now, 11)), 'yyyy-MM-dd');
-    else if (cashflowPeriod === '3years') from = format(startOfMonth(subMonths(now, 35)), 'yyyy-MM-dd');
-    else if (cashflowPeriod === '10years') from = format(new Date(now.getFullYear() - 9, 0, 1), 'yyyy-MM-dd');
+    else if (cashflowPeriod === '3months') from = format(subMonths(now, 3), 'yyyy-MM-dd');
+    else if (cashflowPeriod === '6months') from = format(subMonths(now, 6), 'yyyy-MM-dd');
+    else if (cashflowPeriod === '12months') from = format(subMonths(now, 12), 'yyyy-MM-dd');
+    else if (cashflowPeriod === '5years') from = format(subMonths(now, 60), 'yyyy-MM-dd');
+    else if (cashflowPeriod === '10years') from = format(subMonths(now, 120), 'yyyy-MM-dd');
     else from = format(subMonths(now, 12), 'yyyy-MM-dd');
     return { from, to };
   }, [cashflowPeriod, data.transactions]);
@@ -1072,97 +1077,23 @@ export default function Dashboard() {
             </Box>
           </Box>
 
-          {/* Composed Chart Visualization with Horizontal Scroll & Prev/Next Support */}
-          <HorizontalScrollBox buttonSize={28} scrollStep={240}>
+          {/* Composed chart scales to the available width without a separate scroll bar. */}
+          <Box sx={{ width: '100%', minWidth: 0 }}>
             <Box
               sx={{
-                // Give each day enough room to scan on phones; keep the chart
-                // inside the horizontal scroller instead of compressing bars.
-                width: { xs: Math.max(560, cashflowDataset.length * 38), sm: '100%' },
-                flexShrink: 0,
+                width: '100%',
+                flexShrink: 1,
                 minWidth: 0,
                 height: { xs: 190, sm: 240 }
               }}
             >
               {cashflowDataset.length ? (
-                <ResponsiveContainer width="100%" height="100%">
-                  <ComposedChart data={cashflowDataset} margin={{ top: 12, right: 8, left: 0, bottom: 22 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--chart-grid)" />
-                    <XAxis
-                      dataKey="displayDate"
-                      stroke="var(--text-secondary)"
-                      fontSize={10}
-                      tick={{ fill: 'var(--text-secondary)', fontWeight: 600 }}
-                      minTickGap={22}
-                      tickMargin={8}
-                      tickLine={false}
-                      axisLine={{ stroke: 'var(--border-subtle)' }}
-                    />
-                    <YAxis
-                      stroke="var(--text-secondary)"
-                      fontSize={10}
-                      tick={{ fill: 'var(--text-secondary)', fontWeight: 600 }}
-                      tickLine={false}
-                      axisLine={false}
-                      tickFormatter={val => mask(shortMoney(val))}
-                      tickMargin={8}
-                      width={48}
-                    />
-                    <ReferenceLine y={0} stroke="var(--border-subtle)" strokeWidth={1} />
-                    <RechartsTooltip
-                      cursor={false}
-                      portal={typeof document !== 'undefined' ? document.body : undefined}
-                      allowEscapeViewBox={{ x: true, y: true }}
-                      content={({ active, payload, label }: any) => {
-                        if (!active || !payload || !payload.length) return null;
-                        const d = payload[0]?.payload;
-                        if (!d) return null;
-                        return (
-                          <Box
-                            sx={{
-                              bgcolor: 'background.paper',
-                              border: '1px solid var(--border-subtle)',
-                              borderRadius: '8px',
-                              p: 1.25,
-                              boxShadow: '0 8px 24px rgba(0,0,0,0.22)',
-                              minWidth: 190
-                            }}
-                          >
-                            <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.primary', display: 'block', mb: 0.5, fontSize: '0.75rem' }}>
-                              {d.fullDate || label}
-                            </Typography>
-                            <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.35 }}>
-                              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.72rem' }}>Thu nhập:</Typography>
-                              <Typography variant="caption" sx={{ fontWeight: 600, color: 'var(--accent-income)', fontSize: '0.72rem' }}>
-                                {mask(`+${money(d.income)}`)}
-                              </Typography>
-                            </Box>
-                            <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.35 }}>
-                              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.72rem' }}>Chi tiêu:</Typography>
-                              <Typography variant="caption" sx={{ fontWeight: 600, color: 'var(--accent-expense)', fontSize: '0.72rem' }}>
-                                {mask(`-${money(d.expense)}`)}
-                              </Typography>
-                            </Box>
-                            <Box sx={{ display: 'flex', justifyContent: 'space-between', pt: 0.35, borderTop: '1px dashed var(--border-subtle)' }}>
-                              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: '0.72rem' }}>Chênh lệch:</Typography>
-                              <Typography variant="caption" sx={{ fontWeight: 600, color: d.net >= 0 ? 'var(--accent-income)' : 'var(--accent-expense)', fontSize: '0.72rem' }}>
-                                {mask(`${d.net >= 0 ? '+' : ''}${money(d.net)}`)}
-                              </Typography>
-                            </Box>
-                          </Box>
-                        );
-                      }}
-                    />
-                    <Bar dataKey="income" name="Thu nhập" fill="var(--chart-income)" radius={[5, 5, 1, 1]} maxBarSize={18} />
-                    <Bar dataKey="expense" name="Chi tiêu" fill="var(--chart-expense)" radius={[5, 5, 1, 1]} maxBarSize={18} />
-                    <Line dataKey="net" name="Thặng dư ròng" type="natural" stroke="var(--chart-net)" strokeWidth={2} dot={false} activeDot={{ r: 4, strokeWidth: 2 }} />
-                  </ComposedChart>
-                </ResponsiveContainer>
+                renderCashflowChart()
               ) : (
                 <Empty text="Chưa có dữ liệu dòng tiền trong khoảng thời gian này" />
               )}
             </Box>
-          </HorizontalScrollBox>
+          </Box>
 
           {/* Cashflow Insight Pill */}
           <Box
@@ -1218,43 +1149,14 @@ export default function Dashboard() {
             </Box>
           </Box>
 
-          {expenseCategories.length ? (
-            <>
+          <>
               {/* Donut Chart with Recharts */}
-              <Box sx={{ width: '100%', height: 155, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <RechartsPieChart>
-                    <Pie
-                      data={expenseCategories}
-                      dataKey="value"
-                      nameKey="name"
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={38}
-                      outerRadius={64}
-                      paddingAngle={3}
-                    >
-                      {expenseCategories.map((_entry, index) => (
-                        <Cell key={`dash-cell-${index}`} fill={EXPENSE_CHART_SHADES[index % EXPENSE_CHART_SHADES.length]} />
-                      ))}
-                    </Pie>
-                    <RechartsTooltip
-                      cursor={false}
-                      formatter={(val: any) => [mask(money(Number(val))), 'Chi tiêu']}
-                      contentStyle={{
-                        backgroundColor: 'var(--bg-surface)',
-                        borderColor: 'var(--border-subtle)',
-                        borderRadius: '8px',
-                        fontSize: 12,
-                        fontWeight: 600
-                      }}
-                    />
-                  </RechartsPieChart>
-                </ResponsiveContainer>
+              <Box sx={{ width: '100%', minHeight: { xs: 235, sm: 255 }, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
+                <Box sx={{ width: '100%' }}><InteractiveDonut height={190} items={expenseCategories.map((item, index) => ({ id: item.id, label: item.name, value: item.value, color: item.color || EXPENSE_CHART_SHADES[index % EXPENSE_CHART_SHADES.length] }))} totalLabel="Tổng chi tiêu" visible={showBalance} /></Box>
               </Box>
 
               {/* Top 3 Categories - Card Dòng Phân Tách Rõ Ràng */}
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, mt: 1 }}>
+              {expenseCategories.length ? <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, mt: 1 }}>
                 {expenseCategories.slice(0, 3).map((c, idx) => (
                   <Box
                     key={c.id}
@@ -1309,11 +1211,8 @@ export default function Dashboard() {
                     />
                   </Box>
                 ))}
-              </Box>
-            </>
-          ) : (
-            <Empty text="Chưa phát sinh chi tiêu trong tháng này" />
-          )}
+              </Box> : <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', py: 1 }}>Chưa phát sinh chi tiêu trong tháng này</Typography>}
+          </>
         </Paper>
       </Box>
 
@@ -1887,17 +1786,7 @@ export default function Dashboard() {
                 }}
               >
                 <Box sx={{ width: '100%', minWidth: minCashflowWidth, height: '100%', flex: 1 }}>
-                  <ResponsiveContainer width="100%" height="100%">
-                    <ComposedChart data={cashflowDataset} margin={{ top: 20, right: 16, left: 0, bottom: 25 }}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border-subtle)" />
-                      <XAxis dataKey="displayDate" stroke="var(--text-secondary)" fontSize={11} tick={{ fill: 'var(--text-secondary)', fontWeight: 600 }} tickLine={false} />
-                      <YAxis stroke="var(--text-secondary)" fontSize={11} tick={{ fill: 'var(--text-secondary)', fontWeight: 600 }} tickLine={false} axisLine={false} tickFormatter={val => mask(shortMoney(val))} width={62} />
-                      <ReferenceLine y={0} stroke="var(--border-subtle)" strokeWidth={1} />
-                      <Bar dataKey="income" name="Thu nhập" fill="var(--chart-income)" radius={[6, 6, 1, 1]} maxBarSize={28} />
-                      <Bar dataKey="expense" name="Chi tiêu" fill="var(--chart-expense)" radius={[6, 6, 1, 1]} maxBarSize={28} />
-                      <Line dataKey="net" name="Thặng dư ròng" type="natural" stroke="var(--chart-net)" strokeWidth={2} dot={false} activeDot={{ r: 4, strokeWidth: 2 }} />
-                    </ComposedChart>
-                  </ResponsiveContainer>
+                  {renderCashflowChart()}
                 </Box>
               </Box>
             );
@@ -1927,15 +1816,7 @@ export default function Dashboard() {
               }}
             >
               <Box sx={{ width: '100%', height: '100%', minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <RechartsPieChart>
-                    <Pie data={expenseCategories} dataKey="value" nameKey="name" innerRadius="48%" outerRadius="76%" paddingAngle={3}>
-                      {expenseCategories.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
-                      ))}
-                    </Pie>
-                  </RechartsPieChart>
-                </ResponsiveContainer>
+                <Box sx={{ width: '100%' }}><InteractiveDonut height={Math.max(180, height - 100)} items={expenseCategories.map(item => ({ id: item.id, label: item.name, value: item.value, color: item.color }))} totalLabel="Tổng chi tiêu" visible={showBalance} /></Box>
               </Box>
               <Box sx={{ display: 'grid', alignContent: 'center', gap: { xs: 0.5, sm: 0.75 }, minHeight: 0, overflow: 'hidden', p: 0.25 }}>
                 {expenseCategories.map((c, i) => (

@@ -493,7 +493,7 @@ export const SixJarsView: React.FC = () => {
                 />
 
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1, fontSize: 11.5, color: 'text.secondary' }}>
-                  <span>Đã chi: <strong>{<PrivateAmount>{money(spentMoney)}</PrivateAmount>}</strong> ({spentPct}%)</span>
+                  <span>Tỷ lệ đã dùng: <strong>{spentPct}%</strong> · Đã chi: <strong>{<PrivateAmount>{money(spentMoney)}</PrivateAmount>}</strong></span>
                   <span>Còn: <strong>{<PrivateAmount>{money(remainingMoney)}</PrivateAmount>}</strong></span>
                 </Box>
               </Box>

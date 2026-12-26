@@ -6,6 +6,7 @@ import { debtRemaining, money } from '../../lib/finance';
 import { calculateDebtPayoffPlan } from '../../lib/debtPayoffPlanner';
 import { MuiCurrencyInput, MuiSelect } from '../../components/mui/MuiInputs';
 import ReactECharts from 'echarts-for-react';
+import { coloredChartTooltipRow, withFinoraChartDefaults } from '../../lib/chartUtils';
 import type { EChartsOption } from 'echarts';
 import { ChevronDown } from 'lucide-react';
 
@@ -87,7 +88,7 @@ export function DebtPayoffPlanner({ debts }: { debts: Debt[] }) {
                     ]} /></Box>
                   </Box>
                   <Box sx={{ height: 240, width: '100%' }}>
-                    <ReactECharts style={{ height: '100%', width: '100%' }} notMerge lazyUpdate option={{
+                    <ReactECharts style={{ height: '100%', width: '100%' }} notMerge lazyUpdate option={withFinoraChartDefaults({
                       aria: { enabled: true, description: 'Dự báo dư nợ, khoản trả, lãi phát sinh và thời gian còn lại.' },
                       // Keep the x-axis labels and legend in separate bands. The previous
                       // 38px bottom grid let the legend sit on top of the axis (Ox).
@@ -95,12 +96,12 @@ export function DebtPayoffPlanner({ debts }: { debts: Debt[] }) {
                       dataZoom: chartData.length > 12 ? [
                         { type: 'inside', xAxisIndex: 0, zoomOnMouseWheel: true, moveOnMouseMove: true, moveOnMouseWheel: true, filterMode: 'filter', startValue: Math.max(0, chartData.length - 12), endValue: chartData.length - 1 },
                         { type: 'inside', yAxisIndex: [0, 1], zoomOnMouseWheel: true, moveOnMouseMove: true, moveOnMouseWheel: true, filterMode: 'filter' },
-                        { type: 'slider', xAxisIndex: 0, height: 12, bottom: 22, showDetail: false, brushSelect: false, startValue: Math.max(0, chartData.length - 12), endValue: chartData.length - 1 }
+
                       ] : [],
                       tooltip: { trigger: 'axis', triggerOn: 'click', axisPointer: { type: 'shadow' }, formatter: (items: any) => {
                         const rows = Array.isArray(items) ? items : [items];
                         const point = chartData[rows[0]?.dataIndex];
-                        return `${point?.label ?? ''}<br/>${rows.map(row => `${row.marker}${row.seriesName}: ${row.seriesName === 'Thời gian còn lại' ? `${row.value} tháng` : money(Number(row.value))}`).join('<br/>')}`;
+                        return `<strong style="color:${theme.palette.text.secondary}">${point?.label ?? ''}</strong><br/>${rows.map(row => coloredChartTooltipRow(row.marker, row.seriesName, row.seriesName === 'Thời gian còn lại' ? `${row.value} tháng` : money(Number(row.value)), row.color || theme.palette.text.primary)).join('<br/>')}`;
                       } },
                       legend: { bottom: 0, height: 18, textStyle: { color: theme.palette.text.secondary, fontSize: 10 }, itemGap: 10 },
                       xAxis: { type: 'category', data: chartData.map(point => point.label), axisLabel: { color: theme.palette.text.secondary, hideOverlap: true, margin: 10 }, axisLine: { lineStyle: { color: theme.palette.divider } } },
@@ -111,7 +112,7 @@ export function DebtPayoffPlanner({ debts }: { debts: Debt[] }) {
                         { name: 'Lãi phát sinh', type: 'bar', data: chartData.map(point => point.interest), itemStyle: { color: '#C94C4C', borderRadius: [3, 3, 3, 3] } },
                         { name: 'Thời gian còn lại', type: 'line', yAxisIndex: 1, data: chartData.map(point => point.monthsRemaining), itemStyle: { color: '#6D83A8' }, lineStyle: { width: 2, type: 'dashed' } }
                       ]
-                    } as EChartsOption} />
+                    } as EChartsOption)} />
                   </Box>
                   {avalanche.totalInterest === snowball.totalInterest && avalanche.months === snowball.months && <Typography variant="caption" color="text.secondary">Với các khoản vay hiện có, hai cách trả cho kết quả tương đương.</Typography>}
                   </AccordionDetails>

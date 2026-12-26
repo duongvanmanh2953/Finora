@@ -1501,7 +1501,7 @@ export default function LandingPage() {
               px: { xs: 1, sm: 0 }
             }}
           >
-            Theo dõi thu chi, khoản nợ, mục tiêu tiết kiệm và danh mục đầu tư trong một sổ tài chính cá nhân. Ghi giao dịch nhanh, xem dòng tiền theo kỳ và kiểm tra tiến độ tài sản.
+            Tiền đi đâu, quỹ còn bao nhiêu, khoản đầu tư đang lời hay lỗ — xem trong một nơi. Ghi thu chi trong vài giây, quét QR để thanh toán, nhận diện biến động qua thông báo ngân hàng và dùng AI để đọc báo cáo tài chính.
           </Typography>
 
 
@@ -1596,6 +1596,15 @@ export default function LandingPage() {
                 Xem Giao diện App
               </MagnetButton>
             </Box>
+          </Box>
+
+          <Box className="hero-anim" sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: { xs: 1, sm: 2.5 }, mb: { xs: 2, md: 2.5 }, color: '#E2E8F0' }} aria-label="Tính năng chính của Finora">
+            {[
+              ['Ghi nhanh', 'Chi tiêu & thu nhập'],
+              ['Chia sẻ', 'Quỹ chung & bill'],
+              ['Thanh toán', 'VietQR'],
+              ['Hiểu rõ', 'Đầu tư, rủi ro & AI']
+            ].map(([lead, detail]) => <Box key={lead} sx={{ display: 'flex', gap: 0.65, alignItems: 'baseline', fontSize: { xs: 12, sm: 13 } }}><Typography component="span" sx={{ color: '#D9BD70', fontWeight: 700, fontSize: 'inherit' }}>{lead}</Typography><Typography component="span" sx={{ color: '#CBD5E1', fontSize: 'inherit' }}>{detail}</Typography></Box>)}
           </Box>
 
           {/* Trust Badges */}

@@ -6,7 +6,7 @@ export const CHART_PERIOD_OPTIONS = [
   { value: '3months', label: '3 tháng' },
   { value: '6months', label: '6 tháng' },
   { value: '12months', label: '1 năm' },
-  { value: '3years', label: '3 năm' },
+  { value: '5years', label: '5 năm' },
   { value: '10years', label: '10 năm' }
 ] as const;
 
@@ -21,5 +21,11 @@ export function ChartPeriodFilter({
   onChange: (period: ChartPeriod) => void;
   label?: string;
 }) {
-  return <MuiSelect label={label} value={value} onChange={next => onChange(next as ChartPeriod)} options={[...CHART_PERIOD_OPTIONS]} />;
+  return <MuiSelect
+    label={label}
+    value={value}
+    onChange={next => onChange(next as ChartPeriod)}
+    options={[...CHART_PERIOD_OPTIONS]}
+    sx={{ minWidth: 132, '& .MuiSelect-select': { whiteSpace: 'nowrap' } }}
+  />;
 }

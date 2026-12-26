@@ -222,6 +222,9 @@ export interface InvestmentSnapshot {
   /** Per asset class valuation captured alongside the portfolio total. */
   assetClassValues?: Partial<Record<AssetClass, Money>>;
   assetClassCostBasis?: Partial<Record<AssetClass, Money>>;
+  /** Per-position values captured at this checkpoint. Older snapshots may not contain these maps. */
+  assetValues?: Record<string, Money>;
+  assetCostBasis?: Record<string, Money>;
 }
 
 export interface InvestmentAsset {
@@ -346,6 +349,8 @@ export interface Notification {
 }
 
 export interface SharedFund {
+  paymentAccountId?: string;
+  paymentAccount?: BillSplit['paymentAccount'];
   id: string;
   name: string;
   purpose: 'household' | 'parents' | 'trip' | 'custom';

@@ -208,10 +208,10 @@ export function getSeedInvestmentTransactions(_todayStr: string): InvestmentTran
       symbol: 'VCB',
       type: 'BUY',
       date: '2026-10-15',
-      quantity: 500,
+      quantity: 200,
       unitPrice: 86000,
-      totalAmount: 43000000,
-      fee: 64500,
+      totalAmount: 17200000,
+      fee: 25800,
       tax: 0,
       note: 'Mua tích lũy dài hạn cổ phiếu VCB'
     },
@@ -221,12 +221,12 @@ export function getSeedInvestmentTransactions(_todayStr: string): InvestmentTran
       symbol: 'SJC',
       type: 'BUY',
       date: '2026-09-02',
-      quantity: 2,
+      quantity: 0.3,
       unitPrice: 82500000,
-      totalAmount: 165000000,
+      totalAmount: 24750000,
       fee: 0,
       tax: 0,
-      note: 'Mua 2 lượng vàng miếng SJC bảo hiểm lạm phát'
+      note: 'Mua 0,3 lượng vàng miếng SJC bảo hiểm lạm phát'
     },
     {
       id: 'tx-inv-3',
@@ -234,10 +234,10 @@ export function getSeedInvestmentTransactions(_todayStr: string): InvestmentTran
       symbol: 'BTC',
       type: 'BUY',
       date: '2026-08-10',
-      quantity: 0.05,
+      quantity: 0.01,
       unitPrice: 1900000000,
-      totalAmount: 95000000,
-      fee: 95000,
+      totalAmount: 19000000,
+      fee: 19000,
       tax: 0,
       note: 'Mua tích lũy DCA Bitcoin'
     }

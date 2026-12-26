@@ -1,3 +1,4 @@
+import { ResponsiveTabs } from '../../components/ui/ResponsiveTabs';
 import React, { useState } from 'react';
 import { PrivateAmount } from '../../components/common/PrivateAmount';
 import { Plus, Pencil, Trash2, History, Bell, Send, Copy, AlertTriangle, CheckCircle2, LayoutGrid, List, RotateCw, X } from 'lucide-react';
@@ -21,7 +22,6 @@ import {
   TablePagination,
   ToggleButtonGroup,
   ToggleButton,
-  Tabs,
   Tab,
   IconButton,
   Tooltip,
@@ -293,7 +293,7 @@ export default function Debts() {
       />
 
       <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 3, pb: 0.5 }}>
-        <Tabs
+        <ResponsiveTabs
           value={activeKind}
           onChange={(_, value: Debt['kind']) => { setActiveKind(value); setPage(0); }}
           variant="scrollable"
@@ -304,7 +304,7 @@ export default function Debts() {
         >
           <Tab value="owed" label="Vay tài chính" />
           <Tab value="lent" label="Nợ cần thu" />
-        </Tabs>
+        </ResponsiveTabs>
       </Box>
 
       {/* Due Date Radar Banner */}
@@ -360,7 +360,7 @@ export default function Debts() {
             <Pie data={debtComposition} dataKey="value" nameKey="name" innerRadius={48} outerRadius={76} paddingAngle={2} stroke="none">
               {debtComposition.map(item => <Cell key={item.name} fill={item.color} />)}
             </Pie>
-            <ChartTooltip formatter={value => balanceVisible ? money(Number(value)) : '••••••'} />
+            <ChartTooltip trigger="click" formatter={value => balanceVisible ? money(Number(value)) : '••••••'} />
           </PieChart></ResponsiveContainer></Box>
           <Box sx={{ display: 'grid', gap: 0.8 }}>{debtComposition.map(item => <Box key={item.name} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, typography: 'body2' }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8, minWidth: 0 }}><Box sx={{ width: 9, height: 9, borderRadius: '50%', flexShrink: 0, bgcolor: item.color }} /><Typography variant="body2" noWrap>{item.name}</Typography></Box>
@@ -378,7 +378,7 @@ export default function Debts() {
             <Pie data={debtComposition} dataKey="value" nameKey="name" innerRadius="42%" outerRadius="70%" paddingAngle={2} stroke="none">
               {debtComposition.map(item => <Cell key={item.name} fill={item.color} />)}
             </Pie>
-            <ChartTooltip formatter={value => balanceVisible ? money(Number(value)) : '••••••'} />
+            <ChartTooltip trigger="click" formatter={value => balanceVisible ? money(Number(value)) : '••••••'} />
           </PieChart></ResponsiveContainer></Box>
           <Box sx={{ display: 'grid', gap: 0.75, mt: 1 }}>{debtComposition.map(item => <Box key={item.name} sx={{ display: 'flex', justifyContent: 'space-between', gap: 1 }}><Typography variant="body2">{item.name}</Typography><Typography variant="body2" sx={{ whiteSpace: 'nowrap' }}><PrivateAmount>{money(item.value)}</PrivateAmount> · {activeTotal > 0 ? Math.round(item.value / activeTotal * 100) : 0}%</Typography></Box>)}</Box>
         </DialogContent>

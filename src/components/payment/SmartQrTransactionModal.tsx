@@ -1,3 +1,4 @@
+import { ResponsiveTabs } from '../ui/ResponsiveTabs';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { PrivateAmount } from '../common/PrivateAmount';
 import {
@@ -12,7 +13,6 @@ import {
   Chip,
   Alert,
   IconButton,
-  Tabs,
   Tab,
   CircularProgress
 } from '@mui/material';
@@ -524,7 +524,7 @@ export function SmartQrTransactionModal({ open, onClose }: Props) {
       {/* Tabs navigation if in SCAN mode */}
       {currentStep === 'SCAN' && (
         <Box sx={{ borderBottom: 1, borderColor: 'divider', px: 2 }}>
-          <Tabs
+          <ResponsiveTabs
             value={tabIndex}
             onChange={(_, val) => setTabIndex(val)}
             variant="scrollable"
@@ -555,7 +555,7 @@ export function SmartQrTransactionModal({ open, onClose }: Props) {
               label={`Chờ Xác Nhận (${pendingIntents.length})`}
               sx={{ textTransform: 'none', fontWeight: 600, fontSize: 13, minHeight: 44 }}
             />
-          </Tabs>
+          </ResponsiveTabs>
         </Box>
       )}
 

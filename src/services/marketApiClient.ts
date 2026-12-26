@@ -28,7 +28,7 @@ export class MarketApiClient {
 
   public async testConnection(): Promise<{ success: boolean; latencyMs: number; message: string; details?: any }> {
     try {
-      const res = await fetch(`${this.baseUrl}/test-connection`, { method: 'POST' });
+      const res = await fetch(`${this.baseUrl}/test-connection`, { method: 'POST', signal: AbortSignal.timeout(10000) });
       return await res.json();
     } catch (err: any) {
       return {
@@ -119,10 +119,9 @@ export class MarketApiClient {
       });
       if (!res.ok) throw new Error('quote request failed');
       const json = await res.json();
-      const quotes = json.data || {};
-      const missing = symbols.filter(symbol => !quotes[symbol.toUpperCase()] && !quotes[`${symbol.toUpperCase()}.VN`]);
-      if (missing.length) throw new Error('quote data incomplete');
-      return quotes;
+      // Keep any successful symbols when a provider only has partial coverage.
+      // The caller can report the missing tickers without discarding fresh quotes.
+      return json.data || {};
     } catch {
       throw new Error('Máy chủ tạm thời chưa thể cập nhật giá. Vui lòng thử lại sau.');
     }
@@ -140,7 +139,8 @@ export class MarketApiClient {
 
     try {
       const res = await fetch(
-        `${this.baseUrl}/candles/${encodeURIComponent(s)}?resolution=${resolution}&from=${start}&to=${end}`
+        `${this.baseUrl}/candles/${encodeURIComponent(s)}?resolution=${resolution}&from=${start}&to=${end}`,
+        { signal: AbortSignal.timeout(15000) }
       );
       if (res.ok) {
         const json = await res.json();

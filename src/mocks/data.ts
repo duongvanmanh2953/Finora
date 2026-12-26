@@ -1,7 +1,7 @@
 import { format, subDays } from 'date-fns';
 import type { FinanceData, Transaction, QuickTemplate, PayrollRecord } from '../types';
 import { calculatePayroll } from '../lib/payrollEngine';
-import { getSeedInvestmentTransactions } from '../lib/investmentEngine';
+import { recordInvestmentSnapshot } from '../lib/investmentHistory';
 
 const today = new Date();
 const day = (n: number) => format(subDays(today, n), 'yyyy-MM-dd');
@@ -146,7 +146,7 @@ const initialPayrolls: PayrollRecord[] = [
 export const seed: FinanceData = {
   user: {
     id: 'demo',
-    name: 'Người dùng mẫu',
+    name: 'Huyền',
     email: 'demo@example.invalid',
     currency: 'VND',
     financialMonthStart: 1,
@@ -157,7 +157,7 @@ export const seed: FinanceData = {
     nlpUsageToday: { date: day(0), count: 1 }
   },
   accounts: [
-    { id: 'bank', name: 'Tài khoản chính', type: 'bank', openingBalance: 42000000, color: '#10b981', createdAt: day(180), active: true },
+    { id: 'bank', name: 'Tài khoản Huyền', type: 'bank', openingBalance: 42000000, color: '#10b981', createdAt: day(180), active: true },
     { id: 'wallet', name: 'Ví điện tử', type: 'ewallet', openingBalance: 5200000, color: '#0284c7', createdAt: day(140), active: true },
     { id: 'saving', name: 'Quỹ tiết kiệm', type: 'savings', openingBalance: 18000000, color: '#f59e0b', createdAt: day(150), active: true },
     { id: 'cash', name: 'Tiền mặt', type: 'cash', openingBalance: 3200000, color: '#3b82f6', createdAt: day(90), active: true },
@@ -268,28 +268,14 @@ export const seed: FinanceData = {
   quickTemplates: defaultQuickTemplates,
   investments: [
     {
-      id: 'inv-1',
-      symbol: 'BTC',
-      name: 'Bitcoin (BTC)',
-      assetClass: 'crypto',
-      quantity: 0.05,
-      totalCostBasis: 95000000,
-      currentUnitPrice: 2350000000,
-      targetTakeProfit: 2600000000,
-      targetStopLoss: 2100000000,
-      riskRewardRatio: 1.67,
-      freshness: 'realtime',
-      updatedAt: day(0)
-    },
-    {
       id: 'inv-2',
       symbol: 'FPT',
       name: 'Công ty Cổ phần FPT',
       assetClass: 'stock',
-      quantity: 200,
-      totalCostBasis: 24000000,
-      currentUnitPrice: 138000,
-      targetTakeProfit: 155000000,
+      quantity: 50,
+      totalCostBasis: 6500000,
+      currentUnitPrice: 125000,
+      targetTakeProfit: 155000,
       targetStopLoss: 125000,
       riskRewardRatio: 2.2,
       freshness: 'realtime',
@@ -300,8 +286,8 @@ export const seed: FinanceData = {
       symbol: 'SJC',
       name: 'Vàng miếng SJC 9999',
       assetClass: 'gold',
-      quantity: 2,
-      totalCostBasis: 165000000,
+      quantity: 0.05,
+      totalCostBasis: 4000000,
       currentUnitPrice: 89000000,
       freshness: 'eod',
       updatedAt: day(1)
@@ -311,9 +297,9 @@ export const seed: FinanceData = {
       symbol: 'VCB',
       name: 'Cổ phiếu Vietcombank',
       assetClass: 'stock',
-      quantity: 500,
-      totalCostBasis: 43000000,
-      currentUnitPrice: 94500,
+      quantity: 100,
+      totalCostBasis: 7500000,
+      currentUnitPrice: 97500,
       targetTakeProfit: 105000,
       targetStopLoss: 88000,
       riskRewardRatio: 1.8,
@@ -325,9 +311,9 @@ export const seed: FinanceData = {
       symbol: 'DCDS',
       name: 'Quỹ Năng động Dragon Capital (DCDS)',
       assetClass: 'fund',
-      quantity: 350,
-      totalCostBasis: 26000000,
-      currentUnitPrice: 84200,
+      quantity: 100,
+      totalCostBasis: 9000000,
+      currentUnitPrice: 100000,
       freshness: 'nav_published',
       updatedAt: day(3)
     },
@@ -337,14 +323,39 @@ export const seed: FinanceData = {
       name: 'Sổ tiết kiệm BIDV 12 tháng',
       assetClass: 'savings',
       quantity: 1,
-      totalCostBasis: 50000000,
-      currentUnitPrice: 50000000,
+      totalCostBasis: 8000000,
+      currentUnitPrice: 8000000,
       annualYieldRate: 5.2,
       freshness: 'manual',
       updatedAt: day(60)
     }
   ],
-  investmentTransactions: getSeedInvestmentTransactions(day(0)),
+  investmentTransactions: [
+    { id: 'tx-demo-fpt', assetId: 'inv-2', symbol: 'FPT', type: 'BUY', date: '2026-10-12', quantity: 50, unitPrice: 130000, totalAmount: 6500000, fee: 0, tax: 0, note: 'Mua cổ phiếu FPT' },
+    { id: 'tx-demo-sjc', assetId: 'inv-3', symbol: 'SJC', type: 'BUY', date: '2026-09-08', quantity: 0.05, unitPrice: 80000000, totalAmount: 4000000, fee: 0, tax: 0, note: 'Mua vàng tích lũy' },
+    { id: 'tx-demo-vcb', assetId: 'inv-4', symbol: 'VCB', type: 'BUY', date: '2026-10-18', quantity: 100, unitPrice: 75000, totalAmount: 7500000, fee: 0, tax: 0, note: 'Mua cổ phiếu VCB' },
+    { id: 'tx-demo-dcds', assetId: 'inv-5', symbol: 'DCDS', type: 'BUY', date: '2026-11-02', quantity: 100, unitPrice: 90000, totalAmount: 9000000, fee: 0, tax: 0, note: 'Mua chứng chỉ quỹ DCDS' },
+    { id: 'tx-demo-saving', assetId: 'inv-6', symbol: 'BIDV-SAVING', type: 'BUY', date: '2026-08-01', quantity: 1, unitPrice: 8000000, totalAmount: 8000000, fee: 0, tax: 0, note: 'Mở sổ tiết kiệm BIDV' }
+  ],
+  investmentSnapshots: (() => {
+    const demoAssets = [
+      { id: 'inv-2', symbol: 'FPT', name: 'Công ty Cổ phần FPT', assetClass: 'stock' as const, quantity: 50, totalCostBasis: 6500000, currentUnitPrice: 125000, updatedAt: day(0) },
+      { id: 'inv-3', symbol: 'SJC', name: 'Vàng miếng SJC 9999', assetClass: 'gold' as const, quantity: 0.05, totalCostBasis: 4000000, currentUnitPrice: 89000000, updatedAt: day(0) },
+      { id: 'inv-4', symbol: 'VCB', name: 'Cổ phiếu Vietcombank', assetClass: 'stock' as const, quantity: 100, totalCostBasis: 7500000, currentUnitPrice: 97500, updatedAt: day(0) },
+      { id: 'inv-5', symbol: 'DCDS', name: 'Quỹ Năng động Dragon Capital', assetClass: 'fund' as const, quantity: 100, totalCostBasis: 9000000, currentUnitPrice: 100000, updatedAt: day(0) },
+      { id: 'inv-6', symbol: 'BIDV-SAVING', name: 'Sổ tiết kiệm BIDV 12 tháng', assetClass: 'savings' as const, quantity: 1, totalCostBasis: 8000000, currentUnitPrice: 8000000, updatedAt: day(0) }
+    ];
+    // Synthetic monthly checkpoints for the resettable demo fixture only.
+    // They exercise 3m/6m/1y/5y/10y chart ranges without implying real market history.
+    return Array.from({ length: 120 }, (_, index) => {
+      const progress = index / 119;
+      const trend = 0.62 + progress * 0.38;
+      const cycle = index === 119 ? 1 : 1 + Math.sin(index * 0.63) * 0.035 + Math.sin(index * 0.17) * 0.018;
+      const factor = trend * cycle;
+      const historical = demoAssets.map(asset => ({ ...asset, currentUnitPrice: Math.round(asset.currentUnitPrice * factor) }));
+      return recordInvestmentSnapshot(historical, [], new Date(today.getFullYear(), today.getMonth() - (119 - index), 15, 12).toISOString())[0];
+    });
+  })(),
   payrolls: initialPayrolls,
   incomeContracts: [
     {

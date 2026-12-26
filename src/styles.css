@@ -116,8 +116,58 @@ body {
   font-size: 16px;
 }
 
-/* Shared low-noise chart styling for the remaining Recharts views while they
-   migrate to the common ECharts option builder. */
+/* Shared mobile table defaults: let content set column width and scroll inside
+   its own container instead of compressing labels and amounts to the viewport. */
+.MuiTableContainer-root {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
+.MuiTableContainer-root .MuiTable-root {
+  width: max-content;
+  min-width: 100%;
+}
+
+.MuiTable-root .MuiTableCell-root {
+  vertical-align: middle;
+  line-height: 1.45;
+}
+
+@media (max-width: 600px) {
+  .MuiTable-root .MuiTableCell-root {
+    padding: 12px 14px !important;
+    font-size: 13px !important;
+    line-height: 1.45 !important;
+  }
+
+  .MuiTable-root .MuiTableCell-head {
+    font-size: 0.72rem !important;
+    letter-spacing: 0.025em;
+    white-space: nowrap;
+  }
+
+  .MuiTableContainer-root {
+    max-width: 100%;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+
+  .MuiTabs-root {
+    max-width: 100%;
+  }
+
+  .MuiTabs-root .MuiTab-root {
+    min-height: 44px;
+    min-width: 72px;
+    line-height: 1.25;
+  }
+}
+
+/* Shared low-noise chart styling for Recharts views. */
 .recharts-cartesian-grid-horizontal line,
 .recharts-cartesian-grid-vertical line {
   stroke: var(--chart-grid) !important;
@@ -1731,6 +1781,87 @@ div[class*="MuiPopover"] .MuiBackdrop-root {
   min-width: 0 !important;
 }
 
+/* Keep chart labels, values and interactive overlays on the Finora type scale. */
+.recharts-wrapper,
+.recharts-wrapper text,
+.recharts-default-tooltip,
+.recharts-default-tooltip *,
+.recharts-legend-wrapper,
+.recharts-legend-wrapper *,
+.echarts-for-react,
+.echarts-for-react canvas,
+.echarts-for-react svg,
+.echarts-for-react text {
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
+}
+.MuiCharts-root text,
+.MuiChartsTooltip-root,
+.MuiChartsTooltip-root * {
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
+}
+/* MUI X Charts renders axis, legend and pie labels as SVG with inline black
+   fills. Override those fills from the active Finora theme (font CSS alone
+   does not affect SVG paint). */
+.MuiCharts-root text:not(.MuiChartsLegend-mark),
+.MuiChartsAxis-tickLabel,
+.MuiChartsAxis-label,
+.MuiChartsLegend-label {
+  fill: var(--text-secondary) !important;
+  color: var(--text-secondary) !important;
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-size: 11px !important;
+  font-weight: 400 !important;
+}
+.MuiChartsTooltip-root {
+  background: var(--bg-surface) !important;
+  border: 1px solid var(--border-subtle) !important;
+  border-radius: 10px !important;
+  color: var(--text-primary) !important;
+  box-shadow: 0 8px 24px rgba(20, 24, 22, .14) !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+}
+.MuiChartsLegend-root {
+  max-width: 100%;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 8px;
+  font-size: 11px;
+}
+.MuiChartsLegend-series {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Pointer interaction should not leave a browser's dark focus frame on chart
+   surfaces. Keyboard focus remains visible for accessible navigation. */
+.recharts-wrapper:focus:not(:focus-visible),
+.echarts-for-react:focus:not(:focus-visible),
+.echarts-for-react canvas:focus:not(:focus-visible),
+.recharts-surface:focus:not(:focus-visible) {
+  outline: none !important;
+}
+.recharts-wrapper:focus-visible,
+.echarts-for-react:focus-visible,
+.recharts-surface:focus-visible {
+  outline: 2px solid var(--brand-primary) !important;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.recharts-cartesian-axis-tick-value {
+  fill: var(--text-secondary) !important;
+  color: var(--text-secondary) !important;
+  font-size: 11px;
+}
+
+.recharts-legend-item-text {
+  font-size: 11px;
+}
+
+.recharts-tooltip-item-list { margin: 4px 0 0; }
+.recharts-default-tooltip { padding: 9px 11px !important; }
+
 .chart-fullscreen-active {
   position: fixed !important;
   inset: 0 !important;
@@ -1759,10 +1890,23 @@ div[class*="MuiPopover"] .MuiBackdrop-root {
   color: var(--text-primary) !important;
   box-shadow: 0 8px 24px rgba(20, 24, 22, 0.18);
 }
+.recharts-tooltip-label {
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  margin-bottom: 4px !important;
+}
+.recharts-tooltip-item {
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  padding: 2px 0 !important;
+}
 .recharts-tooltip-label { color: var(--text-secondary) !important; }
-.recharts-tooltip-item,
+/* Keep Recharts' per-series inline color on tooltip values and labels. */
+.recharts-tooltip-item { font-variant-numeric: tabular-nums; }
 .recharts-tooltip-item-name,
-.recharts-tooltip-item-separator { color: var(--text-primary) !important; }
+.recharts-tooltip-item-separator { color: inherit; }
 
 /* Global Ultra-thin Scrollbar */
 * {
@@ -2805,3 +2949,14 @@ table th {
 .main .MuiChip-outlined.MuiChip-colorError { border-color: var(--status-error-border) !important; }
 .main .MuiChip-outlined.MuiChip-colorInfo { border-color: var(--status-info-border) !important; }
 .main .MuiChip-outlined.MuiChip-colorDefault { border-color: var(--status-neutral-border) !important; }
+
+/* Chart descendants can receive focus directly after a pointer click. */
+.recharts-wrapper *:focus:not(:focus-visible),
+.echarts-for-react *:focus:not(:focus-visible) {
+  outline: none !important;
+}
+.recharts-wrapper *:focus-visible,
+.echarts-for-react *:focus-visible {
+  outline: 2px solid var(--brand-primary) !important;
+  outline-offset: 2px;
+}

@@ -1,3 +1,4 @@
+import { ResponsiveTabs } from '../../components/ui/ResponsiveTabs';
 import { useState, useMemo } from 'react';
 import { PrivateAmount } from '../../components/common/PrivateAmount';
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from 'recharts';
@@ -6,7 +7,6 @@ import {
   Button,
   Card,
   Chip,
-  Tabs,
   Tab,
   Dialog,
   DialogActions,
@@ -484,7 +484,7 @@ export default function Payroll() {
 
       {/* Tabs Navigation: Phiếu lương vs Lịch sử vs Gross/Net */}
       <Box sx={{ borderBottom: 1, borderColor: 'divider', pb: 0.5 }}>
-        <Tabs
+        <ResponsiveTabs
           value={activeTab}
           onChange={(_, v) => setActiveTab(v)}
           variant="scrollable"
@@ -526,7 +526,7 @@ export default function Payroll() {
             icon={<Calculator size={15} />}
             iconPosition="start"
           />
-        </Tabs>
+        </ResponsiveTabs>
       </Box>
 
       {/* ===================== TAB 1: PHIẾU LƯƠNG THÁNG HIỆN TẠI ===================== */}

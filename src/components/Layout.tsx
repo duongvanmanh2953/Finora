@@ -1,3 +1,4 @@
+import { ResponsiveTabs } from './ui/ResponsiveTabs';
 import { useState, useEffect, useRef } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -38,6 +39,7 @@ import {
   Briefcase,
   Users,
   ReceiptText,
+  CircleDashed,
   History
 } from 'lucide-react';
 import { BankNotificationMonitor } from './family/BankNotificationSuggestions';
@@ -55,7 +57,6 @@ import {
   Divider,
   Badge,
   Popover,
-  Tabs,
   Tab
 } from '@mui/material';
 import { useFinance } from '../store';
@@ -109,7 +110,8 @@ const navFinance: NavItemConfig[] = [
 const navWealth: NavItemConfig[] = [
   { url: '/assets', label: 'Tài sản & Đầu tư', icon: TrendingUp, isPro: true },
   { url: '/savings', label: 'Mục tiêu tiết kiệm', icon: Target },
-  { url: '/debts', label: 'Vay & Nợ tài chính', icon: HandCoins }
+  { url: '/debts', label: 'Vay & Nợ tài chính', icon: HandCoins },
+  { url: '/jars', label: 'Phân bổ 6 hũ', icon: CircleDashed }
 ];
 
 const navSystem: NavItemConfig[] = [
@@ -304,7 +306,7 @@ export function Layout() {
     navigateToAuth('login', navigate, { logout: 'true' });
   };
 
-  const title = nav.find(n => n[0] === loc.pathname)?.[1] || 'Finora';
+  const title = nav.find(n => n[0] === loc.pathname)?.[1] || (loc.pathname.startsWith('/family/funds/') ? 'Quỹ chung' : 'Finora');
   const isPro = data ? isProUser(data) : false;
   const isGold = data ? isGoldUser(data) : false;
   const trialActive = data ? isTrialActive(data.user) : false;
@@ -1340,7 +1342,7 @@ export function Layout() {
                     </Box>
                   </Box>
 
-                  <Tabs
+                  <ResponsiveTabs
                     value={notificationTab}
                     onChange={(_, value: 'actions' | 'all') => setNotificationTab(value)}
                     variant="fullWidth"
@@ -1349,7 +1351,7 @@ export function Layout() {
                   >
                     <Tab value="actions" label={`Cần hành động${actionNotificationItems.length ? ` · ${actionNotificationItems.length}` : ''}`} />
                     <Tab value="all" label="Thông báo" />
-                  </Tabs>
+                  </ResponsiveTabs>
 
                   {/* Notification List */}
                   <Box sx={{ maxHeight: 380, overflowY: 'auto' }}>

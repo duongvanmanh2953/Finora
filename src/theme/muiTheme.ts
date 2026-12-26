@@ -360,6 +360,12 @@ export function getFinoraTheme(mode: 'light' | 'dark') {
           }
         }
       },
+      MuiInputBase: {
+        styleOverrides: { root: { 'label + &': { marginTop: 0 } } }
+      },
+      MuiFormControl: {
+        defaultProps: { margin: 'none' }
+      },
       MuiOutlinedInput: {
         styleOverrides: {
           root: {

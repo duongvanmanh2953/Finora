@@ -503,7 +503,7 @@ export function DataImportWizard({ open, onClose }: Props) {
                     <TableRow key={row.id}>
                       <TableCell>{formatVnDate(row.date)}</TableCell>
                       <TableCell>{row.name}</TableCell>
-                      <TableCell align="right">{money(row.amount)}₫</TableCell>
+                      <TableCell align="right">{money(row.amount)}</TableCell>
                       <TableCell>
                         {row.matchedTransactionId ? (
                           <Chip label="Đã có trong sổ · sẽ đối soát" color="info" size="small" />

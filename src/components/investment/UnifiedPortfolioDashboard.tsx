@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { PrivateAmount } from '../common/PrivateAmount';
 import {
   Box,
@@ -24,7 +24,6 @@ import TrendingDownRounded from '@mui/icons-material/TrendingDownRounded';
 import SavingsRounded from '@mui/icons-material/SavingsRounded';
 import DeleteOutlineRounded from '@mui/icons-material/DeleteOutlineRounded';
 import EditRounded from '@mui/icons-material/EditRounded';
-import ShieldRounded from '@mui/icons-material/ShieldRounded';
 
 import { useFinance } from '../../store';
 import { money, todayKey } from '../../lib/finance';
@@ -41,14 +40,20 @@ const freshnessLabel = (value?: string) => ({
   realtime: 'Giá thị trường', delayed: 'Giá trễ', eod: 'Giá cuối phiên', nav_published: 'NAV công bố',
   manual: 'Bạn nhập', reference: 'Giá tham khảo', unavailable: 'Chưa có giá'
 }[value || 'unavailable'] || 'Chưa rõ nguồn');
+const freshnessColor = (value?: string) => ({
+  realtime: 'success.main', delayed: 'warning.main', eod: 'info.main', nav_published: 'primary.main',
+  manual: 'text.secondary', reference: 'text.secondary', unavailable: 'error.main'
+}[value || 'unavailable'] || 'text.secondary');
 
 interface UnifiedPortfolioDashboardProps {
+  assets?: InvestmentAsset[];
   onOpenAddModal?: () => void;
   onOpenOrderModal?: (asset: InvestmentAsset) => void;
   onEditAsset?: (asset: InvestmentAsset) => void;
 }
 
 export function UnifiedPortfolioDashboard({
+  assets: scopedAssets,
   onOpenOrderModal,
   onEditAsset
 }: UnifiedPortfolioDashboardProps) {
@@ -59,17 +64,12 @@ export function UnifiedPortfolioDashboard({
   // View state: 'grid' vs 'table'
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
 
-  // Strategy filter: 'ALL' | 'DCA' | 'TRADE' | 'SAFE'
-  const [strategyFilter, setStrategyFilter] = useState<'ALL' | 'DCA' | 'TRADE' | 'SAFE'>('ALL');
-
-  // Asset class filter: 'ALL' | 'STOCK' | 'FUND' | 'GOLD' | 'SAVINGS' | 'BOND'
-  const [assetClassFilter, setAssetClassFilter] = useState<string>('ALL');
-
   // Pagination state
   const [page, setPage] = useState(1);
   const pageSize = 8;
+  useEffect(() => { setPage(1); }, [scopedAssets]);
 
-  const rawInvestments = data?.investments || [];
+  const rawInvestments = scopedAssets || data?.investments || [];
 
   // 1. Process & Normalize Assets with Auto-Accrued Interest and Gold Buy Prices
   const enrichedAssets = useMemo(() => {
@@ -121,39 +121,8 @@ export function UnifiedPortfolioDashboard({
 
   // 2. Filter Assets
   const filteredAssets = useMemo(() => {
-    return enrichedAssets.filter(asset => {
-      // Strategy filter
-      if (strategyFilter === 'DCA') {
-        if (asset.strategy_type !== 'DCA') return false;
-      } else if (strategyFilter === 'TRADE') {
-        if (asset.strategy_type !== 'TRADE') return false;
-      } else if (strategyFilter === 'SAFE') {
-        const isSafe =
-          asset.isGold ||
-          asset.assetClass === 'bond' ||
-          Boolean(asset.annualYieldRate) ||
-          asset.name.toLowerCase().includes('tiết kiệm') ||
-          asset.name.toLowerCase().includes('sổ');
-        if (!isSafe) return false;
-      }
-
-      // Asset Class filter
-      if (assetClassFilter !== 'ALL') {
-        if (assetClassFilter === 'STOCK' && asset.assetClass !== 'stock') return false;
-        if (assetClassFilter === 'FUND' && asset.assetClass !== 'fund') return false;
-        if (assetClassFilter === 'ETF' && asset.assetClass !== 'etf') return false;
-        if (assetClassFilter === 'BOND' && asset.assetClass !== 'bond') return false;
-        if (assetClassFilter === 'GOLD' && !asset.isGold) return false;
-        if (assetClassFilter === 'SAVINGS' && asset.assetClass !== 'savings' && !asset.annualYieldRate) return false;
-        if (assetClassFilter === 'REAL_ESTATE' && asset.assetClass !== 'real_estate') return false;
-        if (assetClassFilter === 'CRYPTO' && asset.assetClass !== 'crypto') return false;
-        if (assetClassFilter === 'CURRENCY' && asset.assetClass !== 'currency') return false;
-        if (assetClassFilter === 'OTHER' && asset.assetClass !== 'custom') return false;
-      }
-
-      return true;
-    });
-  }, [enrichedAssets, strategyFilter, assetClassFilter]);
+    return enrichedAssets;
+  }, [enrichedAssets]);
 
   // 3. Paginated Subset
   const totalPages = Math.max(1, Math.ceil(filteredAssets.length / pageSize));
@@ -370,102 +339,6 @@ export function UnifiedPortfolioDashboard({
         }}
       >
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
-          {/* Strategy Tabs */}
-          <Box
-            className="no-scrollbar"
-            sx={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              overflowX: 'auto',
-              flexWrap: { xs: 'nowrap', sm: 'wrap' },
-              maxWidth: '100%',
-              minWidth: 0,
-              py: 0.25
-            }}
-          >
-            <Chip
-              label="Tất cả tài sản"
-              clickable
-              size="small"
-              onClick={() => {
-                setStrategyFilter('ALL');
-                setPage(1);
-              }}
-              sx={{
-                borderRadius: '6px',
-                fontWeight: 600,
-                fontSize: '0.78rem',
-                flexShrink: 0,
-                whiteSpace: 'nowrap',
-                bgcolor: strategyFilter === 'ALL' ? 'var(--accent-income-fill)' : 'action.hover',
-                color: strategyFilter === 'ALL' ? '#FFFFFF' : 'text.primary',
-                '&:hover': { bgcolor: strategyFilter === 'ALL' ? 'var(--accent-income-fill)' : 'action.selected' }
-              }}
-            />
-            <Chip
-              label="Tích sản DCA"
-              clickable
-              size="small"
-              onClick={() => {
-                setStrategyFilter('DCA');
-                setPage(1);
-              }}
-              sx={{
-                borderRadius: '6px',
-                fontWeight: 600,
-                fontSize: '0.78rem',
-                flexShrink: 0,
-                whiteSpace: 'nowrap',
-                bgcolor: strategyFilter === 'DCA' ? (isDark ? 'rgba(16, 185, 129, 0.2)' : '#DCFCE7') : 'action.hover',
-                color: strategyFilter === 'DCA' ? (isDark ? '#34D399' : '#15803D') : 'text.primary',
-                border: strategyFilter === 'DCA' ? '1px solid currentColor' : '1px solid transparent',
-                '&:hover': { bgcolor: strategyFilter === 'DCA' ? (isDark ? 'rgba(16, 185, 129, 0.25)' : '#BBF7D0') : 'action.selected' }
-              }}
-            />
-            <Chip
-              label="Danh mục Trade"
-              clickable
-              size="small"
-              onClick={() => {
-                setStrategyFilter('TRADE');
-                setPage(1);
-              }}
-              sx={{
-                borderRadius: '6px',
-                fontWeight: 600,
-                fontSize: '0.78rem',
-                flexShrink: 0,
-                whiteSpace: 'nowrap',
-                bgcolor: strategyFilter === 'TRADE' ? (isDark ? 'rgba(239, 68, 68, 0.2)' : '#FEE2E2') : 'action.hover',
-                color: strategyFilter === 'TRADE' ? (isDark ? '#F87171' : '#B91C1C') : 'text.primary',
-                border: strategyFilter === 'TRADE' ? '1px solid currentColor' : '1px solid transparent',
-                '&:hover': { bgcolor: strategyFilter === 'TRADE' ? (isDark ? 'rgba(239, 68, 68, 0.25)' : '#FECACA') : 'action.selected' }
-              }}
-            />
-            <Chip
-              icon={<ShieldRounded style={{ fontSize: 15 }} />}
-              label="Tài sản An toàn"
-              clickable
-              size="small"
-              onClick={() => {
-                setStrategyFilter('SAFE');
-                setPage(1);
-              }}
-              sx={{
-                borderRadius: '6px',
-                fontWeight: 600,
-                fontSize: '0.78rem',
-                flexShrink: 0,
-                whiteSpace: 'nowrap',
-                bgcolor: strategyFilter === 'SAFE' ? (isDark ? 'rgba(217, 119, 6, 0.2)' : '#FEF3C7') : 'action.hover',
-                color: strategyFilter === 'SAFE' ? (isDark ? '#FBBF24' : '#B45309') : 'text.primary',
-                border: strategyFilter === 'SAFE' ? '1px solid currentColor' : '1px solid transparent',
-                '&:hover': { bgcolor: strategyFilter === 'SAFE' ? (isDark ? 'rgba(217, 119, 6, 0.25)' : '#FDE68A') : 'action.selected' }
-              }}
-            />
-          </Box>
-
           {/* View Mode Toggle & Config Action */}
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <Box
@@ -511,59 +384,6 @@ export function UnifiedPortfolioDashboard({
             </Box>
 
           </Box>
-        </Box>
-
-        {/* Secondary Category Filter Chips */}
-        <Box
-          className="no-scrollbar"
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px',
-            overflowX: 'auto',
-            flexWrap: { xs: 'nowrap', md: 'wrap' },
-            maxWidth: '100%',
-            minWidth: 0,
-            py: 0.25
-          }}
-        >
-          <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, mr: 0.5, whiteSpace: 'nowrap', flexShrink: 0 }}>
-            Loại hình:
-          </Typography>
-          {[
-            { id: 'ALL', label: 'Tất cả' },
-            { id: 'STOCK', label: 'Cổ phiếu VN' },
-            { id: 'FUND', label: 'Chứng chỉ quỹ' },
-            { id: 'ETF', label: 'ETF' },
-            { id: 'GOLD', label: 'Vàng SJC/9999' },
-            { id: 'SAVINGS', label: 'Tiết kiệm Bank' },
-            { id: 'BOND', label: 'Trái phiếu' },
-            { id: 'REAL_ESTATE', label: 'Bất động sản' },
-            { id: 'CRYPTO', label: 'Crypto' },
-            { id: 'CURRENCY', label: 'Ngoại tệ' },
-            { id: 'OTHER', label: 'Tài sản khác' }
-          ].map(c => (
-            <Chip
-              key={c.id}
-              label={c.label}
-              clickable
-              size="small"
-              variant={assetClassFilter === c.id ? 'filled' : 'outlined'}
-              onClick={() => {
-                setAssetClassFilter(c.id);
-                setPage(1);
-              }}
-              sx={{
-                borderRadius: '6px',
-                fontSize: '0.75rem',
-                fontWeight: 600,
-                height: 24,
-                flexShrink: 0,
-                whiteSpace: 'nowrap',
-                borderColor: assetClassFilter === c.id ? 'primary.main' : 'divider'
-              }}
-            />
-          ))}
         </Box>
       </Paper>
 
@@ -676,8 +496,8 @@ export function UnifiedPortfolioDashboard({
                         {asset.calculatedCurrentUnitPrice > 0 ? <PrivateAmount>{money(asset.calculatedCurrentUnitPrice)}</PrivateAmount> : 'Chưa có giá'}
                       </Typography>
                     </Box>
-                    <Tooltip title={asset.freshness === 'reference' ? 'Giá trong danh mục chỉ để tham khảo, không phải báo giá trực tiếp.' : `Nguồn giá: ${asset.priceSource || asset.freshnessLabel}${asset.symbol.toUpperCase() === 'SJC' && asset.priceSource === 'iGold' ? ' · giá mua vào SJC TP.HCM, đơn vị VND/lượng' : ''}`}>
-                      <Chip size="small" variant="outlined" label={`${asset.priceSource === 'iGold' ? 'iGold · giá mua vào' : asset.freshnessLabel}${asset.freshness === 'reference' ? ' · không live' : asset.updatedAt ? ` · ${formatVnDate(asset.updatedAt)}` : ''}`} sx={{ mt: .75, height: 22, fontSize: 10 }} />
+                    <Tooltip arrow title={asset.freshness === 'reference' ? 'Giá trong danh mục chỉ để tham khảo, không phải báo giá trực tiếp.' : `Nguồn giá: ${asset.priceSource || asset.freshnessLabel}${asset.symbol.toUpperCase() === 'SJC' && asset.priceSource === 'iGold' ? ' · giá mua vào SJC TP.HCM, đơn vị VND/lượng' : ''}`}>
+                      <Chip size="small" variant="outlined" label={`${asset.priceSource === 'iGold' ? 'iGold · giá mua vào' : asset.freshnessLabel}${asset.freshness === 'reference' ? ' · không live' : asset.updatedAt ? ` · ${formatVnDate(asset.updatedAt)}` : ''}`} sx={{ mt: .75, height: 22, fontSize: 10, fontWeight: 600, borderColor: freshnessColor(asset.freshness), color: freshnessColor(asset.freshness), bgcolor: asset.freshness === 'unavailable' ? 'error.50' : 'transparent' }} />
                     </Tooltip>
                   </Box>}
 

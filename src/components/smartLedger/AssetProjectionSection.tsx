@@ -17,6 +17,7 @@ import {
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import AutoGraphRounded from '@mui/icons-material/AutoGraphRounded';
 import ReactECharts from 'echarts-for-react';
+import { coloredChartTooltipRow, withFinoraChartDefaults } from '../../lib/chartUtils';
 import type { EChartsOption } from 'echarts';
 
 import { money } from '../../lib/finance';
@@ -70,7 +71,7 @@ export function AssetProjectionSection({
         style={{ width, height }}
         notMerge
         lazyUpdate
-        option={{
+        option={withFinoraChartDefaults({
           animationDuration: 500,
           aria: { enabled: true, description: 'Ba kịch bản tăng trưởng tài sản và sức mua sau lạm phát.' },
           grid: { top: 18, right: 16, bottom: 58, left: 62 },
@@ -98,19 +99,18 @@ export function AssetProjectionSection({
                 sucMuaThucTe: 'Sức mua sau lạm phát'
               };
               const amount = (value: number) => balanceVisible ? money(value) : '••••••';
-              return [`<strong>Mốc thời gian: ${point.name}</strong>`, ...rows.map(row => `${row.marker}${names[row.seriesName] || row.seriesName}: ${amount(Number(row.value))}`)].join('<br/>');
+              return [`<strong style="color:${chartText}">Mốc thời gian: ${point.name}</strong>`, ...rows.map(row => coloredChartTooltipRow(row.marker, names[row.seriesName] || row.seriesName, amount(Number(row.value)), row.color))].join('<br/>');
             }
           },
           legend: {
             bottom: 0,
-            type: 'scroll',
+            type: 'plain',
             textStyle: { color: 'var(--text-secondary)', fontSize: 10 },
             data: ['Vốn tự tích lũy', 'Kịch bản Thận trọng', `Kịch bản Cơ sở (${expectedRate}%)`, 'Kịch bản Tích cực', 'Sức mua sau lạm phát']
           },
           dataZoom: chartData.length > 8 ? [
             { type: 'inside', xAxisIndex: 0, zoomOnMouseWheel: true, moveOnMouseMove: true, moveOnMouseWheel: true, filterMode: 'filter', startValue: Math.max(0, chartData.length - 8), endValue: chartData.length - 1 },
-            { type: 'inside', yAxisIndex: 0, zoomOnMouseWheel: true, moveOnMouseMove: true, moveOnMouseWheel: true, filterMode: 'filter' },
-            { type: 'slider', xAxisIndex: 0, height: 10, bottom: 24, showDetail: false, brushSelect: false, startValue: Math.max(0, chartData.length - 8), endValue: chartData.length - 1 }
+            { type: 'inside', yAxisIndex: 0, zoomOnMouseWheel: true, moveOnMouseMove: true, moveOnMouseWheel: true, filterMode: 'filter' }
           ] : [],
           xAxis: { type: 'category', data: chartData.map(point => point.name), axisLabel: { color: chartText, hideOverlap: true }, axisLine: { lineStyle: { color: chartBorder } }, axisTick: { show: false } },
           yAxis: { type: 'value', axisLabel: { color: chartText, formatter: (value: number) => `${(value / 1_000_000).toFixed(0)}tr` }, splitLine: { lineStyle: { color: chartGrid } } },
@@ -121,7 +121,7 @@ export function AssetProjectionSection({
             { name: 'Kịch bản Tích cực', type: 'line', data: chartData.map(point => point.tichCuc), smooth: 0.2, showSymbol: false, lineStyle: { color: chartColor('--brand-accent', '#755B24'), width: 2.5, cap: 'round' } },
             { name: 'Sức mua sau lạm phát', type: 'line', data: chartData.map(point => point.sucMuaThucTe), smooth: 0.2, showSymbol: false, lineStyle: { color: chartColor('--accent-warning', '#9C7618'), width: 2, type: 'dashed', cap: 'round' } }
           ]
-        } as EChartsOption}
+        } as EChartsOption)}
       />
     </Box>
   );

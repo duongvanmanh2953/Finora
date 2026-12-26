@@ -22,6 +22,7 @@ import ErrorOutlineRounded from '@mui/icons-material/ErrorOutlineRounded';
 import SecurityRounded from '@mui/icons-material/SecurityRounded';
 import CableRounded from '@mui/icons-material/CableRounded';
 import CloudSyncRounded from '@mui/icons-material/CloudSyncRounded';
+import { marketApiClient } from '../../services/marketApiClient';
 
 import { useFinance } from '../../store';
 import type { UserMcpConfig } from '../../types/unifiedInvestment';
@@ -47,27 +48,22 @@ export function DataSourceSettingsModal({ open, onClose }: DataSourceSettingsMod
   const [mcpUrl, setMcpUrl] = useState(currentConfig.mcpServerUrl || 'https://mcp.finlens.vn/mcp');
   const [apiKey, setApiKey] = useState(currentConfig.brokerApiKey || '');
   const [testing, setTesting] = useState(false);
-  const [testStatus, setTestStatus] = useState<'idle' | 'success' | 'failed'>(
-    currentConfig.status === 'connected' ? 'success' : 'idle'
-  );
+  const [testStatus, setTestStatus] = useState<'idle' | 'success' | 'failed'>('idle');
   const [pingLatency, setPingLatency] = useState<number | null>(null);
 
-  // Ping test
+  // Test the real market API instead of simulating a successful ping.
   const handleTestConnection = async () => {
     setTesting(true);
     setTestStatus('idle');
 
     try {
-      const startTime = performance.now();
-      // Test ping simulation
-      await new Promise(r => setTimeout(r, 650));
-      const latency = Math.round(performance.now() - startTime);
-      setPingLatency(latency);
-      setTestStatus('success');
-      notify(`Kết nối thành công tới ${provider === 'CUSTOM_MCP' ? 'MCP Server' : provider}! Độ trễ: ${latency}ms`);
+      const result = await marketApiClient.testConnection();
+      setPingLatency(result.latencyMs);
+      setTestStatus(result.success ? 'success' : 'failed');
+      notify(result.success ? `Market API hoạt động. Độ trễ: ${result.latencyMs}ms` : result.message);
     } catch {
       setTestStatus('failed');
-      notify('Không thể kết nối tới máy chủ dữ liệu.');
+      notify('Không thể kiểm tra Market API lúc này.');
     } finally {
       setTesting(false);
     }
@@ -81,8 +77,8 @@ export function DataSourceSettingsModal({ open, onClose }: DataSourceSettingsMod
       brokerProvider: provider as any,
       brokerApiKey: apiKey.trim(),
       readOnlyMode: true, // Always true for security
-      status: testStatus === 'success' ? 'connected' : enabled ? 'testing' : 'disconnected',
-      lastSyncedAt: new Date().toISOString()
+      status: currentConfig.status,
+      lastSyncedAt: currentConfig.lastSyncedAt
     };
 
     await update(d => ({
@@ -281,13 +277,13 @@ export function DataSourceSettingsModal({ open, onClose }: DataSourceSettingsMod
                 startIcon={testing ? <CircularProgress size={14} /> : <CloudSyncRounded sx={{ fontSize: 16 }} />}
                 sx={{ borderRadius: '4px', textTransform: 'none', fontWeight: 600, fontSize: '0.78rem' }}
               >
-                {testing ? 'Đang kiểm tra...' : 'Kiểm tra kết nối (Ping)'}
+                {testing ? 'Đang kiểm tra...' : 'Kiểm tra Market API'}
               </Button>
 
               {testStatus === 'success' && (
                 <Chip
                   icon={<CheckCircleRounded style={{ fontSize: 15 }} />}
-                  label={`Đã kết nối (${pingLatency}ms)`}
+                  label={`Market API OK (${pingLatency}ms)`}
                   size="small"
                   color="success"
                   sx={{ borderRadius: '4px', height: 24, fontSize: '0.75rem', fontWeight: 600 }}
@@ -297,13 +293,16 @@ export function DataSourceSettingsModal({ open, onClose }: DataSourceSettingsMod
               {testStatus === 'failed' && (
                 <Chip
                   icon={<ErrorOutlineRounded style={{ fontSize: 15 }} />}
-                  label="Lỗi kết nối"
+                  label="Market API lỗi"
                   size="small"
                   color="error"
                   sx={{ borderRadius: '4px', height: 24, fontSize: '0.75rem', fontWeight: 600 }}
                 />
               )}
             </Box>
+            <Typography variant="caption" color="text.secondary">
+              Kiểm tra này chỉ xác nhận API giá thị trường của Finora; chưa xác thực MCP hoặc tài khoản broker bạn cấu hình.
+            </Typography>
           </Box>
         )}
       </DialogContent>

@@ -77,7 +77,7 @@ function NetWorthHistoryPanel() {
         <>
           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', my: 1.5 }}>
             <Chip label={`${snapshots.length} tháng đã lưu`} size="small" />
-            <Chip color={change >= 0 ? 'success' : 'error'} label={`Thay đổi từ mốc đầu: ${balanceVisible ? `${change >= 0 ? '+' : ''}${money(change)}₫` : '••••••'}`} size="small" />
+            <Chip color={change >= 0 ? 'success' : 'error'} label={`Thay đổi từ mốc đầu: ${balanceVisible ? `${change >= 0 ? '+' : ''}${money(change)}` : '••••••'}`} size="small" />
           </Box>
           <Box sx={{ width: '100%', height: 230, minWidth: 0 }}>
             <ResponsiveContainer width="100%" height="100%">
@@ -86,7 +86,7 @@ function NetWorthHistoryPanel() {
                 <XAxis dataKey="label" tick={{ fontSize: 11, fill: 'var(--text-secondary)' }} />
                 <YAxis tickFormatter={value => balanceVisible ? `${(Number(value) / 1e6).toFixed(0)}tr` : '••'} tick={{ fontSize: 10, fill: 'var(--text-secondary)' }} width={48} />
                 <RechartsTooltip
-                  formatter={(value: any) => [balanceVisible ? `${money(Number(value))}₫` : '••••••', 'Tài sản ròng']}
+                  formatter={(value: any) => [balanceVisible ? `${money(Number(value))}` : '••••••', 'Tài sản ròng']}
                   contentStyle={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', borderRadius: 8, color: 'var(--text-primary)', boxShadow: '0 8px 24px rgba(20, 24, 22, 0.18)' }}
                   labelStyle={{ color: 'var(--text-secondary)' }}
                 />
@@ -150,7 +150,7 @@ function CashflowForecastPanel() {
             <XAxis dataKey="label" tick={{ fontSize: 11, fill: 'var(--text-secondary)' }} />
           <YAxis yAxisId="cash" tickFormatter={value => balanceVisible ? `${(Number(value) / 1e6).toFixed(0)}tr` : '••'} tick={{ fontSize: 10, fill: 'var(--text-secondary)' }} width={48} />
             <RechartsTooltip
-            formatter={(value: any, name: string | number | undefined) => [balanceVisible ? `${money(Number(value))}₫` : '••••••', String(name || '')]}
+            formatter={(value: any, name: string | number | undefined) => [balanceVisible ? `${money(Number(value))}` : '••••••', String(name || '')]}
               contentStyle={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', borderRadius: 8, color: 'var(--text-primary)', boxShadow: '0 8px 24px rgba(20, 24, 22, 0.18)' }}
               labelStyle={{ color: 'var(--text-secondary)' }}
             />
@@ -236,10 +236,10 @@ function RetirementSimulatorPanel() {
       </Box>
       <Alert severity={validAges ? "info" : "warning"} sx={{ mt: 1.5 }}>{validAges ? "Giả định lợi nhuận là trung bình danh nghĩa; chi tiêu và lương hưu đều được tăng theo lạm phát. Kết quả phụ thuộc mạnh vào giả định và không phải cam kết hay tư vấn đầu tư." : "Hãy nhập tuổi hiện tại từ 16 trở lên, tuổi nghỉ hưu lớn hơn tuổi hiện tại và tuổi kết thúc lớn hơn tuổi nghỉ hưu."}</Alert>
       {validAges ? <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(4, 1fr)' }, gap: 1.25, mt: 1.5 }}>
-        <Metric label="Tài sản trung vị lúc nghỉ hưu" value={`${money(result.retirementMedian)}₫`} />
+        <Metric label="Tài sản trung vị lúc nghỉ hưu" value={`${money(result.retirementMedian)}`} />
         <Metric label="Tỷ lệ kịch bản còn tiền đến mốc tuổi" value={`${result.successPct}%`} />
-        <Metric label="Tài sản cuối kỳ · P10 / trung vị" value={`${money(result.finalP10)}₫ / ${money(result.finalMedian)}₫`} />
-        <Metric label="Tài sản cuối kỳ · P90" value={`${money(result.finalP90)}₫`} />
+        <Metric label="Tài sản cuối kỳ · P10 / trung vị" value={`${money(result.finalP10)} / ${money(result.finalMedian)}`} />
+        <Metric label="Tài sản cuối kỳ · P90" value={`${money(result.finalP90)}`} />
       </Box> : <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>Nhập lại độ tuổi để xem kết quả mô phỏng.</Typography>}
     </Card>
   );
@@ -285,13 +285,13 @@ function HouseholdScenarioPanel() {
         <MuiCurrencyInput label="Chi phí phát sinh (₫)" value={emergency} onChange={setEmergency} showCalculator={false} conceal={!balanceVisible} />
       </Box>
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(4, 1fr)' }, gap: 1.25, mt: 1 }}>
-        <Metric label="Thu nhập chung / tháng" value={`${money(household.income)}₫`} />
-        <Metric label="Chi phí chung / tháng" value={`${money(household.expense)}₫`} />
-        <Metric label="Tiền dự phòng chung" value={`${money(household.liquid)}₫`} />
+        <Metric label="Thu nhập chung / tháng" value={`${money(household.income)}`} />
+        <Metric label="Chi phí chung / tháng" value={`${money(household.expense)}`} />
+        <Metric label="Tiền dự phòng chung" value={`${money(household.liquid)}`} />
         <Metric label="Runway sau cú sốc" value={Number.isFinite(runway) ? `${runway.toFixed(1)} tháng` : 'Chưa thâm hụt'} />
-        <Metric label="Dòng tiền sau mục tiêu chung" value={`${afterGoals >= 0 ? '+' : '-'}${money(Math.abs(afterGoals))}₫`} />
+        <Metric label="Dòng tiền sau mục tiêu chung" value={`${afterGoals >= 0 ? '+' : '-'}${money(Math.abs(afterGoals))}`} />
       </Box>
-      {afterGoals < 0 && household.sharedGoalMonthly > 0 && <Alert severity="warning" sx={{ mt: 1 }}>Nếu giữ nguyên mức góp cho mục tiêu chung, kịch bản này tạo thiếu hụt khoảng {balanceVisible ? `${money(Math.abs(afterGoals))}₫` : '••••••'} mỗi tháng.</Alert>}
+      {afterGoals < 0 && household.sharedGoalMonthly > 0 && <Alert severity="warning" sx={{ mt: 1 }}>Nếu giữ nguyên mức góp cho mục tiêu chung, kịch bản này tạo thiếu hụt khoảng {balanceVisible ? `${money(Math.abs(afterGoals))}` : '••••••'} mỗi tháng.</Alert>}
       {household.members.length > 0 && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.25 }}>Thành viên khai báo: {household.members.join(', ')}</Typography>}
       <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.75 }}>Runway trừ chi phí phát sinh một lần khỏi quỹ chung trước khi tính số tháng duy trì chi phí. Chỉ là kịch bản tham khảo.</Typography>
     </Card>

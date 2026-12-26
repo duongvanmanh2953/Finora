@@ -12,8 +12,6 @@ import {
   DialogContent,
   DialogActions,
   Alert,
-  Tabs,
-  Tab,
   Table,
   TableBody,
   TableCell,
@@ -25,7 +23,7 @@ import {
   ToggleButton,
   Tooltip
 } from '@mui/material';
-import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, CartesianGrid, Cell, Legend, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from 'recharts';
 
 import { useFinance } from '../../store';
 import { budgetSpent, money, monthKey, uid } from '../../lib/finance';
@@ -43,8 +41,21 @@ import {
 } from '../../components/mui/MuiInputs';
 import type { Budget } from '../../types';
 
-import { SixJarsView } from '../jars/SixJarsView';
-import { FullscreenChartToggle } from '../../components/ui/FullscreenModal';
+import { FullscreenButton, FullscreenChartContent, FullscreenModal } from '../../components/ui/FullscreenModal';
+
+function BudgetTooltip({ active, payload, label }: { active?: boolean; payload?: Array<{ dataKey?: string; value?: number; color?: string; payload?: { limit?: number; spent?: number } }>; label?: string }) {
+  if (!active || !payload?.length) return null;
+  const row = payload[0]?.payload;
+  if (!row) return null;
+  const remaining = (row.limit || 0) - (row.spent || 0);
+  const used = row.limit ? (row.spent || 0) / row.limit * 100 : 0;
+  return <Box sx={{ bgcolor: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: '10px', boxShadow: '0 8px 24px rgba(20,24,22,.14)', px: 1.5, py: 1, minWidth: 160 }}>
+    <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: .5 }}>{label}</Typography>
+    <Typography variant="caption" sx={{ display: 'block', color: 'var(--chart-series-1)' }}>Hạn mức: {money(row.limit || 0)}</Typography>
+    <Typography variant="caption" sx={{ display: 'block', color: (row.spent || 0) > (row.limit || 0) ? 'var(--chart-expense)' : 'var(--chart-income)' }}>Đã chi: {money(row.spent || 0)}</Typography>
+    <Typography variant="caption" sx={{ display: 'block', color: remaining < 0 ? 'var(--chart-expense)' : 'text.secondary' }}>{remaining < 0 ? 'Vượt hạn mức' : 'Còn lại'}: {money(Math.abs(remaining))} · {used.toFixed(0)}%</Typography>
+  </Box>;
+}
 
 export default function Budgets() {
   const data = useFinance(s => s.data)!;
@@ -54,6 +65,7 @@ export default function Budgets() {
   const load = useFinance(s => s.load);
   const openPricing = useFinance(s => s.openPricing);
   const [refreshing, setRefreshing] = useState(false);
+  const [expandedBudgetChart, setExpandedBudgetChart] = useState<'limit' | 'history' | null>(null);
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -68,7 +80,6 @@ export default function Budgets() {
     }
   };
 
-  const [activeTab, setActiveTab] = useState<'categories' | 'jars'>('categories');
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(6);
@@ -98,6 +109,42 @@ export default function Budgets() {
       spent: limit > 0 ? spent : undefined
     };
   });
+  const hasBudgetHistory = budgetHistory.filter(item => item.limit !== undefined && item.limit > 0).length >= 2;
+  const limitChartData = budgets.map(budget => ({ name: budget.name, limit: budget.limit, spent: budgetSpent(budget, data.transactions) }));
+  const renderLimitChart = (height: number | string) => (
+    <Box sx={{ width: '100%', height, minWidth: 0 }}>
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={limitChartData} layout="vertical" margin={{ top: 4, right: 20, bottom: 4, left: 8 }}>
+          <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+          <XAxis type="number" tickFormatter={value => new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(Number(value))} />
+          <YAxis type="category" dataKey="name" width={110} tick={{ fontSize: 11 }} />
+          <ChartTooltip cursor={false} content={<BudgetTooltip />} />
+          <Legend />
+          <Bar dataKey="limit" name="Hạn mức" fill="var(--chart-series-1, #9AA8A3)" radius={[5, 5, 2, 2]} maxBarSize={18} activeBar={false} />
+          <Bar dataKey="spent" name="Đã chi" radius={[5, 5, 2, 2]} maxBarSize={18} activeBar={false}>
+            {limitChartData.map((item, index) => <Cell key={`${item.name}-${index}`} fill={item.spent > item.limit ? 'var(--chart-expense)' : 'var(--chart-income)'} />)}
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer>
+    </Box>
+  );
+  const renderHistoryChart = (height: number | string) => (
+    <Box sx={{ width: '100%', height, minWidth: 0 }}>
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={budgetHistory} margin={{ top: 8, right: 16, bottom: 4, left: 8 }}>
+          <CartesianGrid strokeDasharray="3 3" vertical={false} />
+          <XAxis dataKey="label" />
+          <YAxis width={66} tickFormatter={value => new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(Number(value))} />
+          <ChartTooltip cursor={false} content={<BudgetTooltip />} />
+          <Legend />
+          <Bar dataKey="limit" name="Hạn mức" fill="var(--chart-series-1)" radius={[5, 5, 2, 2]} maxBarSize={22} activeBar={false} />
+          <Bar dataKey="spent" name="Đã chi" radius={[5, 5, 2, 2]} maxBarSize={22} activeBar={false}>
+            {budgetHistory.map((item, index) => <Cell key={`${item.month}-${index}`} fill={(item.spent || 0) > (item.limit || 0) ? 'var(--chart-expense)' : 'var(--chart-income)'} />)}
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer>
+    </Box>
+  );
 
   const start = (b?: Budget) => {
     if (!b && !canAddBudget(data)) {
@@ -157,7 +204,6 @@ export default function Budgets() {
         title="Ngân sách"
         subtitle="Theo dõi mức đã dùng từ các giao dịch chi tiêu thực tế."
         actions={
-          activeTab === 'categories' ? (
             <Box sx={{ display: 'flex', gap: 1.25, alignItems: 'center', flexWrap: 'wrap' }}>
               <HelpButton pageKey="budgets" />
               <Tooltip title="Làm mới & gọi lại API cập nhật dữ liệu ngân sách mới nhất">
@@ -196,30 +242,10 @@ export default function Budgets() {
                 Tạo ngân sách
               </Button>
             </Box>
-          ) : (
-            <HelpButton pageKey="budgets" />
-          )
         }
       />
 
-      <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 3, pb: 0.5, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1.5 }}>
-        <Tabs
-          value={activeTab}
-          onChange={(_, val) => { setActiveTab(val); setPage(0); }}
-          variant="scrollable"
-          scrollButtons={false}
-          className="no-scrollbar"
-          sx={{
-            '& .MuiTabs-scroller': {
-              overflowX: 'auto !important'
-            }
-          }}
-        >
-          <Tab value="categories" label="Ngân sách danh mục" />
-          <Tab value="jars" label="Phương pháp 6 chiếc hũ (6 Jars & ZBB)" />
-        </Tabs>
-
-        {activeTab === 'categories' && (
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2.5 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, display: { xs: 'none', sm: 'inline-block' } }}>
               Chế độ xem:
@@ -255,55 +281,27 @@ export default function Budgets() {
               </ToggleButton>
             </ToggleButtonGroup>
           </Box>
-        )}
       </Box>
 
-      {activeTab === 'categories' && budgets.length > 0 && (
+      {budgets.length > 0 && (
         <Card variant="outlined" sx={{ p: { xs: 1.5, sm: 2 }, mb: 2.5, borderRadius: '10px' }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}><Typography variant="subtitle2" sx={{ fontWeight: 700 }}>Hạn mức và số đã chi</Typography><FullscreenChartToggle targetId="budget-limit-chart" /></Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}><Typography variant="subtitle2" sx={{ fontWeight: 700 }}>Hạn mức và số đã chi</Typography><FullscreenButton onClick={() => setExpandedBudgetChart('limit')} title="Mở rộng biểu đồ hạn mức và số đã chi" /></Box>
           <Typography variant="caption" color="text.secondary">So sánh số tiền thực chi với hạn mức theo từng ngân sách trong tháng đã chọn.</Typography>
-          <Box id="budget-limit-chart" role="img" aria-label="Biểu đồ cột so sánh số tiền đã chi với hạn mức từng ngân sách" sx={{ width: '100%', height: Math.max(220, budgets.length * 48), mt: 1.5 }}>
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={budgets.map(budget => ({ name: budget.name, limit: budget.limit, spent: budgetSpent(budget, data.transactions) }))} layout="vertical" margin={{ top: 4, right: 20, bottom: 4, left: 8 }}>
-                <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-                <XAxis type="number" tickFormatter={value => new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(Number(value))} />
-                <YAxis type="category" dataKey="name" width={110} tick={{ fontSize: 11 }} />
-                <ChartTooltip cursor={false} formatter={value => money(Number(value))} />
-                <Legend />
-                <Bar dataKey="limit" name="Hạn mức" fill="var(--chart-series-1, #9AA8A3)" radius={[5, 5, 2, 2]} maxBarSize={18} />
-                <Bar dataKey="spent" name="Đã chi" fill="var(--chart-expense, #D65B58)" radius={[5, 5, 2, 2]} maxBarSize={18} />
-              </BarChart>
-            </ResponsiveContainer>
-          </Box>
+          <Box role="img" aria-label="Biểu đồ cột so sánh số tiền đã chi với hạn mức từng ngân sách" sx={{ mt: 1.5 }}>{renderLimitChart(Math.max(220, budgets.length * 48))}</Box>
         </Card>
       )}
 
-      {activeTab === 'categories' && (
+      {(
         <Card variant="outlined" sx={{ p: { xs: 1.5, sm: 2 }, mb: 2.5, borderRadius: '10px' }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}><Typography variant="subtitle2" sx={{ fontWeight: 700 }}>Ngân sách và chi tiêu qua 6 tháng</Typography><FullscreenChartToggle targetId="budget-history-chart" /></Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}><Typography variant="subtitle2" sx={{ fontWeight: 700 }}>Ngân sách và chi tiêu qua 6 tháng</Typography>{hasBudgetHistory && <FullscreenButton onClick={() => setExpandedBudgetChart('history')} title="Mở rộng biểu đồ ngân sách 6 tháng" />}</Box>
           <Typography variant="caption" color="text.secondary">So sánh hạn mức với chi tiêu trong các ngân sách đã lập; tháng thiếu ngân sách không được ước lượng.</Typography>
-          {budgetHistory.filter(item => item.limit !== undefined && item.limit > 0).length < 2 ? (
+          {!hasBudgetHistory ? (
             <Alert severity="info" sx={{ mt: 1.5 }}>Lưu ngân sách ở ít nhất hai tháng để xem xu hướng đối chiếu.</Alert>
-          ) : <Box id="budget-history-chart" role="img" aria-label="Biểu đồ cột so sánh hạn mức và chi tiêu theo tháng" sx={{ width: '100%', height: 250, mt: 1.5 }}>
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={budgetHistory} margin={{ top: 8, right: 16, bottom: 4, left: 8 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="label" />
-                <YAxis width={66} tickFormatter={value => new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(Number(value))} />
-                <ChartTooltip cursor={false} formatter={value => money(Number(value))} />
-                <Legend />
-                <Bar dataKey="limit" name="Hạn mức" fill="var(--chart-series-1)" radius={[5, 5, 2, 2]} maxBarSize={22} />
-                <Bar dataKey="spent" name="Đã chi" fill="var(--chart-expense)" radius={[5, 5, 2, 2]} maxBarSize={22} />
-              </BarChart>
-            </ResponsiveContainer>
-          </Box>}
+          ) : <Box role="img" aria-label="Biểu đồ cột so sánh hạn mức và chi tiêu theo tháng" sx={{ mt: 1.5 }}>{renderHistoryChart(250)}</Box>}
         </Card>
       )}
 
-      {activeTab === 'jars' ? (
-        <SixJarsView />
-      ) : (
-        <>
+      <>
           {/* Stats Summary */}
           <div id="tour-budget-progress" className="grid-stats" style={{ marginBottom: 20 }}>
             <div className="card stat finance-tone-budget">
@@ -628,8 +626,7 @@ export default function Budgets() {
               />
             </Card>
           )}
-        </>
-      )}
+      </>
 
       {/* Add / Edit Budget Modal */}
       <Dialog
@@ -707,6 +704,19 @@ export default function Budgets() {
         title="Xác nhận xóa ngân sách"
         message={`Xóa ngân sách “${deleting?.name || ''}”? Các giao dịch thực tế sẽ được giữ nguyên.`}
       />
+
+      <FullscreenModal
+        open={expandedBudgetChart !== null}
+        onClose={() => setExpandedBudgetChart(null)}
+        title={expandedBudgetChart === 'history' ? 'Ngân sách và chi tiêu qua 6 tháng' : 'Hạn mức và số đã chi'}
+        subtitle={expandedBudgetChart === 'history' ? 'Đối chiếu các tháng đã có ngân sách lưu trong sổ' : `So sánh ngân sách tháng ${month}`}
+      >
+        <FullscreenChartContent>
+          {({ height }) => expandedBudgetChart === 'history'
+            ? renderHistoryChart(height)
+            : renderLimitChart(Math.max(height, budgets.length * 56 + 80))}
+        </FullscreenChartContent>
+      </FullscreenModal>
     </>
   );
 }

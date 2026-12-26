@@ -16,6 +16,7 @@ const Transactions = lazy(() => import('./features/transactions/Transactions'));
 const Accounts = lazy(() => import('./features/accounts/Accounts'));
 const Categories = lazy(() => import('./features/categories/Categories'));
 const Budgets = lazy(() => import('./features/budgets/Budgets'));
+const SixJars = lazy(() => import('./features/jars/SixJarsView').then(module => ({ default: module.SixJarsView })));
 const Savings = lazy(() => import('./features/savings/Savings'));
 const Debts = lazy(() => import('./features/debts/Debts'));
 const Reports = lazy(() => import('./features/reports/Reports'));
@@ -441,12 +442,14 @@ function App() {
                 <Route path="accounts" element={<Accounts />} />
                 <Route path="family" element={<FamilyFinance />} />
                 <Route path="family/funds" element={<FamilyFinance />} />
+                <Route path="family/funds/:fundId" element={<FamilyFinance />} />
                 <Route path="family/bills" element={<FamilyFinance />} />
                 <Route path="assets" element={<Assets />} />
                 <Route path="payroll" element={<RedirectToPayrollTab />} />
                 <Route path="income" element={<IncomeManagementView />} />
                 <Route path="categories" element={<Categories />} />
                 <Route path="budgets" element={<Budgets />} />
+                <Route path="jars" element={<SixJars />} />
                 <Route path="savings" element={<Savings />} />
                 <Route path="debts" element={<Debts />} />
                 <Route path="reports" element={<Reports />} />

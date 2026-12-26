@@ -1,3 +1,4 @@
+import { ResponsiveTabs } from '../ui/ResponsiveTabs';
 import { useState } from 'react';
 import { PrivateAmount } from '../common/PrivateAmount';
 import {
@@ -10,7 +11,6 @@ import {
   TableHead,
   TableRow,
   TablePagination,
-  Tabs,
   Tab,
   Typography,
   Chip,
@@ -244,7 +244,7 @@ export function UnrecoveredAssetsTable({ notes, onOpenAddModal, onEditNote }: Un
         }}
       >
         <Box sx={{ display: 'flex', alignItems: 'center', minWidth: 0, maxWidth: '100%' }}>
-          <Tabs
+          <ResponsiveTabs
             value={activeTab}
             onChange={(_, v) => { setActiveTab(v); setPage(0); }}
             variant="scrollable"
@@ -261,7 +261,7 @@ export function UnrecoveredAssetsTable({ notes, onOpenAddModal, onEditNote }: Un
             <Tab value="SAFE" label="An toàn" />
             <Tab value="RISKY" label="Rủi ro" />
             <Tab value="RECOVERED" label="Đã thu hồi" />
-          </Tabs>
+          </ResponsiveTabs>
         </Box>
 
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: { xs: 'wrap', sm: 'nowrap' } }}>

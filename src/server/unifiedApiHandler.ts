@@ -771,6 +771,12 @@ export async function handleUnifiedApiRequest(req: IncomingMessage, res: ServerR
           sendJson(res, 201, { success: true, data: { expiresInDays: 7, role } }); return true;
         }
         const workspaceMatch = pathname.match(/^\/api\/family\/workspaces\/([^/]+)$/);
+        const ownerTransferMatch = pathname.match(/^\/api\/family\/workspaces\/([^/]+)\/owner$/);
+        if (ownerTransferMatch && req.method === 'POST') {
+          const body = await parseBody(req);
+          const workspace = db.transferFamilyWorkspaceOwnership(user.id, ownerTransferMatch[1], String(body?.nextOwnerUserId || ''));
+          sendJson(res, 200, { success: true, data: workspace }); return true;
+        }
         if (workspaceMatch && req.method === 'PUT') {
           const body = await parseBody(req);
           const priorWorkspace = db.listFamilyWorkspaces(user.id).find(item => item.id === workspaceMatch[1]);

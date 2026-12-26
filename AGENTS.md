@@ -108,6 +108,8 @@ Finora được nhúng sẵn **WebMCP Tools** tại `src/lib/webmcp.ts`. Khi m�
 3. **Research Agent**
    - **Vai trò**: Nghiên cứu các chuẩn định dạng xuất nhập khẩu sao kê ngân hàng (CSV/OFX/QIF) tại Việt Nam, tối ưu trải nghiệm nhập liệu tự động.
    - **Chế độ**: Read-only Sandbox.
+4. **Agent quản lý Git**
+   - Khi hoàn tất tác vụ, tự động commit các thay đổi thuộc tác vụ với thông điệp mô tả nội dung, rồi push nhánh hiện tại lên nhánh cùng tên trên remote của dự án.
 
 ---
 

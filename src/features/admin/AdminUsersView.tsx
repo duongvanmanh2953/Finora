@@ -1,3 +1,4 @@
+import { ResponsiveFilterPanel } from '../../components/ui/ResponsiveFilterPanel';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Box,
@@ -317,6 +318,7 @@ export function AdminUsersView() {
           </Box>
         </Box>
 
+<ResponsiveFilterPanel title="Bộ lọc tài khoản quản trị" summary={`${filteredUsers.length} tài khoản · ${planFilter === 'all' ? 'Tất cả gói' : planFilter}${searchQuery ? ' · ' + searchQuery : ''}`} activeCount={Number(Boolean(searchQuery)) + Number(planFilter !== 'all') + Number(statusFilter !== 'all')} onReset={handleResetFilters}>
         {/* Multi-Filters Bar */}
         <Box
           sx={{
@@ -397,6 +399,8 @@ export function AdminUsersView() {
           )}
         </Box>
 
+
+</ResponsiveFilterPanel>
         {/* User Table */}
         <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: '6px', maxHeight: 580, overflowY: 'auto' }}>
           <Table size="small" stickyHeader>

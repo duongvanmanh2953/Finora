@@ -1,3 +1,4 @@
+import { ResponsiveFilterPanel } from '../../components/ui/ResponsiveFilterPanel';
 import { useState, useMemo, type ReactNode } from 'react';
 import { PrivateAmount } from '../../components/common/PrivateAmount';
 import {
@@ -119,6 +120,7 @@ export function MonthlyBalanceRolloverSection({ defaultAccountId = 'all' }: Prop
         ))}
       </Box>
 
+      <ResponsiveFilterPanel title="Bộ lọc số dư" summary={`${selectedMonth} · ${selectedAccountId === 'all' ? 'Tất cả tài khoản' : accounts.find(a => a.id === selectedAccountId)?.name || 'Tài khoản đã chọn'}`} activeCount={Number(selectedAccountId !== 'all')} onReset={() => setSelectedAccountId('all')}>
       <Box className="report-filter-fields" sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: '144px minmax(0, 220px)' }, gap: 1.25, mb: 2 }}>
         {activeSubTab !== 'multiMonth' && (
           <MuiMonthPicker label="Tháng" fullWidth value={selectedMonth} onChange={(val) => val && setSelectedMonth(val)} />
@@ -136,6 +138,7 @@ export function MonthlyBalanceRolloverSection({ defaultAccountId = 'all' }: Prop
         )}
       </Box>
 
+      </ResponsiveFilterPanel>
       {activeSubTab === 'waterfall' && (
         <Box
           component="dl"

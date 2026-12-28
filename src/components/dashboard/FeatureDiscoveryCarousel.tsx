@@ -1,7 +1,8 @@
+import { MobileDisclosure } from '../ui/MobileDisclosure';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, BriefcaseBusiness, CalendarClock, ChartNoAxesCombined, ChevronLeft, ChevronRight, X } from 'lucide-react';
-import { Box, Button, IconButton, Paper, Typography } from '@mui/material';
+import { Box, Button, IconButton, Paper, Typography, useMediaQuery } from '@mui/material';
 
 const featureSlides = [
   {
@@ -34,14 +35,15 @@ export function FeatureDiscoveryCarousel() {
   });
   const [touchStart, setTouchStart] = useState<number | null>(null);
 
-  if (dismissed) return null;
+  const mobile = useMediaQuery('(max-width: 900px)');
+  if (dismissed || !mobile) return null;
 
   const slide = featureSlides[index];
   const Icon = slide.icon;
   const move = (direction: -1 | 1) => setIndex(current => (current + direction + featureSlides.length) % featureSlides.length);
 
   return (
-    <Paper
+    <MobileDisclosure title="Khám phá tính năng"><Paper
       component="section"
       aria-label="Khám phá tính năng Finora"
       aria-roledescription="carousel"
@@ -55,7 +57,7 @@ export function FeatureDiscoveryCarousel() {
         setTouchStart(null);
       }}
       sx={{
-        display: { xs: 'block', md: 'none' },
+        display: 'block',
         position: 'relative',
         mb: 2,
         p: 1.5,
@@ -114,6 +116,6 @@ export function FeatureDiscoveryCarousel() {
           <IconButton aria-label="Tính năng tiếp theo" onClick={() => move(1)} size="small" sx={{ width: 40, height: 40 }}><ChevronRight size={17} /></IconButton>
         </Box>
       </Box>
-    </Paper>
+    </Paper></MobileDisclosure>
   );
 }

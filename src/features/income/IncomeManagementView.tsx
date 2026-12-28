@@ -1,3 +1,4 @@
+import { ResponsiveFilterPanel } from '../../components/ui/ResponsiveFilterPanel';
 import { useState, useMemo } from 'react';
 import { PrivateAmount } from '../../components/common/PrivateAmount';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -600,6 +601,7 @@ function IncomeContractsView() {
         </Paper>
       )}
 
+<ResponsiveFilterPanel title="Bộ lọc thu nhập" summary={`${SOURCE_OPTIONS.find(o => o.value === selectedSourceFilter)?.label || 'Tất cả nguồn'} · ${({all:'Tất cả trạng thái',in_progress:'Đang thực hiện',completed:'Đã hoàn tất',canceled:'Đã hủy'} as Record<string,string>)[selectedStatusFilter]}`} activeCount={Number(selectedSourceFilter !== 'all') + Number(selectedStatusFilter !== 'all')} onReset={() => { setSelectedSourceFilter('all'); setSelectedStatusFilter('all'); }}>
       {/* FILTER CONTROLS */}
       <Box
         sx={{
@@ -658,6 +660,8 @@ function IncomeContractsView() {
         </Box>
       </Box>
 
+
+</ResponsiveFilterPanel>
       {/* CONTRACTS LIST */}
       {filteredContracts.length === 0 ? (
         <Card variant="outlined" sx={{ p: 6, textAlign: 'center', borderRadius: 2 }}>

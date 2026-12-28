@@ -1,3 +1,4 @@
+import { ResponsiveFilterPanel } from '../../components/ui/ResponsiveFilterPanel';
 import { useMemo, useState } from 'react';
 import { PrivateAmount } from '../../components/common/PrivateAmount';
 import {
@@ -379,6 +380,7 @@ export function FinancialHealthFutureSection() {
           </Typography>
         </Box>
 
+        <ResponsiveFilterPanel title="Bộ lọc khuyến nghị" summary={`${selectedCategory === 'all' ? 'Tất cả khuyến nghị' : advisoryCategoryLabels[selectedCategory]} · ${filteredRecs.length} kết quả`} activeCount={Number(selectedCategory !== 'all')} onReset={() => setSelectedCategory('all')}>
         <Box role="group" aria-label="Lọc khuyến nghị" sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mb: 1.5 }}>
           {([
             ['all', `Tất cả (${advisoryRecs.length})`],
@@ -403,6 +405,7 @@ export function FinancialHealthFutureSection() {
           ))}
         </Box>
 
+        </ResponsiveFilterPanel>
         {filteredRecs.length === 0 && (
           <Typography variant="body2" sx={{ color: 'text.secondary', py: 1 }}>Chưa có khuyến nghị trong mục này.</Typography>
         )}

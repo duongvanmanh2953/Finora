@@ -1,3 +1,4 @@
+import { ResponsiveFilterPanel } from '../../components/ui/ResponsiveFilterPanel';
 import { ResponsiveTabs } from '../../components/ui/ResponsiveTabs';
 import { useState, useMemo, useEffect, useRef, type FormEvent } from 'react';
 import { PrivateAmount } from '../../components/common/PrivateAmount';
@@ -57,7 +58,7 @@ import {
   type AdvisoryRecommendation
 } from '../../lib/investmentAdvisoryEngine';
 import { RecommendationActionModal } from '../../components/investment/RecommendationActionModal';
-import { ChartPeriodFilter, type ChartPeriod } from '../../components/charts/ChartPeriodFilter';
+import { CHART_PERIOD_OPTIONS, ChartPeriodFilter, type ChartPeriod } from '../../components/charts/ChartPeriodFilter';
 import { MuiDatePicker } from '../../components/mui/MuiInputs';
 import { Sparkles, ArrowRight } from 'lucide-react';
 import type { InvestmentAsset, InvestmentTransaction } from '../../types';
@@ -390,7 +391,7 @@ export default function Assets() {
         />
       </Box>
 
-      {(activeTab === 'transactions' || activeTab === 'performance' || activeTab === 'projection') && <Card variant="outlined" sx={{ px: { xs: 1.5, sm: 2 }, py: 1.5, borderRadius: 2, backgroundImage: 'none' }}>
+      {(activeTab === 'transactions' || activeTab === 'performance' || activeTab === 'projection') && <ResponsiveFilterPanel title="Bộ lọc tài sản" summary={`${CHART_PERIOD_OPTIONS.find(option => option.value === chartPeriod)?.label || '1 năm'} · ${filterAssetIds.length ? filterAssetIds.length + ' tài sản đã chọn' : 'Tất cả tài sản'}`} activeCount={Number(chartPeriod !== '12months') + Number(filterAssetIds.length > 0)} onReset={() => { setChartPeriod('12months'); setFilterAssetIds([]); }}><Card variant="outlined" sx={{ px: { xs: 1.5, sm: 2 }, py: 1.5, borderRadius: 2, backgroundImage: 'none' }}>
         <Box sx={{ display: 'flex', alignItems: { xs: 'stretch', md: 'center' }, justifyContent: 'space-between', gap: 1.5, flexDirection: { xs: 'column', md: 'row' } }}>
           <Box sx={{ minWidth: 0 }}>
             <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: .25 }}>Phạm vi biểu đồ</Typography>
@@ -408,7 +409,7 @@ export default function Assets() {
         </FormControl>
           </Box>
         </Box>
-      </Card>}
+      </Card></ResponsiveFilterPanel>}
 
       {/* 3. Navigation Tabs */}
       <Box

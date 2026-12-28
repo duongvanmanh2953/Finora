@@ -1,3 +1,4 @@
+import { ResponsiveFilterPanel } from '../../components/ui/ResponsiveFilterPanel';
 import { useMemo, useState } from 'react';
 import { PrivateAmount } from '../../components/common/PrivateAmount';
 import {
@@ -58,7 +59,7 @@ import { HorizontalScrollBox } from '../../components/common/HorizontalScrollBox
 import { FullscreenModal, FullscreenButton, FullscreenChartContent } from '../../components/ui/FullscreenModal';
 import { isProUser } from '../../lib/subscription';
 import { MuiSelect } from '../../components/mui/MuiInputs';
-import { ChartPeriodFilter, type ChartPeriod } from '../../components/charts/ChartPeriodFilter';
+import { CHART_PERIOD_OPTIONS, ChartPeriodFilter, type ChartPeriod } from '../../components/charts/ChartPeriodFilter';
 import { CategoryAvatarBadge } from '../../lib/brandBadges';
 import { MonthlyBalanceRolloverSection } from '../accounts/MonthlyBalanceRolloverSection';
 import { FinancialAssetSavingsSection } from './FinancialAssetSavingsSection';
@@ -682,6 +683,7 @@ export default function Reports() {
             </Box>
           </Box>
 
+<ResponsiveFilterPanel title="Bộ lọc báo cáo" summary={`${CHART_PERIOD_OPTIONS.find(option => option.value === period)?.label || period} · ${account === 'all' ? 'Tất cả tài khoản' : data.accounts.find(a => a.id === account)?.name || 'Tài khoản đã chọn'}${category === 'all' ? '' : ' · ' + (data.categories.find(c => c.id === category)?.name || 'Danh mục đã chọn')}`} activeCount={Number(account !== 'all') + Number(category !== 'all') + Number(period !== '30days')} onReset={() => { handlePeriodPreset('30days'); setAccount('all'); setCategory('all'); }}>
           <Box id="tour-reports-timeframe" sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, width: { xs: '100%', lg: 'auto' } }}>
             <Box sx={{ width: { xs: '100%', sm: 170 } }}><ChartPeriodFilter value={period} onChange={handlePeriodPreset} /></Box>
             <Box sx={{ width: { xs: '100%', sm: 160 } }}>
@@ -692,6 +694,8 @@ export default function Reports() {
             </Box>
           </Box>
 
+
+</ResponsiveFilterPanel>
           {/* Metric Toggle Chips & Fullscreen Action at Top-Right */}
           <Box
             sx={{

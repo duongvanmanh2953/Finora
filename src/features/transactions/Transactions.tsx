@@ -134,6 +134,7 @@ export default function Transactions() {
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+  const compactFilters = useMediaQuery('(max-width: 900px)');
 
   const data = useFinance(s => s.data)!;
   const balanceVisible = useFinance(s => s.balanceVisible);
@@ -190,6 +191,7 @@ export default function Transactions() {
   const [importWizardOpen, setImportWizardOpen] = useState(false);
   const [optionsAnchor, setOptionsAnchor] = useState<HTMLElement | null>(null);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+  useEffect(() => { if (!compactFilters) setMobileFilterOpen(false); }, [compactFilters]);
 
   // Filters
   const [search, setSearch] = useState(params.get('search') || '');
@@ -725,7 +727,7 @@ export default function Transactions() {
           </Paper>
 
       {/* Filters show once the ledger has transactions. */}
-      {data.transactions.length > 0 && (isMobile ? (
+      {data.transactions.length > 0 && (compactFilters ? (
         <Paper
           variant="outlined"
           sx={{
@@ -767,177 +769,14 @@ export default function Transactions() {
             }}
           />
 
-          {/* Row 2: Type Filter Pills */}
-          <Box role="region" aria-label="Lọc giao dịch theo loại" tabIndex={0} sx={{ display: 'flex', alignItems: 'center', gap: 0.75, overflowX: 'auto', pb: 0.25, WebkitOverflowScrolling: 'touch', scrollPaddingInline: 12, '&:focus-visible': { outline: 'none', outlineOffset: 0 } }} className="no-scrollbar">
-            {[
-              { val: 'all', label: 'Tất cả', count: typeCounts.all },
-              { val: 'expense', label: 'Khoản chi', count: typeCounts.expense, color: '#E5484D', bg: 'rgba(229, 72, 77, 0.12)' },
-              { val: 'income', label: 'Thu nhập', count: typeCounts.income, color: '#16A34A', bg: 'rgba(22, 163, 74, 0.12)' },
-              { val: 'transfer', label: 'Chuyển khoản', count: typeCounts.transfer, color: 'var(--accent-transfer)', bg: 'rgba(181, 138, 42, 0.14)' }
-            ].map(t => {
-              const active = type === t.val;
-              return (
-                <Chip
-                  key={t.val}
-                  className="finora-selection-control"
-                  aria-pressed={type === t.val}
-                  label={`${t.label} (${t.count})`}
-                  size="small"
-                  onClick={() => {
-                    setType(t.val);
-                    setPage(0);
-                  }}
-                  sx={{
-                    borderRadius: '8px',
-                    height: 30,
-                    fontSize: '0.75rem',
-                    fontWeight: active ? 750 : 550,
-                    bgcolor: active ? (t.bg || 'action.selected') : 'transparent',
-                    color: active ? (t.color || 'text.primary') : 'text.secondary',
-                    border: '1px solid',
-                    borderColor: active ? (t.color || 'var(--border-strong)') : 'var(--border-subtle)',
-                    cursor: 'pointer',
-                    flexShrink: 0
-                  }}
-                />
-              );
-            })}
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
+            <Typography variant="body2" sx={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: 'text.secondary', fontSize: 13 }}>
+              {type === 'all' ? 'Thu & chi' : type === 'expense' ? 'Khoản chi' : type === 'income' ? 'Thu nhập' : 'Chuyển khoản'} · {datePreset === 'today' ? 'Hôm nay' : datePreset === 'thisMonth' ? 'Tháng này' : datePreset === 'all' ? 'Mọi thời gian' : datePreset === '7days' ? '7 ngày' : datePreset === '30days' ? '30 ngày' : 'Khoảng ngày đã chọn'} · {filtered.length} kết quả
+            </Typography>
+            <Button variant="outlined" startIcon={<Filter size={16} />} aria-label="Mở bộ lọc giao dịch" aria-haspopup="dialog" aria-expanded={mobileFilterOpen} onClick={() => setMobileFilterOpen(true)} sx={{ flexShrink: 0, minHeight: 44 }}>
+              Lọc{activeDetailedFiltersCount + Number(type !== 'all') > 0 ? ` (${activeDetailedFiltersCount + Number(type !== 'all')})` : ''}
+            </Button>
           </Box>
-
-          {/* Row 3: Quick Date Chips + Advanced Filter Button */}
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
-            <Box role="region" aria-label="Lọc giao dịch theo thời gian" tabIndex={0} sx={{ display: 'flex', alignItems: 'center', gap: 0.75, overflowX: 'auto', flex: 1, minWidth: 0, WebkitOverflowScrolling: 'touch', scrollPaddingInline: 12, '&:focus-visible': { outline: 'none', outlineOffset: 0 } }} className="no-scrollbar">
-              {[
-                { val: 'all', label: 'Tất cả' },
-                { val: 'today', label: 'Hôm nay' },
-                { val: '7days', label: '7 ngày' },
-                { val: 'thisMonth', label: 'Tháng này' }
-              ].map(p => {
-                const active = datePreset === p.val;
-                return (
-                  <Chip
-                    key={p.val}
-                    className="finora-selection-control"
-                    aria-pressed={datePreset === p.val}
-                    label={p.label}
-                    size="small"
-                    onClick={() => {
-                      handleDatePresetChange(p.val);
-                      setPage(0);
-                    }}
-                    sx={{
-                      borderRadius: '8px',
-                      height: 28,
-                      fontSize: '0.74rem',
-                      fontWeight: active ? 700 : 550,
-                      bgcolor: active ? '#F2E3B4' : 'action.hover',
-                      color: active ? '#4A3912' : 'text.primary',
-                      border: '1px solid',
-                      borderColor: active ? 'transparent' : 'var(--border-subtle)',
-                      cursor: 'pointer',
-                      flexShrink: 0
-                    }}
-                  />
-                );
-              })}
-            </Box>
-
-            <Chip
-              icon={<Filter size={13} />}
-              label={activeDetailedFiltersCount > 0 ? `Bộ lọc (${activeDetailedFiltersCount})` : 'Bộ lọc'}
-              size="small"
-              onClick={() => setMobileFilterOpen(true)}
-              sx={{
-                borderRadius: '8px',
-                height: 28,
-                fontSize: '0.74rem',
-                fontWeight: 600,
-                bgcolor: activeDetailedFiltersCount > 0 ? 'rgba(181, 138, 42, 0.14)' : 'action.hover',
-                color: activeDetailedFiltersCount > 0 ? '#785811' : 'text.primary',
-                border: '1px solid',
-                borderColor: activeDetailedFiltersCount > 0 ? '#B58A2A' : 'var(--border-subtle)',
-                cursor: 'pointer',
-                flexShrink: 0
-              }}
-            />
-          </Box>
-
-          {/* Active Filter Indicators on Mobile */}
-          {(search || type !== 'all' || status !== 'all' || category !== 'all' || account !== 'all' || (datePreset !== 'all' && datePreset !== 'today') || from || to || sort !== 'new') && (
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap', pt: 0.75, borderTop: '1px dashed var(--border-subtle)' }}>
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11, fontWeight: 600 }}>
-                Đang lọc:
-              </Typography>
-              {search && (
-                <Chip
-                  size="small"
-                  label={`"${search}"`}
-                  onDelete={() => setSearch('')}
-                  sx={{ height: 22, fontSize: 11 }}
-                />
-              )}
-              {type !== 'all' && (
-                <Chip
-                  size="small"
-                  label={type === 'expense' ? 'Khoản chi' : type === 'income' ? 'Thu nhập' : 'Chuyển khoản'}
-                  onDelete={() => setType('all')}
-                  sx={{ height: 22, fontSize: 11 }}
-                />
-              )}
-              {status !== 'all' && (
-                <Chip
-                  size="small"
-                  label={status === 'completed' ? 'Hoàn tất' : 'Chờ xử lý'}
-                  onDelete={() => setStatus('all')}
-                />
-              )}
-              {category !== 'all' && (
-                <Chip
-                  size="small"
-                  label={data.categories.find(c => c.id === category)?.name || category}
-                  onDelete={() => setCategory('all')}
-                  sx={{ height: 22, fontSize: 11 }}
-                />
-              )}
-              {account !== 'all' && (
-                <Chip
-                  size="small"
-                  label={data.accounts.find(a => a.id === account)?.name || account}
-                  onDelete={() => setAccount('all')}
-                  sx={{ height: 22, fontSize: 11 }}
-                />
-              )}
-              {(from || to || (datePreset !== 'all' && datePreset !== 'today')) && (
-                <Chip
-                  size="small"
-                  label={datePreset !== 'custom' ? (datePreset === '7days' ? '7 ngày qua' : datePreset === '30days' ? '30 ngày qua' : datePreset === 'thisMonth' ? 'Tháng này' : datePreset === 'lastMonth' ? 'Tháng trước' : datePreset === 'thisYear' ? 'Năm nay' : datePreset) : `${from || '...'} → ${to || '...'}`}
-                  onDelete={() => {
-                    setDatePreset('all');
-                    setFrom('');
-                    setTo('');
-                  }}
-                  sx={{ height: 22, fontSize: 11 }}
-                />
-              )}
-              <Button
-                size="small"
-                onClick={() => {
-                  setSearch('');
-                  setType('all');
-                  setCategory('all');
-                  setAccount('all');
-                  setDatePreset('all');
-                  setFrom('');
-                  setTo('');
-                  setSort('new');
-                  setPage(0);
-                }}
-                sx={{ fontSize: 11, py: 0.25, px: 0.75, minWidth: 0, textTransform: 'none', color: 'error.main' }}
-              >
-                Xóa tất cả
-              </Button>
-            </Box>
-          )}
         </Paper>
       ) : (
       <Paper
@@ -2800,10 +2639,12 @@ export default function Transactions() {
 
       {/* Mobile Filter Sheet */}
       <MobileBottomSheet
+        autoFocusInput={false}
         open={mobileFilterOpen}
         onClose={() => setMobileFilterOpen(false)}
-        title="Lọc giao dịch nâng cao"
-        actions={
+        title="Bộ lọc giao dịch"
+        actions={<>
+          <Button onClick={clearFilters} sx={{ minHeight: 44 }}>Đặt lại</Button>
           <Button
             fullWidth
             variant="contained"
@@ -2817,11 +2658,14 @@ export default function Transactions() {
               color: '#30250D'
             }}
           >
-            Áp dụng
+            Xem kết quả
           </Button>
-        }
+        </>}
       >
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
+          <MuiSelect label="Loại giao dịch" value={type} onChange={val => { setType(val); setPage(0); }} options={[
+            { value: 'all', label: 'Thu & chi' }, { value: 'expense', label: 'Khoản chi' }, { value: 'income', label: 'Thu nhập' }, { value: 'transfer', label: 'Chuyển khoản' }
+          ]} />
           <MuiSelect
             label="Tài khoản / Ví"
             value={account}
@@ -2903,24 +2747,7 @@ export default function Transactions() {
               />
             </Box>
           )}
-          <Button
-            variant="outlined"
-            color="inherit"
-            startIcon={<RotateCcw size={14} />}
-            onClick={() => {
-              setAccount('all');
-              setCategory('all');
-              setStatus('all');
-              setDatePreset('all');
-              setFrom('');
-              setTo('');
-              setSort('new');
-              setPage(0);
-            }}
-            sx={{ textTransform: 'none', fontWeight: 600, borderRadius: '8px', mt: 0.5 }}
-          >
-            Đặt lại bộ lọc
-          </Button>
+
         </Box>
       </MobileBottomSheet>
 

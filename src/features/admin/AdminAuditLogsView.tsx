@@ -1,3 +1,4 @@
+import { ResponsiveFilterPanel } from '../../components/ui/ResponsiveFilterPanel';
 import { useAdminData } from './adminData';
 import { useState, useMemo } from 'react';
 import {
@@ -128,6 +129,7 @@ export function AdminAuditLogsView() {
             </Typography>
           </Box>
 
+          <ResponsiveFilterPanel title="Bộ lọc nhật ký quản trị" summary={`${filteredLogs.length} nhật ký${searchQuery ? ' · ' + searchQuery : ''} · ${statusFilter === 'all' ? 'Mọi trạng thái' : statusFilter}`} activeCount={Number(Boolean(searchQuery)) + Number(statusFilter !== 'all')} onReset={() => { setSearchQuery(''); setStatusFilter('all'); setPage(0); }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
             <TextField
               size="small"
@@ -182,6 +184,7 @@ export function AdminAuditLogsView() {
               </Tooltip>
             )}
           </Box>
+          </ResponsiveFilterPanel>
         </Box>
 
         {/* Audit Log Table with Virtual Scroll Container */}

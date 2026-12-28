@@ -55,7 +55,7 @@ export default function ActivityHistory() {
       <Tab value="history" label="Lịch sử hoạt động" />
       <Tab value="actions" label="Đề xuất hành động" />
     </ResponsiveTabs>
-    {section === 'actions' ? <BankNotificationSuggestions /> : <>
+    {section === 'actions' ? <BankNotificationSuggestions compact={false} /> : <>
     <Card variant="outlined" sx={{ mb: 1.5, p: { xs: 1.25, sm: 1.5 }, display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'minmax(220px, 300px) minmax(0, 1fr)' }, alignItems: 'center', gap: 1.25 }}>
       <TextField select size="small" label="Loại hoạt động" value={filter} onChange={e => setFilter(e.target.value)} fullWidth>
         <MenuItem value="all">Tất cả hoạt động</MenuItem><MenuItem value="transaction">Giao dịch & thu nhập</MenuItem><MenuItem value="debt">Nợ</MenuItem><MenuItem value="savings">Tiết kiệm</MenuItem><MenuItem value="investment">Đầu tư</MenuItem><MenuItem value="shared">Quỹ chung & chia bill</MenuItem><MenuItem value="audit">Nhật ký tạo, sửa, xóa</MenuItem>

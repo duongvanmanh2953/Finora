@@ -31,6 +31,7 @@ export interface MobileBottomSheetProps {
   children: React.ReactNode;
   actions?: React.ReactNode;
   maxWidth?: 'xs' | 'sm' | 'md' | 'lg';
+  autoFocusInput?: boolean;
 }
 
 /**
@@ -43,7 +44,8 @@ export function MobileBottomSheet({
   subtitle,
   children,
   actions,
-  maxWidth = 'sm'
+  maxWidth = 'sm',
+  autoFocusInput = true
 }: MobileBottomSheetProps) {
   const theme = useTheme();
   const isMobile = useMediaQuery('(max-width: 599.98px), (max-width: 900px) and (max-height: 500px)');
@@ -56,6 +58,7 @@ export function MobileBottomSheet({
       onClose={onClose}
       aria-labelledby={titleId}
       className="finora-bottom-sheet"
+      data-autofocus-input={autoFocusInput ? undefined : 'false'}
       fullWidth
       maxWidth={maxWidth}
       slots={{
@@ -98,6 +101,7 @@ export function MobileBottomSheet({
     >
       {/* Header */}
       <DialogTitle
+        id={`${titleId}-header`}
         component="div"
         sx={{
           py: isMobile ? 1.25 : 1.75,

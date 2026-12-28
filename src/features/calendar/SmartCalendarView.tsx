@@ -1,3 +1,4 @@
+import { ResponsiveFilterPanel } from '../../components/ui/ResponsiveFilterPanel';
 import { useState, useMemo, useEffect } from 'react';
 import { PrivateAmount } from '../../components/common/PrivateAmount';
 import type { MouseEvent } from 'react';
@@ -495,6 +496,7 @@ export function SmartCalendarView({
         )}
       </Paper>
 
+<ResponsiveFilterPanel title="Bộ lọc lịch" summary={`${typeFilter === 'all' ? 'Thu & chi' : typeFilter === 'income' ? 'Chỉ thu' : 'Chỉ chi'} · ${accountFilter === 'all' ? 'Tất cả tài khoản' : accounts.find(a => a.id === accountFilter)?.name || 'Tài khoản đã chọn'}${categoryFilter === 'all' ? '' : ' · ' + (categories.find(c => c.id === categoryFilter)?.name || 'Danh mục đã chọn')}`} activeCount={Number(typeFilter !== 'all') + Number(accountFilter !== 'all') + Number(categoryFilter !== 'all')} onReset={() => { setTypeFilter('all'); setAccountFilter('all'); setCategoryFilter('all'); }}>
       {/* 2. SYNCHRONIZED CALENDAR FILTER BAR */}
       <Paper
         elevation={0}
@@ -631,6 +633,8 @@ export function SmartCalendarView({
         )}
       </Paper>
 
+
+</ResponsiveFilterPanel>
       {/* 3. COMPACT CALENDAR 7-COLUMN GRID */}
       <Paper
         elevation={0}

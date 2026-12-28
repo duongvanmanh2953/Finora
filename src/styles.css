@@ -3013,3 +3013,54 @@ a:focus-visible,
   outline: 2px solid var(--brand-primary) !important;
   outline-offset: 3px;
 }
+
+/* Shared mobile density: keep optional controls outside the result flow. */
+.mobile-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  margin-block: 8px 12px;
+  width: 100%;
+  box-sizing: border-box;
+}
+.mobile-filter-fields {
+  min-width: 0;
+  padding-block: 8px;
+}
+.mobile-filter-fields > * { max-width: 100%; }
+.mobile-disclosure { margin-block-end: 12px; }
+.mobile-disclosure > summary {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--bg-surface);
+  cursor: pointer;
+  list-style: none;
+}
+.mobile-disclosure > summary::-webkit-details-marker { display: none; }
+.mobile-disclosure > summary > svg { margin-inline-start: auto; flex-shrink: 0; }
+.mobile-disclosure[open] > summary > svg { transform: rotate(180deg); }
+.mobile-disclosure > summary:focus-visible {
+  outline: 2px solid var(--brand-primary) !important;
+  outline-offset: 2px;
+}
+.mobile-filter-fields .MuiFormControl-root { min-width: 0; max-width: 100%; }
+.mobile-disclosure > .MuiBox-root:not(summary) { display: grid; gap: 12px; }
+@media (max-width: 900px) {
+  .family-summary > .MuiBox-root { display: block; }
+  .family-summary > .MuiBox-root > .MuiBox-root {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px;
+    border-inline: 0;
+  }
+  .family-summary .MuiTypography-h5 { font-size: 18px; overflow-wrap: anywhere; text-align: end; }
+}

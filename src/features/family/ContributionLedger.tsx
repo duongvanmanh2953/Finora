@@ -1,3 +1,4 @@
+import { ResponsiveFilterPanel } from '../../components/ui/ResponsiveFilterPanel';
 import { useState } from 'react';
 import { Alert, Box, Button, Card, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import type { SharedFund } from '../../types';
@@ -38,6 +39,7 @@ export function ContributionLedger({ fund, owner, userEmail, save, record, qr }:
       <Typography variant="h6">Sổ đóng góp</Typography>
       {owner && <Button onClick={() => setDraft({name:member || fund.memberNames[0], date:from || todayKey(), amount:''})}>Thêm kỳ góp</Button>}
     </Stack>
+<ResponsiveFilterPanel title="Bộ lọc kỳ góp" summary={`${member || 'Tất cả thành viên'}${from || to ? ' · ' + (from || '…') + ' → ' + (to || '…') : ' · Mọi kỳ góp'}`} activeCount={Number(Boolean(member)) + Number(Boolean(from || to))} onReset={() => { setMember(''); setFrom(''); setTo(''); }}>
     <Stack direction={{xs:'column',sm:'row'}} sx={{gap:1,flexWrap:'wrap'}}>
       <TextField size="small" type="month" label="Chọn nhanh tháng" value={from && to && from.slice(0,7) === to.slice(0,7) && from.endsWith('-01') && Number(to.slice(-2)) === new Date(Number(from.slice(0,4)),Number(from.slice(5,7)),0).getDate() ? from.slice(0,7) : ''} onChange={e=>{
         const month=e.target.value;
@@ -49,6 +51,7 @@ export function ContributionLedger({ fund, owner, userEmail, save, record, qr }:
       <TextField size="small" type="date" label="Hạn từ ngày" value={from} onChange={e=>setFrom(e.target.value)} slotProps={{inputLabel:{shrink:true}}}/>
       <TextField size="small" type="date" label="Đến ngày" value={to} onChange={e=>setTo(e.target.value)} slotProps={{inputLabel:{shrink:true}}}/>
     </Stack>
+</ResponsiveFilterPanel>
     <TableContainer sx={{mt:1}}>
       <Table size="small" aria-label="Danh sách đóng góp">
         <TableHead><TableRow>

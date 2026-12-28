@@ -1,3 +1,4 @@
+import { MobileDisclosure } from '../ui/MobileDisclosure';
 import { useMemo } from 'react';
 import { Box, Typography } from '@mui/material';
 import { SemiCircleGauge } from './SemiCircleGauge';
@@ -79,7 +80,7 @@ export function FinancialHealthGaugeCluster({ showBalance = true }: { showBalanc
       {/* Stack indicators on phones so labels and amounts remain readable. */}
       <Box sx={{
           display: 'grid',
-          gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))', xl: 'minmax(0, 1.25fr) repeat(3, minmax(0, 1fr))' },
+          gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'repeat(2, minmax(0, 1fr))', xl: 'minmax(0, 1.25fr) repeat(3, minmax(0, 1fr))' },
           gap: { xs: 1, sm: 2 },
           width: '100%',
           maxWidth: '100%',
@@ -105,6 +106,7 @@ export function FinancialHealthGaugeCluster({ showBalance = true }: { showBalanc
           }
         />
 
+        <MobileDisclosure title="Các chỉ số thành phần" summary="Nợ · Dự phòng · Mục tiêu">
         {/* Gauge 2: Debt Safety */}
         <SemiCircleGauge
           title="Chỉ số An toàn Dư nợ"
@@ -143,6 +145,7 @@ export function FinancialHealthGaugeCluster({ showBalance = true }: { showBalanc
           ]}
           recommendation={goalFeasibilityScore >= 70 ? 'Mục tiêu đang diễn biến rất thuận lợi theo đúng kế hoạch.' : 'Cân nhắc tối ưu chi phí sinh hoạt hàng tháng để gia tăng tốc độ tích lũy.'}
         />
+        </MobileDisclosure>
       </Box>
     </Box>
   );

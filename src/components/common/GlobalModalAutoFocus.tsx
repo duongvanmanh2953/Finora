@@ -10,6 +10,7 @@ export function GlobalModalAutoFocus() {
     let timer: ReturnType<typeof setTimeout> | null = null;
 
     const focusFirstInputInDialog = (dialog: HTMLElement) => {
+      if (dialog.closest('[data-autofocus-input="false"]')) return;
       // Find candidate paper/content inside dialog
       const container =
         dialog.querySelector<HTMLElement>('.MuiDialog-paper, .MuiDrawer-paper, [role="document"]') || dialog;

@@ -124,8 +124,8 @@ export function NetWorthControlHeader({
         />
       </Box>
 
-      {/* 2. Four High-Contrast Metric Bento Cards */}
-      <Box
+      {/* Financial summary */}
+      <Box className="mobile-money-grid"
         sx={{
           display: 'grid',
           gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' },

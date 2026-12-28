@@ -71,7 +71,7 @@ export function MobileBottomSheet({
             m: isMobile ? 0 : 2,
             width: isMobile ? '100%' : undefined,
             maxWidth: isMobile ? '100%' : undefined,
-            borderRadius: isMobile ? '8px 8px 0 0' : '8px',
+            borderRadius: isMobile ? '24px 24px 0 0' : '16px',
             borderInline: isMobile ? 0 : undefined,
             borderBottom: isMobile ? 0 : undefined,
             maxHeight: isMobile
@@ -99,6 +99,7 @@ export function MobileBottomSheet({
         }
       }}
     >
+      {isMobile && <Box aria-hidden="true" sx={{ width: 36, height: 4, borderRadius: 2, bgcolor: 'divider', mx: 'auto', mt: 1.25, mb: .25, flexShrink: 0 }} />}
       {/* Header */}
       <DialogTitle
         id={`${titleId}-header`}
@@ -134,10 +135,10 @@ export function MobileBottomSheet({
               variant="caption"
               sx={{
                 display: 'block',
-                fontSize: '0.78rem',
+                fontSize: '0.8125rem',
                 color: 'text.secondary',
                 mt: 0.25,
-                lineHeight: 1.25
+                lineHeight: 1.5
               }}
             >
               {subtitle}

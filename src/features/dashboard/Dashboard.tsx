@@ -1156,64 +1156,7 @@ export default function Dashboard() {
                 <Box sx={{ width: '100%' }}><InteractiveDonut height={190} items={expenseCategories.map((item, index) => ({ id: item.id, label: item.name, value: item.value, color: item.color || EXPENSE_CHART_SHADES[index % EXPENSE_CHART_SHADES.length] }))} totalLabel="Tổng chi tiêu" visible={showBalance} /></Box>
               </Box>
 
-              {/* Top 3 Categories - Card Dòng Phân Tách Rõ Ràng */}
-              {expenseCategories.length ? <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, mt: 1 }}>
-                {expenseCategories.slice(0, 3).map((c, idx) => (
-                  <Box
-                    key={c.id}
-                    sx={{
-                      p: 1,
-                      borderRadius: '8px',
-                      bgcolor: 'action.hover',
-                      border: '1px solid var(--border-subtle)',
-                      transition: 'background-color 0.2s ease, transform 0.15s ease',
-                      '&:hover': {
-                        bgcolor: 'action.selected',
-                        borderColor: 'var(--brand-primary)',
-                        transform: 'translateX(2px)'
-                      }
-                    }}
-                  >
-                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <Chip
-                          label={`#${idx + 1}`}
-                          size="small"
-                          sx={{
-                            height: 18,
-                            fontSize: 9.5,
-                            fontWeight: 600,
-                            bgcolor: idx === 0 ? 'rgba(21, 150, 107, 0.15)' : 'action.selected',
-                            color: idx === 0 ? 'var(--accent-income)' : 'text.secondary'
-                          }}
-                        />
-                        <CategoryAvatarBadge categoryId={c.id} categoryName={c.name} txType="expense" />
-                        <Typography variant="body2" sx={{ fontWeight: 600, fontSize: 13 }}>
-                          {c.name}
-                        </Typography>
-                      </Box>
-                      <Typography variant="caption" sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums', fontSize: 12.5 }}>
-                        {mask(money(c.value))}{' '}
-                        <span style={{ color: 'var(--text-muted)', fontWeight: 600 }}>({formatPercent(c.pct)})</span>
-                      </Typography>
-                    </Box>
-                    <LinearProgress
-                      aria-label={`Tỷ trọng chi tiêu ${c.name}`}
-                      variant="determinate"
-                      value={c.pct}
-                      sx={{
-                        height: 5,
-                        borderRadius: '4px',
-                        bgcolor: 'background.paper',
-                        '& .MuiLinearProgress-bar': {
-                          bgcolor: c.color || 'primary.main',
-                          borderRadius: '4px'
-                        }
-                      }}
-                    />
-                  </Box>
-                ))}
-              </Box> : <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', py: 1 }}>Chưa phát sinh chi tiêu trong tháng này</Typography>}
+
           </>
         </Paper>
       </Box>
@@ -1809,32 +1752,7 @@ export default function Dashboard() {
       >
         <FullscreenChartContent>
           {({ height }) => (
-            <Box
-              sx={{
-                display: 'grid',
-                gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: '1.2fr 1fr' },
-                gap: { xs: 1, md: 3 },
-                height: '100%',
-                minHeight: height,
-                width: '100%',
-                alignItems: 'center'
-              }}
-            >
-              <Box sx={{ width: '100%', height: '100%', minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <Box sx={{ width: '100%' }}><InteractiveDonut height={Math.max(180, height - 100)} items={expenseCategories.map(item => ({ id: item.id, label: item.name, value: item.value, color: item.color }))} totalLabel="Tổng chi tiêu" visible={showBalance} /></Box>
-              </Box>
-              <Box sx={{ display: 'grid', alignContent: 'center', gap: { xs: 0.5, sm: 0.75 }, minHeight: 0, overflow: 'hidden', p: 0.25 }}>
-                {expenseCategories.map((c, i) => (
-                  <Box key={c.name} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 0.5, px: { xs: 0.7, sm: 1 }, py: { xs: 0.55, sm: 0.8 }, borderRadius: '8px', bgcolor: 'action.hover', minWidth: 0 }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.6, minWidth: 0 }}>
-                      <Box sx={{ width: 8, height: 8, flex: '0 0 auto', borderRadius: '50%', bgcolor: c.color }} />
-                      <Typography variant="body2" sx={{ fontWeight: 600, fontSize: { xs: '0.68rem', sm: '0.85rem' }, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{i + 1}. {c.name}</Typography>
-                    </Box>
-                    <Typography variant="subtitle2" sx={{ flex: '0 0 auto', fontWeight: 600, fontSize: { xs: '0.68rem', sm: '0.88rem' }, whiteSpace: 'nowrap' }}>{mask(money(c.value))}</Typography>
-                  </Box>
-                ))}
-              </Box>
-            </Box>
+            <Box sx={{ width: '100%', maxWidth: 600, mx: 'auto' }}><InteractiveDonut height={Math.min(360, Math.max(180, height * .55))} items={expenseCategories.map(item => ({ id: item.id, label: item.name, value: item.value, color: item.color }))} totalLabel="Tổng chi tiêu" visible={showBalance} /></Box>
           )}
         </FullscreenChartContent>
       </FullscreenModal>

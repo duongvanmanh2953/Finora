@@ -77,6 +77,7 @@ export function FinancialOverviewCards({
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1.25, sm: 2 }, mb: { xs: 2, sm: 3 }, width: '100%', maxWidth: '100%', minWidth: 0 }}>
       {/* ROW 1: 4 Core Financial Metrics (Tài sản, Thu nhập, Chi tiêu, Dòng tiền) */}
       <Box
+        className="primary-financial-summary"
         sx={{
           display: 'grid',
           gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, minmax(0, 1fr))', xl: 'repeat(5, minmax(0, 1fr))' },

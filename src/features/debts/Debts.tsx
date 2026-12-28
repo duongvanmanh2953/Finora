@@ -1,3 +1,4 @@
+import { InteractiveDonut } from '../../components/charts/InteractiveDonut';
 import { ResponsiveTabs } from '../../components/ui/ResponsiveTabs';
 import React, { useState } from 'react';
 import { PrivateAmount } from '../../components/common/PrivateAmount';
@@ -48,7 +49,7 @@ import { DebtPayoffPlanner } from './DebtPayoffPlanner';
 import { FullscreenButton, FullscreenChartToggle } from '../../components/ui/FullscreenModal';
 import { evaluateInvestmentAndFinances } from '../../lib/investmentAdvisoryEngine';
 import { AlertTitle } from '@mui/material';
-import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from 'recharts';
 
 const DEBT_SOURCE_LABELS: Record<NonNullable<Debt['sourceType']>, string> = {
   bank: 'Ngân hàng', credit_card: 'Thẻ tín dụng', installment: 'Vay trả góp / BNPL',
@@ -241,6 +242,7 @@ export default function Debts() {
     ? r.id === 'rec-debt-clearance'
     : r.id === 'rec-debt-collection-overdue');
   const debtComposition = visibleDebts.map((debt, index) => ({
+    id: debt.id,
     name: debt.name,
     value: debtRemaining(debt),
     color: ['#355E52', '#D49A45', '#6D83A8', '#B96F64', '#8B78A8', '#4F8A78'][index % 6]
@@ -355,18 +357,7 @@ export default function Debts() {
       <Card variant="outlined" sx={{ p: { xs: 1.75, sm: 2.25 }, borderRadius: '8px' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}><Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Tỷ trọng {activeKind === 'owed' ? 'dư nợ' : 'khoản cần thu'}</Typography><FullscreenButton onClick={() => setDebtPieOpen(true)} title="Mở biểu đồ tỷ trọng dạng lớn" /></Box>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>Phân bổ theo số dư còn lại của từng khoản.</Typography>
-        {debtComposition.length ? <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '190px 1fr' }, alignItems: 'center', gap: 1 }}>
-          <Box id="debt-composition-chart" sx={{ width: '100%', height: 180 }}><ResponsiveContainer width="100%" height="100%"><PieChart>
-            <Pie data={debtComposition} dataKey="value" nameKey="name" innerRadius={48} outerRadius={76} paddingAngle={2} stroke="none">
-              {debtComposition.map(item => <Cell key={item.name} fill={item.color} />)}
-            </Pie>
-            <ChartTooltip trigger="click" formatter={value => balanceVisible ? money(Number(value)) : '••••••'} />
-          </PieChart></ResponsiveContainer></Box>
-          <Box sx={{ display: 'grid', gap: 0.8 }}>{debtComposition.map(item => <Box key={item.name} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, typography: 'body2' }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8, minWidth: 0 }}><Box sx={{ width: 9, height: 9, borderRadius: '50%', flexShrink: 0, bgcolor: item.color }} /><Typography variant="body2" noWrap>{item.name}</Typography></Box>
-            <Typography variant="body2" sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}><PrivateAmount>{money(item.value)}</PrivateAmount> · {activeTotal > 0 ? Math.round(item.value / activeTotal * 100) : 0}%</Typography>
-          </Box>)}</Box>
-        </Box> : <Typography variant="body2" color="text.secondary" sx={{ py: 2 }}>Chưa có số dư để thể hiện tỷ trọng.</Typography>}
+        {debtComposition.length ? <Box id="debt-composition-chart"><InteractiveDonut items={debtComposition.map(item => ({ ...item, label: item.name }))} totalLabel={activeKind === 'owed' ? 'Tổng dư nợ' : 'Tổng cần thu'} visible={balanceVisible} height={220} /></Box> : <Typography variant="body2" color="text.secondary" sx={{ py: 2 }}>Chưa có số dư để thể hiện tỷ trọng.</Typography>}
       </Card>
       <Dialog open={debtPieOpen} onClose={() => setDebtPieOpen(false)} fullWidth maxWidth="md">
         <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
@@ -374,13 +365,7 @@ export default function Debts() {
           <IconButton aria-label="Đóng biểu đồ" onClick={() => setDebtPieOpen(false)}><X size={18} /></IconButton>
         </DialogTitle>
         <DialogContent dividers>
-          <Box sx={{ height: { xs: 340, sm: 480 }, width: '100%' }}><ResponsiveContainer width="100%" height="100%"><PieChart>
-            <Pie data={debtComposition} dataKey="value" nameKey="name" innerRadius="42%" outerRadius="70%" paddingAngle={2} stroke="none">
-              {debtComposition.map(item => <Cell key={item.name} fill={item.color} />)}
-            </Pie>
-            <ChartTooltip trigger="click" formatter={value => balanceVisible ? money(Number(value)) : '••••••'} />
-          </PieChart></ResponsiveContainer></Box>
-          <Box sx={{ display: 'grid', gap: 0.75, mt: 1 }}>{debtComposition.map(item => <Box key={item.name} sx={{ display: 'flex', justifyContent: 'space-between', gap: 1 }}><Typography variant="body2">{item.name}</Typography><Typography variant="body2" sx={{ whiteSpace: 'nowrap' }}><PrivateAmount>{money(item.value)}</PrivateAmount> · {activeTotal > 0 ? Math.round(item.value / activeTotal * 100) : 0}%</Typography></Box>)}</Box>
+          <InteractiveDonut items={debtComposition.map(item => ({ ...item, label: item.name }))} totalLabel={activeKind === 'owed' ? 'Tổng dư nợ' : 'Tổng cần thu'} visible={balanceVisible} height={340} />
         </DialogContent>
       </Dialog>
       <Card variant="outlined" sx={{ p: { xs: 1.75, sm: 2.25 }, borderRadius: '8px' }}>

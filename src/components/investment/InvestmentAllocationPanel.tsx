@@ -443,13 +443,6 @@ export function InvestmentAllocationPanel({ assets, transactions, startDate, end
               <Typography variant="caption" color="text.secondary" sx={{ mt: 'auto', pt: 1, borderTop: '1px solid', borderColor: 'divider' }}>Tổng giá trị danh mục: <PrivateAmount>{money(totalValue)}</PrivateAmount></Typography>
             </Box>
           </Paper>
-          {selectedAllocationId && allocationItems.some(item => item.id === selectedAllocationId) && (() => {
-            const item = allocationItems.find(entry => entry.id === selectedAllocationId)!;
-            return <Box role="status" sx={{ mb: 2, p: 1.25, border: '1px solid', borderColor: 'divider', borderRadius: 1.5 }}>
-              <Typography variant="caption" color="text.secondary">Chi tiết phân bổ · {item.label}</Typography>
-              <Typography variant="subtitle2" sx={{ fontWeight: 700 }}><PrivateAmount>{money(item.value)}</PrivateAmount> · {(item.value / totalValue * 100).toFixed(1)}% danh mục</Typography>
-            </Box>;
-          })()}
           <Box sx={{ borderTop: '1px solid', borderColor: 'divider', pt: 2, mb: 2 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap', mb: 1 }}>
               <Box>
@@ -585,7 +578,6 @@ export function InvestmentAllocationPanel({ assets, transactions, startDate, end
         </DialogTitle>
         <DialogContent dividers sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', justifyItems: 'center', alignContent: 'start', gap: .5, p: { xs: 1, sm: 2 }, overflowX: 'hidden' }}>
           <Box sx={{ width: '100%', maxWidth: allocationPieWidth }}><InteractiveDonut items={allocationItems.map((item, index) => ({ ...item, color: CHART_COLORS[index % CHART_COLORS.length] }))} totalLabel="Tổng danh mục" visible={balanceVisible} selectedId={selectedAllocationId} onSelect={setSelectedAllocationId} /></Box>
-          {allocationItems.filter(item=>item.id===selectedAllocationId).map(item=><Typography role="status" key={item.id}>{item.label} · <PrivateAmount>{money(item.value)}</PrivateAmount> · {(item.value/totalValue*100).toFixed(1)}%</Typography>)}
         </DialogContent>
       </Dialog>
     </Card>

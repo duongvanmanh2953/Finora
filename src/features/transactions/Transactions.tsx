@@ -696,7 +696,7 @@ export default function Transactions() {
                 {summary.completedCount} hoàn tất{summary.pendingCount > 0 ? ` · ${summary.pendingCount} chờ xử lý` : ''}
               </Typography>
             </Box>
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(3, minmax(0, 1fr))' }, gap: { xs: 0.75, sm: 1.5 }, pt: 0.5 }}>
+            <Box className="transaction-money-grid" sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(3, minmax(0, 1fr))' }, gap: { xs: 0.75, sm: 1.5 }, pt: 0.5 }}>
               <Box sx={{ p: { xs: 1, sm: 1.5 }, minWidth: 0, borderRadius: '7px', bgcolor: isDark ? 'rgba(52,211,153,0.14)' : '#E4EBD9', boxShadow: isDark ? 'inset 0 1px 0 rgba(255,255,255,0.04)' : '0 1px 0 rgba(255,255,255,0.78) inset, 0 1px 2px rgba(47,48,42,0.10)' }}>
                 <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: { xs: 13, sm: 12 }, textTransform: 'none', letterSpacing: 0 }}>
                   Tổng thu
@@ -728,7 +728,7 @@ export default function Transactions() {
 
       {/* Filters show once the ledger has transactions. */}
       {data.transactions.length > 0 && (compactFilters ? (
-        <Paper
+        <Paper className="mobile-transaction-search"
           variant="outlined"
           sx={{
             p: 1.75,
@@ -744,7 +744,8 @@ export default function Transactions() {
         >
           {/* Row 1: Search Box */}
           <MuiTextField
-            placeholder="Tìm tên, ghi chú hoặc số tiền"
+            label="Tìm giao dịch"
+            placeholder="Tên, ghi chú hoặc số tiền"
             value={search}
             onChange={e => {
               setSearch(e.target.value);
@@ -756,6 +757,7 @@ export default function Transactions() {
                 endAdornment: search ? (
                   <IconButton
                     size="small"
+                    aria-label="Xóa tìm kiếm"
                     onClick={() => {
                       setSearch('');
                       setPage(0);
@@ -770,7 +772,7 @@ export default function Transactions() {
           />
 
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
-            <Typography variant="body2" sx={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: 'text.secondary', fontSize: 13 }}>
+            <Typography variant="body2" sx={{ flex: 1, minWidth: 0, whiteSpace: 'normal', overflowWrap: 'anywhere', color: 'text.secondary', fontSize: 13, lineHeight: 1.6 }}>
               {type === 'all' ? 'Thu & chi' : type === 'expense' ? 'Khoản chi' : type === 'income' ? 'Thu nhập' : 'Chuyển khoản'} · {datePreset === 'today' ? 'Hôm nay' : datePreset === 'thisMonth' ? 'Tháng này' : datePreset === 'all' ? 'Mọi thời gian' : datePreset === '7days' ? '7 ngày' : datePreset === '30days' ? '30 ngày' : 'Khoảng ngày đã chọn'} · {filtered.length} kết quả
             </Typography>
             <Button variant="outlined" startIcon={<Filter size={16} />} aria-label="Mở bộ lọc giao dịch" aria-haspopup="dialog" aria-expanded={mobileFilterOpen} onClick={() => setMobileFilterOpen(true)} sx={{ flexShrink: 0, minHeight: 44 }}>
@@ -1252,7 +1254,7 @@ export default function Transactions() {
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <Calendar size={15} style={{ color: 'var(--brand-primary)' }} />
                     <Typography variant="subtitle2" sx={{ fontWeight: 600, fontSize: 13.5, color: 'text.primary' }}>
-                      {dateLabel(dateStr)}
+                      {new Intl.DateTimeFormat('vi-VN', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(dateStr))}
                     </Typography>
                     <Chip
                       label={`${txList.length} giao dịch`}

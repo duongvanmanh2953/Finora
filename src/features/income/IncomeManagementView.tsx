@@ -440,10 +440,10 @@ function IncomeContractsView() {
       />
 
       {/* 4 OVERVIEW STATS CARDS (2/2 GRID ON MOBILE) */}
-      <Box
+      <Box className="mobile-money-grid"
         sx={{
           display: 'grid',
-          gridTemplateColumns: { xs: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' },
+          gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, 1fr)' },
           gap: { xs: 1.25, sm: 2 },
           mb: { xs: 2, sm: 3 }
         }}
@@ -452,7 +452,7 @@ function IncomeContractsView() {
         <Card variant="outlined" sx={{ p: { xs: 1.5, sm: 2.5 }, borderRadius: 2, bgcolor: 'var(--finance-green-surface)' }}>
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: { xs: '0.68rem', sm: '0.75rem' }, lineHeight: 1.2 }}>
-              DOANH THU DỰ KIẾN
+              Doanh thu dự kiến
             </Typography>
             <Tooltip title="Tổng giá trị các hợp đồng đang tiến hành.">
               <HelpCircle size={14} color="#94a3b8" />
@@ -470,7 +470,7 @@ function IncomeContractsView() {
         <Card variant="outlined" sx={{ p: { xs: 1.5, sm: 2.5 }, borderRadius: 2, bgcolor: 'var(--finance-green-surface)', borderLeft: '4px solid var(--finance-green)' }}>
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <Typography variant="caption" sx={{ color: 'var(--accent-income)', fontWeight: 600, fontSize: { xs: '0.68rem', sm: '0.75rem' }, lineHeight: 1.2 }}>
-              TIỀN ĐÃ NHẬN VÀO VÍ
+              Tiền đã nhận
             </Typography>
             <CheckCircle2 size={15} color="var(--accent-income)" />
           </Box>
@@ -486,7 +486,7 @@ function IncomeContractsView() {
         <Card variant="outlined" sx={{ p: { xs: 1.5, sm: 2.5 }, borderRadius: 2, bgcolor: 'var(--finance-orange-surface)', borderLeft: '4px solid var(--finance-orange)' }}>
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <Typography variant="caption" sx={{ color: 'var(--finance-orange)', fontWeight: 600, fontSize: { xs: '0.68rem', sm: '0.75rem' }, lineHeight: 1.2 }}>
-              CÒN PHẢI THU
+              Còn phải thu
             </Typography>
             <Clock size={15} color="var(--finance-orange)" />
           </Box>
@@ -501,7 +501,7 @@ function IncomeContractsView() {
         {/* 4. Collection Progress */}
         <Card variant="outlined" sx={{ p: { xs: 1.5, sm: 2.5 }, borderRadius: 2, bgcolor: 'var(--finance-green-surface)' }}>
           <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: { xs: '0.68rem', sm: '0.75rem' }, lineHeight: 1.2 }}>
-            TỶ LỆ THU TIỀN
+            Tỷ lệ thu tiền
           </Typography>
           <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 0.75, mt: 0.75 }}>
             <Typography variant="h5" sx={{ fontWeight: 600, color: 'var(--finance-green)', fontSize: { xs: '1.05rem', sm: '1.5rem' } }}>

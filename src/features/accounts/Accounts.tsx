@@ -285,7 +285,7 @@ export default function Accounts() {
       />
 
       {/* Stats Summary */}
-      <div className="grid-stats" style={{ marginBottom: 20 }}>
+      <div className="grid-stats account-balance-grid" style={{ marginBottom: 20 }}>
         <div className="card stat finance-tone-cash">
           <span className="stat-label">Tổng số dư</span>
           <div

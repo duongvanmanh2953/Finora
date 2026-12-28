@@ -245,6 +245,51 @@ export default function Budgets() {
         }
       />
 
+      {/* Stats Summary */}
+      <div id="tour-budget-progress" className="grid-stats" style={{ marginBottom: 20 }}>
+        <div className="card stat finance-tone-budget">
+          <span className="stat-label">Tổng hạn mức</span>
+          <div className="stat-value">
+            {<PrivateAmount>{money(
+              total?.limit ||
+                budgets.filter(b => b.categoryId).reduce((n, b) => n + b.limit, 0)
+            )}</PrivateAmount>}
+          </div>
+          <div className="stat-meta">Tháng {month}</div>
+        </div>
+        <div className="card stat finance-tone-expense">
+          <span className="stat-label">Đã chi</span>
+          <div className="stat-value">
+            {<PrivateAmount>{money(
+              spent ||
+                data.transactions
+                  .filter(
+                    t =>
+                      t.type === 'expense' &&
+                      t.status === 'completed' &&
+                      t.date.startsWith(month)
+                  )
+                  .reduce((n, t) => n + t.amount, 0)
+            )}</PrivateAmount>}
+          </div>
+          <div className="stat-meta">Giao dịch hoàn tất</div>
+        </div>
+        <div className="card stat finance-tone-income">
+          <span className="stat-label">Còn lại</span>
+          <div className="stat-value">
+            {<PrivateAmount>{money(Math.max(0, (total?.limit || 0) - spent))}</PrivateAmount>}
+          </div>
+          <div className="stat-meta">Theo ngân sách tổng</div>
+        </div>
+        <div className="card stat finance-tone-expense">
+          <span className="stat-label">Cảnh báo</span>
+          <div className="stat-value">
+            {budgets.filter(b => budgetSpent(b, data.transactions) / b.limit >= 0.8).length}
+          </div>
+          <div className="stat-meta">Đạt từ 80% hạn mức</div>
+        </div>
+      </div>
+
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2.5 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, display: { xs: 'none', sm: 'inline-block' } }}>
@@ -302,50 +347,6 @@ export default function Budgets() {
       )}
 
       <>
-          {/* Stats Summary */}
-          <div id="tour-budget-progress" className="grid-stats" style={{ marginBottom: 20 }}>
-            <div className="card stat finance-tone-budget">
-              <span className="stat-label">Tổng hạn mức</span>
-              <div className="stat-value">
-                {<PrivateAmount>{money(
-                  total?.limit ||
-                    budgets.filter(b => b.categoryId).reduce((n, b) => n + b.limit, 0)
-                )}</PrivateAmount>}
-              </div>
-              <div className="stat-meta">Tháng {month}</div>
-            </div>
-            <div className="card stat finance-tone-expense">
-              <span className="stat-label">Đã chi</span>
-              <div className="stat-value">
-                {<PrivateAmount>{money(
-                  spent ||
-                    data.transactions
-                      .filter(
-                        t =>
-                          t.type === 'expense' &&
-                          t.status === 'completed' &&
-                          t.date.startsWith(month)
-                      )
-                      .reduce((n, t) => n + t.amount, 0)
-                )}</PrivateAmount>}
-              </div>
-              <div className="stat-meta">Giao dịch hoàn tất</div>
-            </div>
-            <div className="card stat finance-tone-income">
-              <span className="stat-label">Còn lại</span>
-              <div className="stat-value">
-                {<PrivateAmount>{money(Math.max(0, (total?.limit || 0) - spent))}</PrivateAmount>}
-              </div>
-              <div className="stat-meta">Theo ngân sách tổng</div>
-            </div>
-            <div className="card stat finance-tone-expense">
-              <span className="stat-label">Cảnh báo</span>
-              <div className="stat-value">
-                {budgets.filter(b => budgetSpent(b, data.transactions) / b.limit >= 0.8).length}
-              </div>
-              <div className="stat-meta">Đạt từ 80% hạn mức</div>
-            </div>
-          </div>
 
           {viewMode === 'grid' ? (
             /* ========================================== */

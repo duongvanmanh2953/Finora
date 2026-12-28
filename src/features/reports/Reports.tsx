@@ -1,3 +1,4 @@
+import { InteractiveDonut } from '../../components/charts/InteractiveDonut';
 import { ResponsiveFilterPanel } from '../../components/ui/ResponsiveFilterPanel';
 import { useMemo, useState } from 'react';
 import { PrivateAmount } from '../../components/common/PrivateAmount';
@@ -27,7 +28,6 @@ import {
   Paper,
   Chip,
   Typography,
-  LinearProgress,
   Table,
   TableBody,
   TableCell,
@@ -41,7 +41,6 @@ import {
 } from '@mui/material';
 
 import { useFinance } from '../../store';
-import { formatVnDate as formatDateTime } from '../../lib/dateUtils';
 import {
   downloadCsv,
   formatPercent,
@@ -60,7 +59,6 @@ import { FullscreenModal, FullscreenButton, FullscreenChartContent } from '../..
 import { isProUser } from '../../lib/subscription';
 import { MuiSelect } from '../../components/mui/MuiInputs';
 import { CHART_PERIOD_OPTIONS, ChartPeriodFilter, type ChartPeriod } from '../../components/charts/ChartPeriodFilter';
-import { CategoryAvatarBadge } from '../../lib/brandBadges';
 import { MonthlyBalanceRolloverSection } from '../accounts/MonthlyBalanceRolloverSection';
 import { FinancialAssetSavingsSection } from './FinancialAssetSavingsSection';
 import { FinancialHealthFutureSection } from './FinancialHealthFutureSection';
@@ -68,9 +66,9 @@ import { FinancialPlanningSuite } from './FinancialPlanningSuite';
 
 type Period = ChartPeriod;
 
-// Keep report dates in the same visible date-time format as the rest of Finora.
+// Reports aggregate by calendar day; omit artificial midnight timestamps.
 const formatVnDate = (isoStr: string) => {
-  return formatDateTime(isoStr);
+  return new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(isoStr));
 };
 
 const formatVnMonth = (isoStr: string) => {
@@ -348,6 +346,7 @@ export default function Reports() {
               style={{ width: '100%', height: '100%' }}
               opts={{ renderer: 'svg' }}
               notMerge
+              role="img"
               aria-label={`Biểu đồ cột thu nhập và chi tiêu, ${unifiedTrend.length} mốc thời gian`}
             />
           ) : (
@@ -382,6 +381,23 @@ export default function Reports() {
         }
       />
 
+      {isCompactViewport ? (
+        <Box sx={{ mb: 2 }}>
+          <MuiSelect
+            label="Nhóm báo cáo"
+            value={activeReportTab}
+            onChange={value => setActiveReportTab(value as typeof activeReportTab)}
+            options={[
+              { value: 'all', label: 'Tất cả báo cáo' },
+              { value: 'health', label: 'Sức khỏe tài chính' },
+              { value: 'overview', label: 'Dòng tiền' },
+              { value: 'rollover', label: 'Chuyển số dư' },
+              { value: 'savings', label: 'Tài sản & tiết kiệm' },
+              { value: 'planning', label: 'Kế hoạch dài hạn' }
+            ]}
+          />
+        </Box>
+      ) : (
       <HorizontalScrollBox ariaLabel="Các nhóm báo cáo" buttonSize={28} scrollStep={180} sx={{ mb: 1.25 }} contentSx={{ pb: 0.25 }}>
         <Box role="group" aria-label="Loại báo cáo" sx={{ display: 'flex', flexWrap: 'nowrap', minWidth: 'max-content' }}>
         {([
@@ -412,6 +428,7 @@ export default function Reports() {
         ))}
         </Box>
       </HorizontalScrollBox>
+      )}
 
       {/* 0. PRIORITY MODULE: SỨC KHỎE TÀI CHÍNH & KHUYẾN NGHỊ (ƯU TIÊN LÊN ĐẦU TIÊN) */}
       {(activeReportTab === 'all' || activeReportTab === 'health') && (
@@ -727,8 +744,8 @@ export default function Reports() {
         {/* ECharts cashflow visualization */}
         {renderHeroComposedChart(isCompactViewport ? 240 : 320)}
 
-        {/* CASHFLOW WATERFALL RECONCILIATION BRIDGE - Distinct Card Row Segments (2/2 ON MOBILE) */}
-        <Box
+        {/* Cashflow reconciliation */}
+        <Box className="cashflow-reconciliation"
           sx={{
             mt: { xs: 2, sm: 3 },
             display: 'grid',
@@ -861,75 +878,9 @@ export default function Reports() {
             </Typography>
           </Box>
 
-          <Box sx={{ mt: 1.5, display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'minmax(190px, .85fr) minmax(0, 1.15fr)' }, alignItems: 'center', gap: 1.5 }}>
+          <Box sx={{ mt: 1.5, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', alignItems: 'center', gap: 1.5 }}>
           <Box sx={{ minWidth: 0, display: 'flex', justifyContent: 'center', position: 'relative' }}>
-            {expenseCategories.length ? <><ReactECharts notMerge lazyUpdate style={{ width: '100%', height: 280 }} option={withFinoraChartDefaults({
-              aria: { enabled: true, description: 'Tỷ trọng chi tiêu theo danh mục trong khoảng đã chọn.' },
-              tooltip: { trigger: 'item', triggerOn: 'click', confine: true, formatter: (item: any) => `${item.name}<br/><strong>${money(Number(item.value))} · ${item.percent}%</strong>` },
-              legend: { show: false },
-              series: [{ name: 'Chi tiêu', type: 'pie', radius: ['58%', '82%'], center: ['50%', '50%'], avoidLabelOverlap: true, itemStyle: { borderWidth: 0, borderColor: 'transparent' }, label: { show: false }, emphasis: { scale: true, scaleSize: 5, itemStyle: { shadowBlur: 12, shadowColor: 'rgba(0,0,0,.16)' } }, data: expenseCategories.map((item, index) => ({ name: item.name, value: item.value, itemStyle: { color: item.color || ['#355E52', '#D89B45', '#6D83A8', '#B96F64', '#8B78A8'][index % 5] } })) }]
-            } as EChartsOption)} /><Box sx={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', width: 118, textAlign: 'center', pointerEvents: 'none' }}><Typography sx={{ display: 'block', fontSize: 10, lineHeight: 1.2, color: 'text.secondary' }}>Tổng chi tiêu</Typography><Typography sx={{ display: 'block', fontSize: 12, lineHeight: 1.25, fontWeight: 700, color: 'text.primary', fontVariantNumeric: 'tabular-nums' }}>{money(expenseCategories.reduce((sum, item) => sum + item.value, 0))}</Typography></Box></> : <Typography variant="body2" color="text.secondary">Chưa có dữ liệu chi tiêu trong kỳ.</Typography>}
-          </Box>
-          {/* Top Categories Ranking List */}
-          <Box sx={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1.25 }}>
-            {expenseCategories.slice(0, 5).map((c, idx) => (
-              <Box
-                key={c.id}
-                sx={{
-                  p: 1.25,
-                  borderRadius: '8px',
-                  bgcolor: 'action.hover',
-                  border: '1px solid var(--border-subtle)',
-                  transition: 'background-color 0.2s ease, transform 0.2s ease',
-                  '&:hover': {
-                    bgcolor: 'action.selected',
-                    borderColor: 'var(--brand-primary)',
-                    transform: 'translateX(2px)'
-                  }
-                }}
-              >
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.75 }}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Chip
-                      label={`#${idx + 1}`}
-                      size="small"
-                      sx={{
-                        height: 18,
-                        fontSize: 9.5,
-                        fontWeight: 600,
-                        bgcolor: idx === 0 ? 'rgba(21, 150, 107, 0.15)' : 'action.selected',
-                        color: idx === 0 ? 'var(--accent-income)' : 'text.secondary'
-                      }}
-                    />
-                    <CategoryAvatarBadge categoryId={c.id} categoryName={c.name} txType="expense" />
-                    <Typography variant="body2" sx={{ fontWeight: 600, fontSize: 13 }}>
-                      {c.name}
-                    </Typography>
-                  </Box>
-                  <Box sx={{ textAlign: 'right' }}>
-                    <Typography variant="body2" sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums', fontSize: 13 }}>
-                      {<PrivateAmount>{money(c.value)}</PrivateAmount>}
-                    </Typography>
-                    <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11, fontWeight: 600 }}>
-                      {c.pct}% tổng chi
-                    </Typography>
-                  </Box>
-                </Box>
-                <LinearProgress
-                  variant="determinate"
-                  value={c.pct}
-                  sx={{
-                    height: 5,
-                    borderRadius: '4px',
-                    bgcolor: 'background.paper',
-                    '& .MuiLinearProgress-bar': {
-                      bgcolor: c.color || 'primary.main',
-                      borderRadius: '4px'
-                    }
-                  }}
-                />
-              </Box>
-            ))}
+            {expenseCategories.length ? <Box sx={{ width: '100%' }}><InteractiveDonut items={expenseCategories.map(item => ({ id: item.id, label: item.name, value: item.value, color: item.color }))} totalLabel="Tổng chi tiêu" visible={balanceVisible} /></Box> : <Typography variant="body2" color="text.secondary">Chưa có dữ liệu chi tiêu trong kỳ.</Typography>}
           </Box>
           </Box>
         </Paper>
@@ -1008,7 +959,7 @@ export default function Reports() {
 
           {/* VIEW MODE 1: ROW CARDS (Tối ưu cho cả Mobile & Desktop, phân tách rõ rệt) */}
           {timelineViewMode === 'cards' ? (
-            <Box
+            <Box role="region" aria-label="Dòng tiền theo thời gian" tabIndex={0}
               sx={{
                 flex: 1,
                 maxHeight: 460,

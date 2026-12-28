@@ -1,4 +1,5 @@
-import { Box, Paper, Typography, Tooltip, IconButton, useTheme } from '@mui/material';
+import { InfoButton } from '../common/InfoButton';
+import { Box, Paper, Typography, useTheme } from '@mui/material';
 import {
   Landmark,
   TrendingUp,
@@ -8,8 +9,7 @@ import {
   PieChart,
   ShieldAlert,
   ArrowUpRight,
-  ArrowDownRight,
-  Info
+  ArrowDownRight
 } from 'lucide-react';
 import { money, shortMoney, formatPercent, getPercentChangeColor } from '../../lib/finance';
 import { FINORA_TOKENS } from '../../theme/designTokens';
@@ -39,25 +39,8 @@ interface FinancialOverviewCardsProps {
   hideRiskyAssets: boolean;
 }
 
-function MetricInfo({ title, color }: { title: string; color: string }) {
-  return (
-    <Tooltip title={title} enterTouchDelay={0} leaveTouchDelay={3000}>
-      <IconButton
-        size="small"
-        aria-label={`Thông tin: ${title}`}
-        sx={{
-          width: { xs: 28, sm: 22 },
-          height: { xs: 28, sm: 22 },
-          p: 0,
-          flexShrink: 0,
-          color,
-          '& svg': { width: 14, height: 14 }
-        }}
-      >
-        <Info aria-hidden="true" />
-      </IconButton>
-    </Tooltip>
-  );
+function MetricInfo({ title, color, label }: { title: string; color: string; label: string }) {
+  return <InfoButton title={label} content={title} color={color} />;
 }
 
 export function FinancialOverviewCards({
@@ -96,7 +79,7 @@ export function FinancialOverviewCards({
       <Box
         sx={{
           display: 'grid',
-          gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(5, minmax(0, 1fr))' },
+          gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, minmax(0, 1fr))', xl: 'repeat(5, minmax(0, 1fr))' },
           gap: { xs: 1, sm: 2 },
           width: '100%',
           maxWidth: '100%',
@@ -108,8 +91,8 @@ export function FinancialOverviewCards({
           data-overview-tone="assets"
           elevation={0}
           sx={{
-            gridColumn: { lg: 'span 2' },
-            p: { xs: 1.15, sm: 2 },
+            gridColumn: { xl: 'span 2' },
+            p: 2,
             borderRadius: { xs: '12px', sm: '16px' },
             bgcolor: tokens.assets[modeKey].bg,
             border: '1px solid',
@@ -130,11 +113,11 @@ export function FinancialOverviewCards({
           }}
         >
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-              <Typography variant="caption" sx={{ fontWeight: 600, color: tokens.assets[modeKey].text, fontSize: '0.78rem', letterSpacing: 0 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', minWidth: 0, gap: 0.75 }}>
+              <Typography variant="caption" sx={{ fontWeight: 600, color: tokens.assets[modeKey].text, fontSize: { xs: '0.875rem', sm: '0.78rem' }, letterSpacing: 0 }}>
                 Tổng tài sản & số dư
               </Typography>
-              <MetricInfo title="Tổng giá trị tài sản ròng đang theo dõi, gồm tiền trong tài khoản và tài sản được tính vào tổng tài sản." color={isDark ? tokens.assets[modeKey].accent : 'var(--text-secondary)'} />
+              <MetricInfo label="Tổng tài sản và số dư" title="Tổng giá trị tài sản ròng đang theo dõi, gồm tiền trong tài khoản và tài sản được tính vào tổng tài sản." color={isDark ? tokens.assets[modeKey].accent : 'var(--text-secondary)'} />
             </Box>
             <Box sx={{ width: 28, height: 28, borderRadius: '7px', bgcolor: tokens.assets[modeKey].iconBg, display: 'flex', alignItems: 'center', justifyContent: 'center', color: tokens.assets[modeKey].accent }}>
               <Landmark size={15} />
@@ -149,17 +132,17 @@ export function FinancialOverviewCards({
                 color: tokens.assets[modeKey].accent,
                 letterSpacing: '-0.02em',
                 fontFeatureSettings: '"tnum"',
-                fontSize: { xs: '1.1rem', sm: '1.4rem' }
+                fontSize: '1.4rem'
               }}
             >
               {mask(money(netWorthSummary.headlineNetWorth))}
             </Typography>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 0.5, flexWrap: 'wrap', gap: 0.5 }}>
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.70rem' }}>
+              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.8125rem' }}>
                 {accountCount} tài khoản · Tiền mặt: {mask(shortMoney(netWorthSummary.cashBalance))}
               </Typography>
               {hideRiskyAssets && (
-                <Typography variant="caption" sx={{ color: 'var(--accent-income)', fontWeight: 600, fontSize: '0.68rem' }}>
+                <Typography variant="caption" sx={{ color: tokens.income[modeKey].text, fontWeight: 600, fontSize: '0.8125rem' }}>
                   Thận trọng
                 </Typography>
               )}
@@ -172,7 +155,7 @@ export function FinancialOverviewCards({
           data-overview-tone="income"
           elevation={0}
           sx={{
-            p: { xs: 1.15, sm: 2 },
+            p: 2,
             borderRadius: { xs: '12px', sm: '16px' },
             bgcolor: tokens.income[modeKey].bg,
             border: '1px solid',
@@ -193,11 +176,11 @@ export function FinancialOverviewCards({
           }}
         >
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-              <Typography variant="caption" sx={{ fontWeight: 600, color: tokens.income[modeKey].text, fontSize: '0.78rem', letterSpacing: 0 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', minWidth: 0, gap: 0.75 }}>
+              <Typography variant="caption" sx={{ fontWeight: 600, color: tokens.income[modeKey].text, fontSize: { xs: '0.875rem', sm: '0.78rem' }, letterSpacing: 0 }}>
                 Tổng thu nhập
               </Typography>
-              <MetricInfo title="Tổng thu nhập đã ghi nhận trong tháng đang chọn trên bảng điều khiển." color={isDark ? tokens.income[modeKey].accent : 'var(--text-secondary)'} />
+              <MetricInfo label="Tổng thu nhập" title="Tổng thu nhập đã ghi nhận trong tháng đang chọn trên bảng điều khiển." color={isDark ? tokens.income[modeKey].accent : 'var(--text-secondary)'} />
             </Box>
             <Box sx={{ width: 28, height: 28, borderRadius: '7px', bgcolor: tokens.income[modeKey].iconBg, display: 'flex', alignItems: 'center', justifyContent: 'center', color: tokens.income[modeKey].accent }}>
               <TrendingUp size={15} />
@@ -212,12 +195,12 @@ export function FinancialOverviewCards({
                 color: tokens.income[modeKey].accent,
                 letterSpacing: '-0.02em',
                 fontFeatureSettings: '"tnum"',
-                fontSize: { xs: '1.1rem', sm: '1.4rem' }
+                fontSize: '1.4rem'
               }}
             >
               {mask(`+${money(income)}`)}
             </Typography>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mt: 0.5, flexWrap: 'wrap' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', minWidth: 0, gap: 0.75, mt: 0.5 }}>
               {(() => {
                 const colors = getPercentChangeColor(incomeChange, isDark);
                 return (
@@ -242,7 +225,7 @@ export function FinancialOverviewCards({
                   </Box>
                 );
               })()}
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.70rem' }}>
+              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.8125rem' }}>
                 so với tháng trước
               </Typography>
             </Box>
@@ -254,7 +237,7 @@ export function FinancialOverviewCards({
           data-overview-tone="expense"
           elevation={0}
           sx={{
-            p: { xs: 1.15, sm: 2 },
+            p: 2,
             borderRadius: { xs: '12px', sm: '16px' },
             bgcolor: tokens.expense[modeKey].bg,
             border: '1px solid',
@@ -275,11 +258,11 @@ export function FinancialOverviewCards({
           }}
         >
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-              <Typography variant="caption" sx={{ fontWeight: 600, color: tokens.expense[modeKey].text, fontSize: '0.78rem', letterSpacing: 0 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', minWidth: 0, gap: 0.75 }}>
+              <Typography variant="caption" sx={{ fontWeight: 600, color: tokens.expense[modeKey].text, fontSize: { xs: '0.875rem', sm: '0.78rem' }, letterSpacing: 0 }}>
                 Tổng chi tiêu
               </Typography>
-              <MetricInfo title="Tổng chi tiêu đã ghi nhận trong tháng đang chọn trên bảng điều khiển." color={isDark ? tokens.expense[modeKey].accent : 'var(--text-secondary)'} />
+              <MetricInfo label="Tổng chi tiêu" title="Tổng chi tiêu đã ghi nhận trong tháng đang chọn trên bảng điều khiển." color={isDark ? tokens.expense[modeKey].accent : 'var(--text-secondary)'} />
             </Box>
             <Box sx={{ width: 28, height: 28, borderRadius: '7px', bgcolor: tokens.expense[modeKey].iconBg, display: 'flex', alignItems: 'center', justifyContent: 'center', color: tokens.expense[modeKey].accent }}>
               <TrendingDown size={15} />
@@ -294,14 +277,14 @@ export function FinancialOverviewCards({
                 color: tokens.expense[modeKey].accent,
                 letterSpacing: '-0.02em',
                 fontFeatureSettings: '"tnum"',
-                fontSize: { xs: '1.1rem', sm: '1.4rem' }
+                fontSize: '1.4rem'
               }}
             >
               {mask(`-${money(expense)}`)}
             </Typography>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 0.5, flexWrap: 'wrap', gap: 0.5 }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.70rem' }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', minWidth: 0, gap: 0.75 }}>
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.8125rem' }}>
                   TB: {mask(shortMoney(avgDailyExpense))}/ngày
                 </Typography>
                 {(() => {
@@ -320,7 +303,7 @@ export function FinancialOverviewCards({
                         py: 0.1,
                         borderRadius: '8px',
                         fontWeight: 600,
-                        fontSize: '0.68rem'
+                        fontSize: '0.8125rem'
                       }}
                     >
                       {expenseChange > 0 ? <ArrowUpRight size={12} /> : expenseChange < 0 ? <ArrowDownRight size={12} /> : null}
@@ -330,7 +313,7 @@ export function FinancialOverviewCards({
                 })()}
               </Box>
               {topExpenseCategoryName && (
-                <Typography variant="caption" sx={{ color: tokens.expense[modeKey].text, fontWeight: 600, fontSize: '0.68rem' }}>
+                <Typography variant="caption" sx={{ color: tokens.expense[modeKey].text, fontWeight: 600, fontSize: '0.8125rem' }}>
                   Lớn nhất: {topExpenseCategoryName}
                 </Typography>
               )}
@@ -343,7 +326,7 @@ export function FinancialOverviewCards({
           data-overview-tone="cashflow"
           elevation={0}
           sx={{
-            p: { xs: 1.15, sm: 2 },
+            p: 2,
             borderRadius: { xs: '12px', sm: '16px' },
             bgcolor: tokens.cashflow[modeKey].bg,
             border: '1px solid',
@@ -364,11 +347,11 @@ export function FinancialOverviewCards({
           }}
         >
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-              <Typography variant="caption" sx={{ fontWeight: 600, color: tokens.cashflow[modeKey].text, fontSize: '0.78rem', letterSpacing: 0 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', minWidth: 0, gap: 0.75 }}>
+              <Typography variant="caption" sx={{ fontWeight: 600, color: tokens.cashflow[modeKey].text, fontSize: { xs: '0.875rem', sm: '0.78rem' }, letterSpacing: 0 }}>
                 Dòng tiền ròng
               </Typography>
-              <MetricInfo title="Dòng tiền ròng = thu nhập − chi tiêu trong tháng đang chọn. Số dương là thặng dư; số âm là thâm hụt." color={isDark ? tokens.cashflow[modeKey].accent : 'var(--text-secondary)'} />
+              <MetricInfo label="Dòng tiền ròng" title="Dòng tiền ròng = thu nhập − chi tiêu trong tháng đang chọn. Số dương là thặng dư; số âm là thâm hụt." color={isDark ? tokens.cashflow[modeKey].accent : 'var(--text-secondary)'} />
             </Box>
             <Box sx={{ width: 28, height: 28, borderRadius: '7px', bgcolor: tokens.cashflow[modeKey].iconBg, display: 'flex', alignItems: 'center', justifyContent: 'center', color: tokens.cashflow[modeKey].accent }}>
               <ArrowRightLeft size={15} />
@@ -389,10 +372,10 @@ export function FinancialOverviewCards({
               {mask(`${netCashflow >= 0 ? '+' : ''}${money(netCashflow)}`)}
             </Typography>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mt: 0.5, flexWrap: 'wrap', gap: 0.5 }}>
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.70rem' }}>
+              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.8125rem' }}>
                 {netCashflow >= 0 ? 'Thặng dư tích lũy' : 'Thâm hụt cần bù'}
               </Typography>
-              <Typography variant="caption" sx={{ color: tokens.cashflow[modeKey].text, fontWeight: 600, fontSize: '0.68rem' }}>
+              <Typography variant="caption" sx={{ color: tokens.cashflow[modeKey].text, fontWeight: 600, fontSize: '0.8125rem' }}>
                 {income > 0 ? `Còn ${Math.max(0, Math.round((netCashflow / income) * 100))}% thu nhập` : '0%'}
               </Typography>
             </Box>
@@ -406,7 +389,7 @@ export function FinancialOverviewCards({
         sx={{
           display: 'grid',
           gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, minmax(0, 1fr))' },
-          gap: { xs: 1.15, sm: 2 },
+          gap: 2,
           p: 0,
           bgcolor: 'transparent',
           border: 0,
@@ -421,7 +404,7 @@ export function FinancialOverviewCards({
           data-overview-tone="savings"
           elevation={0}
           sx={{
-            p: { xs: 1.15, sm: 2 },
+            p: 2,
             borderRadius: { xs: '12px', sm: '16px' },
             bgcolor: tokens.savings[modeKey].bg,
             border: '1px solid',
@@ -442,11 +425,11 @@ export function FinancialOverviewCards({
           }}
         >
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-              <Typography variant="caption" sx={{ fontWeight: 600, color: tokens.savings[modeKey].text, fontSize: '0.78rem', letterSpacing: 0 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', minWidth: 0, gap: 0.75 }}>
+              <Typography variant="caption" sx={{ fontWeight: 600, color: tokens.savings[modeKey].text, fontSize: { xs: '0.875rem', sm: '0.78rem' }, letterSpacing: 0 }}>
                 Tỷ lệ tiết kiệm
               </Typography>
-              <MetricInfo title="Tỷ lệ tiết kiệm = (thu nhập − chi tiêu) ÷ thu nhập trong tháng đang chọn. Mốc 20% chỉ mang tính tham khảo." color={isDark ? tokens.savings[modeKey].accent : 'var(--text-secondary)'} />
+              <MetricInfo label="Tỷ lệ tiết kiệm" title="Tỷ lệ tiết kiệm = (thu nhập − chi tiêu) ÷ thu nhập trong tháng đang chọn. Mốc 20% chỉ mang tính tham khảo." color={isDark ? tokens.savings[modeKey].accent : 'var(--text-secondary)'} />
             </Box>
             <Box sx={{ width: 28, height: 28, borderRadius: '7px', bgcolor: tokens.savings[modeKey].iconBg, display: 'flex', alignItems: 'center', justifyContent: 'center', color: tokens.savings[modeKey].accent }}>
               <PiggyBank size={15} />
@@ -462,7 +445,7 @@ export function FinancialOverviewCards({
                   color: tokens.savings[modeKey].accent,
                   letterSpacing: '-0.02em',
                   fontFeatureSettings: '"tnum"',
-                  fontSize: { xs: '1.1rem', sm: '1.4rem' }
+                  fontSize: '1.4rem'
                 }}
               >
                 {formatPercent(savingsRate)}
@@ -471,7 +454,7 @@ export function FinancialOverviewCards({
                 ({mask(money(totalSavings))})
               </Typography>
             </Box>
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.70rem', display: 'block', mt: 0.5 }}>
+            <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.8125rem', display: 'block', mt: 0.5 }}>
               {savingsRate >= 20 ? 'Đạt chuẩn 20% tích lũy vững mạnh' : 'Khuyến nghị nâng tỷ lệ lên >= 20%'}
             </Typography>
           </Box>
@@ -482,7 +465,7 @@ export function FinancialOverviewCards({
           data-overview-tone="budget"
           elevation={0}
           sx={{
-            p: { xs: 1.15, sm: 2 },
+            p: 2,
             borderRadius: { xs: '12px', sm: '16px' },
             bgcolor: tokens.budget[modeKey].bg,
             border: '1px solid',
@@ -503,11 +486,11 @@ export function FinancialOverviewCards({
           }}
         >
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-              <Typography variant="caption" sx={{ fontWeight: 600, color: tokens.budget[modeKey].text, fontSize: '0.78rem', letterSpacing: 0 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', minWidth: 0, gap: 0.75 }}>
+              <Typography variant="caption" sx={{ fontWeight: 600, color: tokens.budget[modeKey].text, fontSize: { xs: '0.875rem', sm: '0.78rem' }, letterSpacing: 0 }}>
                 Tiến độ ngân sách
               </Typography>
-              <MetricInfo title="Tỷ lệ ngân sách đã dùng = chi tiêu được tính vào ngân sách ÷ tổng hạn mức ngân sách." color={isDark ? tokens.budget[modeKey].accent : 'var(--text-secondary)'} />
+              <MetricInfo label="Tiến độ ngân sách" title="Tỷ lệ ngân sách đã dùng = chi tiêu được tính vào ngân sách ÷ tổng hạn mức ngân sách." color={isDark ? tokens.budget[modeKey].accent : 'var(--text-secondary)'} />
             </Box>
             <Box sx={{ width: 28, height: 28, borderRadius: '7px', bgcolor: tokens.budget[modeKey].iconBg, display: 'flex', alignItems: 'center', justifyContent: 'center', color: tokens.budget[modeKey].accent }}>
               <PieChart size={15} />
@@ -523,7 +506,7 @@ export function FinancialOverviewCards({
                   color: budgetUsagePct >= 100 ? tokens.expense[modeKey].accent : tokens.budget[modeKey].accent,
                   letterSpacing: '-0.02em',
                   fontFeatureSettings: '"tnum"',
-                  fontSize: { xs: '1.1rem', sm: '1.4rem' }
+                  fontSize: '1.4rem'
                 }}
               >
                 {formatPercent(budgetUsagePct)}
@@ -533,15 +516,15 @@ export function FinancialOverviewCards({
               </Typography>
             </Box>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 0.5, flexWrap: 'wrap', gap: 0.5 }}>
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.70rem' }}>
+              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.8125rem' }}>
                 Đã chi {mask(shortMoney(budgetSpent))} / {mask(shortMoney(budgetTotal))}
               </Typography>
               {overBudgetCount > 0 ? (
-                <Typography variant="caption" sx={{ color: 'var(--accent-expense)', fontWeight: 600, fontSize: '0.68rem' }}>
+                <Typography variant="caption" sx={{ color: 'var(--accent-expense)', fontWeight: 600, fontSize: '0.8125rem' }}>
                   {overBudgetCount} mục vượt mức
                 </Typography>
               ) : (
-                <Typography variant="caption" sx={{ color: 'var(--accent-income)', fontWeight: 600, fontSize: '0.68rem' }}>
+                <Typography variant="caption" sx={{ color: tokens.income[modeKey].text, fontWeight: 600, fontSize: '0.8125rem' }}>
                   Kiểm soát an toàn
                 </Typography>
               )}
@@ -554,7 +537,7 @@ export function FinancialOverviewCards({
           data-overview-tone="debt"
           elevation={0}
           sx={{
-            p: { xs: 1.15, sm: 2 },
+            p: 2,
             borderRadius: { xs: '12px', sm: '16px' },
             bgcolor: tokens.debt[modeKey].bg,
             border: '1px solid',
@@ -575,11 +558,11 @@ export function FinancialOverviewCards({
           }}
         >
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-              <Typography variant="caption" sx={{ fontWeight: 600, color: tokens.debt[modeKey].text, fontSize: '0.78rem', letterSpacing: 0 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', minWidth: 0, gap: 0.75 }}>
+              <Typography variant="caption" sx={{ fontWeight: 600, color: tokens.debt[modeKey].text, fontSize: { xs: '0.875rem', sm: '0.78rem' }, letterSpacing: 0 }}>
                 Nghĩa vụ nợ & trả góp
               </Typography>
-              <MetricInfo title="Tổng dư nợ còn phải trả; các khoản cho vay người khác không được tính vào đây." color={isDark ? tokens.debt[modeKey].accent : 'var(--text-secondary)'} />
+              <MetricInfo label="Nghĩa vụ nợ và trả góp" title="Tổng dư nợ còn phải trả; các khoản cho vay người khác không được tính vào đây." color={isDark ? tokens.debt[modeKey].accent : 'var(--text-secondary)'} />
             </Box>
             <Box sx={{ width: 28, height: 28, borderRadius: '7px', bgcolor: tokens.debt[modeKey].iconBg, display: 'flex', alignItems: 'center', justifyContent: 'center', color: tokens.debt[modeKey].accent }}>
               <ShieldAlert size={15} />
@@ -591,20 +574,20 @@ export function FinancialOverviewCards({
               variant="h5"
               sx={{
                 fontWeight: 600,
-                color: totalDebtOwed > 0 ? tokens.debt[modeKey].accent : tokens.income[modeKey].accent,
+                color: totalDebtOwed > 0 ? tokens.debt[modeKey].text : tokens.income[modeKey].text,
                 letterSpacing: '-0.02em',
                 fontFeatureSettings: '"tnum"',
-                fontSize: { xs: '1.1rem', sm: '1.4rem' }
+                fontSize: '1.4rem'
               }}
             >
               {mask(money(totalDebtOwed))}
             </Typography>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 0.5, flexWrap: 'wrap', gap: 0.5 }}>
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.70rem' }}>
+              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.8125rem' }}>
                 {totalDebtOwed === 0 ? 'Không có áp lực nợ' : `Sắp đến hạn: ${mask(shortMoney(upcomingDebtPayment))}`}
               </Typography>
               {nextDueDebtDate && (
-                <Typography variant="caption" sx={{ color: tokens.debt[modeKey].text, fontWeight: 600, fontSize: '0.68rem' }}>
+                <Typography variant="caption" sx={{ color: tokens.debt[modeKey].text, fontWeight: 600, fontSize: '0.8125rem' }}>
                   Hạn: {nextDueDebtDate}
                 </Typography>
               )}

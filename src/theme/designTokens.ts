@@ -120,8 +120,8 @@ export const FINORA_TOKENS = {
   financialHealth: {
     zones: [
       { min: 0, max: 17, label: 'Nguy cấp', light: '#C3444F', dark: '#FF7C86', contrastLight: '#FFFFFF', contrastDark: '#281719', surfaceLight: '#F8E5E6', surfaceDark: '#352528' },
-      { min: 17, max: 34, label: 'Cần chú ý', light: '#C76B20', dark: '#F3A15F', contrastLight: '#FFFFFF', contrastDark: '#2B1D12', surfaceLight: '#F8EBDD', surfaceDark: '#352A21' },
-      { min: 34, max: 51, label: 'Trung bình', light: '#9C7618', dark: '#E6C963', contrastLight: '#FFFFFF', contrastDark: '#292414', surfaceLight: '#F5EFD9', surfaceDark: '#332F21' },
+      { min: 17, max: 34, label: 'Cần chú ý', light: '#9A4D12', dark: '#F3A15F', contrastLight: '#FFFFFF', contrastDark: '#2B1D12', surfaceLight: '#F8EBDD', surfaceDark: '#352A21' },
+      { min: 34, max: 51, label: 'Trung bình', light: '#80600F', dark: '#E6C963', contrastLight: '#FFFFFF', contrastDark: '#292414', surfaceLight: '#F5EFD9', surfaceDark: '#332F21' },
       { min: 51, max: 68, label: 'Ổn định', light: '#25834F', dark: '#73D79C', contrastLight: '#FFFFFF', contrastDark: '#17271E', surfaceLight: '#E8F2EA', surfaceDark: '#233129' },
       { min: 68, max: 84, label: 'Tốt', light: '#087F91', dark: '#69D7E3', contrastLight: '#FFFFFF', contrastDark: '#14272A', surfaceLight: '#E5F2F3', surfaceDark: '#202D30' },
       { min: 84, max: 101, label: 'Xuất sắc', light: '#795AA9', dark: '#B99AE4', contrastLight: '#FFFFFF', contrastDark: '#271D34', surfaceLight: '#F0EAF6', surfaceDark: '#2B2533' }

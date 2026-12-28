@@ -287,12 +287,12 @@ export function SmartCalendarView({
           </Box>
         </Box>
 
-        {/* Summary Stat Cards: Mobile clean 3-column card vs Desktop 4-card grid */}
+        {/* Summary totals stack on phones so full currency amounts remain readable */}
         {isMobile ? (
           <Box
             sx={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(3, 1fr)',
+              gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(3, minmax(0, 1fr))' },
               gap: 1,
               p: 1.5,
               borderRadius: '8px',
@@ -564,6 +564,7 @@ export function SmartCalendarView({
         {/* Account Filter */}
         <FormControl size="small" sx={{ minWidth: 140 }}>
           <Select
+            inputProps={{ 'aria-label': 'Lọc lịch theo tài khoản hoặc ví' }}
             value={accountFilter}
             onChange={e => setAccountFilter(e.target.value)}
             displayEmpty
@@ -586,6 +587,7 @@ export function SmartCalendarView({
         {/* Category Filter */}
         <FormControl size="small" sx={{ minWidth: 140 }}>
           <Select
+            inputProps={{ 'aria-label': 'Lọc lịch theo danh mục' }}
             value={categoryFilter}
             onChange={e => setCategoryFilter(e.target.value)}
             displayEmpty
@@ -754,7 +756,7 @@ export function SmartCalendarView({
                     border: cellBorder,
                     boxShadow: cellShadow,
                     transition: 'all 0.16s ease',
-                    opacity: cell.isCurrentMonth ? 1 : 0.32,
+                    opacity: 1,
                     '&:hover': {
                       bgcolor: isDark ? 'rgba(255, 255, 255, 0.07)' : 'rgba(32, 65, 246, 0.04)',
                       boxShadow: '0 2px 10px rgba(0, 0, 0, 0.08)',
@@ -788,7 +790,7 @@ export function SmartCalendarView({
                           ? '#FFFFFF'
                           : cell.isCurrentMonth
                           ? 'text.primary'
-                          : 'text.disabled',
+                          : 'text.secondary',
                         boxShadow: cell.isToday ? '0 1px 4px rgba(32, 65, 246, 0.35)' : 'none'
                       }}
                     >
@@ -936,7 +938,7 @@ export function SmartCalendarView({
                   border: '1px solid',
                   borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#E6E8ED',
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(3, 1fr)',
+                  gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(3, minmax(0, 1fr))' },
                   gap: 1,
                   textAlign: 'center'
                 }}
@@ -1183,7 +1185,7 @@ export function SmartCalendarView({
                               <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.75rem' }}>
                                 {cat?.name || 'Chung'}
                               </Typography>
-                              <Typography variant="caption" sx={{ color: 'text.disabled', fontSize: '0.75rem' }}>
+                              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.75rem' }}>
                                 •
                               </Typography>
                               <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: '0.75rem' }}>
@@ -1327,7 +1329,7 @@ export function SmartCalendarView({
                   border: '1px solid',
                   borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0',
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(3, 1fr)',
+                  gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(3, minmax(0, 1fr))' },
                   gap: 1,
                   textAlign: 'center'
                 }}

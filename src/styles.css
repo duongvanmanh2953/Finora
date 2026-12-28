@@ -1383,14 +1383,14 @@ td,
   .MuiTableCell-root,
   table td,
   table th {
-    font-size: 11px !important;
-    padding: 6px 8px !important;
+    font-size: 14px !important;
+    padding: 12px !important;
   }
 
   .MuiTableCell-head,
   table th {
-    font-size: 10px !important;
-    padding: 5px 8px !important;
+    font-size: 13px !important;
+    padding: 12px !important;
   }
 
   .MuiTableContainer-root {
@@ -2959,4 +2959,57 @@ table th {
 .echarts-for-react *:focus-visible {
   outline: 2px solid var(--brand-primary) !important;
   outline-offset: 2px;
+}
+
+/* Reflow app headings and actions without shrinking content for touch screens. */
+@media (max-width: 599.98px) {
+  .grid-stats {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .stat-value {
+    font-size: 24px;
+    overflow-wrap: anywhere;
+  }
+
+  .stat-label { font-size: 14px; }
+  .stat-meta { font-size: 13px; }
+
+  .pagehead .sub,
+  .pagehead p { font-size: 14px !important; }
+
+  .pagehead {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+
+  .page-head-actions {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .main .MuiIconButton-root {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .main .MuiButton-root {
+    min-height: 44px;
+  }
+
+  [data-overview-tone] .MuiTypography-h5 {
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Preserve keyboard orientation even where pointer focus is suppressed. */
+button:focus-visible,
+a:focus-visible,
+[role="button"]:focus-visible,
+[role="combobox"]:focus-visible {
+  outline: 2px solid var(--brand-primary) !important;
+  outline-offset: 3px;
 }

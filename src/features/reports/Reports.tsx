@@ -427,17 +427,16 @@ export default function Reports() {
             id="tour-reports-kpi"
             sx={{
               display: 'grid',
-              gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(3, minmax(0, 1fr))' },
+              gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(3, minmax(0, 1fr))' },
               gap: { xs: 1, sm: 2 },
-              mb: { xs: 2, sm: 3 },
-              '& > :last-child': { gridColumn: { xs: 'span 2', sm: 'auto' } }
+              mb: { xs: 2, sm: 3 }
             }}
           >
             {/* Total Inflow Card - Emerald Tint */}
             <Paper
               variant="outlined"
               sx={{
-                p: { xs: 1.25, sm: 2 },
+                p: 2,
                 borderRadius: '8px',
                 bgcolor: 'background.paper',
                 border: 0,
@@ -685,10 +684,10 @@ export default function Reports() {
 
           <Box id="tour-reports-timeframe" sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, width: { xs: '100%', lg: 'auto' } }}>
             <Box sx={{ width: { xs: '100%', sm: 170 } }}><ChartPeriodFilter value={period} onChange={handlePeriodPreset} /></Box>
-            <Box sx={{ width: { xs: 'calc(50% - 4px)', sm: 160 } }}>
+            <Box sx={{ width: { xs: '100%', sm: 160 } }}>
               <MuiSelect label="Tài khoản" value={account} onChange={setAccount} options={[{ value: 'all', label: 'Tất cả tài khoản' }, ...data.accounts.map(a => ({ value: a.id, label: a.name }))]} />
             </Box>
-            <Box sx={{ width: { xs: 'calc(50% - 4px)', sm: 160 } }}>
+            <Box sx={{ width: { xs: '100%', sm: 160 } }}>
               <MuiSelect label="Danh mục" value={category} onChange={setCategory} options={[{ value: 'all', label: 'Tất cả danh mục' }, ...data.categories.map(c => ({ value: c.id, label: c.name }))]} />
             </Box>
           </Box>
@@ -729,7 +728,7 @@ export default function Reports() {
           sx={{
             mt: { xs: 2, sm: 3 },
             display: 'grid',
-            gridTemplateColumns: { xs: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' },
+            gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' },
             gap: { xs: 1, sm: 1.5 },
             alignItems: 'stretch'
           }}
@@ -1064,7 +1063,7 @@ export default function Reports() {
                       <Box
                         sx={{
                           display: 'grid',
-                          gridTemplateColumns: 'repeat(3, 1fr)',
+                          gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(3, minmax(0, 1fr))' },
                           gap: 1,
                           pt: 0.75,
                           borderTop: '1px dashed var(--border-subtle)'

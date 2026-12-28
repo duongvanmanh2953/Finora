@@ -33,7 +33,7 @@ pnpm admin:reset
 bash scripts/admin-bootstrap.sh
 ```
 
-Hệ thống sẽ yêu cầu nhập Master Key (cấu hình trong `ADMIN_SECURITY_KEY` của `.env`) để xác thực trước khi cấp mật khẩu.
+Hệ thống sẽ yêu cầu nhập Master Key (cấu hình trong `ADMIN_SECURITY_KEY` của `.env`) để xác thực trước khi cấp mật khẩu. Mã nhập hiển thị trực tiếp, không tự chèn dấu `*`. Bạn có thể dán mã, dùng Backspace và phím mũi tên để sửa, rồi nhấn Enter; Ctrl+C để hủy.
 
 ---
 

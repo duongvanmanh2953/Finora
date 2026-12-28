@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Box, Typography, Tooltip, Paper, useTheme } from '@mui/material';
-import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
+import { Box, Typography, Paper, useTheme } from '@mui/material';
+import { InfoButton } from '../common/InfoButton';
 import gsap from 'gsap';
 import { FINORA_TOKENS } from '../../theme/designTokens';
 
@@ -190,31 +190,18 @@ export function SemiCircleGauge({
       {/* Header: Title, Subtitle & Info Tooltip */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', minWidth: 0 }}>
         <Box sx={{ minWidth: 0, mr: 0.5 }}>
-        <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary', fontSize: { xs: '0.78rem', sm: '0.9rem' }, lineHeight: 1.25, display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden' }}>
+        <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary', fontSize: '0.9rem', lineHeight: 1.25, display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden' }}>
             {title}
           </Typography>
           {subtitle && (
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: { xs: '0.64rem', sm: '0.72rem' }, lineHeight: 1.25, display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden' }}>
+            <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.8125rem', lineHeight: 1.25, display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden' }}>
               {subtitle}
             </Typography>
           )}
         </Box>
 
         {formulaExplanation && (
-          <Tooltip
-            title={
-              <Box sx={{ p: 0.5, maxWidth: 260 }}>
-                <Typography variant="caption" sx={{ fontWeight: 600, display: 'block', mb: 0.5 }}>
-                  Công thức & Tiêu chí đánh giá:
-                </Typography>
-                <Typography variant="caption" sx={{ fontSize: '0.72rem', lineHeight: 1.4 }}>
-                  {formulaExplanation}
-                </Typography>
-              </Box>
-            }
-          >
-            <InfoOutlinedIcon sx={{ fontSize: 16, color: 'text.secondary', cursor: 'pointer', flexShrink: 0 }} />
-          </Tooltip>
+          <InfoButton title={title} content={formulaExplanation} />
         )}
       </Box>
 
@@ -320,7 +307,7 @@ export function SemiCircleGauge({
             </Typography>
 
             {targetScore && (
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.70rem' }}>
+              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.8125rem' }}>
                 Mục tiêu: ≥{targetScore}
               </Typography>
             )}
@@ -333,8 +320,8 @@ export function SemiCircleGauge({
         <Box sx={{ pt: 1, minWidth: 0 }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, minWidth: 0 }}>
             {factors.map((f, i) => (
-            <Box key={i} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.72rem', minWidth: 0, gap: 1, px: 0.85, py: 0.65, borderRadius: '6px', bgcolor: isDark ? 'rgba(255,255,255,0.055)' : '#F4EAE7', boxShadow: isDark ? 'inset 0 1px 0 rgba(255,255,255,0.035)' : '0 1px 0 rgba(255,255,255,0.82) inset, 0 1px 2px rgba(83,55,48,0.08)' }}>
-                <Typography variant="caption" sx={{ color: 'text.primary', fontSize: 'inherit', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>
+            <Box key={i} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8125rem', minWidth: 0, gap: 1, px: 0.85, py: 0.65, borderRadius: '6px', bgcolor: isDark ? 'rgba(255,255,255,0.055)' : '#F4EAE7', boxShadow: isDark ? 'inset 0 1px 0 rgba(255,255,255,0.035)' : '0 1px 0 rgba(255,255,255,0.82) inset, 0 1px 2px rgba(83,55,48,0.08)' }}>
+                <Typography variant="caption" sx={{ color: 'text.primary', fontSize: 'inherit', overflowWrap: 'anywhere', minWidth: 0 }}>
                   {f.label}
                 </Typography>
                 <Typography
@@ -343,7 +330,7 @@ export function SemiCircleGauge({
                     fontWeight: 600,
                     fontSize: 'inherit',
                     flexShrink: 0,
-                    color: f.isPositive ? 'var(--accent-income)' : 'var(--accent-expense)',
+                    color: isDark ? (f.isPositive ? '#83E7A5' : '#FF929B') : (f.isPositive ? '#14532D' : '#7F1D2A'),
                     bgcolor: isDark ? (f.isPositive ? 'rgba(52,211,153,0.18)' : 'rgba(248,113,113,0.18)') : (f.isPositive ? '#DCEFE2' : '#F1E2DF'),
                     borderRadius: '4px',
                     px: 0.65,
@@ -368,7 +355,7 @@ export function SemiCircleGauge({
             borderRadius: '6px',
             bgcolor: isDark ? currentActiveZone.surfaceDark : currentActiveZone.surfaceLight,
             color: 'text.primary',
-            fontSize: '0.70rem',
+            fontSize: '0.8125rem',
             lineHeight: 1.4,
             boxShadow: isDark ? 'inset 0 1px 0 rgba(255,255,255,0.035)' : '0 1px 0 rgba(255,255,255,0.76) inset, 0 1px 2px rgba(47,48,42,0.08)',
             wordBreak: 'break-word',

@@ -6,61 +6,24 @@ import { generateSecurePassword } from '../auth/security';
 
 const DEFAULT_ADMIN_EMAIL = process.env.ADMIN_BOOTSTRAP_EMAIL || 'admin@tichsan.vn';
 
-function askHiddenQuestion(query: string): Promise<string> {
-  const rl = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout
-  });
-
+function askSecurityKey(query: string): Promise<string> {
+  // Let readline own input and editing. Mixing raw data listeners with readline
+  // duplicated terminal echo and treated pasted control sequences as key content.
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
   return new Promise((resolve) => {
-    // If not in interactive TTY (e.g. piped or CI)
-    if (!process.stdin.isTTY) {
-      rl.question(query, (answer) => {
-        rl.close();
-        resolve(answer.trim());
-      });
-      return;
-    }
-
-    // Interactive masked terminal input
-    process.stdout.write(query);
-    let input = '';
-    const onData = (char: Buffer) => {
-      const str = char.toString('utf8');
-      switch (str) {
-        case '\n':
-        case '\r':
-        case '\u0004':
-          process.stdin.removeListener('data', onData);
-          if (process.stdin.isTTY) process.stdin.setRawMode(false);
-          rl.close();
-          process.stdout.write('\n');
-          resolve(input.trim());
-          break;
-        case '\u0003': // Ctrl+C
-          process.stdin.removeListener('data', onData);
-          if (process.stdin.isTTY) process.stdin.setRawMode(false);
-          rl.close();
-          console.log('\n[ĐÃ HỦY] Thao tác bị hủy bởi người dùng.');
-          process.exit(130);
-          break;
-        case '\u0008': // Backspace
-        case '\x7f':
-          if (input.length > 0) {
-            input = input.slice(0, -1);
-            process.stdout.write('\b \b');
-          }
-          break;
-        default:
-          input += str;
-          process.stdout.write('*');
-          break;
-      }
-    };
-
-    process.stdin.setRawMode(true);
-    process.stdin.resume();
-    process.stdin.on('data', onData);
+    rl.once('SIGINT', () => {
+      rl.close();
+      console.log('\n[ĐÃ HỦY] Thao tác bị hủy bởi người dùng.');
+      process.exit(130);
+    });
+    rl.once('close', () => {
+      // EOF must never leave a pending prompt or proceed with a partial key.
+      resolve('');
+    });
+    rl.question(query, answer => {
+      resolve(answer.trim());
+      rl.close();
+    });
   });
 }
 
@@ -94,7 +57,8 @@ async function runAdminReset() {
 
   // 2. If not provided via CLI, ask interactively
   if (!providedKey) {
-    providedKey = await askHiddenQuestion('Nhập mã xác nhận bảo mật quyền Quản trị (Master Key): ');
+    console.log('Mã nhập sẽ hiển thị để bạn kiểm tra; có thể dán và dùng phím xóa. Ctrl+C để hủy.');
+    providedKey = await askSecurityKey('Nhập mã xác nhận bảo mật quyền Quản trị (Master Key): ');
   }
 
   // Verify Master Key

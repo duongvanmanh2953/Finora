@@ -1707,6 +1707,8 @@ export function Layout() {
           {/* Dedicated Floating AI Chatbot Button (Mobile) - Fixed above bottom bar on right */}
           <Tooltip title="Mở trợ lý AI Finora (WebMCP)">
             <Box
+              component="button"
+              type="button"
               className="mobile-ai-float-btn"
               onClick={() => setAiDrawerOpen(true)}
               sx={{

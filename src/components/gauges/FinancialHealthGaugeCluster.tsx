@@ -76,10 +76,10 @@ export function FinancialHealthGaugeCluster({ showBalance = true }: { showBalanc
 
       </Box>
 
-      {/* Four indicators remain visible in a compact 2×2 grid on phones. */}
+      {/* Stack indicators on phones so labels and amounts remain readable. */}
       <Box sx={{
           display: 'grid',
-          gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', xl: 'minmax(0, 1.25fr) repeat(3, minmax(0, 1fr))' },
+          gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))', xl: 'minmax(0, 1.25fr) repeat(3, minmax(0, 1fr))' },
           gap: { xs: 1, sm: 2 },
           width: '100%',
           maxWidth: '100%',

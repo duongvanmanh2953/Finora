@@ -694,30 +694,30 @@ export default function Transactions() {
                 {summary.completedCount} hoàn tất{summary.pendingCount > 0 ? ` · ${summary.pendingCount} chờ xử lý` : ''}
               </Typography>
             </Box>
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(3, minmax(0, 1fr))' }, gap: { xs: 0.75, sm: 1.5 }, pt: 0.5 }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(3, minmax(0, 1fr))' }, gap: { xs: 0.75, sm: 1.5 }, pt: 0.5 }}>
               <Box sx={{ p: { xs: 1, sm: 1.5 }, minWidth: 0, borderRadius: '7px', bgcolor: isDark ? 'rgba(52,211,153,0.14)' : '#E4EBD9', boxShadow: isDark ? 'inset 0 1px 0 rgba(255,255,255,0.04)' : '0 1px 0 rgba(255,255,255,0.78) inset, 0 1px 2px rgba(47,48,42,0.10)' }}>
-                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: { xs: 11, sm: 12 }, textTransform: 'none', letterSpacing: 0 }}>
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: { xs: 13, sm: 12 }, textTransform: 'none', letterSpacing: 0 }}>
                   Tổng thu
                 </Typography>
-                <Typography variant="subtitle1" sx={{ fontWeight: 600, color: 'var(--accent-income)', fontSize: { xs: 14, sm: 16 }, fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere', mt: 0.25 }}>
+                <Typography variant="subtitle1" sx={{ fontWeight: 600, color: 'var(--accent-income)', fontSize: { xs: 18, sm: 16 }, fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere', mt: 0.25 }}>
                   +{<PrivateAmount>{money(summary.income)}</PrivateAmount>}
                 </Typography>
               </Box>
 
               <Box sx={{ p: { xs: 1, sm: 1.5 }, minWidth: 0, borderRadius: '7px', bgcolor: isDark ? 'rgba(248,113,113,0.14)' : '#F1DFD8', boxShadow: isDark ? 'inset 0 1px 0 rgba(255,255,255,0.04)' : '0 1px 0 rgba(255,255,255,0.78) inset, 0 1px 2px rgba(47,48,42,0.10)' }}>
-                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: { xs: 11, sm: 12 }, textTransform: 'none', letterSpacing: 0 }}>
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: { xs: 13, sm: 12 }, textTransform: 'none', letterSpacing: 0 }}>
                   Tổng chi
                 </Typography>
-                <Typography variant="subtitle1" sx={{ fontWeight: 600, color: 'var(--accent-expense)', fontSize: { xs: 14, sm: 16 }, fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere', mt: 0.25 }}>
+                <Typography variant="subtitle1" sx={{ fontWeight: 600, color: 'var(--accent-expense)', fontSize: { xs: 18, sm: 16 }, fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere', mt: 0.25 }}>
                   -{<PrivateAmount>{money(summary.expense)}</PrivateAmount>}
                 </Typography>
               </Box>
 
               <Box sx={{ p: { xs: 1, sm: 1.5 }, minWidth: 0, gridColumn: { xs: '1 / -1', sm: 'auto' }, borderRadius: '7px', bgcolor: isDark ? 'rgba(148,163,184,0.14)' : (summary.net >= 0 ? '#E4EBD9' : '#F1DFD8'), boxShadow: isDark ? 'inset 0 1px 0 rgba(255,255,255,0.04)' : '0 1px 0 rgba(255,255,255,0.78) inset, 0 1px 2px rgba(47,48,42,0.10)' }}>
-                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: { xs: 11, sm: 12 }, textTransform: 'none', letterSpacing: 0 }}>
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: { xs: 13, sm: 12 }, textTransform: 'none', letterSpacing: 0 }}>
                   Thu trừ chi (Chênh lệch)
                 </Typography>
-                <Typography variant="subtitle1" sx={{ fontWeight: 600, color: summary.net >= 0 ? 'var(--accent-income)' : 'var(--accent-expense)', fontSize: { xs: 14, sm: 16 }, fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere', mt: 0.25 }}>
+                <Typography variant="subtitle1" sx={{ fontWeight: 600, color: summary.net >= 0 ? 'var(--accent-income)' : 'var(--accent-expense)', fontSize: { xs: 18, sm: 16 }, fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere', mt: 0.25 }}>
                   {summary.net >= 0 ? '+' : ''}{<PrivateAmount>{money(summary.net)}</PrivateAmount>}
                 </Typography>
               </Box>

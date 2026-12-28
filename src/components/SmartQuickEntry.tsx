@@ -648,6 +648,7 @@ export function SmartQuickEntryTriggerBar({
 
           {/* Quick Camera VietQR Button */}
           <IconButton
+            aria-label="Quét biên lai"
             size="small"
             onClick={e => {
               e.stopPropagation();
@@ -667,6 +668,7 @@ export function SmartQuickEntryTriggerBar({
 
           {/* Quick Add Button */}
           <IconButton
+            aria-label="Thêm giao dịch"
             size="small"
             onClick={e => {
               e.stopPropagation();

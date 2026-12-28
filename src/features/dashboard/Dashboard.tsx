@@ -421,7 +421,7 @@ export default function Dashboard() {
               <Typography sx={{ fontSize: 12, color: 'var(--text-secondary)' }}>Đã dùng {mask(money(totalBudgetSpent))}</Typography>
               <Typography sx={{ fontSize: 12, fontWeight: 600 }}>{budgetUsagePct}%</Typography>
             </Box>
-            <LinearProgress variant="determinate" value={Math.min(100, budgetUsagePct)} sx={{ height: 7, borderRadius: 8, bgcolor: 'var(--brand-primary-soft)', '& .MuiLinearProgress-bar': { borderRadius: 8, bgcolor: budgetUsagePct >= 80 ? '#B54758' : 'var(--brand-primary)' } }} />
+            <LinearProgress aria-label="Mức sử dụng ngân sách tháng" variant="determinate" value={Math.min(100, budgetUsagePct)} sx={{ height: 7, borderRadius: 8, bgcolor: 'var(--brand-primary-soft)', '& .MuiLinearProgress-bar': { borderRadius: 8, bgcolor: budgetUsagePct >= 80 ? '#B54758' : 'var(--brand-primary)' } }} />
             <Typography sx={{ mt: 0.8, fontSize: 11, color: 'var(--text-secondary)' }}>Hạn mức {mask(money(totalBudgetLimit))}</Typography>
           </> : <Typography sx={{ mt: 1, fontSize: 12, color: 'var(--text-secondary)' }}>Tạo ngân sách để theo dõi giới hạn chi tiêu.</Typography>}
           <Box sx={{ display: 'flex', gap: 1, mt: 2 }}>
@@ -450,7 +450,7 @@ export default function Dashboard() {
                 <Typography sx={{ fontSize: 13, fontWeight: 600 }}>{cat.name}</Typography>
                 <Typography sx={{ fontSize: 12, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{mask(money(cat.value))}</Typography>
               </Box>
-              <LinearProgress variant="determinate" value={Math.min(100, cat.pct)} sx={{ height: 5, borderRadius: 6, bgcolor: 'var(--brand-primary-soft)', '& .MuiLinearProgress-bar': { bgcolor: index === 0 ? 'var(--brand-primary)' : '#2466A5', borderRadius: 6 } }} />
+              <LinearProgress aria-label={`Tỷ trọng chi tiêu ${cat.name}`} variant="determinate" value={Math.min(100, cat.pct)} sx={{ height: 5, borderRadius: 6, bgcolor: 'var(--brand-primary-soft)', '& .MuiLinearProgress-bar': { bgcolor: index === 0 ? 'var(--brand-primary)' : '#2466A5', borderRadius: 6 } }} />
             </Box>)}
           </Paper>
         </Box>}
@@ -506,7 +506,7 @@ export default function Dashboard() {
                 <Typography sx={{ fontSize: 12, color: 'var(--text-secondary)' }}>Đã dùng {mask(money(totalBudgetSpent))} / {mask(money(totalBudgetLimit))}</Typography>
                 <Typography sx={{ fontSize: 12, fontWeight: 600, color: budgetUsagePct >= 100 ? 'var(--accent-expense)' : 'var(--brand-primary)' }}>{budgetUsagePct}%</Typography>
               </Box>
-              <LinearProgress variant="determinate" value={Math.min(100, budgetUsagePct)} sx={{ height: 7, borderRadius: 8, bgcolor: '#DCE8EC', '& .MuiLinearProgress-bar': { bgcolor: budgetUsagePct >= 100 ? 'var(--accent-expense)' : 'var(--brand-primary)', borderRadius: 8 } }} />
+              <LinearProgress aria-label="Mức sử dụng ngân sách tháng" variant="determinate" value={Math.min(100, budgetUsagePct)} sx={{ height: 7, borderRadius: 8, bgcolor: '#DCE8EC', '& .MuiLinearProgress-bar': { bgcolor: budgetUsagePct >= 100 ? 'var(--accent-expense)' : 'var(--brand-primary)', borderRadius: 8 } }} />
             </> : <Box sx={{ mt: 1.5, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <Typography sx={{ color: 'var(--text-secondary)', fontSize: 13 }}>Tạo ngân sách để theo dõi giới hạn chi hàng tháng.</Typography>
               <Button onClick={() => navigate('/budgets')} sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 600 }}>Tạo ngân sách</Button>
@@ -546,7 +546,7 @@ export default function Dashboard() {
                 <Typography sx={{ fontSize: 13, fontWeight: 600 }}>{cat.name}</Typography>
                 <Typography sx={{ fontSize: 12, fontWeight: 600 }}>{mask(money(cat.value))}</Typography>
               </Box>
-              <LinearProgress variant="determinate" value={Math.min(100, cat.pct)} sx={{ height: 5, borderRadius: 8, bgcolor: 'var(--brand-primary-soft)', '& .MuiLinearProgress-bar': { bgcolor: index === 0 ? 'var(--brand-primary)' : '#2466A5', borderRadius: 8 } }} />
+              <LinearProgress aria-label={`Tỷ trọng chi tiêu ${cat.name}`} variant="determinate" value={Math.min(100, cat.pct)} sx={{ height: 5, borderRadius: 8, bgcolor: 'var(--brand-primary-soft)', '& .MuiLinearProgress-bar': { bgcolor: index === 0 ? 'var(--brand-primary)' : '#2466A5', borderRadius: 8 } }} />
             </Box>) : <Typography sx={{ py: 2.5, color: 'text.secondary', fontSize: 13 }}>Chưa có khoản chi trong tháng này.</Typography>}
           </Paper>
 
@@ -617,10 +617,10 @@ export default function Dashboard() {
             display: 'flex',
             alignItems: 'center',
             gap: { xs: 0.5, sm: 1.25 },
-            flexWrap: 'nowrap',
+            flexWrap: 'wrap',
             width: { xs: '100%', md: 'auto' },
             minWidth: 0,
-            justifyContent: { xs: 'space-between', sm: 'flex-end' }
+            justifyContent: 'flex-end'
           }}
         >
           {/* Month Selector Pill with MUI Select */}
@@ -633,24 +633,25 @@ export default function Dashboard() {
               p: 0.25,
               bgcolor: 'background.paper',
               gap: 0.25,
-              flex: { xs: '1 1 auto', md: '0 0 auto' },
+              flex: { xs: '1 1 100%', sm: '1 1 auto', md: '0 0 auto' },
               minWidth: 0
             }}
           >
             <Tooltip title="Về tháng hiện tại">
-              <IconButton size="small" onClick={handleCurrentMonth} sx={{ p: 0.5, color: 'var(--brand-primary)' }}>
+              <IconButton size="small" aria-label="Về tháng hiện tại" onClick={handleCurrentMonth} sx={{ minWidth: 44, minHeight: 44, p: 0.5, color: 'var(--brand-primary)' }}>
                 <Calendar size={15} />
               </IconButton>
             </Tooltip>
 
             <Tooltip title="Tháng trước">
-              <IconButton size="small" onClick={handlePrevMonth} sx={{ p: 0.5 }}>
+              <IconButton size="small" aria-label="Tháng trước" onClick={handlePrevMonth} sx={{ minWidth: 44, minHeight: 44, p: 0.5 }}>
                 <ChevronLeft size={16} />
               </IconButton>
             </Tooltip>
 
-            <FormControl size="small" variant="standard" sx={{ minWidth: { xs: 125, sm: 155 }, mx: 0.5 }}>
+            <FormControl size="small" variant="standard" sx={{ minWidth: { xs: 0, sm: 155 }, flex: 1, mx: 0.5 }}>
               <Select
+                inputProps={{ 'aria-label': 'Tháng báo cáo' }}
                 value={monthKey(selectedMonthDate)}
                 onChange={e => handleMonthSelect(e.target.value)}
                 disableUnderline
@@ -676,7 +677,7 @@ export default function Dashboard() {
             </FormControl>
 
             <Tooltip title="Tháng tiếp theo">
-              <IconButton size="small" onClick={handleNextMonth} sx={{ p: 0.5 }}>
+              <IconButton size="small" aria-label="Tháng tiếp theo" onClick={handleNextMonth} sx={{ minWidth: 44, minHeight: 44, p: 0.5 }}>
                 <ChevronRight size={16} />
               </IconButton>
             </Tooltip>
@@ -690,8 +691,8 @@ export default function Dashboard() {
               aria-pressed={showBalance}
               onClick={() => setShowBalance(!showBalance)}
               sx={{
-                width: 38,
-                height: 38,
+                width: 44,
+                height: 44,
                 borderRadius: '8px',
                 border: '1px solid var(--border-subtle)',
                 bgcolor: 'background.paper'
@@ -1197,6 +1198,7 @@ export default function Dashboard() {
                       </Typography>
                     </Box>
                     <LinearProgress
+                      aria-label={`Tỷ trọng chi tiêu ${c.name}`}
                       variant="determinate"
                       value={c.pct}
                       sx={{
@@ -1580,6 +1582,7 @@ export default function Dashboard() {
                 </Typography>
               </Box>
               <LinearProgress
+                aria-label="Mức sử dụng ngân sách tháng"
                 variant="determinate"
                 value={Math.min(100, budgetUsagePct)}
                 sx={{
@@ -1620,6 +1623,7 @@ export default function Dashboard() {
                         </Typography>
                       </Box>
                       <LinearProgress
+                        aria-label={`Mức sử dụng ngân sách ${b.name}`}
                         variant="determinate"
                         value={Math.min(100, pct)}
                         sx={{
@@ -1730,6 +1734,7 @@ export default function Dashboard() {
                         </Typography>
                       </Box>
                       <LinearProgress
+                        aria-label={`Tiến độ mục tiêu ${g.name}`}
                         variant="determinate"
                         value={pct}
                         sx={{
@@ -1807,7 +1812,7 @@ export default function Dashboard() {
             <Box
               sx={{
                 display: 'grid',
-                gridTemplateColumns: { xs: 'minmax(0, 0.9fr) minmax(0, 1.1fr)', md: '1.2fr 1fr' },
+                gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: '1.2fr 1fr' },
                 gap: { xs: 1, md: 3 },
                 height: '100%',
                 minHeight: height,

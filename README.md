@@ -58,6 +58,8 @@ pnpm admin:reset
 bash scripts/admin-bootstrap.sh
 ```
 
+Nhập hoặc dán Master Key tại lời nhắc rồi nhấn Enter. Mã hiển thị trực tiếp để kiểm tra, không chèn dấu `*`; Backspace và phím mũi tên hoạt động như terminal thông thường. Nhấn Ctrl+C để hủy.
+
 ---
 
 ## 3. Kiểm Thử & Đóng Gói Production

@@ -17,7 +17,7 @@ export function HelpButton({ pageKey, label = 'Hướng dẫn' }: HelpButtonProp
         startIcon={<BookOpen size={15} style={{ color: 'var(--brand-primary)' }} />}
         onClick={() => startGuidedTour(pageKey)}
         sx={{
-          minHeight: 32,
+          minHeight: 44,
           minWidth: { xs: 44, sm: 64 },
           py: 0.5,
           px: { xs: 1, sm: 1.5 },

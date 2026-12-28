@@ -149,6 +149,16 @@ const DB_FILE = isTestEnv ? path.join(DATA_DIR, 'finora_test_db.json') : path.jo
 const MAX_SESSION_DAYS = 120;
 const ACCESS_TOKEN_TTL_MS = 15 * 60 * 1000;
 
+function applyStoragePermissions(target: string, mode: number): void {
+  try {
+    fs.chmodSync(target, mode);
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (!code || !['EPERM', 'ENOTSUP', 'EOPNOTSUPP', 'EROFS'].includes(code)) throw error;
+    console.warn(`[TichSanDatabase] Cannot set permissions on ${target} (${code}); verify ownership and filesystem permissions.`);
+  }
+}
+
 function databaseEncryptionKey(): Buffer | null {
   const configured = process.env.DB_ENCRYPTION_KEY?.trim();
   if (!configured) {
@@ -268,7 +278,7 @@ class TichSanDatabase {
       if (!fs.existsSync(DATA_DIR)) {
         fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
       }
-      fs.chmodSync(DATA_DIR, 0o700);
+      applyStoragePermissions(DATA_DIR, 0o700);
 
       if (fs.existsSync(DB_FILE)) {
         const stats = fs.statSync(DB_FILE);
@@ -320,8 +330,9 @@ class TichSanDatabase {
       }
 
     } catch (error) {
-      if (process.env.NODE_ENV === 'production') throw error;
-      this.seedInitialData();
+      // Never replace an unreadable database with an apparently usable empty one.
+      console.error('[TichSanDatabase] Error initializing database:', error);
+      throw error;
     }
     this.initialized = true;
   }
@@ -331,18 +342,17 @@ class TichSanDatabase {
       if (!fs.existsSync(DATA_DIR)) {
         fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
       }
-      fs.chmodSync(DATA_DIR, 0o700);
+      applyStoragePermissions(DATA_DIR, 0o700);
       const tmpFile = `${DB_FILE}.tmp`;
       fs.writeFileSync(tmpFile, encodeDatabase(this.schema), { encoding: 'utf-8', mode: 0o600 });
       fs.renameSync(tmpFile, DB_FILE);
-      fs.chmodSync(DB_FILE, 0o600);
-      try {
-        const stats = fs.statSync(DB_FILE);
-        this.lastMtime = stats.mtimeMs;
-      } catch {}
+      applyStoragePermissions(DB_FILE, 0o600);
+      const stats = fs.statSync(DB_FILE);
+      this.lastMtime = stats.mtimeMs;
     } catch (err) {
       console.error('[TichSanDatabase] Error persisting database:', err);
-      if (process.env.NODE_ENV === 'production') throw err;
+      // CLI callers must not report a successful reset unless storage succeeded.
+      throw err;
     }
   }
 

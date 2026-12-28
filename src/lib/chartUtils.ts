@@ -31,6 +31,22 @@ export function withFinoraChartDefaults<T extends EChartsOption>(option: T): T {
       textStyle: { fontFamily: FINORA_CHART_FONT, color: text, fontSize: 12, fontWeight: 400, ...tooltip.textStyle },
     };
   }
+  // Keep more of the phone viewport for the plotted data.
+  if (typeof window !== 'undefined' && window.matchMedia('(max-width: 599.98px)').matches) {
+    normalized.textStyle = { ...normalized.textStyle, fontSize: 10 };
+    if (option.xAxis) {
+      const axes = Array.isArray(option.xAxis) ? option.xAxis : [option.xAxis];
+      normalized.xAxis = axes.map(axis => ({ ...axis, axisLabel: { ...axis.axisLabel, fontSize: 9 } } as typeof axis));
+    }
+    if (option.yAxis) {
+      const axes = Array.isArray(option.yAxis) ? option.yAxis : [option.yAxis];
+      normalized.yAxis = axes.map(axis => ({ ...axis, axisLabel: { ...axis.axisLabel, fontSize: 9 } } as typeof axis));
+    }
+    if (option.legend) {
+      const legends = Array.isArray(option.legend) ? option.legend : [option.legend];
+      normalized.legend = legends.map(legend => ({ ...legend, textStyle: { ...legend.textStyle, fontSize: 10 } }));
+    }
+  }
   return normalized as T;
 }
 

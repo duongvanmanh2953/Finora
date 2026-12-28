@@ -742,7 +742,7 @@ export default function Reports() {
         </Box>
 
         {/* ECharts cashflow visualization */}
-        {renderHeroComposedChart(isCompactViewport ? 240 : 320)}
+        {renderHeroComposedChart(320)}
 
         {/* Cashflow reconciliation */}
         <Box className="cashflow-reconciliation"

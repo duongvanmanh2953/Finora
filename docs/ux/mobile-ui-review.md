@@ -38,3 +38,9 @@ Dữ liệu mẫu; ảnh ở 390px.
 - [Tổng quan mobile](images/mobile-overview.png)
 - [Chọn một lát biểu đồ](images/mobile-donut-selection.png)
 - [Bảng lọc mobile](images/mobile-filter-sheet.png)
+
+## Điều chỉnh kích thước chart theo phản hồi
+
+- Mobile: vùng vẽ chart tăng lên 300–320px; pie dùng khung 280–360px theo chiều rộng và bán kính ngoài 88%.
+- Nhãn trục 9px, chú giải chart 10px; chú giải/chi tiết pie 11–12px; nhãn tổng 10px và số tổng 13px. Vùng chạm vẫn giữ 48px.
+- Kiểm tra Báo cáo, Ngân sách, Nợ, Tiết kiệm, Tài sản tại 320px/390px: không tràn ngang, chọn lát không đổi tổng. Kích thước pie và cỡ chữ desktop được giữ nguyên.

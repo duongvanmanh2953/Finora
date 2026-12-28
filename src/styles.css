@@ -3205,3 +3205,12 @@ a:focus-visible,
 @media (max-width: 359.98px) {
   .main #tour-reports-kpi { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Larger mobile plots with quieter labels; touch targets keep their size. */
+@media (max-width: 599.98px) {
+  .main .mobile-chart-stage { min-height: 300px; }
+  .main .recharts-cartesian-axis-tick text,
+  .main .recharts-label { font-size: 9px !important; }
+  .main .recharts-legend-wrapper,
+  .main .recharts-legend-item-text { font-size: 10px !important; }
+}

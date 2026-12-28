@@ -1085,7 +1085,7 @@ export default function Dashboard() {
                 width: '100%',
                 flexShrink: 1,
                 minWidth: 0,
-                height: { xs: 190, sm: 240 }
+                height: { xs: 300, sm: 240 }
               }}
             >
               {cashflowDataset.length ? (

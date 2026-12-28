@@ -371,7 +371,7 @@ export default function Debts() {
       <Card variant="outlined" sx={{ p: { xs: 1.75, sm: 2.25 }, borderRadius: '8px' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}><Typography variant="subtitle1" sx={{ fontWeight: 700 }}>{activeKind === 'owed' ? 'Đã trả và còn phải trả' : 'Đã thu và còn cần thu'}</Typography><FullscreenChartToggle targetId="debt-repayment-chart" /></Box>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>Mỗi thanh là tổng khoản vay; màu xanh là {activeKind === 'owed' ? 'đã trả' : 'đã thu'}, màu vàng là {activeKind === 'owed' ? 'còn phải trả' : 'còn cần thu'}.</Typography>
-        {repaymentProgress.length ? <Box id="debt-repayment-chart" sx={{ width: '100%', height: Math.max(180, repaymentProgress.length * 42 + 30) }}><ResponsiveContainer width="100%" height="100%"><BarChart data={repaymentProgress} layout="vertical" barCategoryGap={12} margin={{ left: 8, right: 16, top: 4, bottom: 4 }}>
+        {repaymentProgress.length ? <Box className="mobile-chart-stage" id="debt-repayment-chart" sx={{ width: '100%', height: Math.max(180, repaymentProgress.length * 42 + 30) }}><ResponsiveContainer width="100%" height="100%"><BarChart data={repaymentProgress} layout="vertical" barCategoryGap={12} margin={{ left: 8, right: 16, top: 4, bottom: 4 }}>
           <CartesianGrid strokeDasharray="3 3" horizontal={false} vertical={{ stroke: 'var(--mui-palette-divider, #e5e7eb)' }} />
           <XAxis type="number" hide />
           <YAxis type="category" dataKey="name" width={120} tick={{ fontSize: 12, fill: 'var(--mui-palette-text-secondary, #64748b)' }} tickLine={false} axisLine={false} />

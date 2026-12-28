@@ -112,7 +112,7 @@ export default function Budgets() {
   const hasBudgetHistory = budgetHistory.filter(item => item.limit !== undefined && item.limit > 0).length >= 2;
   const limitChartData = budgets.map(budget => ({ name: budget.name, limit: budget.limit, spent: budgetSpent(budget, data.transactions) }));
   const renderLimitChart = (height: number | string) => (
-    <Box sx={{ width: '100%', height, minWidth: 0 }}>
+    <Box className="mobile-chart-stage" sx={{ width: '100%', height, minWidth: 0 }}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={limitChartData} layout="vertical" margin={{ top: 4, right: 20, bottom: 4, left: 8 }}>
           <CartesianGrid strokeDasharray="3 3" horizontal={false} />
@@ -129,7 +129,7 @@ export default function Budgets() {
     </Box>
   );
   const renderHistoryChart = (height: number | string) => (
-    <Box sx={{ width: '100%', height, minWidth: 0 }}>
+    <Box className="mobile-chart-stage" sx={{ width: '100%', height, minWidth: 0 }}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={budgetHistory} margin={{ top: 8, right: 16, bottom: 4, left: 8 }}>
           <CartesianGrid strokeDasharray="3 3" vertical={false} />

@@ -402,7 +402,7 @@ export function InvestmentAllocationPanel({ assets, transactions, startDate, end
           </Box>
         </Box>
         <Box component="figure" aria-label={`Biểu đồ dự phóng vốn gốc và lãi/lỗ kỳ vọng trong ${projectionPeriodLabel}`} sx={{ m: 0, width: '100%' }}>
-          <Box sx={{ height: { xs: 280, md: 320 }, width: '100%' }}>
+          <Box sx={{ height: { xs: 320, md: 320 }, width: '100%' }}>
           <ReactECharts option={projectionChartOption} notMerge lazyUpdate style={{ height: '100%', width: '100%' }} />
           </Box>
           <Box component="figcaption" sx={{ display: 'flex', justifyContent: 'center', mt: -1, mb: .5 }}><Chip size="small" variant="outlined" label="Mô phỏng từ hiện tại · 12 tháng" sx={{ maxWidth: '100%' }} /></Box>
@@ -514,7 +514,7 @@ export function InvestmentAllocationPanel({ assets, transactions, startDate, end
         <DialogContent dividers>
           {insightHistory && historyData.length < 2 ? <Alert severity="info">Chưa có đủ mốc định giá trong giai đoạn này. Các mốc mới sẽ được ghi khi thêm vị thế hoặc đồng bộ giá.</Alert> : !insightHistory && (!insightMetric || !cashflowData.some(point => point[insightMetric] !== 0)) ? <Alert severity="info">Chưa có dữ liệu {selectedInsight?.toLocaleLowerCase('vi-VN')} trong giai đoạn đã chọn.</Alert> : (
             <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2 }}>
-              {insightHistory ? <Box sx={{ minWidth: 0, height: { xs: 280, md: 360 } }}>
+              {insightHistory ? <Box sx={{ minWidth: 0, height: { xs: 320, md: 360 } }}>
                 <Typography variant="body2" sx={{ fontWeight: 600, mb: 1, textAlign: 'center' }}>{selectedInsight === 'Giá trị danh mục' ? 'Giá trị danh mục so với vốn gốc' : 'Lãi/lỗ thực tế theo thời gian'}</Typography>
                 <Typography variant="caption" color="text.secondary" sx={{ display: 'block', textAlign: 'center' }}>{selectedInsight === 'Giá trị danh mục' ? 'Giá trị lấy từ snapshot đã lưu; vốn gốc là chi phí mua tích lũy ở cùng mốc.' : 'Chênh lệch giữa giá trị danh mục và vốn gốc tại từng mốc đã lưu.'}</Typography>
                 <ReactECharts notMerge lazyUpdate style={{ height: 'calc(100% - 48px)', width: '100%' }} option={withFinoraChartDefaults({
@@ -542,7 +542,7 @@ export function InvestmentAllocationPanel({ assets, transactions, startDate, end
                     { name: 'Mốc 0', type: 'line', data: historyData.map(() => 0), showSymbol: false, silent: true, lineStyle: { color: '#89938F', width: 1, type: 'dashed' } }
                   ]
                 } as EChartsOption)} />
-              </Box> : <Box sx={{ minWidth: 0, height: { xs: 280, md: 340 } }}>
+              </Box> : <Box sx={{ minWidth: 0, height: { xs: 320, md: 340 } }}>
                 <Typography variant="body2" sx={{ fontWeight: 600, mb: 1, textAlign: 'center' }}>{selectedInsight}</Typography>
                 <Typography variant="caption" color="text.secondary" sx={{ display: 'block', textAlign: 'center' }}>Tổng hợp từ giao dịch đã ghi nhận trong giai đoạn đã chọn.</Typography>
                 <ReactECharts notMerge lazyUpdate style={{ height: 'calc(100% - 48px)', width: '100%' }} option={withFinoraChartDefaults({

@@ -152,7 +152,7 @@ export function MarketHistoryChart({ assets, transactions, startDate, endDate }:
     </Box>
     {stocks.length === 0 ? <Alert severity="info">Danh mục chưa có cổ phiếu niêm yết.</Alert> : loading ? <Alert severity="info">Đang tải giá đóng cửa theo ngày… API tự dừng sau 15 giây nếu không phản hồi.</Alert> : points.length < 2 ? <Alert severity="warning">{error || 'Chưa có đủ dữ liệu giá và giao dịch mua để dựng lịch sử.'} Kiểm tra mã chứng khoán và sổ giao dịch; biểu đồ snapshot bên dưới vẫn dùng giá bạn nhập/đồng bộ.</Alert> : <>
       {error && <Alert severity="warning" sx={{ mb: 1 }}>{error} Các mã thiếu giá bị loại khỏi từng mốc; dùng giá nhập thủ công trong vị thế làm fallback cho giá hiện tại.</Alert>}
-      <Box sx={{ height: { xs: 240, md: 280 } }}><ReactECharts option={option} notMerge lazyUpdate style={{ height: '100%', width: '100%' }} /></Box>
+      <Box sx={{ height: { xs: 320, md: 280 } }}><ReactECharts option={option} notMerge lazyUpdate style={{ height: '100%', width: '100%' }} /></Box>
       <Typography variant="caption" color="text.secondary" sx={{ display: 'block', textAlign: 'center' }}>{activeStocks.length} mã được chọn · {points.length} phiên có dữ liệu · tỷ suất = lãi/lỗ tích lũy chia tổng vốn mua đã ghi sổ (không phải TWR).</Typography>
       <Typography variant="caption" sx={{ display: 'block', textAlign: 'center', color: points.at(-1)!.value >= 0 ? '#27845B' : '#D64B4B', fontWeight: 600, mt: 0.5 }}>Mốc mới nhất: {display === 'total' ? <PrivateAmount>{money(points.at(-1)!.value)}</PrivateAmount> : `${points.at(-1)!.value >= 0 ? '+' : ''}${points.at(-1)!.value.toFixed(2)}%`}</Typography>
     </>}

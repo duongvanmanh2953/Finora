@@ -119,7 +119,7 @@ export function InvestmentPerformanceChart({ assets, selectedAssetIds, endDate }
       </Box>
     </Box>
     <>
-      <Box sx={{ height: { xs: 220, md: 260 }, width: '100%', position: 'relative' }}>{chart('100%')}{!actualPoints.length && <Box sx={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', pointerEvents: 'none' }}><Typography variant="body2" color="text.secondary" sx={{ px: 2, py: .75, bgcolor: 'background.paper', borderRadius: 1 }}>Chưa có dữ liệu đầu tư trong khoảng này</Typography></Box>}</Box>
+      <Box sx={{ height: { xs: 300, md: 260 }, width: '100%', position: 'relative' }}>{chart('100%')}{!actualPoints.length && <Box sx={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', pointerEvents: 'none' }}><Typography variant="body2" color="text.secondary" sx={{ px: 2, py: .75, bgcolor: 'background.paper', borderRadius: 1 }}>Chưa có dữ liệu đầu tư trong khoảng này</Typography></Box>}</Box>
       <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', gap: .5, textAlign: 'center' }}>
         <Typography variant="caption" color="text.secondary">{filteredAssets.length} sản phẩm · {validPoints.length ? `${validPoints.length} mốc định giá đã lưu` : 'giá trị hiện tại và vốn gốc'}{hasLegacy ? ' · bỏ qua mốc cũ chưa có dữ liệu theo sản phẩm' : ''}</Typography>
         {latest && <Typography variant="caption" sx={{ color: latest.value >= 0 ? 'var(--chart-income)' : 'var(--chart-expense)', fontWeight: 600 }}>{latest.value >= 0 ? 'Lãi' : 'Lỗ'} hiện tại: {metric === 'value' ? <PrivateAmount>{money(latest.value)}</PrivateAmount> : `${latest.value >= 0 ? '+' : ''}${latest.value.toFixed(2)}%`}</Typography>}

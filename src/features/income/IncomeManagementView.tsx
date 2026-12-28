@@ -1,3 +1,4 @@
+import { MoneyMetrics } from '../../components/common/MoneyMetrics';
 import { ResponsiveFilterPanel } from '../../components/ui/ResponsiveFilterPanel';
 import { useState, useMemo } from 'react';
 import { PrivateAmount } from '../../components/common/PrivateAmount';
@@ -10,7 +11,6 @@ import {
   ToggleButton,
   ToggleButtonGroup,
   Button,
-  LinearProgress,
   Dialog,
   DialogTitle,
   DialogContent,
@@ -28,11 +28,9 @@ import {
 import {
   Briefcase,
   Plus,
-  Clock,
   CheckCircle2,
   Pencil,
   Trash2,
-  HelpCircle,
   RotateCw
 } from 'lucide-react';
 import { useFinance } from '../../store';
@@ -439,97 +437,12 @@ function IncomeContractsView() {
         }
       />
 
-      {/* 4 OVERVIEW STATS CARDS (2/2 GRID ON MOBILE) */}
-      <Box className="mobile-money-grid"
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, 1fr)' },
-          gap: { xs: 1.25, sm: 2 },
-          mb: { xs: 2, sm: 3 }
-        }}
-      >
-        {/* 1. Expected Revenue */}
-        <Card variant="outlined" sx={{ p: { xs: 1.5, sm: 2.5 }, borderRadius: 2, bgcolor: 'var(--finance-green-surface)' }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: { xs: '0.68rem', sm: '0.75rem' }, lineHeight: 1.2 }}>
-              Doanh thu dự kiến
-            </Typography>
-            <Tooltip title="Tổng giá trị các hợp đồng đang tiến hành.">
-              <HelpCircle size={14} color="#94a3b8" />
-            </Tooltip>
-          </Box>
-            <Typography variant="h5" sx={{ fontWeight: 600, mt: 0.75, color: 'var(--finance-green)', fontSize: { xs: '1.05rem', sm: '1.5rem' } }}>
-            {<PrivateAmount>{money(overview.totalExpectedRevenue)}</PrivateAmount>}
-          </Typography>
-          <Typography variant="caption" sx={{ color: 'text.secondary', mt: 0.35, display: 'block', fontSize: { xs: '0.65rem', sm: '0.75rem' } }}>
-            Từ {overview.activeContractsCount} hợp đồng / dự án
-          </Typography>
-        </Card>
-
-        {/* 2. Actually Received */}
-        <Card variant="outlined" sx={{ p: { xs: 1.5, sm: 2.5 }, borderRadius: 2, bgcolor: 'var(--finance-green-surface)', borderLeft: '4px solid var(--finance-green)' }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Typography variant="caption" sx={{ color: 'var(--accent-income)', fontWeight: 600, fontSize: { xs: '0.68rem', sm: '0.75rem' }, lineHeight: 1.2 }}>
-              Tiền đã nhận
-            </Typography>
-            <CheckCircle2 size={15} color="var(--accent-income)" />
-          </Box>
-          <Typography variant="h5" sx={{ fontWeight: 600, mt: 0.75, color: 'var(--accent-income)', fontSize: { xs: '1.05rem', sm: '1.5rem' } }}>
-            {<PrivateAmount>{money(overview.totalActuallyReceived)}</PrivateAmount>}
-          </Typography>
-          <Typography variant="caption" sx={{ color: 'text.secondary', mt: 0.35, display: 'block', fontSize: { xs: '0.65rem', sm: '0.75rem' } }}>
-            Đã cộng vào số dư ví
-          </Typography>
-        </Card>
-
-        {/* 3. Pending Receivables */}
-        <Card variant="outlined" sx={{ p: { xs: 1.5, sm: 2.5 }, borderRadius: 2, bgcolor: 'var(--finance-orange-surface)', borderLeft: '4px solid var(--finance-orange)' }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Typography variant="caption" sx={{ color: 'var(--finance-orange)', fontWeight: 600, fontSize: { xs: '0.68rem', sm: '0.75rem' }, lineHeight: 1.2 }}>
-              Còn phải thu
-            </Typography>
-            <Clock size={15} color="var(--finance-orange)" />
-          </Box>
-          <Typography variant="h5" sx={{ fontWeight: 600, mt: 0.75, color: 'var(--finance-orange)', fontSize: { xs: '1.05rem', sm: '1.5rem' } }}>
-            {<PrivateAmount>{money(overview.totalPendingReceivables)}</PrivateAmount>}
-          </Typography>
-          <Typography variant="caption" sx={{ color: 'text.secondary', mt: 0.35, display: 'block', fontSize: { xs: '0.65rem', sm: '0.75rem' } }}>
-            Đang chờ giải ngân
-          </Typography>
-        </Card>
-
-        {/* 4. Collection Progress */}
-        <Card variant="outlined" sx={{ p: { xs: 1.5, sm: 2.5 }, borderRadius: 2, bgcolor: 'var(--finance-green-surface)' }}>
-          <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: { xs: '0.68rem', sm: '0.75rem' }, lineHeight: 1.2 }}>
-            Tỷ lệ thu tiền
-          </Typography>
-          <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 0.75, mt: 0.75 }}>
-            <Typography variant="h5" sx={{ fontWeight: 600, color: 'var(--finance-green)', fontSize: { xs: '1.05rem', sm: '1.5rem' } }}>
-              {overview.totalExpectedRevenue > 0
-                ? Math.round((overview.totalActuallyReceived / overview.totalExpectedRevenue) * 100)
-                : 0}%
-            </Typography>
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: { xs: '0.65rem', sm: '0.75rem' } }}>
-              tiến độ
-            </Typography>
-          </Box>
-          <LinearProgress
-            variant="determinate"
-            value={
-              overview.totalExpectedRevenue > 0
-                ? Math.min(100, Math.round((overview.totalActuallyReceived / overview.totalExpectedRevenue) * 100))
-                : 0
-            }
-            sx={{
-              mt: 1.25,
-              height: 5,
-              borderRadius: 3,
-              bgcolor: 'action.hover',
-              '& .MuiLinearProgress-bar': { bgcolor: '#10b981' }
-            }}
-          />
-        </Card>
-      </Box>
+      <MoneyMetrics className="income-money-summary" items={[
+        { label: 'Doanh thu dự kiến', value: overview.totalExpectedRevenue, tone: 'assets', detail: `${overview.activeContractsCount} hợp đồng / dự án` },
+        { label: 'Tiền đã nhận', value: overview.totalActuallyReceived, tone: 'income', detail: 'Đã cộng vào số dư ví' },
+        { label: 'Còn phải thu', value: overview.totalPendingReceivables, tone: 'budget', detail: 'Các đợt chưa nhận tiền' },
+        { label: 'Tỷ lệ thu tiền', value: overview.totalExpectedRevenue > 0 ? Math.round(overview.totalActuallyReceived / overview.totalExpectedRevenue * 100) : 0, format: 'percent', tone: 'income', detail: 'Trên tổng giá trị hợp đồng' }
+      ]} />
 
       {foreignIncomeSummary.length > 0 && <Card variant="outlined" sx={{ p: { xs: 1.5, sm: 2 }, mb: { xs: 2, sm: 3 }, borderRadius: 2 }}>
         <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 0.5 }}>Thu nhập nhận bằng ngoại tệ</Typography>
@@ -751,43 +664,11 @@ function IncomeContractsView() {
                   </Box>
                 </Box>
 
-                {/* PROGRESS METRICS */}
-                <Box
-                  sx={{
-                    p: { xs: 1.25, sm: 2 },
-                    bgcolor: 'action.hover',
-                    borderRadius: 2,
-                    mb: 2,
-                    display: 'grid',
-                    gridTemplateColumns: { xs: 'repeat(3, 1fr)', sm: 'repeat(3, 1fr)' },
-                    gap: { xs: 1, sm: 2 }
-                  }}
-                >
-                  <Box>
-                    <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: { xs: '0.65rem', sm: '0.75rem' }, lineHeight: 1.2, display: 'block' }}>
-                      Tổng giá trị
-                    </Typography>
-                    <Typography variant="subtitle1" sx={{ fontWeight: 600, fontSize: { xs: '0.85rem', sm: '1rem' } }}>
-                      {<PrivateAmount>{money(progress.totalValue)}</PrivateAmount>}
-                    </Typography>
-                  </Box>
-                  <Box>
-                    <Typography variant="caption" sx={{ color: '#10b981', fontWeight: 600, fontSize: { xs: '0.65rem', sm: '0.75rem' }, lineHeight: 1.2, display: 'block' }}>
-                      Đã nhận ({progress.progressPercent}%)
-                    </Typography>
-                    <Typography variant="subtitle1" sx={{ fontWeight: 600, color: '#10b981', fontSize: { xs: '0.85rem', sm: '1rem' } }}>
-                      {<PrivateAmount>{money(progress.receivedAmount)}</PrivateAmount>}
-                    </Typography>
-                  </Box>
-                  <Box>
-                    <Typography variant="caption" sx={{ color: '#f59e0b', fontWeight: 600, fontSize: { xs: '0.65rem', sm: '0.75rem' }, lineHeight: 1.2, display: 'block' }}>
-                      Còn phải thu
-                    </Typography>
-                    <Typography variant="subtitle1" sx={{ fontWeight: 600, color: '#f59e0b', fontSize: { xs: '0.85rem', sm: '1rem' } }}>
-                      {<PrivateAmount>{money(progress.receivableAmount)}</PrivateAmount>}
-                    </Typography>
-                  </Box>
-                </Box>
+                <MoneyMetrics compact className="contract-money-metrics" items={[
+                  { label: 'Tổng giá trị', value: progress.totalValue, tone: 'assets' },
+                  { label: 'Đã nhận', value: progress.receivedAmount, tone: 'income', detail: `${progress.progressPercent}% giá trị hợp đồng` },
+                  { label: 'Còn phải thu', value: progress.receivableAmount, tone: 'budget' }
+                ]} />
 
                 {/* MILESTONES TABLE (CONTAINED WITH HORIZONTAL SCROLL ON MOBILE) */}
                 <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1, fontSize: { xs: '0.82rem', sm: '0.875rem' } }}>

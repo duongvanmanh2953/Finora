@@ -1,3 +1,4 @@
+import { MoneyMetrics } from '../../components/common/MoneyMetrics';
 import { InteractiveDonut } from '../../components/charts/InteractiveDonut';
 import { ResponsiveFilterPanel } from '../../components/ui/ResponsiveFilterPanel';
 import { useMemo, useState } from 'react';
@@ -10,10 +11,7 @@ import {
 } from 'date-fns';
 import {
   Download,
-  TrendingUp,
   Calendar,
-  ArrowUpRight,
-  ArrowDownRight,
   PieChart as PieIcon,
   Layers,
   Table as TableIcon,
@@ -43,8 +41,6 @@ import {
 import { useFinance } from '../../store';
 import {
   downloadCsv,
-  formatPercent,
-  getPercentChangeColor,
   inRange,
   money,
   netWorth,
@@ -82,7 +78,6 @@ const formatVnMonth = (isoStr: string) => {
 
 export default function Reports() {
   const theme = useTheme();
-  const isDark = theme.palette.mode === 'dark';
   const isCompactViewport = useMediaQuery(theme.breakpoints.down('sm'));
   const data = useFinance(s => s.data)!;
   const balanceVisible = useFinance(s => s.balanceVisible);
@@ -440,225 +435,13 @@ export default function Reports() {
       {/* 1. OVERVIEW & CASHFLOW MODULE */}
       {(activeReportTab === 'all' || activeReportTab === 'overview') && (
         <>
-          {/* Executive Financial Health Strip (3 Distinct Vibrant Tone Cards) */}
-          <Box
-            id="tour-reports-kpi"
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(3, minmax(0, 1fr))' },
-              gap: { xs: 1, sm: 2 },
-              mb: { xs: 2, sm: 3 }
-            }}
-          >
-            {/* Total Inflow Card - Emerald Tint */}
-            <Paper
-              variant="outlined"
-              sx={{
-                p: 2,
-                borderRadius: '8px',
-                bgcolor: 'background.paper',
-                border: 0,
-                boxShadow: 'var(--card-rest-shadow)',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                transition: 'transform 0.2s ease, box-shadow 0.2s ease',
-                '&:hover': {
-                  boxShadow: 'var(--card-rest-shadow)',
-                  transform: 'translateY(-1px)'
-                }
-              }}
-            >
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: { xs: 11, sm: 12 }, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                  Thu nhập trong kỳ
-                </Typography>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  {(() => {
-                    const colors = getPercentChangeColor(incomeChange, isDark);
-                    return (
-                      <Box
-                        sx={{
-                          px: 0.85,
-                          py: 0.35,
-                          borderRadius: '6px',
-                          bgcolor: colors.bgColor,
-                          color: colors.color,
-                          border: '1px solid',
-                          borderColor: colors.borderColor,
-                          fontWeight: 600,
-                          fontSize: 11,
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 0.4
-                        }}
-                      >
-                        {incomeChange > 0 ? <ArrowUpRight size={13} /> : incomeChange < 0 ? <ArrowDownRight size={13} /> : null}
-                        <span>{formatPercent(incomeChange, true)}</span>
-                      </Box>
-                    );
-                  })()}
-                  <Box
-                    sx={{
-                      width: 28,
-                      height: 28,
-                      borderRadius: '8px',
-                      bgcolor: 'rgba(21, 150, 107, 0.14)',
-                      color: 'var(--accent-income)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center'
-                    }}
-                  >
-                    <TrendingUp size={15} />
-                  </Box>
-                </Box>
-              </Box>
-              <Box sx={{ mt: 1.25 }}>
-                <Typography
-                  variant="h5"
-                  sx={{
-                    fontWeight: 600,
-                    fontSize: { xs: '1.2rem', sm: '1.5rem' },
-                    color: 'var(--accent-income)',
-                    letterSpacing: '-0.02em',
-                    fontFeatureSettings: '"tnum"',
-                    fontVariantNumeric: 'tabular-nums'
-                  }}
-                >
-                  +{<PrivateAmount>{money(result.income)}</PrivateAmount>}
-                </Typography>
-                <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: { xs: 11, sm: 12 }, display: 'block', mt: 0.35 }}>
-                  Kỳ trước <strong>{<PrivateAmount>{money(previous.income)}</PrivateAmount>}</strong>
-                </Typography>
-              </Box>
-            </Paper>
-
-            {/* Total Outflow Card - Rose Coral Tint */}
-            <Paper
-              variant="outlined"
-              sx={{
-                p: { xs: 1.5, sm: 2 },
-                borderRadius: '8px',
-                bgcolor: 'background.paper',
-                border: 0,
-                boxShadow: 'var(--card-rest-shadow)',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                transition: 'transform 0.2s ease, box-shadow 0.2s ease',
-                '&:hover': {
-                  boxShadow: 'var(--card-rest-shadow)',
-                  transform: 'translateY(-1px)'
-                }
-              }}
-            >
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: { xs: 11, sm: 12 }, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                  Chi tiêu trong kỳ
-                </Typography>
-                {(() => {
-                  const colors = getPercentChangeColor(expenseChange, isDark);
-                  return (
-                    <Box
-                      sx={{
-                        px: 0.85,
-                        py: 0.35,
-                        borderRadius: '6px',
-                        bgcolor: colors.bgColor,
-                        color: colors.color,
-                        border: '1px solid',
-                        borderColor: colors.borderColor,
-                        fontWeight: 600,
-                        fontSize: 11,
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 0.4
-                      }}
-                    >
-                      {expenseChange > 0 ? <ArrowUpRight size={13} /> : expenseChange < 0 ? <ArrowDownRight size={13} /> : null}
-                      <span>{formatPercent(expenseChange, true)}</span>
-                    </Box>
-                  );
-                })()}
-              </Box>
-              <Box sx={{ mt: 1.25 }}>
-                <Typography
-                  variant="h5"
-                  sx={{
-                    fontWeight: 600,
-                    fontSize: { xs: '1.2rem', sm: '1.5rem' },
-                    color: 'var(--accent-expense)',
-                    letterSpacing: '-0.02em',
-                    fontFeatureSettings: '"tnum"',
-                    fontVariantNumeric: 'tabular-nums'
-                  }}
-                >
-                  -{<PrivateAmount>{money(result.expense)}</PrivateAmount>}
-                </Typography>
-                <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: { xs: 11, sm: 12 }, display: 'block', mt: 0.35 }}>
-                  Kỳ trước <strong>{<PrivateAmount>{money(previous.expense)}</PrivateAmount>}</strong>
-                </Typography>
-              </Box>
-            </Paper>
-
-            {/* Net Cashflow & Savings Rate Card - Indigo Sapphire Tint */}
-            <Paper
-              variant="outlined"
-              sx={{
-                p: { xs: 1.5, sm: 2 },
-                borderRadius: '8px',
-                bgcolor: 'background.paper',
-                border: 0,
-                boxShadow: 'var(--card-rest-shadow)',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                transition: 'transform 0.2s ease, box-shadow 0.2s ease',
-                '&:hover': {
-                  boxShadow: 'var(--card-rest-shadow)',
-                  transform: 'translateY(-1px)'
-                }
-              }}
-            >
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: { xs: 11, sm: 12 }, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                  Dòng tiền ròng & Tiết kiệm
-                </Typography>
-                <Chip
-                  label={`Tiết kiệm ${savingsRate}%`}
-                  size="small"
-                  sx={{
-                    height: 20,
-                    fontSize: 10,
-                    fontWeight: 600,
-                    bgcolor: savingsRate >= 20 ? 'rgba(21, 150, 107, 0.15)' : 'rgba(214, 91, 88, 0.15)',
-                    color: savingsRate >= 20 ? 'var(--accent-income)' : 'var(--accent-expense)',
-                    border: `1px solid ${savingsRate >= 20 ? 'rgba(21, 150, 107, 0.3)' : 'rgba(214, 91, 88, 0.3)'}`
-                  }}
-                />
-              </Box>
-              <Box sx={{ mt: 1.25 }}>
-                <Typography
-                  variant="h5"
-                  sx={{
-                    fontWeight: 600,
-                    fontSize: { xs: '1.2rem', sm: '1.5rem' },
-                    color: difference >= 0 ? 'var(--accent-income)' : 'var(--accent-expense)',
-                    letterSpacing: '-0.02em',
-                    fontFeatureSettings: '"tnum"',
-                    fontVariantNumeric: 'tabular-nums'
-                  }}
-                >
-                  {difference >= 0 ? '+' : ''}
-                  {<PrivateAmount>{money(difference)}</PrivateAmount>}
-                </Typography>
-                <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: { xs: 11, sm: 12 }, display: 'block', mt: 0.35 }}>
-                  Tài sản ròng hiện tại: <strong>{<PrivateAmount>{money(netWorth(data))}</PrivateAmount>}</strong>
-                </Typography>
-              </Box>
-            </Paper>
-          </Box>
+          <div id="tour-reports-kpi" className="report-money-summary">
+            <MoneyMetrics items={[
+              { label: 'Thu nhập trong kỳ', value: result.income, tone: 'income', change: incomeChange, detail: <>Kỳ trước <PrivateAmount>{money(previous.income)}</PrivateAmount></> },
+              { label: 'Chi tiêu trong kỳ', value: result.expense, tone: 'expense', change: expenseChange, detail: <>Kỳ trước <PrivateAmount>{money(previous.expense)}</PrivateAmount></> },
+              { label: 'Dòng tiền ròng', value: difference, tone: difference >= 0 ? 'cashflow' : 'expense', detail: <>Tiết kiệm {savingsRate}% · Tài sản ròng <PrivateAmount>{money(netWorth(data))}</PrivateAmount></> }
+            ]} />
+          </div>
 
       {/* HERO SECTION: BIỂU ĐỒ HỢP NHẤT TOÀN DIỆN (COMPOSED FINANCIAL CANVAS) */}
       <Paper

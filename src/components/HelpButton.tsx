@@ -1,5 +1,5 @@
 import { Button, Tooltip, Box } from '@mui/material';
-import { BookOpen } from 'lucide-react';
+import { CircleHelp } from 'lucide-react';
 import { startGuidedTour, type TourPageKey } from '../lib/guidedTour';
 
 interface HelpButtonProps {
@@ -14,7 +14,7 @@ export function HelpButton({ pageKey, label = 'Hướng dẫn' }: HelpButtonProp
         variant="outlined"
         size="small"
         aria-label={label}
-        startIcon={<BookOpen size={15} style={{ color: 'var(--brand-primary)' }} />}
+        startIcon={<CircleHelp size={17} style={{ color: 'var(--brand-primary)' }} />}
         onClick={() => startGuidedTour(pageKey)}
         sx={{
           minHeight: 44,
@@ -30,7 +30,7 @@ export function HelpButton({ pageKey, label = 'Hướng dẫn' }: HelpButtonProp
           bgcolor: 'background.paper',
           transition: 'all 0.15s ease',
           '@media (max-width: 599.98px)': {
-            '& .MuiButton-startIcon': { m: 0 }
+            '& .MuiButton-startIcon': { mr: .75, ml: 0 }
           },
           '&:hover': {
             borderColor: 'var(--brand-primary)',

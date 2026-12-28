@@ -172,18 +172,18 @@ export const FINORA_TOKENS = {
     16: 64
   },
 
-  // Border Radius Standards (Modern rounded fintech aesthetic)
+  // Compact geometry shared by cards, forms and dialogs
   radius: {
     badge: 4,
-    input: 8,
-    button: 8,
+    input: 4,
+    button: 4,
     cardSmall: 8,
-    cardStandard: 12,
-    cardLarge: 16,
-    modal: 12,
-    dialog: 12,
+    cardStandard: 8,
+    cardLarge: 8,
+    modal: 8,
+    dialog: 8,
     // Backward-compat aliases
-    outer: 12,
+    outer: 8,
     inner: 8
   },
 

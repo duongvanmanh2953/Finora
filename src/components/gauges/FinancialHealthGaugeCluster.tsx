@@ -106,7 +106,7 @@ export function FinancialHealthGaugeCluster({ showBalance = true }: { showBalanc
           }
         />
 
-        <MobileDisclosure title="Các chỉ số thành phần" summary="Nợ · Dự phòng · Mục tiêu">
+        <MobileDisclosure collapseOnMobile={false} title="Các chỉ số thành phần" summary="Nợ · Dự phòng · Mục tiêu">
         {/* Gauge 2: Debt Safety */}
         <SemiCircleGauge
           title="Chỉ số An toàn Dư nợ"

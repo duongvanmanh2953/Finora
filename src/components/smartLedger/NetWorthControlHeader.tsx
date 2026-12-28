@@ -149,7 +149,7 @@ export function NetWorthControlHeader({
         >
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: '0.72rem', letterSpacing: '0.04em' }}>
-              TỔNG TÀI SẢN RÒNG
+              Tài sản ròng
             </Typography>
             <AccountBalanceWalletRounded sx={{ fontSize: 18, color: hideRiskyAssets ? (isDark ? '#34D399' : 'var(--accent-income)') : '#3B82F6' }} />
           </Box>
@@ -187,7 +187,7 @@ export function NetWorthControlHeader({
         >
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: '0.72rem', letterSpacing: '0.04em' }}>
-              TIỀN THỰC CÓ
+              Tiền thực có
             </Typography>
             <SavingsRounded sx={{ fontSize: 18, color: isDark ? '#34D399' : 'var(--accent-income)' }} />
           </Box>
@@ -225,7 +225,7 @@ export function NetWorthControlHeader({
         >
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: '0.72rem', letterSpacing: '0.04em' }}>
-              VỐN CHƯA THU HỒI
+              Vốn chưa thu hồi
             </Typography>
             <LayersRounded sx={{ fontSize: 18, color: isDark ? '#FBBF24' : 'var(--accent-warning)' }} />
           </Box>
@@ -263,7 +263,7 @@ export function NetWorthControlHeader({
         >
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: '0.72rem', letterSpacing: '0.04em' }}>
-              GIÁ TRỊ HIỆN TẠI
+              Giá trị hiện tại
             </Typography>
             <TrendingUpRounded sx={{ fontSize: 18, color: isDark ? '#A78BFA' : 'var(--brand-accent)' }} />
           </Box>

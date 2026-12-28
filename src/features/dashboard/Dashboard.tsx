@@ -14,8 +14,6 @@ import {
   differenceInCalendarDays
 } from 'date-fns';
 import {
-  Eye,
-  EyeOff,
   ChevronLeft,
   ChevronRight,
   ArrowRight,
@@ -25,8 +23,8 @@ import {
   Pin,
   Target,
   HandCoins,
-  Briefcase,
   ChartPie,
+  Briefcase,
   CalendarClock,
   TrendingUp,
   X
@@ -39,7 +37,6 @@ import {
   Button,
   Typography,
   IconButton,
-  Tooltip,
   LinearProgress,
   Table,
   TableBody,
@@ -110,12 +107,9 @@ export default function Dashboard() {
   const currentMonthKey = monthKey(selectedMonthDate);
 
   // Overview Calendar widget state
-  const [showOverviewCalendar, setShowOverviewCalendar] = useState<boolean>(true);
 
   // Privacy: Show or hide financial balances
-  const [showMoreDashboard, setShowMoreDashboard] = useState(false);
   const showBalance = useFinance(s => s.balanceVisible);
-  const setShowBalance = useFinance(s => s.setBalanceVisible);
   const mask = (val: string) => (showBalance ? val : '••••••••');
 
   // Cashflow chart period filter
@@ -391,321 +385,23 @@ export default function Dashboard() {
     <Box sx={{ pb: 6, width: '100%', maxWidth: '100%', minWidth: 0, boxSizing: 'border-box' }}>
       <OnboardingSetup />
       <AndroidPermissionsNotice />
-      {/* Phone home: one clear decision area, then only the most useful context. */}
-      <Box sx={{ display: 'none', px: { xs: 0, sm: 1 }, pb: 2 }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2.25 }}>
-          <Box>
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>{greeting}</Typography>
-            <Typography component="h1" sx={{ fontWeight: 600, fontSize: 23, letterSpacing: '-0.01em', lineHeight: 1.2 }}>Tổng quan</Typography>
-          </Box>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-            <IconButton aria-label="Tháng trước" onClick={handlePrevMonth} sx={{ width: 40, height: 40, border: '1px solid', borderColor: 'divider', bgcolor: 'background.paper' }}><ChevronLeft size={18} /></IconButton>
-            <Typography sx={{ minWidth: 76, textAlign: 'center', fontSize: 13, fontWeight: 600 }}>{format(selectedMonthDate, 'MM/yyyy')}</Typography>
-            <IconButton aria-label="Tháng tiếp theo" onClick={handleNextMonth} sx={{ width: 40, height: 40, border: '1px solid', borderColor: 'divider', bgcolor: 'background.paper' }}><ChevronRight size={18} /></IconButton>
-            <IconButton aria-label={showBalance ? 'Ẩn số dư' : 'Hiện số dư'} onClick={() => setShowBalance(!showBalance)} sx={{ width: 40, height: 40, ml: 0.25, color: 'primary.main' }}>{showBalance ? <Eye size={18} /> : <EyeOff size={18} />}</IconButton>
-          </Box>
-        </Box>
-
-        <Paper elevation={0} sx={{ p: 2.25, mb: 1.5, borderRadius: '8px', color: 'var(--text-primary)', background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1 }}>
-            <Box>
-              <Typography sx={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)' }}>{totalBudgetLimit > 0 ? 'Ngân sách còn lại' : 'Ngân sách tháng này'}</Typography>
-              <Typography sx={{ mt: 0.6, fontSize: { xs: 28, sm: 32 }, lineHeight: 1.15, fontWeight: 600, letterSpacing: '-0.045em', fontVariantNumeric: 'tabular-nums' }}>
-                {mask(money(totalBudgetLimit > 0 ? remainingBudget : totalBudgetSpent))}
-              </Typography>
-            </Box>
-            <Box sx={{ width: 38, height: 38, borderRadius: '8px', bgcolor: '#FFFFFFB8', display: 'grid', placeItems: 'center', color: 'var(--brand-primary)' }}><ChartPie size={19} /></Box>
-          </Box>
-          {totalBudgetLimit > 0 ? <>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 2.25, mb: 0.75 }}>
-              <Typography sx={{ fontSize: 12, color: 'var(--text-secondary)' }}>Đã dùng {mask(money(totalBudgetSpent))}</Typography>
-              <Typography sx={{ fontSize: 12, fontWeight: 600 }}>{budgetUsagePct}%</Typography>
-            </Box>
-            <LinearProgress aria-label="Mức sử dụng ngân sách tháng" variant="determinate" value={Math.min(100, budgetUsagePct)} sx={{ height: 7, borderRadius: 8, bgcolor: 'var(--brand-primary-soft)', '& .MuiLinearProgress-bar': { borderRadius: 8, bgcolor: budgetUsagePct >= 80 ? '#B54758' : 'var(--brand-primary)' } }} />
-            <Typography sx={{ mt: 0.8, fontSize: 11, color: 'var(--text-secondary)' }}>Hạn mức {mask(money(totalBudgetLimit))}</Typography>
-          </> : <Typography sx={{ mt: 1, fontSize: 12, color: 'var(--text-secondary)' }}>Tạo ngân sách để theo dõi giới hạn chi tiêu.</Typography>}
-          <Box sx={{ display: 'flex', gap: 1, mt: 2 }}>
-            <Button fullWidth variant="contained" onClick={() => navigate('/transactions?add=1')} startIcon={<Plus size={17} />} sx={{ minHeight: 46, borderRadius: '8px', textTransform: 'none', fontWeight: 600, boxShadow: 'none' }}>Ghi khoản chi</Button>
-            {totalBudgetLimit === 0 && <Button onClick={() => navigate('/budgets')} sx={{ minHeight: 46, px: 2, borderRadius: '8px', textTransform: 'none', fontWeight: 600, bgcolor: '#FFFFFFB8' }}>Tạo ngân sách</Button>}
-          </Box>
-        </Paper>
-
-        <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.25, mb: 2.5 }}>
-          {[{ label: 'Thu nhập', value: income, color: 'var(--accent-income)', sign: '+' }, { label: 'Chi tiêu', value: expense, color: 'var(--accent-expense)', sign: '−' }].map(item => (
-            <Paper key={item.label} variant="outlined" sx={{ p: 1.75, borderRadius: '8px', borderColor: 'divider', boxShadow: 'none' }}>
-              <Typography sx={{ color: 'text.secondary', fontSize: 12, fontWeight: 600 }}>{item.label}</Typography>
-              <Typography sx={{ mt: 0.55, fontSize: 17, fontWeight: 600, letterSpacing: '-0.025em', color: item.color, fontVariantNumeric: 'tabular-nums' }}>{item.sign}{mask(money(item.value))}</Typography>
-            </Paper>
-          ))}
-        </Box>
-
-        {expenseCategories.length > 0 && <Box sx={{ mb: 2.5 }}>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-            <Typography sx={{ fontWeight: 600, fontSize: 16 }}>Chi nhiều nhất</Typography>
-            <Button size="small" onClick={() => navigate('/transactions')} endIcon={<ArrowRight size={14} />} sx={{ textTransform: 'none', fontWeight: 600 }}>Phân tích</Button>
-          </Box>
-          <Paper variant="outlined" sx={{ px: 1.75, borderRadius: '8px', borderColor: 'divider', boxShadow: 'none' }}>
-            {expenseCategories.slice(0, 3).map((cat, index) => <Box key={cat.id} sx={{ py: 1.35, borderBottom: index < Math.min(3, expenseCategories.length) - 1 ? '1px solid' : 'none', borderColor: 'divider' }}>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, mb: 0.75 }}>
-                <Typography sx={{ fontSize: 13, fontWeight: 600 }}>{cat.name}</Typography>
-                <Typography sx={{ fontSize: 12, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{mask(money(cat.value))}</Typography>
-              </Box>
-              <LinearProgress aria-label={`Tỷ trọng chi tiêu ${cat.name}`} variant="determinate" value={Math.min(100, cat.pct)} sx={{ height: 5, borderRadius: 6, bgcolor: 'var(--brand-primary-soft)', '& .MuiLinearProgress-bar': { bgcolor: index === 0 ? 'var(--brand-primary)' : '#2466A5', borderRadius: 6 } }} />
-            </Box>)}
-          </Paper>
-        </Box>}
-
-        <Box>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-            <Typography sx={{ fontWeight: 600, fontSize: 16 }}>Giao dịch gần đây</Typography>
-            <Button size="small" onClick={() => navigate('/transactions')} endIcon={<ArrowRight size={14} />} sx={{ textTransform: 'none', fontWeight: 600 }}>Tất cả</Button>
-          </Box>
-          <Paper variant="outlined" sx={{ px: 1.5, borderRadius: '8px', borderColor: 'divider', boxShadow: 'none' }}>
-            {recentTransactions.length === 0 ? <Box sx={{ py: 2.5, textAlign: 'center' }}><Typography sx={{ color: 'text.secondary', fontSize: 13 }}>Chưa có giao dịch nào.</Typography><Button size="small" onClick={() => navigate('/transactions?add=1')} sx={{ mt: 0.5, textTransform: 'none' }}>Ghi giao dịch đầu tiên</Button></Box> : recentTransactions.slice(0, 4).map((t, index) => {
-              const cat = data.categories.find(c => c.id === t.categoryId);
-              return <Box key={t.id} sx={{ display: 'flex', alignItems: 'center', gap: 1.25, py: 1.3, borderBottom: index < Math.min(4, recentTransactions.length) - 1 ? '1px solid' : 'none', borderColor: 'divider' }}>
-                <CategoryAvatarBadge categoryId={t.categoryId} categoryName={cat?.name} txType={t.type} />
-                <Box sx={{ flex: 1, minWidth: 0 }}><Typography noWrap sx={{ fontSize: 13, fontWeight: 600 }}>{t.name}</Typography><Typography sx={{ fontSize: 11, color: 'text.secondary' }}>{cat?.name || 'Khác'} · {dateLabel(t.date)}</Typography></Box>
-                <Typography sx={{ whiteSpace: 'nowrap', fontSize: 13, fontWeight: 600, color: t.type === 'income' ? 'var(--accent-income)' : t.type === 'transfer' ? 'text.secondary' : 'text.primary', fontVariantNumeric: 'tabular-nums' }}>{t.type === 'income' ? '+' : t.type === 'transfer' ? '↔ ' : '−'}{mask(money(t.amount))}</Typography>
-              </Box>;
-            })}
-          </Paper>
-        </Box>
-      </Box>
-
-      <Box sx={{ display: 'none', pb: 3 }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3, gap: 3 }}>
-          <Box>
-            <Typography variant="caption" sx={{ color: 'primary.main', fontWeight: 600, letterSpacing: '0.04em' }}>{greeting}</Typography>
-            <Typography component="h1" sx={{ mt: 0.25, fontWeight: 600, fontSize: 28, letterSpacing: '-0.01em', lineHeight: 1.2 }}>Tổng quan tài chính</Typography>
-            <Typography sx={{ mt: 0.5, color: 'text.secondary', fontSize: 14 }}>Thu, chi và ngân sách trong một màn hình dễ theo dõi.</Typography>
-          </Box>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <IconButton aria-label="Tháng trước" onClick={handlePrevMonth} sx={{ width: 40, height: 40, border: '1px solid', borderColor: 'divider', borderRadius: '8px', bgcolor: 'background.paper' }}><ChevronLeft size={17} /></IconButton>
-            <FormControl size="small" sx={{ minWidth: 150 }}>
-              <Select value={monthKey(selectedMonthDate)} onChange={e => handleMonthSelect(e.target.value)} sx={{ height: 40, borderRadius: '8px', fontWeight: 600, fontSize: 13 }}>
-                {monthOptions.map(opt => <MenuItem key={opt.value} value={opt.value} sx={{ fontSize: 13 }}>{opt.label}</MenuItem>)}
-              </Select>
-            </FormControl>
-            <IconButton aria-label="Tháng tiếp theo" onClick={handleNextMonth} sx={{ width: 40, height: 40, border: '1px solid', borderColor: 'divider', borderRadius: '8px', bgcolor: 'background.paper' }}><ChevronRight size={17} /></IconButton>
-            <Tooltip title={showBalance ? 'Ẩn số dư' : 'Hiện số dư'}><IconButton aria-label={showBalance ? 'Ẩn số dư' : 'Hiện số dư'} onClick={() => setShowBalance(!showBalance)} sx={{ width: 40, height: 40, border: '1px solid', borderColor: 'divider', borderRadius: '8px', color: 'primary.main', bgcolor: 'background.paper' }}>{showBalance ? <Eye size={17} /> : <EyeOff size={17} />}</IconButton></Tooltip>
-          </Box>
-        </Box>
-
-        <Box sx={{ display: 'grid', gridTemplateColumns: '1.35fr 0.85fr', gap: 2, mb: 2 }}>
-          <Paper elevation={0} sx={{ p: 2.5, borderRadius: '8px', bgcolor: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 2 }}>
-              <Box>
-                <Typography sx={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)' }}>{totalBudgetLimit ? 'Ngân sách còn lại' : 'Ngân sách tháng này'}</Typography>
-                <Typography sx={{ mt: 0.5, fontSize: 34, lineHeight: 1.2, fontWeight: 600, letterSpacing: '-0.045em', color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>{mask(money(totalBudgetLimit ? remainingBudget : totalBudgetSpent))}</Typography>
-              </Box>
-              <Button variant="contained" onClick={() => navigate('/transactions?add=1')} startIcon={<Plus size={16} />} sx={{ minHeight: 42, borderRadius: '8px', textTransform: 'none', fontWeight: 600, boxShadow: 'none' }}>Ghi khoản chi</Button>
-            </Box>
-            {totalBudgetLimit ? <>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 2.25, mb: 0.75 }}>
-                <Typography sx={{ fontSize: 12, color: 'var(--text-secondary)' }}>Đã dùng {mask(money(totalBudgetSpent))} / {mask(money(totalBudgetLimit))}</Typography>
-                <Typography sx={{ fontSize: 12, fontWeight: 600, color: budgetUsagePct >= 100 ? 'var(--accent-expense)' : 'var(--brand-primary)' }}>{budgetUsagePct}%</Typography>
-              </Box>
-              <LinearProgress aria-label="Mức sử dụng ngân sách tháng" variant="determinate" value={Math.min(100, budgetUsagePct)} sx={{ height: 7, borderRadius: 8, bgcolor: '#DCE8EC', '& .MuiLinearProgress-bar': { bgcolor: budgetUsagePct >= 100 ? 'var(--accent-expense)' : 'var(--brand-primary)', borderRadius: 8 } }} />
-            </> : <Box sx={{ mt: 1.5, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Typography sx={{ color: 'var(--text-secondary)', fontSize: 13 }}>Tạo ngân sách để theo dõi giới hạn chi hàng tháng.</Typography>
-              <Button onClick={() => navigate('/budgets')} sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 600 }}>Tạo ngân sách</Button>
-            </Box>}
-          </Paper>
-
-          <Paper variant="outlined" sx={{ p: 2.5, borderRadius: '8px', borderColor: 'divider', boxShadow: 'none', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-            <Typography sx={{ fontSize: 13, fontWeight: 600, color: 'text.secondary' }}>Tổng tài sản ròng</Typography>
-            <Typography sx={{ mt: 1, fontWeight: 600, fontSize: 27, letterSpacing: '-0.035em', fontVariantNumeric: 'tabular-nums' }}>{mask(money(netWorthSummary.headlineNetWorth))}</Typography>
-            <Box sx={{ mt: 1.75, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
-              <Typography sx={{ color: 'text.secondary', fontSize: 12 }}>{data.accounts.filter(a => a.active).length} tài khoản đang hoạt động</Typography>
-              <Button size="small" onClick={() => navigate('/accounts')} endIcon={<ArrowRight size={14} />} sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 600 }}>Tài khoản</Button>
-            </Box>
-          </Paper>
-        </Box>
-
-        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 2, mb: 2.5 }}>
-          {[
-            { label: 'Thu nhập', value: income, hint: incomeChange ? `${incomeChange > 0 ? '+' : ''}${incomeChange}% so với tháng trước` : 'Tổng khoản thu đã ghi nhận', color: 'var(--accent-income)' },
-            { label: 'Chi tiêu', value: expense, hint: expenseChange ? `${expenseChange > 0 ? '+' : ''}${expenseChange}% so với tháng trước` : 'Tổng khoản chi đã ghi nhận', color: 'var(--accent-expense)' },
-            { label: 'Chênh lệch thu – chi', value: netSavings, hint: savingsRate ? `Tỷ lệ tiết kiệm ${savingsRate}%` : 'Thu nhập trừ chi tiêu', color: netSavings >= 0 ? 'var(--accent-income)' : 'var(--accent-expense)' }
-          ].map(item => <Paper key={item.label} variant="outlined" sx={{ p: 2, borderRadius: '8px', borderColor: 'divider', boxShadow: 'none' }}>
-            <Typography sx={{ color: 'text.secondary', fontSize: 12, fontWeight: 600 }}>{item.label}</Typography>
-            <Typography sx={{ mt: 0.5, color: item.color, fontSize: 22, fontWeight: 600, letterSpacing: '-0.03em', fontVariantNumeric: 'tabular-nums' }}>{mask(money(item.value))}</Typography>
-            <Typography sx={{ mt: 0.5, color: 'text.secondary', fontSize: 11.5 }}>{item.hint}</Typography>
-          </Paper>)}
-        </Box>
-
-        <Box sx={{ display: 'grid', gridTemplateColumns: '0.9fr 1.1fr', gap: 2 }}>
-          <Paper variant="outlined" sx={{ p: 2.25, borderRadius: '8px', borderColor: 'divider', boxShadow: 'none' }}>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.25 }}>
-              <Typography sx={{ fontSize: 16, fontWeight: 600 }}>Nhóm chi tiêu</Typography>
-              <Button size="small" onClick={() => navigate('/reports')} endIcon={<ArrowRight size={14} />} sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 600 }}>Báo cáo</Button>
-            </Box>
-            {expenseCategories.length ? expenseCategories.slice(0, 4).map((cat, index) => <Box key={cat.id} sx={{ py: 1.05, borderBottom: index < Math.min(4, expenseCategories.length) - 1 ? '1px solid' : 'none', borderColor: 'divider' }}>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, mb: 0.65 }}>
-                <Typography sx={{ fontSize: 13, fontWeight: 600 }}>{cat.name}</Typography>
-                <Typography sx={{ fontSize: 12, fontWeight: 600 }}>{mask(money(cat.value))}</Typography>
-              </Box>
-              <LinearProgress aria-label={`Tỷ trọng chi tiêu ${cat.name}`} variant="determinate" value={Math.min(100, cat.pct)} sx={{ height: 5, borderRadius: 8, bgcolor: 'var(--brand-primary-soft)', '& .MuiLinearProgress-bar': { bgcolor: index === 0 ? 'var(--brand-primary)' : '#2466A5', borderRadius: 8 } }} />
-            </Box>) : <Typography sx={{ py: 2.5, color: 'text.secondary', fontSize: 13 }}>Chưa có khoản chi trong tháng này.</Typography>}
-          </Paper>
-
-          <Paper variant="outlined" sx={{ p: 2.25, borderRadius: '8px', borderColor: 'divider', boxShadow: 'none' }}>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.25 }}>
-              <Typography sx={{ fontSize: 16, fontWeight: 600 }}>Giao dịch gần đây</Typography>
-              <Button size="small" onClick={() => navigate('/transactions')} endIcon={<ArrowRight size={14} />} sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 600 }}>Tất cả</Button>
-            </Box>
-            {recentTransactions.slice(0, 5).length ? recentTransactions.slice(0, 5).map((t, index) => {
-              const cat = data.categories.find(c => c.id === t.categoryId);
-              return <Box key={t.id} sx={{ display: 'flex', alignItems: 'center', gap: 1.25, py: 1.05, borderBottom: index < Math.min(5, recentTransactions.length) - 1 ? '1px solid' : 'none', borderColor: 'divider' }}>
-                <CategoryAvatarBadge categoryId={t.categoryId} categoryName={cat?.name} txType={t.type} />
-                <Box sx={{ flex: 1, minWidth: 0 }}><Typography noWrap sx={{ fontSize: 13, fontWeight: 600 }}>{t.name}</Typography><Typography sx={{ fontSize: 11, color: 'text.secondary' }}>{cat?.name || 'Khác'} · {dateLabel(t.date)}</Typography></Box>
-                <Typography sx={{ whiteSpace: 'nowrap', fontSize: 13, fontWeight: 600, color: t.type === 'income' ? 'var(--accent-income)' : t.type === 'transfer' ? 'text.secondary' : 'text.primary', fontVariantNumeric: 'tabular-nums' }}>{t.type === 'income' ? '+' : t.type === 'transfer' ? '↔ ' : '−'}{mask(money(t.amount))}</Typography>
-              </Box>;
-            }) : <Typography sx={{ py: 2.5, color: 'text.secondary', fontSize: 13 }}>Chưa có giao dịch nào.</Typography>}
-          </Paper>
-        </Box>
-      </Box>
-
       <Box sx={{ display: 'block' }}>
-      {/* 5.1. PAGE HEADER (Compact, Executive Fintech Header) */}
-      <Box
-        sx={{
-          display: 'flex',
-          flexDirection: { xs: 'column', md: 'row' },
-          justifyContent: 'space-between',
-          alignItems: { xs: 'flex-start', md: 'center' },
-          gap: { xs: 1.25, md: 2 },
-          mb: 3
-        }}
-      >
-        <Box>
-          <Typography
-            variant="caption"
-            sx={{
-              fontWeight: 600,
-              fontSize: 11.5,
-              letterSpacing: '0.04em',
-              color: 'var(--brand-primary)',
-              textTransform: 'none'
-            }}
-          >
-            {greeting}
-          </Typography>
-          <Typography
-            variant="h4"
-            component="h1"
-            sx={{
-              fontWeight: 600,
-              fontSize: { xs: 18, sm: 24, md: 28 },
-              letterSpacing: '-0.03em',
-              color: 'text.primary',
-              mt: 0.25,
-              lineHeight: 1.2
-            }}
-          >
-            Tổng quan tài chính
-          </Typography>
-          <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: { xs: 12, sm: 13 }, mt: 0.25 }}>
-            Theo dõi và kiểm soát dòng tiền của bạn.
-          </Typography>
-        </Box>
-
-        {/* Right Controls: Month Selector, Visibility, Thêm giao dịch */}
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: { xs: 0.5, sm: 1.25 },
-            flexWrap: 'wrap',
-            width: { xs: '100%', md: 'auto' },
-            minWidth: 0,
-            justifyContent: 'flex-end'
-          }}
-        >
-          {/* Month Selector Pill with MUI Select */}
-          <Paper
-            variant="outlined"
-            sx={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              borderRadius: '12px',
-              p: 0.25,
-              bgcolor: 'background.paper',
-              gap: 0.25,
-              flex: { xs: '1 1 100%', sm: '1 1 auto', md: '0 0 auto' },
-              minWidth: 0
-            }}
-          >
-            <Tooltip title="Về tháng hiện tại">
-              <IconButton size="small" aria-label="Về tháng hiện tại" onClick={handleCurrentMonth} sx={{ minWidth: 44, minHeight: 44, p: 0.5, color: 'var(--brand-primary)' }}>
-                <Calendar size={15} />
-              </IconButton>
-            </Tooltip>
-
-            <Tooltip title="Tháng trước">
-              <IconButton size="small" aria-label="Tháng trước" onClick={handlePrevMonth} sx={{ minWidth: 44, minHeight: 44, p: 0.5 }}>
-                <ChevronLeft size={16} />
-              </IconButton>
-            </Tooltip>
-
-            <FormControl size="small" variant="standard" sx={{ minWidth: { xs: 0, sm: 155 }, flex: 1, mx: 0.5 }}>
-              <Select
-                inputProps={{ 'aria-label': 'Tháng báo cáo' }}
-                value={monthKey(selectedMonthDate)}
-                onChange={e => handleMonthSelect(e.target.value)}
-                disableUnderline
-                sx={{
-                  fontSize: { xs: 12, sm: 12.5 },
-                  fontWeight: 600,
-                  color: 'text.primary',
-                  '& .MuiSelect-select': {
-                    py: 0.25,
-                    px: 0.5,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 0.5
-                  }
-                }}
-              >
-                {monthOptions.map(opt => (
-                  <MenuItem key={opt.value} value={opt.value} sx={{ fontSize: 12.5, fontWeight: opt.value === monthKey(new Date()) ? 600 : 500 }}>
-                    {opt.label}
-                  </MenuItem>
-                ))}
+      <header className="overview-header">
+        <div><span className="overview-greeting">{greeting}</span><h1>Tổng quan tài chính</h1><p>Thu chi, tài sản và kế hoạch của bạn.</p></div>
+        <div className="overview-toolbar">
+          <div className="overview-period" role="group" aria-label="Kỳ báo cáo tổng quan">
+            <IconButton aria-label="Tháng trước" onClick={handlePrevMonth}><ChevronLeft size={18} /></IconButton>
+            <FormControl variant="standard" className="overview-month-select">
+              <Select value={monthKey(selectedMonthDate)} onChange={event => handleMonthSelect(event.target.value)} disableUnderline inputProps={{ 'aria-label': 'Tháng báo cáo' }}>
+                {monthOptions.map(option => <MenuItem key={option.value} value={option.value}>{format(option.date, 'MM/yyyy')}</MenuItem>)}
               </Select>
             </FormControl>
-
-            <Tooltip title="Tháng tiếp theo">
-              <IconButton size="small" aria-label="Tháng tiếp theo" onClick={handleNextMonth} sx={{ minWidth: 44, minHeight: 44, p: 0.5 }}>
-                <ChevronRight size={16} />
-              </IconButton>
-            </Tooltip>
-          </Paper>
-
-          {/* Visibility Eye Button */}
-          <Tooltip title={showBalance ? 'Ẩn số dư tài chính' : 'Hiện số dư tài chính'}>
-            <IconButton
-              size="small"
-              aria-label={showBalance ? 'Ẩn số tiền' : 'Hiện số tiền'}
-              aria-pressed={showBalance}
-              onClick={() => setShowBalance(!showBalance)}
-              sx={{
-                width: 44,
-                height: 44,
-                borderRadius: '8px',
-                border: '1px solid var(--border-subtle)',
-                bgcolor: 'background.paper'
-              }}
-            >
-              {showBalance ? <Eye size={17} /> : <EyeOff size={17} />}
-            </IconButton>
-          </Tooltip>
-
-          {/* Guided Tour Help Button */}
+            <IconButton aria-label="Tháng tiếp theo" onClick={handleNextMonth}><ChevronRight size={18} /></IconButton>
+          </div>
+          <Button className="overview-today" onClick={handleCurrentMonth}>Tháng này</Button>
           <HelpButton pageKey="dashboard" />
-        </Box>
-      </Box>
+        </div>
+      </header>
 
       {/* 5.1. HABIT LOOP - MAGIC QUICK-BAR (NHẬP NHANH CHI TIÊU ĐƯỢC ĐƯA LÊN ĐẦU TRANG CHO USER TIẾP CẬN) */}
       <Box id="tour-quick-bar" sx={{ width: '100%', maxWidth: '100%', minWidth: 0, mb: 3 }}>
@@ -741,18 +437,7 @@ export default function Dashboard() {
 
       <FeatureDiscoveryCarousel />
 
-      <Box sx={{ display: { xs: 'flex', md: 'none' }, justifyContent: 'center', mb: 2 }}>
-        <Button
-          variant="outlined"
-          aria-label={showMoreDashboard ? 'Thu gọn phân tích, lịch và giao dịch' : 'Mở phân tích, lịch và giao dịch'}
-          aria-expanded={showMoreDashboard}
-          onClick={() => setShowMoreDashboard(value => !value)}
-          sx={{ minHeight: 44, borderRadius: '12px', px: 2, fontWeight: 600 }}
-        >
-          {showMoreDashboard ? 'Thu gọn phân tích' : 'Mở phân tích, lịch và giao dịch'}
-        </Button>
-      </Box>
-      <Box sx={{ display: { xs: showMoreDashboard ? 'block' : 'none', md: 'block' } }}>
+      <Box>
       {/* 5.3. FINANCIAL HEALTH SPEEDOMETER GAUGES CLUSTER */}
       <Box id="tour-gauges-cluster" sx={{ mb: 3 }}>
         <FinancialHealthGaugeCluster showBalance={showBalance} />
@@ -1005,10 +690,10 @@ export default function Dashboard() {
                   </Typography>
                 </Box>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: 1, borderTop: '1px solid var(--border-subtle)' }}>
-                  <Button size="small" variant="contained" startIcon={<Plus size={14} />} onClick={() => navigate('/transactions?tab=calendar')} sx={{ textTransform: 'none', fontWeight: 600, fontSize: '0.75rem', borderRadius: '6px' }}>
+                  <Button size="small" variant="contained" startIcon={<Plus size={14} />} onClick={() => navigate('/transactions?view=calendar')} sx={{ textTransform: 'none', fontWeight: 600, fontSize: '0.75rem', borderRadius: '6px' }}>
                     Xem lịch
                   </Button>
-                  <Button size="small" onClick={() => navigate('/transactions?tab=calendar')} sx={{ textTransform: 'none', fontSize: '0.75rem' }}>
+                  <Button size="small" onClick={() => navigate('/transactions?view=calendar')} sx={{ textTransform: 'none', fontSize: '0.75rem' }}>
                     Chi tiết →
                   </Button>
                 </Box>
@@ -1201,17 +886,9 @@ export default function Dashboard() {
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <Button
               size="small"
-              variant="outlined"
-              onClick={() => setShowOverviewCalendar(prev => !prev)}
-              sx={{ textTransform: 'none', fontWeight: 600, borderRadius: '6px', fontSize: '0.78rem' }}
-            >
-              {showOverviewCalendar ? 'Thu gọn lịch' : 'Mở rộng lịch'}
-            </Button>
-            <Button
-              size="small"
               variant="text"
               endIcon={<ArrowRight size={14} />}
-              onClick={() => navigate('/transactions?tab=calendar')}
+              onClick={() => navigate('/transactions?view=calendar')}
               sx={{ textTransform: 'none', fontWeight: 600, fontSize: '0.78rem' }}
             >
               Xem trang lịch đầy đủ
@@ -1219,7 +896,7 @@ export default function Dashboard() {
           </Box>
         </Box>
 
-        {showOverviewCalendar && (
+        {(
           <Box sx={{ mt: 1 }}>
             <SmartCalendarView
               onAddTransaction={(defaultDate: string) => navigate(`/transactions?newDate=${defaultDate}`)}

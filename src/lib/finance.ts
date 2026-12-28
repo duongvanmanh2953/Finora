@@ -36,55 +36,20 @@ export const formatPercent = (n: number, includeSign = false): string => {
   return `${sign}${new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 }).format(rounded)}%`;
 };
 
-export const getPercentChangeColor = (change: number, isDark = false, invertMeaning = false): {
-  color: string;
-  bgColor: string;
-  borderColor: string;
+/** Percentage colours describe direction and magnitude consistently across the UI. */
+export const getPercentChangeColor = (change: number, isDark = false): {
+  color: string; bgColor: string; borderColor: string;
 } => {
-  const positive = invertMeaning ? 'var(--finance-loss)' : 'var(--finance-profit)';
-  const negative = invertMeaning ? 'var(--finance-profit)' : 'var(--finance-loss)';
-  const positiveBg = isDark ? 'rgba(97, 214, 150, 0.14)' : '#E6F2E9';
-  const negativeBg = isDark ? 'rgba(255, 124, 134, 0.14)' : '#F8E7E7';
-  const positiveBorder = isDark ? 'rgba(97, 214, 150, 0.3)' : '#CDE5D4';
-  const negativeBorder = isDark ? 'rgba(255, 124, 134, 0.3)' : '#EED0D2';
-
-  if (change > 6) {
-    return {
-      color: positive,
-      bgColor: invertMeaning ? negativeBg : positiveBg,
-      borderColor: invertMeaning ? negativeBorder : positiveBorder
-    };
-  }
-  if (change > 0) {
-    // Tăng (1% - 6%): Xanh lá
-    return {
-      color: positive,
-      bgColor: invertMeaning ? negativeBg : positiveBg,
-      borderColor: invertMeaning ? negativeBorder : positiveBorder
-    };
-  }
-  if (change === 0) {
-    // Như cũ: Vàng
-    return {
-      color: 'var(--finance-percent)',
-      bgColor: isDark ? 'rgba(230, 201, 99, 0.14)' : '#F5EFD9',
-      borderColor: isDark ? 'rgba(230, 201, 99, 0.3)' : '#E9DDB5'
-    };
-  }
-  if (change >= -6) {
-    // Giảm (-1% đến -6%): Đỏ
-    return {
-      color: negative,
-      bgColor: invertMeaning ? positiveBg : negativeBg,
-      borderColor: invertMeaning ? positiveBorder : negativeBorder
-    };
-  }
-  // Giảm trên 6% (< -6%): Xanh lơ (Cyan)
-  return {
-      color: negative,
-      bgColor: invertMeaning ? positiveBg : negativeBg,
-      borderColor: invertMeaning ? positiveBorder : negativeBorder
+  const tone = change > 6 ? 'purple' : change > 0 ? 'green' : change < -6 ? 'cyan' : change < 0 ? 'red' : 'neutral';
+  const palettes = {
+    purple: { light: '#7041AD', dark: '#C7A4F4', bg: '#F1EAF9', darkBg: '#33283F', border: '#D6C2EC' },
+    green: { light: '#237A45', dark: '#80DCA2', bg: '#E8F3EC', darkBg: '#23372B', border: '#BEDDC9' },
+    cyan: { light: '#087384', dark: '#75D9E6', bg: '#E4F3F6', darkBg: '#20363B', border: '#ADD5DE' },
+    red: { light: '#B33444', dark: '#FF9AA5', bg: '#FBEAEB', darkBg: '#3E282D', border: '#EDC0C6' },
+    neutral: { light: '#626861', dark: '#C6CEC7', bg: '#EEF1ED', darkBg: '#2C322D', border: '#D1D8D1' }
   };
+  const colors = palettes[tone];
+  return { color: isDark ? colors.dark : colors.light, bgColor: isDark ? colors.darkBg : colors.bg, borderColor: isDark ? colors.darkBg : colors.border };
 };
 
 export const downloadCsv=(filename:string,rows:(string|number)[][])=>{const csv='\ufeff'+rows.map(row=>row.map(v=>`"${String(v).replaceAll('"','""')}"`).join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=filename;a.click();URL.revokeObjectURL(url)};

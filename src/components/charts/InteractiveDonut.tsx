@@ -1,21 +1,24 @@
-import { useEffect, useRef, useState } from 'react';
-import { Box, Button, Typography, useMediaQuery } from '@mui/material';
+import { useEffect, useId, useRef, useState } from 'react';
+import { Box, Typography } from '@mui/material';
+import { Check } from 'lucide-react';
 import ReactECharts from 'echarts-for-react';
 import { money } from '../../lib/finance';
 import { withFinoraChartDefaults } from '../../lib/chartUtils';
+import { AmountText } from '../common/AmountText';
 
 type Item = { id: string; label: string; value: number; color?: string };
 const COLORS = ['#355E52', '#4F8A78', '#D89B45', '#6D83A8', '#B96F64', '#8B78A8'];
 
-/** The total stays anchored; details and selection live outside the ring. */
+/** Large shared pie with an anchored total and a floating, touch-friendly tooltip. */
 export function InteractiveDonut({ items, totalLabel, visible = true, selectedId, onSelect, height = 280 }: {
   items: Item[]; totalLabel: string; visible?: boolean; selectedId?: string | null;
   onSelect?: (id: string | null) => void; height?: number;
 }) {
-  const mobile = useMediaQuery('(max-width: 599.98px)');
   const rootRef = useRef<HTMLDivElement>(null);
+  const plotRef = useRef<HTMLDivElement>(null);
   const resetRef = useRef(() => {});
-  const [showAll, setShowAll] = useState(false);
+  const tooltipId = useId();
+  const [plotSize, setPlotSize] = useState({ width: 320, height: 360 });
   const [hovered, setHovered] = useState<string | null>(null);
   const [localSelected, setLocalSelected] = useState<string | null>(null);
   const selected = selectedId === undefined ? localSelected : selectedId;
@@ -23,7 +26,6 @@ export function InteractiveDonut({ items, totalLabel, visible = true, selectedId
   const activeIndex = items.findIndex(item => item.id === activeId);
   const active = items[activeIndex];
   const total = items.reduce((sum, item) => sum + item.value, 0);
-  const format = (value: number) => visible ? money(value) : '••••••';
   const percent = (value: number) => visible ? `${(value / Math.max(1, total) * 100).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%` : '••%';
   resetRef.current = () => {
     setHovered(null);
@@ -34,8 +36,10 @@ export function InteractiveDonut({ items, totalLabel, visible = true, selectedId
     const resetOutside = (event: PointerEvent) => {
       if (event.target instanceof Node && !rootRef.current?.contains(event.target)) resetRef.current();
     };
+    const observer = new ResizeObserver(([entry]) => setPlotSize({ width: entry.contentRect.width, height: entry.contentRect.height }));
+    if (plotRef.current) observer.observe(plotRef.current);
     document.addEventListener('pointerdown', resetOutside);
-    return () => document.removeEventListener('pointerdown', resetOutside);
+    return () => { observer.disconnect(); document.removeEventListener('pointerdown', resetOutside); };
   }, []);
   function select(id: string) {
     const next = selected === id ? null : id;
@@ -43,45 +47,51 @@ export function InteractiveDonut({ items, totalLabel, visible = true, selectedId
     setLocalSelected(next);
     onSelect?.(next);
   }
+  // Anchor to the selected slice, then flip and clamp the tooltip inside the plot.
+  const before = items.slice(0, Math.max(0, activeIndex)).reduce((sum, item) => sum + item.value, 0);
+  const angle = ((before + (active?.value ?? 0) / 2) / Math.max(1, total)) * Math.PI * 2 - Math.PI / 2;
+  const radius = Math.min(plotSize.width, plotSize.height) * .4;
+  const point = { x: plotSize.width / 2 + Math.cos(angle) * radius, y: plotSize.height / 2 + Math.sin(angle) * radius };
+  const tipWidth = Math.min(220, plotSize.width - 16);
+  const tipLeft = Math.max(8, Math.min(plotSize.width - tipWidth - 8, point.x + tipWidth + 12 > plotSize.width ? point.x - tipWidth - 12 : point.x + 12));
+  // Keep the centre total visible even when the selected slice faces the middle.
+  const tipTop = point.y < plotSize.height / 2 ? 8 : Math.max(8, plotSize.height - 116);
+
   return <Box ref={rootRef} className="interactive-donut" onKeyDown={event => { if (event.key === 'Escape') resetRef.current(); }}>
-    <Box className="donut-plot" sx={{ position: 'relative', height: { xs: 'clamp(280px, 82vw, 360px)', sm: height } }}>
+    <Box ref={plotRef} className="donut-plot" sx={{ position: 'relative', height: { xs: 'clamp(320px, 95vw, 420px)', sm: Math.max(400, height) } }}>
       <ReactECharts role="img" onChartReady={chart => {
-        chart.getZr().on('click', (event: { target?: unknown }) => {
-          if (!event.target) resetRef.current();
-        });
+        chart.getZr().on('click', (event: { target?: unknown }) => { if (!event.target) resetRef.current(); });
       }} style={{ height: '100%', width: '100%' }} option={withFinoraChartDefaults({
         animation: !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
         animationDuration: 200,
         animationDurationUpdate: 200,
-        aria: { enabled: true, description: `Biểu đồ ${totalLabel.toLocaleLowerCase()}. Chọn phần biểu đồ hoặc danh mục bên dưới để đọc chi tiết.` },
+        aria: { enabled: true, description: `Biểu đồ ${totalLabel.toLocaleLowerCase()}. Chọn lát hoặc danh mục để xem giá trị và tỷ trọng.` },
         tooltip: { show: false },
-        series: [{ type: 'pie', radius: mobile ? ['62%', '88%'] : ['59%', '80%'], center: ['50%', '50%'], selectedMode: 'single', selectedOffset: 10,
+        series: [{ type: 'pie', radius: ['60%', '88%'], center: ['50%', '50%'], selectedMode: 'single', selectedOffset: 10,
           selectedMap: Object.fromEntries(items.map(item => [item.id, item.id === activeId])),
           label: { show: false }, labelLine: { show: false },
           emphasis: { scale: false }, select: { itemStyle: { borderWidth: 0 } },
-          data: items.map((item, index) => ({ id: item.id, name: item.id, value: item.value, selected: item.id === activeId, itemStyle: { color: item.color || COLORS[index % COLORS.length], borderWidth: 0, opacity: active && item.id !== activeId ? .55 : 1 } }))
+          data: items.map((item, index) => ({ id: item.id, name: item.id, value: item.value, itemStyle: { color: item.color || COLORS[index % COLORS.length], borderWidth: 0, opacity: active && item.id !== activeId ? .6 : 1 } }))
         }]
       })} onEvents={{
         mouseover: (event: { dataIndex: number }) => { if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) setHovered(items[event.dataIndex]?.id ?? null); },
-        mouseout: () => setHovered(null),
-        globalout: () => setHovered(null),
+        mouseout: () => setHovered(null), globalout: () => setHovered(null),
         click: (event: { dataIndex: number }) => { const item = items[event.dataIndex]; if (item) select(item.id); }
       }} />
       <Box className="donut-total" sx={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', width: '44%', textAlign: 'center', pointerEvents: 'none' }}>
-        <Typography sx={{ fontSize: { xs: 10, sm: 12 }, color: 'text.secondary', overflowWrap: 'anywhere' }}>{totalLabel}</Typography>
-        <Typography sx={{ fontSize: { xs: 13, sm: 'clamp(13px, 3.8vw, 18px)' }, fontWeight: 700, fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere' }}>{format(total)}</Typography>
+        <Typography sx={{ fontSize: { xs: 10, sm: 12 }, color: 'text.secondary' }}>{totalLabel}</Typography>
+        <Typography sx={{ fontSize: { xs: 13, sm: 16 }, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{visible ? <AmountText text={money(total)} /> : '••••••'}</Typography>
       </Box>
+      {active && <div id={tooltipId} role="tooltip" className="donut-tooltip" style={{ width: tipWidth, left: tipLeft, top: tipTop, borderInlineStartColor: active.color || COLORS[activeIndex % COLORS.length] }}>
+        <span className="donut-tooltip-label" title={active.label}>{active.label}</span><strong>{visible ? <AmountText text={money(active.value)} /> : '••••••'}</strong><span className="donut-tooltip-percent">{percent(active.value)} tổng giá trị</span>
+      </div>}
     </Box>
-    <Box role="status" aria-live="polite" className="donut-detail" sx={{ minHeight: 64, px: 1.5, py: 1, borderInlineStart: '3px solid', borderColor: active ? active.color || COLORS[activeIndex % COLORS.length] : 'divider', bgcolor: 'action.hover', borderRadius: 1.5, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: .25 }}>
-      {active ? <><Typography sx={{ fontSize: { xs: 12, sm: 14 }, fontWeight: 600, overflowWrap: 'anywhere' }}>{active.label}</Typography><Typography sx={{ fontSize: { xs: 12, sm: 14 }, fontVariantNumeric: 'tabular-nums', color: 'text.secondary' }}>{format(active.value)} · {percent(active.value)}</Typography></> : <Typography sx={{ fontSize: { xs: 11, sm: 13 }, color: 'text.secondary' }}>{items.length ? 'Chạm vào một phần hoặc danh mục để xem chi tiết' : 'Chưa có dữ liệu trong kỳ này'}</Typography>}
+    <span className="sr-only" role="status" aria-live="polite">{active ? `${active.label}: ${visible ? money(active.value) : 'Số tiền đã ẩn'}, ${percent(active.value)}` : 'Chọn một lát biểu đồ để xem chi tiết'}</span>
+    <Box role="group" aria-label={totalLabel} className="donut-legend">
+      {items.map((item, index) => <button type="button" key={item.id} aria-pressed={selected === item.id} aria-describedby={activeId === item.id ? tooltipId : undefined} onClick={() => select(item.id)} onPointerEnter={event => { if (event.pointerType === 'mouse') setHovered(item.id); }} onPointerLeave={() => setHovered(null)} onFocus={event => { if (event.currentTarget.matches(':focus-visible')) setHovered(item.id); }} onBlur={() => setHovered(null)}>
+        <span className="donut-key" style={{ backgroundColor: item.color || COLORS[index % COLORS.length] }} /><span>{item.label}</span>{selected === item.id && <Check size={14} aria-hidden="true" />}
+      </button>)}
     </Box>
-    <Box role="group" aria-label={totalLabel} sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', mt: 1 }}>
-      {(showAll ? items : items.slice(0, 5)).map((item, index) => <Box component="button" type="button" key={item.id} aria-pressed={selected === item.id} onClick={() => select(item.id)} onPointerEnter={event => { if (event.pointerType === 'mouse') setHovered(item.id); }} onPointerLeave={() => setHovered(null)} onFocus={event => { if (event.currentTarget.matches(':focus-visible')) setHovered(item.id); }} onBlur={() => setHovered(null)} sx={{ font: 'inherit', fontSize: { xs: 12, sm: 14 }, textAlign: 'start', color: 'text.primary', bgcolor: selected === item.id ? 'action.selected' : 'transparent', border: 0, borderRadius: 1.5, px: 1, py: 1, minHeight: 48, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 1, '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 2 } }}>
-        <Box component="span" sx={{ width: 10, height: 10, flexShrink: 0, borderRadius: '50%', bgcolor: item.color || COLORS[index % COLORS.length] }} />
-        <Box component="span" sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{item.label}</Box>
-        <Box component="span" sx={{ fontSize: { xs: 11, sm: 13 }, color: 'text.secondary', fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{percent(item.value)}</Box>
-      </Box>)}
-    </Box>
-    {items.length > 5 && <Button onClick={() => setShowAll(value => !value)} aria-expanded={showAll} sx={{ minHeight: 44, width: '100%', mt: .5, fontSize: { xs: 12, sm: 14 } }}>{showAll ? 'Thu gọn danh mục' : `Xem tất cả ${items.length} danh mục`}</Button>}
+    {!items.length && <Typography sx={{ textAlign: 'center', fontSize: 12, color: 'text.secondary' }}>Chưa có dữ liệu trong kỳ này</Typography>}
   </Box>;
 }

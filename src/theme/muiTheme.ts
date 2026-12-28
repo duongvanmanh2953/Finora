@@ -102,7 +102,7 @@ export function getFinoraTheme(mode: 'light' | 'dark') {
       divider: surfaceTokens.border
     },
     shape: {
-      borderRadius: 12
+      borderRadius: 8
     },
     spacing: 8,
     typography: {

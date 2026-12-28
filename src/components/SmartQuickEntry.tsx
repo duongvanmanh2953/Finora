@@ -44,7 +44,6 @@ import LocalParkingRounded from '@mui/icons-material/LocalParkingRounded';
 import MedicationRounded from '@mui/icons-material/MedicationRounded';
 import CardGiftcardRounded from '@mui/icons-material/CardGiftcardRounded';
 import TrendingUpRounded from '@mui/icons-material/TrendingUpRounded';
-import TrendingDownRounded from '@mui/icons-material/TrendingDownRounded';
 import ShowChartRounded from '@mui/icons-material/ShowChartRounded';
 import AccountBalanceRounded from '@mui/icons-material/AccountBalanceRounded';
 import MonetizationOnRounded from '@mui/icons-material/MonetizationOnRounded';
@@ -54,11 +53,14 @@ import SparklesRounded from '@mui/icons-material/AutoAwesomeRounded';
 import KeyboardRounded from '@mui/icons-material/KeyboardRounded';
 
 import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  PenLine,
+  ScanLine,
   CornerDownLeft,
   PiggyBank,
   Bot,
   Sparkles,
-  Zap,
   X,
   UtensilsCrossed,
   Briefcase,
@@ -575,116 +577,16 @@ export function SmartQuickEntryTriggerBar({
 
   return (
     <Box id={id} sx={{ width: '100%' }}>
-      <Paper
-        elevation={0}
-        onClick={() => onOpenModal('daily')}
-        sx={{
-          p: { xs: 1, sm: 1.25 },
-          px: { xs: 1.25, sm: 1.75 },
-          borderRadius: '8px',
-          border: '1px solid var(--border-subtle)',
-          bgcolor: 'background.paper',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 1.5,
-          cursor: 'pointer',
-          transition: 'background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease',
-          boxShadow: 'none',
-          '&:hover': {
-            borderColor: 'var(--border-strong)',
-            bgcolor: 'background.default'
-          }
-        }}
-      >
-        {/* Left Side: Icon + Modern Search Placeholder */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0, flex: 1 }}>
-          <Box
-            sx={{
-              width: 28,
-              height: 28,
-              borderRadius: '6px',
-              bgcolor: 'action.hover',
-              color: 'var(--brand-primary, #1E5A48)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0
-            }}
-          >
-            <Zap size={14} />
-          </Box>
-          <Typography
-            variant="body2"
-            noWrap
-            sx={{
-              color: 'text.primary',
-              fontSize: { xs: '0.8rem', sm: '0.82rem' },
-              fontWeight: 600
-            }}
-          >
-            Nhập nhanh...
-          </Typography>
-        </Box>
-
-        {/* Right Side: Smart Dropdown Menu + Shortcut + Action */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexShrink: 0 }}>
-          {/* Smart Suggestions Dropdown Anchor Button */}
-          <IconButton
-            size="small"
-            onClick={handleOpenDropdown}
-            title={`Gợi ý ${timeInfo.timeLabel.toLowerCase()}`}
-            sx={{
-              bgcolor: 'rgba(217, 119, 6, 0.1)',
-              color: '#D97706',
-              borderRadius: '6px',
-              p: 0.75,
-              border: '1px solid rgba(217, 119, 6, 0.25)',
-              '&:hover': { bgcolor: 'rgba(217, 119, 6, 0.2)', borderColor: '#D97706' }
-            }}
-          >
-            <Lightbulb size={14} />
-          </IconButton>
-
-          {/* Quick Camera VietQR Button */}
-          <IconButton
-            aria-label="Quét biên lai"
-            size="small"
-            onClick={e => {
-              e.stopPropagation();
-              onOpenModal('camera');
-            }}
-            sx={{
-              bgcolor: 'rgba(208, 168, 70, 0.16)',
-              color: '#8C6A1D',
-              borderRadius: '6px',
-              p: 0.75,
-              border: '1px solid rgba(181, 138, 42, 0.32)',
-              '&:hover': { bgcolor: 'rgba(208, 168, 70, 0.24)', borderColor: '#B58A2A' }
-            }}
-          >
-            <Camera size={14} />
-          </IconButton>
-
-          {/* Quick Add Button */}
-          <IconButton
-            aria-label="Thêm giao dịch"
-            size="small"
-            onClick={e => {
-              e.stopPropagation();
-              onOpenModal('daily');
-            }}
-            sx={{
-              bgcolor: 'var(--brand-primary, #1E5A48)',
-              color: 'white',
-              borderRadius: '6px',
-              p: 0.75,
-              '&:hover': { bgcolor: 'var(--brand-primary-hover, #164638)' }
-            }}
-          >
-            <Plus size={14} />
-          </IconButton>
-        </Box>
+      <Paper elevation={0} className="quick-entry-bar">
+        <button type="button" className="quick-entry-primary" onClick={() => onOpenModal('daily')}>
+          <span className="quick-entry-mark"><PenLine size={21} strokeWidth={1.75} aria-hidden="true" /></span>
+          <span><strong>Ghi giao dịch</strong><span className="quick-entry-example">Ví dụ: Cà phê 35k</span></span>
+          <Plus size={18} aria-hidden="true" className="quick-entry-add" />
+        </button>
+        <div className="quick-entry-tools">
+          <IconButton aria-label={`Gợi ý ${timeInfo.timeLabel.toLowerCase()}`} aria-haspopup="menu" aria-expanded={Boolean(dropdownAnchor)} onClick={handleOpenDropdown}><Sparkles size={19} strokeWidth={1.75} /></IconButton>
+          <IconButton aria-label="Quét biên lai" onClick={() => onOpenModal('camera')}><ScanLine size={21} strokeWidth={1.75} /></IconButton>
+        </div>
       </Paper>
 
       {/* Trigger Bar Contextual Dropdown Menu */}
@@ -2342,7 +2244,7 @@ export function SmartQuickEntryModal({
                     m: '0 !important',
                     width: '100% !important',
                     maxWidth: '100% !important',
-                    borderRadius: '26px 26px 0 0 !important',
+                    borderRadius: '8px 8px 0 0 !important',
                     height: 'auto',
                     minHeight: 0,
                     maxHeight: 'calc(100% - max(12px, env(safe-area-inset-top, 0px)))',
@@ -2352,7 +2254,7 @@ export function SmartQuickEntryModal({
                     m: 2,
                     width: '100%',
                     maxWidth: 760,
-                    borderRadius: '24px',
+                    borderRadius: '8px',
                     maxHeight: '88vh'
                   }),
               display: 'flex',
@@ -2443,7 +2345,7 @@ export function SmartQuickEntryModal({
                   { id: 'manual', label: 'Chi tiết', icon: <Plus size={14} /> }
                 ] as const)
               : ([
-                  { id: 'daily', label: 'Nhập nhanh', icon: <Zap size={14} /> },
+                  { id: 'daily', label: 'Nhập nhanh', icon: <PenLine size={14} /> },
                   { id: 'camera', label: 'Quét', icon: <Camera size={14} /> },
                   { id: 'ai', label: 'AI', icon: <Sparkles size={14} /> },
                   { id: 'manual', label: 'Chi tiết', icon: <Plus size={14} /> }
@@ -2481,22 +2383,22 @@ export function SmartQuickEntryModal({
               ========================================================================= */}
           {mainMode === 'daily' && (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1.5, sm: 2 } }}>
-              {/* 1. FINANCIAL INTENT SEGMENTED CONTROL (REDESIGNED ACTIVE PILLS) */}
-              <Box
+              {/* Transaction intent */}
+              <Box className="quick-entry-intents"
                 sx={{
                   display: 'grid',
                 order: 0,
                   gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(4, minmax(0, 1fr))' },
                   p: 0.75,
-                  borderRadius: '18px',
+                  borderRadius: '8px',
                   bgcolor: isDark ? '#1B1F20' : '#F1EEE7',
                   border: '1px solid var(--border-subtle)',
                   gap: 0.75
                 }}
               >
                 {[
-                  { type: 'expense' as const, label: 'Chi tiêu', detail: 'Khoản tiền đi ra', color: isDark ? '#FF9CA3' : '#A51F32', activeBg: isDark ? '#71313A' : '#A51F32', bg: isDark ? 'rgba(220, 58, 66, 0.19)' : '#F7DEDE', icon: <TrendingDownRounded sx={{ fontSize: 19 }} /> },
-                  { type: 'income' as const, label: 'Thu nhập', detail: 'Khoản tiền đi vào', color: isDark ? '#8FE5A8' : '#126B3A', activeBg: isDark ? '#28583B' : '#126B3A', bg: isDark ? 'rgba(33, 150, 83, 0.2)' : '#DDEFE1', icon: <TrendingUpRounded sx={{ fontSize: 19 }} /> },
+                  { type: 'expense' as const, label: 'Chi tiêu', detail: 'Khoản tiền đi ra', color: isDark ? '#FF9CA3' : '#A51F32', activeBg: isDark ? '#71313A' : '#A51F32', bg: isDark ? 'rgba(220, 58, 66, 0.19)' : '#F7DEDE', icon: <ArrowUpRight size={19} strokeWidth={1.75} /> },
+                  { type: 'income' as const, label: 'Thu nhập', detail: 'Khoản tiền đi vào', color: isDark ? '#8FE5A8' : '#126B3A', activeBg: isDark ? '#28583B' : '#126B3A', bg: isDark ? 'rgba(33, 150, 83, 0.2)' : '#DDEFE1', icon: <ArrowDownLeft size={19} strokeWidth={1.75} /> },
                   { type: 'saving' as const, label: 'Tiết kiệm', detail: 'Góp vào mục tiêu', color: isDark ? '#D0B2FF' : '#62418D', activeBg: isDark ? '#51406A' : '#62418D', bg: isDark ? 'rgba(133, 91, 187, 0.2)' : '#ECE3F5', icon: <SavingsRounded sx={{ fontSize: 19 }} /> },
                   { type: 'invest' as const, label: 'Đầu tư', detail: 'Ghi nhận tài sản', color: isDark ? '#F0D36D' : '#795B12', activeBg: isDark ? '#675120' : '#795B12', bg: isDark ? 'rgba(186, 145, 37, 0.2)' : '#F3E9C8', icon: <ShowChartRounded sx={{ fontSize: 19 }} /> }
                 ].map(tab => {
@@ -2519,7 +2421,7 @@ export function SmartQuickEntryModal({
                           setCustomCategory(null);
                         }
                       }}
-                      startIcon={<Box sx={{ width: 36, height: 36, borderRadius: '10px', display: 'grid', placeItems: 'center', bgcolor: tab.bg, color: tab.color, '& .MuiSvgIcon-root': { fontSize: 20 } }}>{tab.icon}</Box>}
+                      startIcon={<Box sx={{ width: 24, height: 24, borderRadius: '4px', display: 'grid', placeItems: 'center', bgcolor: 'transparent', color: tab.color, '& .MuiSvgIcon-root': { fontSize: 20 } }}>{tab.icon}</Box>}
                       sx={{
                         flex: 1,
                         fontSize: { xs: '0.78rem', sm: '0.84rem' },
@@ -2534,7 +2436,7 @@ export function SmartQuickEntryModal({
                         textTransform: 'none',
                         color: 'text.primary',
                         bgcolor: isSelected ? (isDark ? '#343D39' : '#E4E9E1') : (isDark ? '#252A2C' : '#FFFFFF'),
-                        borderRadius: '10px',
+                        borderRadius: '8px',
                         border: isSelected ? `1px solid ${isDark ? '#596760' : '#B8C4B7'}` : '1px solid var(--border-subtle)',
                         boxShadow: 'none',
                         transition: 'color 140ms ease, background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease',
@@ -2568,7 +2470,7 @@ export function SmartQuickEntryModal({
                   justifyContent: 'space-between',
                   p: 1.25,
                   px: 1.5,
-                  borderRadius: '16px',
+                  borderRadius: '8px',
                   bgcolor: isDark ? '#2A3430' : '#E9EEDC',
                   border: '1.5px solid var(--border-strong)',
                   flexWrap: 'wrap',
@@ -2628,7 +2530,7 @@ export function SmartQuickEntryModal({
                 </Box>
               </Box>
 
-              {entryType === 'expense' && <Box sx={{ order: 5, p: 1.25, border: '1px solid var(--border-subtle)', borderRadius: '12px', bgcolor: 'background.paper' }}>
+              {entryType === 'expense' && <Box sx={{ order: 5, p: 1.25, border: '1px solid var(--border-subtle)', borderRadius: '8px', bgcolor: 'background.paper' }}>
                 <Typography variant="body2" sx={{ fontWeight: 700, mb: .75 }}>Ghi khoản chi vào</Typography>
                 <Stack direction="row" spacing={.75} sx={{ flexWrap: 'wrap', mb: splitManualBill || manualSharedFundId ? 1 : 0 }}>
                   <Chip clickable color={!splitManualBill && !manualSharedFundId ? 'primary' : 'default'} variant={!splitManualBill && !manualSharedFundId ? 'filled' : 'outlined'} label="Chi cá nhân" onClick={() => { setSplitManualBill(false); setManualSharedFundId(''); }} />
@@ -2643,12 +2545,13 @@ export function SmartQuickEntryModal({
               {/* Primary entry: amount and description first. */}
               <Paper
                 ref={inputWrapperRef}
+                className="quick-entry-editor"
                 variant="outlined"
                 sx={{
                   order: 1,
                   position: 'relative',
                   p: { xs: 1.75, sm: 2.5 },
-                  borderRadius: '20px',
+                  borderRadius: '8px',
                   border: '1.5px solid',
                   borderColor: showSuggestions ? activeColor : activeTheme.borderSubtle,
                   bgcolor: isDark ? `${activeColor}2B` : `${activeColor}26`,
@@ -2662,7 +2565,7 @@ export function SmartQuickEntryModal({
                 {/* Amount-first transaction composer */}
                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <Typography sx={{ color: activeColor, fontSize: 12, letterSpacing: '.02em', fontWeight: 600 }}>BẠN ĐÃ CHI / NHẬN BAO NHIÊU?</Typography>
+                    <Typography sx={{ color: activeColor, fontSize: 12, letterSpacing: '.02em', fontWeight: 600 }}>Số tiền</Typography>
                     {parsed.categoryName && <Chip size="small" label={parsed.categoryName} sx={{ height: 22, bgcolor: activeTheme.bgSubtle, color: activeTheme.text, border: `1px solid ${activeTheme.borderSubtle}`, fontSize: 11 }} />}
                   </Box>
                   <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1, pb: 1.25, borderBottom: `1px solid ${activeTheme.borderSubtle}` }}>
@@ -2730,6 +2633,7 @@ export function SmartQuickEntryModal({
                     <Typography sx={{ color: 'text.secondary', fontSize: 12, fontWeight: 600, flexShrink: 0 }}>Giao dịch</Typography>
                     <InputBase
                       fullWidth
+                      inputProps={{ 'aria-label': 'Nội dung giao dịch' }}
                       value={inputText}
                       onChange={e => {
                         const val = e.target.value;
@@ -3052,7 +2956,7 @@ export function SmartQuickEntryModal({
                     aria-expanded={showQuickPresets}
                     aria-controls="quick-entry-presets"
                     onClick={() => setShowQuickPresets(prev => !prev)}
-                    startIcon={<Zap size={13} />}
+                    startIcon={<PenLine size={13} />}
                     endIcon={<ChevronDown size={14} style={{ transform: showQuickPresets ? 'rotate(180deg)' : undefined, transition: 'transform 140ms ease' }} />}
                     sx={{ minWidth: 0, px: 0.25, fontSize: '0.78rem', fontWeight: 600, textTransform: 'none', color: 'text.secondary' }}
                   >
@@ -4000,7 +3904,7 @@ export function SmartQuickEntryModal({
                 variant="contained"
                 onClick={handleManualSave}
                 disabled={!manualForm.name.trim() || manualForm.amount <= 0}
-                startIcon={<Zap size={16} />}
+                startIcon={<PenLine size={16} />}
                 sx={{
                   flex: { xs: 1, sm: 'initial' },
                   height: 44,

@@ -1,3 +1,4 @@
+import { FilterSummaryBar } from '../../components/ui/ResponsiveFilterPanel';
 import { useMemo, useState, useEffect } from 'react';
 import { PrivateAmount } from '../../components/common/PrivateAmount';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -771,14 +772,7 @@ export default function Transactions() {
             }}
           />
 
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
-            <Typography variant="body2" sx={{ flex: 1, minWidth: 0, whiteSpace: 'normal', overflowWrap: 'anywhere', color: 'text.secondary', fontSize: 13, lineHeight: 1.6 }}>
-              {type === 'all' ? 'Thu & chi' : type === 'expense' ? 'Khoản chi' : type === 'income' ? 'Thu nhập' : 'Chuyển khoản'} · {datePreset === 'today' ? 'Hôm nay' : datePreset === 'thisMonth' ? 'Tháng này' : datePreset === 'all' ? 'Mọi thời gian' : datePreset === '7days' ? '7 ngày' : datePreset === '30days' ? '30 ngày' : 'Khoảng ngày đã chọn'} · {filtered.length} kết quả
-            </Typography>
-            <Button variant="outlined" startIcon={<Filter size={16} />} aria-label="Mở bộ lọc giao dịch" aria-haspopup="dialog" aria-expanded={mobileFilterOpen} onClick={() => setMobileFilterOpen(true)} sx={{ flexShrink: 0, minHeight: 44 }}>
-              Lọc{activeDetailedFiltersCount + Number(type !== 'all') > 0 ? ` (${activeDetailedFiltersCount + Number(type !== 'all')})` : ''}
-            </Button>
-          </Box>
+          <FilterSummaryBar title="Bộ lọc giao dịch" summary={`${type === 'all' ? 'Thu & chi' : type === 'expense' ? 'Khoản chi' : type === 'income' ? 'Thu nhập' : 'Chuyển khoản'} · ${datePreset === 'today' ? 'Hôm nay' : datePreset === 'thisMonth' ? 'Tháng này' : datePreset === 'all' ? 'Mọi thời gian' : datePreset === '7days' ? '7 ngày' : datePreset === '30days' ? '30 ngày' : 'Khoảng ngày đã chọn'} · ${filtered.length} kết quả`} activeCount={activeDetailedFiltersCount + Number(type !== 'all')} open={mobileFilterOpen} onOpen={() => setMobileFilterOpen(true)} onReset={clearFilters} />
         </Paper>
       ) : (
       <Paper

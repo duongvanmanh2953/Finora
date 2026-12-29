@@ -2,7 +2,7 @@ import { InteractiveDonut } from '../../components/charts/InteractiveDonut';
 import { ResponsiveTabs } from '../../components/ui/ResponsiveTabs';
 import React, { useState } from 'react';
 import { PrivateAmount } from '../../components/common/PrivateAmount';
-import { Plus, Pencil, Trash2, History, Bell, Send, Copy, AlertTriangle, CheckCircle2, LayoutGrid, List, RotateCw, X } from 'lucide-react';
+import { Plus, Pencil, Trash2, History, Bell, Send, Copy, AlertTriangle, CheckCircle2, LayoutGrid, List, RotateCw } from 'lucide-react';
 import {
   Box,
   Button,
@@ -46,10 +46,10 @@ import {
 } from '../../components/mui/MuiInputs';
 import type { Debt, DebtPayment, Transaction } from '../../types';
 import { DebtPayoffPlanner } from './DebtPayoffPlanner';
-import { FullscreenButton, FullscreenChartToggle } from '../../components/ui/FullscreenModal';
+import { FullscreenChartTooltip as ChartTooltip, FullscreenButton, ExpandableChart, FullscreenModal } from '../../components/ui/FullscreenModal';
 import { evaluateInvestmentAndFinances } from '../../lib/investmentAdvisoryEngine';
 import { AlertTitle } from '@mui/material';
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, Legend, CartesianGrid, ResponsiveContainer, XAxis, YAxis } from 'recharts';
 
 const DEBT_SOURCE_LABELS: Record<NonNullable<Debt['sourceType']>, string> = {
   bank: 'Ngân hàng', credit_card: 'Thẻ tín dụng', installment: 'Vay trả góp / BNPL',
@@ -359,26 +359,20 @@ export default function Debts() {
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>Phân bổ theo số dư còn lại của từng khoản.</Typography>
         {debtComposition.length ? <Box id="debt-composition-chart"><InteractiveDonut items={debtComposition.map(item => ({ ...item, label: item.name }))} totalLabel={activeKind === 'owed' ? 'Tổng dư nợ' : 'Tổng cần thu'} visible={balanceVisible} height={220} /></Box> : <Typography variant="body2" color="text.secondary" sx={{ py: 2 }}>Chưa có số dư để thể hiện tỷ trọng.</Typography>}
       </Card>
-      <Dialog open={debtPieOpen} onClose={() => setDebtPieOpen(false)} fullWidth maxWidth="md">
-        <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
-          <Box><Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Tỷ trọng {activeKind === 'owed' ? 'dư nợ' : 'khoản cần thu'}</Typography><Typography variant="caption" color="text.secondary">Theo từng khoản đang theo dõi</Typography></Box>
-          <IconButton aria-label="Đóng biểu đồ" onClick={() => setDebtPieOpen(false)}><X size={18} /></IconButton>
-        </DialogTitle>
-        <DialogContent dividers>
-          <InteractiveDonut items={debtComposition.map(item => ({ ...item, label: item.name }))} totalLabel={activeKind === 'owed' ? 'Tổng dư nợ' : 'Tổng cần thu'} visible={balanceVisible} height={340} />
-        </DialogContent>
-      </Dialog>
+      <FullscreenModal open={debtPieOpen} onClose={() => setDebtPieOpen(false)} title={activeKind === 'owed' ? 'Tỷ trọng dư nợ' : 'Tỷ trọng khoản cần thu'}>
+        <InteractiveDonut items={debtComposition.map(item => ({ ...item, label: item.name }))} totalLabel={activeKind === 'owed' ? 'Tổng dư nợ' : 'Tổng cần thu'} visible={balanceVisible} />
+      </FullscreenModal>
       <Card variant="outlined" sx={{ p: { xs: 1.75, sm: 2.25 }, borderRadius: '8px' }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}><Typography variant="subtitle1" sx={{ fontWeight: 700 }}>{activeKind === 'owed' ? 'Đã trả và còn phải trả' : 'Đã thu và còn cần thu'}</Typography><FullscreenChartToggle targetId="debt-repayment-chart" /></Box>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}><Typography variant="subtitle1" sx={{ fontWeight: 700 }}>{activeKind === 'owed' ? 'Đã trả và còn phải trả' : 'Đã thu và còn cần thu'}</Typography></Box>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>Mỗi thanh là tổng khoản vay; màu xanh là {activeKind === 'owed' ? 'đã trả' : 'đã thu'}, màu vàng là {activeKind === 'owed' ? 'còn phải trả' : 'còn cần thu'}.</Typography>
-        {repaymentProgress.length ? <Box className="mobile-chart-stage" id="debt-repayment-chart" sx={{ width: '100%', height: Math.max(180, repaymentProgress.length * 42 + 30) }}><ResponsiveContainer width="100%" height="100%"><BarChart data={repaymentProgress} layout="vertical" barCategoryGap={12} margin={{ left: 8, right: 16, top: 4, bottom: 4 }}>
+        {repaymentProgress.length ? <ExpandableChart id="debt-repayment-chart" title="Tiến độ trả và thu hồi nợ" height={Math.max(180, repaymentProgress.length * 42 + 30)}><ResponsiveContainer width="100%" height="100%"><BarChart data={repaymentProgress} layout="vertical" barCategoryGap={12} margin={{ left: 8, right: 16, top: 4, bottom: 40 }}>
           <CartesianGrid strokeDasharray="3 3" horizontal={false} vertical={{ stroke: 'var(--mui-palette-divider, #e5e7eb)' }} />
-          <XAxis type="number" hide />
+          <XAxis type="number" hide /><Legend verticalAlign="middle" wrapperStyle={{ top: 'auto', bottom: 0, fontSize: 12 }} />
           <YAxis type="category" dataKey="name" width={120} tick={{ fontSize: 12, fill: 'var(--mui-palette-text-secondary, #64748b)' }} tickLine={false} axisLine={false} />
           <ChartTooltip cursor={false} formatter={value => balanceVisible ? money(Number(value)) : '••••••'} />
           <Bar dataKey="paid" name={activeKind === 'owed' ? 'Đã trả' : 'Đã thu'} stackId="total" fill="#355E52" radius={[4, 0, 0, 4]} isAnimationActive={false} activeBar={false} />
           <Bar dataKey="remaining" name={activeKind === 'owed' ? 'Còn phải trả' : 'Còn cần thu'} stackId="total" fill="#D49A45" radius={[0, 4, 4, 0]} isAnimationActive={false} activeBar={false} />
-        </BarChart></ResponsiveContainer></Box> : <Typography variant="body2" color="text.secondary" sx={{ py: 2 }}>Chưa có khoản để thể hiện tiến độ.</Typography>}
+        </BarChart></ResponsiveContainer></ExpandableChart> : <Typography variant="body2" color="text.secondary" sx={{ py: 2 }}>Chưa có khoản để thể hiện tiến độ.</Typography>}
       </Card>
       </Box>
 

@@ -36,15 +36,13 @@ export const formatPercent = (n: number, includeSign = false): string => {
   return `${sign}${new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 }).format(rounded)}%`;
 };
 
-/** Percentage colours describe direction and magnitude consistently across the UI. */
+/** Percentage colours describe direction consistently at every magnitude. */
 export const getPercentChangeColor = (change: number, isDark = false): {
   color: string; bgColor: string; borderColor: string;
 } => {
-  const tone = change > 6 ? 'purple' : change > 0 ? 'green' : change < -6 ? 'cyan' : change < 0 ? 'red' : 'neutral';
+  const tone = change > 0 ? 'green' : change < 0 ? 'red' : 'neutral';
   const palettes = {
-    purple: { light: '#7041AD', dark: '#C7A4F4', bg: '#F1EAF9', darkBg: '#33283F', border: '#D6C2EC' },
     green: { light: '#237A45', dark: '#80DCA2', bg: '#E8F3EC', darkBg: '#23372B', border: '#BEDDC9' },
-    cyan: { light: '#087384', dark: '#75D9E6', bg: '#E4F3F6', darkBg: '#20363B', border: '#ADD5DE' },
     red: { light: '#B33444', dark: '#FF9AA5', bg: '#FBEAEB', darkBg: '#3E282D', border: '#EDC0C6' },
     neutral: { light: '#626861', dark: '#C6CEC7', bg: '#EEF1ED', darkBg: '#2C322D', border: '#D1D8D1' }
   };

@@ -1392,7 +1392,7 @@ export default function Dashboard() {
       >
         <FullscreenChartContent>
           {({ height }) => {
-            const minCashflowWidth = cashflowDataset.length > 5 ? Math.max(cashflowDataset.length * 68, 640) : '100%';
+            const minCashflowWidth = 0;
             return (
               <Box
                 sx={{
@@ -1401,8 +1401,7 @@ export default function Dashboard() {
                   minHeight: height,
                   display: 'flex',
                   flexDirection: 'column',
-                  overflowX: 'auto',
-                  overflowY: 'hidden',
+                  overflow: 'hidden',
                   WebkitOverflowScrolling: 'touch',
                   pb: 1,
                   '&::-webkit-scrollbar': { height: 6 },
@@ -1433,7 +1432,7 @@ export default function Dashboard() {
       >
         <FullscreenChartContent>
           {({ height }) => (
-            <Box sx={{ width: '100%', maxWidth: 600, mx: 'auto' }}><InteractiveDonut height={Math.min(360, Math.max(180, height * .55))} items={expenseCategories.map(item => ({ id: item.id, label: item.name, value: item.value, color: item.color }))} totalLabel="Tổng chi tiêu" visible={showBalance} /></Box>
+            <Box sx={{ width: '100%', height: '100%', minHeight: 0, mx: 'auto' }}><InteractiveDonut height={Math.min(360, Math.max(180, height * .55))} items={expenseCategories.map(item => ({ id: item.id, label: item.name, value: item.value, color: item.color }))} totalLabel="Tổng chi tiêu" visible={showBalance} /></Box>
           )}
         </FullscreenChartContent>
       </FullscreenModal>

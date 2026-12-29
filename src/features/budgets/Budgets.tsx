@@ -24,7 +24,7 @@ import {
   ToggleButton,
   Tooltip
 } from '@mui/material';
-import { Bar, BarChart, CartesianGrid, Cell, Legend, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, CartesianGrid, Cell, Legend, ResponsiveContainer, XAxis, YAxis } from 'recharts';
 
 import { useFinance } from '../../store';
 import { budgetSpent, money, monthKey, uid } from '../../lib/finance';
@@ -42,7 +42,7 @@ import {
 } from '../../components/mui/MuiInputs';
 import type { Budget } from '../../types';
 
-import { FullscreenButton, FullscreenChartContent, FullscreenModal } from '../../components/ui/FullscreenModal';
+import { FullscreenChartTooltip as ChartTooltip, FullscreenButton, FullscreenChartContent, FullscreenModal } from '../../components/ui/FullscreenModal';
 
 function BudgetTooltip({ active, payload, label }: { active?: boolean; payload?: Array<{ dataKey?: string; value?: number; color?: string; payload?: { limit?: number; spent?: number } }>; label?: string }) {
   if (!active || !payload?.length) return null;
@@ -115,12 +115,12 @@ export default function Budgets() {
   const renderLimitChart = (height: number | string) => (
     <Box className="mobile-chart-stage" sx={{ width: '100%', height, minWidth: 0 }}>
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={limitChartData} layout="vertical" margin={{ top: 4, right: 20, bottom: 4, left: 8 }}>
+        <BarChart data={limitChartData} layout="vertical" margin={{ top: 4, right: 20, bottom: 40, left: 8 }}>
           <CartesianGrid strokeDasharray="3 3" horizontal={false} />
           <XAxis type="number" tickFormatter={value => new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(Number(value))} />
           <YAxis type="category" dataKey="name" width={110} tick={{ fontSize: 11 }} />
           <ChartTooltip cursor={false} content={<BudgetTooltip />} />
-          <Legend />
+          <Legend verticalAlign="middle" wrapperStyle={{ top: 'auto', bottom: 0, fontSize: 12 }} />
           <Bar dataKey="limit" name="Hạn mức" fill="var(--chart-series-1, #9AA8A3)" radius={[5, 5, 2, 2]} maxBarSize={18} activeBar={false} />
           <Bar dataKey="spent" name="Đã chi" radius={[5, 5, 2, 2]} maxBarSize={18} activeBar={false}>
             {limitChartData.map((item, index) => <Cell key={`${item.name}-${index}`} fill={item.spent > item.limit ? 'var(--chart-expense)' : 'var(--chart-income)'} />)}
@@ -132,12 +132,12 @@ export default function Budgets() {
   const renderHistoryChart = (height: number | string) => (
     <Box className="mobile-chart-stage" sx={{ width: '100%', height, minWidth: 0 }}>
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={budgetHistory} margin={{ top: 8, right: 16, bottom: 4, left: 8 }}>
+        <BarChart data={budgetHistory} margin={{ top: 8, right: 16, bottom: 40, left: 8 }}>
           <CartesianGrid strokeDasharray="3 3" vertical={false} />
           <XAxis dataKey="label" />
           <YAxis width={66} tickFormatter={value => new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(Number(value))} />
           <ChartTooltip cursor={false} content={<BudgetTooltip />} />
-          <Legend />
+          <Legend verticalAlign="middle" wrapperStyle={{ top: 'auto', bottom: 0, fontSize: 12 }} />
           <Bar dataKey="limit" name="Hạn mức" fill="var(--chart-series-1)" radius={[5, 5, 2, 2]} maxBarSize={22} activeBar={false} />
           <Bar dataKey="spent" name="Đã chi" radius={[5, 5, 2, 2]} maxBarSize={22} activeBar={false}>
             {budgetHistory.map((item, index) => <Cell key={`${item.month}-${index}`} fill={(item.spent || 0) > (item.limit || 0) ? 'var(--chart-expense)' : 'var(--chart-income)'} />)}
@@ -718,7 +718,7 @@ export default function Budgets() {
         <FullscreenChartContent>
           {({ height }) => expandedBudgetChart === 'history'
             ? renderHistoryChart(height)
-            : renderLimitChart(Math.max(height, budgets.length * 56 + 80))}
+            : renderLimitChart(height)}
         </FullscreenChartContent>
       </FullscreenModal>
     </>

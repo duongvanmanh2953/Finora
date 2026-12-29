@@ -34,8 +34,8 @@ export function FinancialOverviewCards(props: FinancialOverviewCardsProps) {
   const mask = (value: string) => props.showBalance ? value : '••••••';
   return <section className="financial-overview" aria-label="Tổng hợp tài chính">
     <div className="net-worth-headline" style={moneyCardStyle('assets')}>
-      <div className="net-worth-heading"><Landmark size={20} aria-hidden="true" /><span>Tài sản ròng</span><InfoButton title="Tài sản ròng" content="Giá trị tài sản được tính vào tổng sau khi trừ nợ phải trả. Chế độ thận trọng loại trừ tài sản rủi ro cao và khoản bị ẩn." color="inherit" /></div>
-      <div className="net-worth-amount">{props.showBalance ? <AmountText text={money(props.netWorthSummary.headlineNetWorth)} /> : '••••••'}</div>
+      <div className="net-worth-heading"><span className="money-metric-icon"><Landmark size={20} aria-hidden="true" /></span><span>Tài sản ròng</span><InfoButton title="Tài sản ròng" content="Giá trị tài sản được tính vào tổng sau khi trừ nợ phải trả. Chế độ thận trọng loại trừ tài sản rủi ro cao và khoản bị ẩn." color="inherit" /></div>
+      <div className="net-worth-amount" style={{ color: props.netWorthSummary.headlineNetWorth > 0 ? 'var(--status-success-text)' : props.netWorthSummary.headlineNetWorth < 0 ? 'var(--status-error-text)' : undefined }}>{props.showBalance ? <AmountText text={money(props.netWorthSummary.headlineNetWorth)} /> : '••••••'}</div>
       <div className="net-worth-meta"><span>{props.accountCount} tài khoản</span><span>{props.hideRiskyAssets ? 'Chế độ thận trọng' : 'Toàn bộ tài sản'}</span></div>
       <dl className="net-worth-breakdown">
         <div><dt>Số dư tiền</dt><dd>{mask(money(props.netWorthSummary.cashBalance))}</dd></div>

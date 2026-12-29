@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Box, Checkbox, FormControl, IconButton, InputLabel, MenuItem, Select, Typography, useTheme } from '@mui/material';
-import { Maximize2 } from 'lucide-react';
+import { Alert, Box, Checkbox, FormControl, InputLabel, MenuItem, Select, Typography, useTheme } from '@mui/material';
 import ReactECharts from 'echarts-for-react';
 import { coloredChartTooltipRow, withFinoraChartDefaults } from '../../lib/chartUtils';
 import type { EChartsOption } from 'echarts';
@@ -10,7 +9,7 @@ import type { MarketCandle } from '../../server/marketData/types';
 import { money } from '../../lib/finance';
 import { useFinance } from '../../store';
 import { PrivateAmount } from '../common/PrivateAmount';
-import { FullscreenChartContent, FullscreenModal } from '../ui/FullscreenModal';
+import { FullscreenButton, FullscreenChartContent, FullscreenModal } from '../ui/FullscreenModal';
 
 type Display = 'total' | 'return';
 type HistoryPoint = { day: string; label: string; value: number; symbols: number; prices: Array<{ symbol: string; close: number }> };
@@ -138,17 +137,17 @@ export function MarketHistoryChart({ assets, transactions, startDate, endDate }:
   });
 
   return <Box sx={{ mb: 2.5, pb: 2, borderBottom: '1px solid', borderColor: 'divider' }}>
-    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: { xs: 'stretch', md: 'center' }, flexDirection: { xs: 'column', md: 'row' }, gap: 1.25, mb: 1 }}>
-      <Box sx={{ textAlign: 'center', flex: 1 }}><Typography variant="subtitle2" sx={{ fontWeight: 600 }}>Giá lịch sử & lãi/lỗ cổ phiếu</Typography><Typography variant="caption" color="text.secondary">Giá đóng cửa theo ngày từ API, gắn với giao dịch đã ghi trong Finora. Chỉ tính từ lệnh mua đầu tiên có trong sổ.</Typography></Box>
-      <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-        <FormControl size="small" sx={{ minWidth: 190 }}><InputLabel id="market-history-stocks">Mã cổ phiếu</InputLabel><Select labelId="market-history-stocks" multiple value={selectedStockIds} label="Mã cổ phiếu" renderValue={value => value.length ? `${value.length} mã` : 'Tất cả cổ phiếu'}
+    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexDirection: 'row', gap: 1.25, mb: 1 }}>
+      <Box sx={{ minWidth: 0, flex: 1 }}><Typography variant="subtitle2" sx={{ fontWeight: 600 }}>Giá lịch sử & lãi/lỗ cổ phiếu</Typography><Typography variant="caption" color="text.secondary">Giá đóng cửa theo ngày từ API, gắn với giao dịch đã ghi trong Finora. Chỉ tính từ lệnh mua đầu tiên có trong sổ.</Typography></Box>
+      <FullscreenButton title="Mở rộng biểu đồ giá lịch sử" onClick={() => setExpanded(true)} />
+    </Box>
+    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))' }, gap: 1, mb: 1.5 }}>
+        <FormControl size="small" sx={{ minWidth: 0 }}><InputLabel id="market-history-stocks">Mã cổ phiếu</InputLabel><Select labelId="market-history-stocks" multiple value={selectedStockIds} label="Mã cổ phiếu" renderValue={value => value.length ? `${value.length} mã` : 'Tất cả cổ phiếu'}
           onChange={event => { const raw = event.target.value; const value = typeof raw === 'string' ? raw.split(',') : raw as string[]; setSelectedStockIds(value.includes('__all__') ? [] : value); }}>
           <MenuItem value="__all__"><Checkbox size="small" checked={!selectedStockIds.length} />Tất cả cổ phiếu</MenuItem>
           {stocks.map(asset => <MenuItem key={asset.id} value={asset.id}><Checkbox size="small" checked={selectedStockIds.includes(asset.id)} />{asset.symbol} · {asset.name}</MenuItem>)}
         </Select></FormControl>
-        <FormControl size="small" sx={{ minWidth: 165 }}><InputLabel id="market-history-display">Hiển thị</InputLabel><Select labelId="market-history-display" value={display} label="Hiển thị" onChange={event => setDisplay(event.target.value as Display)}><MenuItem value="total">Lãi/lỗ tích lũy</MenuItem><MenuItem value="return">Tỷ suất trên vốn mua</MenuItem></Select></FormControl>
-        <IconButton aria-label="Mở rộng biểu đồ giá lịch sử" title="Mở rộng biểu đồ" onClick={() => setExpanded(true)} size="small"><Maximize2 size={17} /></IconButton>
-      </Box>
+        <FormControl size="small" sx={{ minWidth: 0 }}><InputLabel id="market-history-display">Hiển thị</InputLabel><Select labelId="market-history-display" value={display} label="Hiển thị" onChange={event => setDisplay(event.target.value as Display)}><MenuItem value="total">Lãi/lỗ tích lũy</MenuItem><MenuItem value="return">Tỷ suất trên vốn mua</MenuItem></Select></FormControl>
     </Box>
     {stocks.length === 0 ? <Alert severity="info">Danh mục chưa có cổ phiếu niêm yết.</Alert> : loading ? <Alert severity="info">Đang tải giá đóng cửa theo ngày… API tự dừng sau 15 giây nếu không phản hồi.</Alert> : points.length < 2 ? <Alert severity="warning">{error || 'Chưa có đủ dữ liệu giá và giao dịch mua để dựng lịch sử.'} Kiểm tra mã chứng khoán và sổ giao dịch; biểu đồ snapshot bên dưới vẫn dùng giá bạn nhập/đồng bộ.</Alert> : <>
       {error && <Alert severity="warning" sx={{ mb: 1 }}>{error} Các mã thiếu giá bị loại khỏi từng mốc; dùng giá nhập thủ công trong vị thế làm fallback cho giá hiện tại.</Alert>}
@@ -157,7 +156,7 @@ export function MarketHistoryChart({ assets, transactions, startDate, endDate }:
       <Typography variant="caption" sx={{ display: 'block', textAlign: 'center', color: points.at(-1)!.value >= 0 ? '#27845B' : '#D64B4B', fontWeight: 600, mt: 0.5 }}>Mốc mới nhất: {display === 'total' ? <PrivateAmount>{money(points.at(-1)!.value)}</PrivateAmount> : `${points.at(-1)!.value >= 0 ? '+' : ''}${points.at(-1)!.value.toFixed(2)}%`}</Typography>
     </>}
     <FullscreenModal open={expanded} onClose={() => setExpanded(false)} title="Giá lịch sử & lãi/lỗ cổ phiếu" subtitle={display === 'total' ? 'Lãi/lỗ tích lũy từ giá đóng cửa theo ngày' : 'Tỷ suất trên vốn mua đã ghi nhận'}>
-      <FullscreenChartContent>{({ height }) => loading ? <Alert severity="info">Đang tải giá đóng cửa theo ngày…</Alert> : points.length < 2 ? <Alert severity="info">{error || 'Chưa có đủ dữ liệu giá lịch sử và giao dịch.'}</Alert> : <Box sx={{ width: '100%', height, minHeight: 300, display: 'flex', flexDirection: 'column' }}><Box sx={{ width: '100%', minHeight: 0, flex: 1 }}><ReactECharts option={option} notMerge lazyUpdate style={{ height: '100%', width: '100%' }} /></Box><Typography variant="caption" color="text.secondary" sx={{ display: 'block', textAlign: 'center', pt: 1 }}>{activeStocks.length} mã · giá đóng cửa lịch sử · lãi/lỗ theo giao dịch đã ghi</Typography></Box>}</FullscreenChartContent>
+      <FullscreenChartContent>{({ height }) => loading ? <Alert severity="info">Đang tải giá đóng cửa theo ngày…</Alert> : points.length < 2 ? <Alert severity="info">{error || 'Chưa có đủ dữ liệu giá lịch sử và giao dịch.'}</Alert> : <Box sx={{ width: '100%', height, minHeight: 0, display: 'flex', flexDirection: 'column' }}><Box sx={{ width: '100%', minHeight: 0, flex: 1 }}><ReactECharts option={option} notMerge lazyUpdate style={{ height: '100%', width: '100%' }} /></Box><Typography variant="caption" color="text.secondary" sx={{ display: 'block', textAlign: 'center', pt: 1 }}>{activeStocks.length} mã · giá đóng cửa lịch sử · lãi/lỗ theo giao dịch đã ghi</Typography></Box>}</FullscreenChartContent>
     </FullscreenModal>
   </Box>;
 }

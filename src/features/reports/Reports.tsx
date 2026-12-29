@@ -269,7 +269,7 @@ export default function Reports() {
     const renderedHeight = unifiedTrend.length ? chartHeight : (isCompactViewport ? 140 : 180);
     const chartOption: EChartsOption = withFinoraChartDefaults({
       animationDuration: 250,
-      color: ['#168AAD', '#E07A1F'],
+      color: ['#237A45', '#E07A1F'],
       grid: { top: 20, right: isCompactViewport ? 28 : 42, bottom: 28, left: 12, containLabel: true },
       tooltip: {
         trigger: 'axis',
@@ -320,23 +320,23 @@ export default function Reports() {
       series: [
         { name: 'Thu nhập', type: 'bar', data: unifiedTrend.map(item => item.income), barMaxWidth: 18, itemStyle: { borderRadius: [4, 4, 4, 4] } },
         { name: 'Chi tiêu', type: 'bar', data: unifiedTrend.map(item => item.expense), barMaxWidth: 18, itemStyle: { borderRadius: [4, 4, 4, 4] } },
-        { name: 'Tăng trưởng thu nhập', type: 'line', yAxisIndex: 1, smooth: true, showSymbol: true, symbolSize: 6, connectNulls: true, data: unifiedTrend.map((item, index) => index ? (unifiedTrend[index - 1].income > 0 ? Math.round((item.income - unifiedTrend[index - 1].income) / unifiedTrend[index - 1].income * 100) : item.income > 0 ? 100 : 0) : null), lineStyle: { width: 2.5 }, itemStyle: { color: '#356B8C' } },
+        { name: 'Tăng trưởng thu nhập', type: 'line', yAxisIndex: 1, smooth: true, showSymbol: true, symbolSize: 6, connectNulls: true, data: unifiedTrend.map((item, index) => index ? (unifiedTrend[index - 1].income > 0 ? Math.round((item.income - unifiedTrend[index - 1].income) / unifiedTrend[index - 1].income * 100) : item.income > 0 ? 100 : 0) : null), lineStyle: { width: 2.5 }, itemStyle: { color: '#147A45' } },
         { name: 'Tăng trưởng chi tiêu', type: 'line', yAxisIndex: 1, smooth: true, showSymbol: true, symbolSize: 6, connectNulls: true, data: unifiedTrend.map((item, index) => index ? (unifiedTrend[index - 1].expense > 0 ? Math.round((item.expense - unifiedTrend[index - 1].expense) / unifiedTrend[index - 1].expense * 100) : item.expense > 0 ? 100 : 0) : null), lineStyle: { width: 2.5 }, itemStyle: { color: '#A84D4D' } }
       ]
     });
     return (
-      <Box sx={{ width: '100%', minWidth: 0 }}>
+      <Box sx={{ width: '100%', minWidth: 0, height: _isFullscreen ? '100%' : undefined, display: 'flex', flexDirection: 'column' }}>
         <Box className="cashflow-legend" role="group" aria-label="Chú giải biểu đồ">
           {[
-            ['#168AAD', 'Thu nhập'], ['#E07A1F', 'Chi tiêu'], ['#356B8C', 'Tăng trưởng thu nhập'], ['#A84D4D', 'Tăng trưởng chi tiêu']
+            ['#237A45', 'Thu nhập'], ['#E07A1F', 'Chi tiêu'], ['#147A45', 'Tăng trưởng thu nhập'], ['#A84D4D', 'Tăng trưởng chi tiêu']
           ].map(([color, label]) => <button type="button" className="cashflow-legend-toggle" key={label} aria-pressed={!hiddenTrendSeries.includes(label)}
             onClick={() => setHiddenTrendSeries(current => current.includes(label) ? current.filter(item => item !== label) : [...current, label])}>
             <Box component="span" sx={{ width: 9, height: 9, borderRadius: 1, bgcolor: color, flexShrink: 0 }} />
             <span>{label}</span>
           </button>)}
         </Box>
-        <Box sx={{ width: '100%', minWidth: 0, overflow: 'hidden' }}>
-        <Box sx={{ width: '100%', minWidth: 0, height: renderedHeight, minHeight: typeof renderedHeight === 'number' ? renderedHeight : 180 }}>
+        <Box sx={{ width: '100%', minWidth: 0, minHeight: 0, flex: _isFullscreen ? 1 : undefined, overflow: 'hidden' }}>
+        <Box sx={{ width: '100%', minWidth: 0, height: _isFullscreen ? '100%' : renderedHeight, minHeight: _isFullscreen ? 0 : typeof renderedHeight === 'number' ? renderedHeight : 180 }}>
           {unifiedTrend.length ? (
             <ReactECharts
               option={chartOption}

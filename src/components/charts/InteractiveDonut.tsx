@@ -1,9 +1,10 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Box, Typography } from '@mui/material';
-import { Check } from 'lucide-react';
+import { Box, IconButton, Typography } from '@mui/material';
+import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import ReactECharts from 'echarts-for-react';
 import { money } from '../../lib/finance';
 import { withFinoraChartDefaults } from '../../lib/chartUtils';
+import { useFullscreenModal } from '../ui/FullscreenModal';
 import { AmountText } from '../common/AmountText';
 
 type Item = { id: string; label: string; value: number; color?: string };
@@ -14,6 +15,13 @@ export function InteractiveDonut({ items, totalLabel, visible = true, selectedId
   items: Item[]; totalLabel: string; visible?: boolean; selectedId?: string | null;
   onSelect?: (id: string | null) => void; height?: number;
 }) {
+  const { isFullscreen, chartHeight, chartWidth } = useFullscreenModal();
+  const [legendPage, setLegendPage] = useState(0);
+  const horizontal = isFullscreen && chartWidth > chartHeight * 1.3;
+  const pageSize = isFullscreen ? Math.max(2, Math.floor((chartHeight * (horizontal ? 1 : .45) - 52) / 48) * 2) : Math.max(1, items.length);
+  const pageCount = Math.max(1, Math.ceil(items.length / pageSize));
+  const page = Math.min(legendPage, pageCount - 1);
+  const legendItems = items.slice(page * pageSize, (page + 1) * pageSize);
   const rootRef = useRef<HTMLDivElement>(null);
   const plotRef = useRef<HTMLDivElement>(null);
   const resetRef = useRef(() => {});
@@ -57,8 +65,8 @@ export function InteractiveDonut({ items, totalLabel, visible = true, selectedId
   // Keep the centre total visible even when the selected slice faces the middle.
   const tipTop = point.y < plotSize.height / 2 ? 8 : Math.max(8, plotSize.height - 116);
 
-  return <Box ref={rootRef} className="interactive-donut" onKeyDown={event => { if (event.key === 'Escape') resetRef.current(); }}>
-    <Box ref={plotRef} className="donut-plot" sx={{ position: 'relative', height: { xs: Math.max(220, Math.min(height, 320)), sm: height }, minWidth: 0 }}>
+  return <Box ref={rootRef} className={`interactive-donut ${isFullscreen ? 'donut-fullscreen' : ''}`} sx={isFullscreen ? { height: '100%', width: '100%', minHeight: 0, display: 'grid', gridTemplateColumns: horizontal ? 'minmax(0, 1fr) minmax(0, 1fr)' : 'minmax(0, 1fr)', gridTemplateRows: horizontal ? 'minmax(0, 1fr)' : 'minmax(0, 1fr) auto', gap: 1.5, alignItems: 'center' } : undefined} onKeyDown={event => { if (event.key === 'Escape') resetRef.current(); }}>
+    <Box ref={plotRef} className="donut-plot" sx={{ position: 'relative', height: isFullscreen ? '100%' : { xs: Math.max(220, Math.min(height, 320)), sm: height }, minHeight: 0, minWidth: 0 }}>
       <ReactECharts role="img" onChartReady={chart => {
         chart.getZr().on('click', (event: { target?: unknown }) => { if (!event.target) resetRef.current(); });
       }} style={{ height: '100%', width: '100%' }} option={withFinoraChartDefaults({
@@ -87,11 +95,16 @@ export function InteractiveDonut({ items, totalLabel, visible = true, selectedId
       </div>}
     </Box>
     <span className="sr-only" role="status" aria-live="polite">{active ? `${active.label}: ${visible ? money(active.value) : 'Số tiền đã ẩn'}, ${percent(active.value)}` : 'Chọn một lát biểu đồ để xem chi tiết'}</span>
-    <Box role="group" aria-label={totalLabel} className="donut-legend">
-      {items.map((item, index) => <button type="button" key={item.id} aria-pressed={selected === item.id} aria-describedby={activeId === item.id ? tooltipId : undefined} onClick={() => select(item.id)} onPointerEnter={event => { if (event.pointerType === 'mouse') setHovered(item.id); }} onPointerLeave={() => setHovered(null)} onFocus={event => { if (event.currentTarget.matches(':focus-visible')) setHovered(item.id); }} onBlur={() => setHovered(null)}>
+    <Box sx={{ minWidth: 0 }}><Box role="group" aria-label={totalLabel} className="donut-legend">
+      {legendItems.map((item, localIndex) => { const index = page * pageSize + localIndex; return <button type="button" key={item.id} aria-pressed={selected === item.id} aria-describedby={activeId === item.id ? tooltipId : undefined} onClick={() => select(item.id)} onPointerEnter={event => { if (event.pointerType === 'mouse') setHovered(item.id); }} onPointerLeave={() => setHovered(null)} onFocus={event => { if (event.currentTarget.matches(':focus-visible')) setHovered(item.id); }} onBlur={() => setHovered(null)}>
         <span className="donut-key" style={{ backgroundColor: item.color || COLORS[index % COLORS.length] }} /><span>{item.label}</span><span className="donut-legend-value">{percent(item.value)}</span>{selected === item.id && <Check size={14} aria-hidden="true" />}
-      </button>)}
+      </button>; })}
     </Box>
+    {pageCount > 1 && <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 1 }}>
+      <IconButton aria-label="Chú giải trang trước" disabled={page === 0} onClick={() => setLegendPage(page - 1)} sx={{ width: 44, height: 44 }}><ChevronLeft size={18} /></IconButton>
+      <Typography variant="caption" role="status">Chú giải {page + 1}/{pageCount}</Typography>
+      <IconButton aria-label="Chú giải trang sau" disabled={page === pageCount - 1} onClick={() => setLegendPage(page + 1)} sx={{ width: 44, height: 44 }}><ChevronRight size={18} /></IconButton>
+    </Box>}</Box>
     {!items.length && <Typography sx={{ textAlign: 'center', fontSize: 12, color: 'text.secondary' }}>Chưa có dữ liệu trong kỳ này</Typography>}
   </Box>;
 }

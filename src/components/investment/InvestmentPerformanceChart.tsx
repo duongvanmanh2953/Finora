@@ -1,12 +1,11 @@
 import { useMemo, useState } from 'react';
-import { Box, IconButton, Typography } from '@mui/material';
-import { Maximize2 } from 'lucide-react';
-import { Bar, CartesianGrid, Cell, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Box, Typography } from '@mui/material';
+import { Bar, CartesianGrid, Cell, ComposedChart, Line, ReferenceLine, ResponsiveContainer, XAxis, YAxis } from 'recharts';
 import type { InvestmentAsset } from '../../types';
 import { money } from '../../lib/finance';
 import { useFinance } from '../../store';
 import { PrivateAmount } from '../common/PrivateAmount';
-import { FullscreenChartContent, FullscreenModal } from '../ui/FullscreenModal';
+import { FullscreenChartTooltip as Tooltip, FullscreenButton, FullscreenChartContent, FullscreenModal } from '../ui/FullscreenModal';
 
 type PerformancePoint = { date: string; label: string; value: number; expected: number; unrealized: number; realized: number; income: number };
 
@@ -80,6 +79,10 @@ export function InvestmentPerformanceChart({ assets, selectedAssetIds, endDate }
     : [{ date: new Date().toISOString(), label: 'Hiện tại', value: 0, expected: 0, unrealized: 0, realized: 0, income: 0 }];
   const color = (token: string) => `var(${token})`;
   const amount = (value: number) => balanceVisible ? money(value) : '••••••';
+  const legend = <Box className="chart-legend" role="group" aria-label="Chú giải hiệu quả đầu tư">
+    {[['Lãi thực tế', 'var(--chart-income)', 'bar'], ['Lỗ thực tế', 'var(--chart-expense)', 'bar'], ['Kỳ vọng / mô phỏng', 'var(--chart-net)', 'line']].map(([label, tone, shape]) =>
+      <Box key={label} className="chart-legend-item"><Box aria-hidden="true" sx={shape === 'line' ? { width: 20, borderTop: `2px dashed ${tone}`, flexShrink: 0 } : { width: 10, height: 10, borderRadius: '2px', bgcolor: tone, flexShrink: 0 }} /><Typography variant="caption">{label}</Typography></Box>)}
+  </Box>;
   const chart = (height: number | `${number}%`) => <ResponsiveContainer width="100%" height={height}>
     <ComposedChart data={chartPoints} margin={{ top: 4, right: 4, bottom: 2, left: 0 }}>
       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={color('--chart-grid')} />
@@ -94,11 +97,11 @@ export function InvestmentPerformanceChart({ assets, selectedAssetIds, endDate }
         const rows = [
           ...(hasActual ? [
           [`${point.value >= 0 ? 'Lãi' : 'Lỗ'} tổng`, amount(point.value), point.value >= 0 ? color('--chart-income') : color('--chart-expense')],
-          ['Kỳ vọng', amount(point.expected), color('--chart-series-3')],
+          ['Kỳ vọng', amount(point.expected), color('--chart-net')],
           ['Chưa chốt', amount(point.unrealized), point.unrealized >= 0 ? color('--chart-income') : color('--chart-expense')],
           ['Đã chốt', amount(point.realized), point.realized >= 0 ? color('--chart-income') : color('--chart-expense')],
-          ['Cổ tức/lãi nhận', amount(point.income), color('--chart-series-3')]
-          ] : [['Kỳ vọng', amount(point.expected), color('--chart-series-3')]])];
+          ['Cổ tức/lãi nhận', amount(point.income), color('--chart-net')]
+          ] : [['Kỳ vọng', amount(point.expected), color('--chart-net')]])];
         return <Box sx={{ p: 1.1, minWidth: 175, bgcolor: 'background.paper', border: '1px solid var(--border-subtle)', borderRadius: 1, boxShadow: '0 8px 24px rgba(0,0,0,.16)' }}>
           <Typography variant="caption" sx={{ display: 'block', color: 'text.primary', fontWeight: 600, mb: .5 }}>{label}</Typography>
           {rows.map(([name, value, tone]) => <Box key={name} sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, py: .2 }}><Typography variant="caption" sx={{ color: 'text.secondary' }}>{name}</Typography><Typography variant="caption" sx={{ color: tone, fontWeight: 600 }}>{value}</Typography></Box>)}
@@ -107,15 +110,15 @@ export function InvestmentPerformanceChart({ assets, selectedAssetIds, endDate }
       <Bar dataKey="value" name="Kết quả thực tế" maxBarSize={24} radius={[4, 4, 1, 1]}>
         {chartPoints.map((point, index) => <Cell key={`${point.date}-${index}`} fill={point.value >= 0 ? color('--chart-income') : color('--chart-expense')} />)}
       </Bar>
-      <Line type="monotone" dataKey="expected" name="Kỳ vọng theo năm" stroke={color('--chart-series-3')} strokeWidth={2} strokeDasharray="6 4" dot={false} activeDot={{ r: 4 }} />
+      <Line type="monotone" dataKey="expected" name="Kỳ vọng theo năm" stroke={color('--chart-net')} strokeWidth={2} strokeDasharray="6 4" dot={false} activeDot={{ r: 4 }} />
     </ComposedChart>
   </ResponsiveContainer>;
 
   return <Box sx={{ mb: 1, pb: 1, borderBottom: '1px solid', borderColor: 'divider' }}>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: { xs: 'stretch', md: 'center' }, flexDirection: { xs: 'column', md: 'row' }, gap: 1, mb: 1 }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexDirection: 'row', gap: 1, mb: 1 }}>
       <Box sx={{ minWidth: 0, flex: 1 }}><Typography variant="subtitle2" sx={{ fontWeight: 600 }}>Hiệu quả đầu tư</Typography><Typography variant="caption" color="text.secondary">Kết quả đã ghi nhận và kỳ vọng theo lợi suất bạn đặt.</Typography></Box>
       <Box sx={{ display: 'flex', gap: .75, alignItems: 'center' }}>
-        <IconButton aria-label="Mở rộng biểu đồ hiệu quả đầu tư" title="Mở rộng biểu đồ" onClick={() => setExpanded(true)} size="small"><Maximize2 size={17} /></IconButton>
+        <FullscreenButton title="Mở rộng biểu đồ hiệu quả đầu tư" onClick={() => setExpanded(true)} />
       </Box>
     </Box>
     <>
@@ -124,13 +127,11 @@ export function InvestmentPerformanceChart({ assets, selectedAssetIds, endDate }
         <Typography variant="caption" color="text.secondary">{filteredAssets.length} sản phẩm · {validPoints.length ? `${validPoints.length} mốc định giá đã lưu` : 'giá trị hiện tại và vốn gốc'}{hasLegacy ? ' · bỏ qua mốc cũ chưa có dữ liệu theo sản phẩm' : ''}</Typography>
         {latest && <Typography variant="caption" sx={{ color: latest.value >= 0 ? 'var(--chart-income)' : 'var(--chart-expense)', fontWeight: 600 }}>{latest.value >= 0 ? 'Lãi' : 'Lỗ'} hiện tại: {metric === 'value' ? <PrivateAmount>{money(latest.value)}</PrivateAmount> : `${latest.value >= 0 ? '+' : ''}${latest.value.toFixed(2)}%`}</Typography>}
       </Box>
-      <Box aria-label="Chú giải biểu đồ" sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', gap: 2, mt: .75 }}>
-        {[['Kết quả thực tế', 'var(--chart-income)'], ['Kỳ vọng', 'var(--chart-series-3)']].map(([label, tone]) => <Box key={label} sx={{ display: 'flex', alignItems: 'center', gap: .65 }}><Box sx={{ width: 10, height: 10, borderRadius: .5, bgcolor: tone }} /><Typography variant="caption" color="text.secondary">{label}</Typography></Box>)}
-      </Box>
+      {legend}
       <Typography variant="caption" color="text.secondary" sx={{ display: 'block', textAlign: 'center', mt: .5 }}>Kỳ vọng dựa trên lợi suất năm bạn đã nhập và được nối qua các mốc lịch sử để so sánh; phần sau vạch “Hiện tại” là mô phỏng 12 tháng, không phải cam kết lợi nhuận.</Typography>
     </>
     <FullscreenModal open={expanded} onClose={() => setExpanded(false)} title="Hiệu quả đầu tư" subtitle="Kết quả thực tế · kỳ vọng theo thời gian · dự phóng 12 tháng">
-      <FullscreenChartContent>{({ height }) => <Box sx={{ width: '100%', height, minHeight: 300, display: 'flex', flexDirection: 'column' }}><Box sx={{ minHeight: 0, flex: 1 }}>{chart('100%')}{!actualPoints.length && <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', mt: -16, pointerEvents: 'none' }}>Chưa có dữ liệu đầu tư trong khoảng này</Typography>}</Box><Typography variant="caption" color="text.secondary" sx={{ display: 'block', textAlign: 'center', pt: 1 }}>Kết quả thực tế đến mốc định giá gần nhất · bên phải là mô phỏng 12 tháng theo lợi suất bạn nhập.</Typography></Box>}</FullscreenChartContent>
+      <FullscreenChartContent>{({ height }) => <Box sx={{ width: '100%', height, minHeight: 0, display: 'flex', flexDirection: 'column' }}><Box sx={{ minHeight: 0, flex: 1 }}>{chart('100%')}{!actualPoints.length && <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', mt: -16, pointerEvents: 'none' }}>Chưa có dữ liệu đầu tư trong khoảng này</Typography>}</Box>{legend}<Typography variant="caption" color="text.secondary" sx={{ display: 'block', textAlign: 'center', pt: 1 }}>Kết quả thực tế đến mốc định giá gần nhất · bên phải là mô phỏng 12 tháng theo lợi suất bạn nhập.</Typography></Box>}</FullscreenChartContent>
     </FullscreenModal>
   </Box>;
 }

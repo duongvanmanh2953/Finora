@@ -47,7 +47,37 @@ export function withFinoraChartDefaults<T extends EChartsOption>(option: T): T {
       normalized.legend = legends.map(legend => ({ ...legend, textStyle: { ...legend.textStyle, fontSize: 10 } }));
     }
   }
-  return normalized as T;
+  // Canvas cannot resolve CSS custom properties. Resolve nested axis, series,
+  // and legend colours before passing options to either ECharts renderer.
+  const resolve = (value: unknown): unknown => {
+    if (typeof value === 'string' && value.startsWith('var(')) {
+      const match = value.match(/^var\((--[\w-]+)(?:,\s*(.+))?\)$/);
+      return match ? chartToken(match[1], match[2] || text) : value;
+    }
+    if (Array.isArray(value)) return value.map(resolve);
+    if (value && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype) {
+      return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, resolve(entry)]));
+    }
+    return value;
+  };
+  if (option.legend) {
+    const legends = Array.isArray(normalized.legend) ? normalized.legend : [normalized.legend!];
+    normalized.legend = legends.map(legend => ({
+      type: 'scroll', pageTextStyle: { color: text }, pageIconColor: text,
+      ...legend, textStyle: { color: text, ...legend.textStyle }
+    }));
+  }
+  if (option.series) {
+    const series = Array.isArray(option.series) ? option.series : [option.series];
+    normalized.series = series.map(series => {
+      // A line's legend marker and tooltip must match the plotted line.
+      if (series.type === 'line' && series.lineStyle?.color && !series.itemStyle?.color) {
+        return { ...series, itemStyle: { ...series.itemStyle, color: series.lineStyle.color } };
+      }
+      return series;
+    });
+  }
+  return resolve(normalized) as T;
 }
 
 /** Build a chart tooltip row with its series color applied to both label and value. */

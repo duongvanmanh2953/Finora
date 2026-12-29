@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { InfoButton } from '../../components/common/InfoButton';
 import { PrivateAmount } from '../../components/common/PrivateAmount';
 import { addMonths, differenceInCalendarMonths, format, parseISO } from 'date-fns';
 import { Plus, Pencil, Trash2, History, LayoutGrid, List, RotateCw } from 'lucide-react';
@@ -28,7 +29,7 @@ import {
   Tooltip,
   TextField
 } from '@mui/material';
-import { CartesianGrid, Line, LineChart, Bar, BarChart, Legend, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from 'recharts';
+import { CartesianGrid, ComposedChart, Line, Bar, BarChart, Legend, ResponsiveContainer, XAxis, YAxis } from 'recharts';
 
 import { useFinance } from '../../store';
 import { balance, dateLabel, goalSaved, money, uid, todayKey } from '../../lib/finance';
@@ -46,7 +47,7 @@ import {
 import { FundLogoBadge } from '../../lib/brandBadges';
 import type { SavingsGoal, Transaction } from '../../types';
 import { calculateDepositLotInterest } from '../../lib/investmentCalculator';
-import { FullscreenChartToggle } from '../../components/ui/FullscreenModal';
+import { FullscreenChartTooltip as ChartTooltip, FullscreenModal } from '../../components/ui/FullscreenModal';
 
 export default function Savings() {
   const data = useFinance(s => s.data)!;
@@ -57,6 +58,7 @@ export default function Savings() {
   const load = useFinance(s => s.load);
   const openPricing = useFinance(s => s.openPricing);
   const [refreshing, setRefreshing] = useState(false);
+  const [savingsChart, setSavingsChart] = useState('contribution');
   const [savingsInsight, setSavingsInsight] = useState<'saved' | 'target' | null>(null);
   const [insightPeriod, setInsightPeriod] = useState<'week' | 'month' | 'year'>('month');
   const [hiddenGoalProgressSeries, setHiddenGoalProgressSeries] = useState<string[]>([]);
@@ -553,62 +555,58 @@ export default function Savings() {
         <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.25 }}>“Đúng nhịp” dựa trên số tiền góp gần đây hoặc kế hoạch góp đã cài; dự báo là phép tính tuyến tính, không tính lãi dự kiến và không đảm bảo kết quả.</Typography>
       </Card>}
 
-      <Dialog open={Boolean(savingsInsight)} onClose={() => setSavingsInsight(null)} fullWidth maxWidth="md">
-        <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
-          <Box><Typography variant="subtitle1" sx={{ fontWeight: 700 }}>{savingsInsight === 'saved' ? 'Tiền đã góp theo thời gian' : 'Tiến độ các mục tiêu tiết kiệm'}</Typography><Typography variant="caption" color="text.secondary">{savingsInsight === 'saved' ? 'Tổng hợp từ các lần góp đã ghi nhận' : 'So sánh số đã tích lũy với mục tiêu từng khoản'}</Typography></Box>
-          {savingsInsight === 'saved' && <Box sx={{ width: 160 }}><MuiSelect label="Gộp dữ liệu" value={insightPeriod} onChange={value => setInsightPeriod(value as 'week' | 'month' | 'year')} options={[
-            { value: 'week', label: 'Theo tuần' }, { value: 'month', label: 'Theo tháng' }, { value: 'year', label: 'Theo năm' }
-          ]} /></Box>}
-        </DialogTitle>
-        <DialogContent dividers>
-          {savingsInsight === 'target' ? (data.goals.length ? <Box>
+      <FullscreenModal open={Boolean(savingsInsight)} onClose={() => setSavingsInsight(null)} title={savingsInsight === 'saved' ? 'Tiền đã góp theo thời gian' : 'Tiến độ các mục tiêu tiết kiệm'}>
+        <Box sx={{ height: '100%', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
+          {savingsInsight === 'saved' && <>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr) auto', alignItems: 'center', gap: 1, flexShrink: 0 }}>
+              <MuiSelect label="Biểu đồ" value={savingsChart} onChange={setSavingsChart} options={[
+                { value: 'contribution', label: 'Số tiền góp mỗi kỳ' }, { value: 'cumulative', label: 'Tổng tiền tích lũy' },
+                { value: 'maturity', label: 'Lãi khi đáo hạn' }, { value: 'projection', label: 'Tăng trưởng dự kiến' },
+                { value: 'interest', label: 'Lãi thực nhận và ước tính' }
+              ]} />
+              <MuiSelect label="Gộp dữ liệu" value={insightPeriod} onChange={value => setInsightPeriod(value as 'week' | 'month' | 'year')} options={[
+                { value: 'week', label: 'Theo tuần' }, { value: 'month', label: 'Theo tháng' }, { value: 'year', label: 'Theo năm' }
+              ]} />
+              <InfoButton title="Cách tính lãi tiết kiệm" content="Lãi dự kiến chưa gồm thuế, phí; lịch góp tương lai là kế hoạch. Lãi thực nhận lấy từ số tiền ngân hàng đã trả bạn nhập." />
+            </Box>
+            <Box sx={{ flex: 1, minHeight: 0, minWidth: 0 }}>
+              {(savingsChart === 'interest' ? recordedInterestByGoal.length : savingsChart === 'maturity' ? maturitySeries.length : savingsChart === 'projection' ? savingsProjection.length : contributionSeries.length) ?
+                <ResponsiveContainer width="100%" height="100%">
+                  <ComposedChart data={(savingsChart === 'interest' ? recordedInterestByGoal : savingsChart === 'maturity' ? maturitySeries : savingsChart === 'projection' ? savingsProjection : contributionSeries) as Array<Record<string, string | number>>} margin={{ top: 8, right: 12, bottom: 44, left: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                    <XAxis dataKey={savingsChart === 'interest' ? 'name' : 'label'} minTickGap={24} tick={{ fill: 'var(--text-secondary)', fontSize: 11 }} />
+                    <YAxis width={64} tick={{ fill: 'var(--text-secondary)', fontSize: 11 }} tickFormatter={value => balanceVisible ? new Intl.NumberFormat('vi-VN', { notation: 'compact' }).format(value) : '•••'} />
+                    <ChartTooltip cursor={false} formatter={value => balanceVisible ? money(Number(value)) : '••••••'} />
+                    {/* Reserve legend space in the margin; rotated DOM bounds swap width and height. */}
+                    <Legend verticalAlign="middle" wrapperStyle={{ top: 'auto', bottom: 0, fontSize: 12 }} />
+                    {savingsChart === 'contribution' && <Bar dataKey="contributed" name="Đã góp" fill="var(--chart-income)" radius={[4, 4, 0, 0]} maxBarSize={24} />}
+                    {savingsChart === 'cumulative' && <Line dataKey="cumulative" name="Tổng đã góp" stroke="var(--chart-income)" strokeWidth={2} dot={false} />}
+                    {savingsChart === 'maturity' && <Bar dataKey="interest" name="Lãi ước tính khi đáo hạn" fill="var(--chart-series-4)" radius={[4, 4, 0, 0]} maxBarSize={24} />}
+                    {savingsChart === 'projection' && <><Line dataKey="principal" name="Vốn đã góp + kế hoạch góp" stroke="var(--chart-net)" strokeWidth={2} dot={false} /><Line type="stepAfter" dataKey="maturedValue" name="Vốn + lãi thực nhận và ước tính" stroke="var(--chart-income)" strokeWidth={2} dot={false} /></>}
+                    {savingsChart === 'interest' && <><Bar dataKey="expected" name="Ước tính" fill="var(--chart-net)" maxBarSize={24} /><Bar dataKey="actual" name="Thực nhận" fill="var(--chart-income)" maxBarSize={24} /></>}
+                  </ComposedChart>
+                </ResponsiveContainer> : <Alert severity="info">Chưa có dữ liệu cho biểu đồ này. Chọn biểu đồ khác hoặc ghi nhận khoản góp và lãi thực nhận.</Alert>}
+            </Box>
+          </>}
+          {savingsInsight === 'target' ? (data.goals.length ? <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
             <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>Tỷ lệ hoàn thành từng mục tiêu</Typography>
             <Typography variant="caption" color="text.secondary">Thanh thể hiện phần trăm mục tiêu đã tích lũy; mục tiêu vượt đích được giới hạn ở 100%.</Typography>
-            <Box role="img" aria-label="Biểu đồ thanh ngang tiến độ hoàn thành từng mục tiêu tiết kiệm" sx={{ width: '100%', height: Math.max(220, data.goals.length * 48), mt: 1 }}>
+            <Box role="img" aria-label="Biểu đồ thanh ngang tiến độ hoàn thành từng mục tiêu tiết kiệm" sx={{ width: '100%', height: '100%', flex: 1, minHeight: 0, mt: 1 }}>
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={data.goals.map(goal => { const progress = goal.target > 0 ? Math.min(100, goalSaved(goal) / goal.target * 100) : 0; return { name: goal.name, completed: progress, remaining: 100 - progress }; })} layout="vertical" margin={{ top: 4, right: 20, bottom: 4, left: 8 }}>
+                <BarChart data={data.goals.map(goal => { const progress = goal.target > 0 ? Math.min(100, goalSaved(goal) / goal.target * 100) : 0; return { name: goal.name, completed: progress, remaining: 100 - progress }; })} layout="vertical" margin={{ top: 4, right: 20, bottom: 40, left: 8 }}>
                   <CartesianGrid strokeDasharray="3 3" horizontal={false} />
                   <XAxis type="number" domain={[0, 100]} tickFormatter={value => `${value}%`} />
                   <YAxis type="category" dataKey="name" width={110} tick={{ fontSize: 11 }} />
                   <ChartTooltip cursor={false} formatter={(value, name) => [`${Number(value).toFixed(1)}%`, name === 'completed' ? 'Đã hoàn thành' : 'Còn thiếu']} />
-                  <Legend formatter={value => value === 'completed' ? 'Đã hoàn thành' : 'Còn thiếu'} onClick={entry => { const key = String(entry.dataKey || ''); if (key) setHiddenGoalProgressSeries(current => current.includes(key) ? current.filter(item => item !== key) : [...current, key]); }} wrapperStyle={{ cursor: 'pointer', fontSize: 12 }} />
+                  <Legend verticalAlign="middle" formatter={value => value === 'completed' ? 'Đã hoàn thành' : 'Còn thiếu'} onClick={entry => { const key = String(entry.dataKey || ''); if (key) setHiddenGoalProgressSeries(current => current.includes(key) ? current.filter(item => item !== key) : [...current, key]); }} wrapperStyle={{ top: 'auto', bottom: 0, cursor: 'pointer', fontSize: 12 }} />
                   {!hiddenGoalProgressSeries.includes('completed') && <Bar dataKey="completed" name="completed" stackId="progress" fill="var(--chart-income)" radius={[5, 5, 2, 2]} maxBarSize={20} />}
                   {!hiddenGoalProgressSeries.includes('remaining') && <Bar dataKey="remaining" name="remaining" stackId="progress" fill="#DCE5E1" radius={[5, 5, 2, 2]} maxBarSize={20} />}
                 </BarChart>
               </ResponsiveContainer>
             </Box>
-          </Box> : <Alert severity="info">Tạo mục tiêu tiết kiệm để xem tiến độ tại đây.</Alert>) : contributionSeries.length === 0 && maturitySeries.length === 0 ? <Alert severity="info">Chưa có lần góp hoặc kỳ đáo hạn nào trong khoảng này. Khi ghi nhận đóng góp, biểu đồ sẽ theo dõi số tiền từng kỳ và tổng tích lũy.</Alert> : <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2 }}>
-            <Box className="mobile-chart-stage" id="savings-contribution-chart" sx={{ minWidth: 0, height: 280 }}><Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>Số tiền góp mỗi kỳ</Typography><FullscreenChartToggle targetId="savings-contribution-chart" /></Box><ResponsiveContainer width="100%" height="100%"><BarChart data={contributionSeries} margin={{ top: 8, right: 12, bottom: 4, left: 8 }}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="label" minTickGap={20} /><YAxis width={70} tickFormatter={value => new Intl.NumberFormat('vi-VN', { notation: 'compact' }).format(value)} /><ChartTooltip cursor={false} formatter={value => money(Number(value))} /><Bar dataKey="contributed" name="Đã góp" fill="var(--chart-income)" radius={[5, 5, 2, 2]} maxBarSize={20} /></BarChart></ResponsiveContainer></Box>
-            <Box className="mobile-chart-stage" id="savings-cumulative-chart" sx={{ minWidth: 0, height: 280 }}><Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>Tổng tiền tích lũy từ các lần góp</Typography><FullscreenChartToggle targetId="savings-cumulative-chart" /></Box><ResponsiveContainer width="100%" height="100%"><LineChart data={contributionSeries} margin={{ top: 8, right: 12, bottom: 4, left: 8 }}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="label" minTickGap={20} /><YAxis width={70} tickFormatter={value => new Intl.NumberFormat('vi-VN', { notation: 'compact' }).format(value)} /><ChartTooltip cursor={false} formatter={value => money(Number(value))} /><Line type="monotone" dataKey="cumulative" name="Tổng đã góp" stroke="#355E52" strokeWidth={2} dot={false} activeDot={{ r: 4, strokeWidth: 2 }} /></LineChart></ResponsiveContainer></Box>
-            <Box className="mobile-chart-stage" id="savings-maturity-chart" sx={{ minWidth: 0, height: 280 }}><Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>Lãi dự kiến theo tháng đáo hạn của từng khoản gửi</Typography><FullscreenChartToggle targetId="savings-maturity-chart" /></Box>{maturitySeries.length ? <ResponsiveContainer width="100%" height="100%"><BarChart data={maturitySeries} margin={{ top: 8, right: 12, bottom: 4, left: 8 }}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="label" minTickGap={20} /><YAxis width={70} tickFormatter={value => new Intl.NumberFormat('vi-VN', { notation: 'compact' }).format(value)} /><ChartTooltip cursor={false} formatter={value => money(Number(value))} /><Bar dataKey="interest" name="Lãi ước tính khi đáo hạn" fill="var(--chart-series-4)" radius={[5, 5, 2, 2]} maxBarSize={20} /></BarChart></ResponsiveContainer> : <Alert severity="info">Chưa khai báo lãi suất và kỳ hạn cho các khoản góp.</Alert>}</Box>
-          </Box>}
-          {savingsInsight === 'saved' && <Box sx={{ mt: 2.5, pt: 2, borderTop: '1px solid', borderColor: 'divider' }}>
-            <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}><Typography variant="subtitle2" sx={{ fontWeight: 700 }}>Tăng trưởng dự kiến của kế hoạch góp</Typography><FullscreenChartToggle targetId="savings-projection-chart" /></Box>
-            <Typography variant="caption" color="text.secondary">Bao gồm khoản góp hàng tháng đã cài và phần lãi dự kiến khi từng khoản tiền gửi đến hạn.</Typography>
-            <Box className="mobile-chart-stage" id="savings-projection-chart" sx={{ width: '100%', height: 280, mt: 1 }}><ResponsiveContainer width="100%" height="100%"><LineChart data={savingsProjection} margin={{ top: 8, right: 12, bottom: 4, left: 8 }}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="label" interval={5} /><YAxis width={76} tickFormatter={value => new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(value)} /><ChartTooltip cursor={false} formatter={value => money(Number(value))} /><Line type="monotone" dataKey="principal" name="Vốn đã góp + kế hoạch góp" stroke="var(--chart-series-1)" strokeWidth={2} dot={false} /><Line type="stepAfter" dataKey="maturedValue" name="Vốn + lãi thực nhận và ước tính" stroke="var(--chart-series-4)" strokeWidth={2} dot={false} /></LineChart></ResponsiveContainer></Box>
-          </Box>}
-          {savingsInsight === 'saved' && <Box sx={{ mt: 2.5, pt: 2, borderTop: '1px solid', borderColor: 'divider' }}>
-            <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>Lãi thực nhận so với ước tính</Typography>
-            <Typography variant="caption" color="text.secondary">Chỉ gồm các khoản đã nhập lãi ngân hàng thực trả; ước tính được tính lại cho đúng các khoản đó.</Typography>
-            {recordedInterestByGoal.length ? (
-              <Box sx={{ width: '100%', height: Math.max(220, recordedInterestByGoal.length * 48), mt: 1 }}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={recordedInterestByGoal} layout="vertical" margin={{ top: 4, right: 16, bottom: 4, left: 8 }}>
-                    <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-                    <XAxis type="number" tickFormatter={value => new Intl.NumberFormat('vi-VN', { notation: 'compact' }).format(Number(value))} />
-                    <YAxis type="category" dataKey="name" width={112} tick={{ fontSize: 10 }} />
-                    <ChartTooltip cursor={false} formatter={value => money(Number(value))} />
-                    <Legend />
-                    <Bar dataKey="expected" name="Ước tính" fill="var(--chart-series-1)" radius={[5, 5, 2, 2]} maxBarSize={20} />
-                    <Bar dataKey="actual" name="Thực nhận" fill="var(--chart-income)" radius={[5, 5, 2, 2]} maxBarSize={20} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </Box>
-            ) : <Alert severity="info" sx={{ mt: 1.5 }}>Khi khoản gửi đến hạn, mở lịch sử đóng góp để nhập lãi ngân hàng thực trả. Finora không suy ra lãi đã nhận từ lãi suất dự kiến.</Alert>}
-          </Box>}
-          {savingsInsight === 'saved' && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>Lãi là ước tính lãi đơn theo số ngày giữ từng khoản tới ngày đáo hạn; chưa gồm thuế/phí và cách tính riêng của ngân hàng. Đây không phải lãi đã nhận, và lịch góp tương lai chỉ là kế hoạch.</Typography>}
-        </DialogContent>
-      </Dialog>
+          </Box> : <Alert severity="info">Tạo mục tiêu tiết kiệm để xem tiến độ tại đây.</Alert>) : null}
+        </Box>
+      </FullscreenModal>
 
       {/* View Mode Toggle Header */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, flexWrap: 'wrap', gap: 1 }}>

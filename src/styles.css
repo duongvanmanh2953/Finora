@@ -3549,3 +3549,36 @@ body .notification-popover .notification-tabs .MuiTab-root.Mui-selected {
 @media (min-width: 600px) {
   .cashflow-legend { display: flex; flex-wrap: wrap; gap: 8px 16px; }
 }
+
+/* Chart controls and financial direction share one visual vocabulary. */
+.chart-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-block-end: 8px; min-width: 0; }
+.chart-header > :first-child { min-width: 0; }
+.chart-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; padding-block: 8px; flex-shrink: 0; }
+.chart-legend-item { display: inline-flex; align-items: center; gap: 6px; color: var(--text-secondary); }
+.money-metric-icon { background: var(--metric-icon-bg, var(--bg-surface)); color: var(--metric-accent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--metric-accent) 22%, transparent) inset; }
+.money-metric[data-tone] .money-metric-value[data-direction="positive"] { color: var(--status-success-text); }
+.money-metric[data-tone] .money-metric-value[data-direction="negative"] { color: var(--status-error-text); }
+/* Keep the plot flexible; its legend takes space within the measured viewport. */
+.fullscreen-chart-content > * { flex-shrink: 1; min-height: 0; }
+.fullscreen-chart-content .cashflow-legend { flex-shrink: 0; padding-block: 0 8px; }
+.fullscreen-chart-content .cashflow-legend-toggle { display: flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 8px; background: transparent; border: 0; color: var(--text-secondary); text-align: start; font: inherit; font-size: 12px; cursor: pointer; }
+.fullscreen-chart-content .cashflow-legend-toggle > span:first-child { flex-shrink: 0; }
+@media (max-width: 900px) {
+  .mobile-bottom-bar { height: calc(72px + env(safe-area-inset-bottom, 0px)); gap: 4px; padding-inline: max(8px, env(safe-area-inset-left, 0px)) max(8px, env(safe-area-inset-right, 0px)); }
+  .mobile-bottom-bar .mobile-bottom-item { height: 56px; min-width: 0; gap: 4px; border-radius: 12px !important; color: var(--text-secondary); }
+  .mobile-bottom-bar .mobile-bottom-item > svg { padding: 4px 12px; border-radius: 10px; transform: none; }
+  .mobile-bottom-bar .mobile-bottom-item.active { background: var(--brand-primary-soft); color: var(--text-primary); }
+  .mobile-bottom-bar .mobile-bottom-item.active > svg { background: var(--brand-primary); color: var(--bg-surface); transform: none; stroke-width: 2.25; }
+  .mobile-bottom-bar .mobile-bottom-item.active > span { font-weight: 700; }
+  .mobile-bottom-bar .mobile-bottom-add-btn { margin-inline: 4px; width: 48px; height: 48px; min-width: 48px; border-radius: 14px !important; }
+  .content { padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px)); padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px)); }
+  .MuiDialog-paper .MuiDialogContent-root:not(.fullscreen-chart-content) { padding-inline: 20px; }
+  .MuiDialogContent-root .MuiInputBase-input { font-size: 16px; }
+  .money-metric { padding: 16px; }
+}
+.finora-fullscreen-dialog .fullscreen-chart-content { overflow: hidden !important; }
+.donut-fullscreen .donut-legend { margin: 0; }
+.donut-fullscreen .donut-legend button { padding: 4px 8px; }
+.donut-fullscreen .donut-legend button > span:nth-child(2) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+:is(.light, .dark) .main .card.stat .stat-value.positive { color: var(--status-success-text); }
+:is(.light, .dark) .main .card.stat .stat-value.negative { color: var(--status-error-text); }

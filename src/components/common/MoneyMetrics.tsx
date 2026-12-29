@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { ArrowDownLeft, ArrowUpRight, ChartNoAxesCombined, ChartPie, HandCoins, Landmark, PiggyBank } from 'lucide-react';
+import { CircleArrowDown, CircleArrowUp, ChartNoAxesCombined, ChartPie, HandCoins, Landmark, PiggyBank } from 'lucide-react';
 import { money, formatPercent } from '../../lib/finance';
 import { PrivateAmount } from './PrivateAmount';
 import { TrendBadge } from './TrendBadge';
@@ -17,7 +17,7 @@ export type MoneyMetric = {
   progressLabel?: string;
 };
 
-const metricIcons = { assets: Landmark, income: ArrowDownLeft, expense: ArrowUpRight, cashflow: ChartNoAxesCombined, savings: PiggyBank, budget: ChartPie, debt: HandCoins };
+const metricIcons = { assets: Landmark, income: CircleArrowDown, expense: CircleArrowUp, cashflow: ChartNoAxesCombined, savings: PiggyBank, budget: ChartPie, debt: HandCoins };
 
 export function moneyCardStyle(tone: NonNullable<MoneyMetric['tone']>): CSSProperties {
   return {
@@ -41,7 +41,7 @@ export function MoneyMetrics({ items, className = '', compact = false }: { items
           <span>{item.label}</span>
           {item.info && <InfoButton title={item.label} content={item.info} />}
         </dt>
-        <dd className="money-metric-value">
+        <dd className="money-metric-value" data-direction={item.format !== 'count' && (item.tone === 'income' || item.tone === 'cashflow' || item.tone === 'savings' || item.tone === 'assets' || item.format === 'percent') ? item.value > 0 ? 'positive' : item.value < 0 ? 'negative' : undefined : undefined}>
           {item.format === 'percent' ? formatPercent(item.value) : item.format === 'count' ? item.value.toLocaleString('vi-VN') : <PrivateAmount>{money(item.value)}</PrivateAmount>}
         </dd>
         {progress !== undefined && <dd className="money-metric-progress-block">

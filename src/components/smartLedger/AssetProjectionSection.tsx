@@ -66,7 +66,7 @@ export function AssetProjectionSection({
   }));
 
   const renderProjectionChart = (width: number | `${number}%` = '100%', height: number | `${number}%` = 280) => (
-    <Box sx={{ width: '100%', height: height, minHeight: typeof height === 'number' ? height : 300, minWidth: 0, overflow: 'hidden' }}>
+    <Box sx={{ width: '100%', height: height, minHeight: 0, minWidth: 0, overflow: 'hidden' }}>
       <ReactECharts
         style={{ width, height }}
         notMerge
@@ -104,7 +104,7 @@ export function AssetProjectionSection({
           },
           legend: {
             bottom: 0,
-            type: 'plain',
+            type: 'scroll',
             textStyle: { color: 'var(--text-secondary)', fontSize: 10 },
             data: ['Vốn tự tích lũy', 'Kịch bản Thận trọng', `Kịch bản Cơ sở (${expectedRate}%)`, 'Kịch bản Tích cực', 'Sức mua sau lạm phát']
           },

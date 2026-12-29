@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Box, Button, ButtonBase, Card, Chip, Dialog, DialogContent, DialogTitle, IconButton, InputAdornment, LinearProgress, Paper, TextField, Typography } from '@mui/material';
-import { ChartNoAxesCombined, Maximize2, Save, Scale, X } from 'lucide-react';
+import { Alert, Box, Button, ButtonBase, Card, Chip, InputAdornment, LinearProgress, Paper, TextField, Typography } from '@mui/material';
+import { ChartNoAxesCombined, Save, Scale } from 'lucide-react';
 import { useFinance } from '../../store';
 import { money } from '../../lib/finance';
 import { PrivateAmount } from '../common/PrivateAmount';
 import type { AssetClass, InvestmentAsset, InvestmentTransaction } from '../../types';
 import { CHART_PERIOD_OPTIONS, type ChartPeriod } from '../charts/ChartPeriodFilter';
-import { FullscreenModal, FullscreenChartContent } from '../ui/FullscreenModal';
+import { FullscreenButton, FullscreenModal, FullscreenChartContent } from '../ui/FullscreenModal';
 import { InteractiveDonut } from '../charts/InteractiveDonut';
 import ReactECharts from 'echarts-for-react';
 import { coloredChartTooltipRow, withFinoraChartDefaults } from '../../lib/chartUtils';
@@ -140,7 +140,6 @@ export function InvestmentAllocationPanel({ assets, transactions, startDate, end
   const [selectedAllocationId, setSelectedAllocationId] = useState<string | null>(null);
   const [projectionExpanded, setProjectionExpanded] = useState(false);
   const [allocationPieOpen, setAllocationPieOpen] = useState(false);
-  const [allocationPieWidth, setAllocationPieWidth] = useState(() => Math.max(260, Math.min(520, window.innerWidth - 64)));
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   useEffect(() => {
@@ -161,12 +160,6 @@ export function InvestmentAllocationPanel({ assets, transactions, startDate, end
   const realized = periodTransactions.reduce((sum, transaction) => sum + (transaction.realizedPnL || 0), 0);
   const dividends = periodTransactions.filter(transaction => transaction.type === 'DIVIDEND_CASH' || transaction.type === 'BOND_COUPON').reduce((sum, transaction) => sum + transaction.totalAmount, 0);
   const fees = periodTransactions.reduce((sum, transaction) => sum + transaction.fee + transaction.tax, 0);
-  useEffect(() => {
-    const resize = () => setAllocationPieWidth(Math.max(260, Math.min(520, window.innerWidth - 64)));
-    resize();
-    window.addEventListener('resize', resize);
-    return () => window.removeEventListener('resize', resize);
-  }, []);
   const allSnapshots = (data?.investmentSnapshots || [])
     .filter(point => point.capturedAt.slice(0, 10) >= startDate && point.capturedAt.slice(0, 10) <= endDate)
     .map(point => {
@@ -392,13 +385,13 @@ export function InvestmentAllocationPanel({ assets, transactions, startDate, end
         <MarketHistoryChart assets={visibleAssets} transactions={visibleTransactions} startDate={startDate} endDate={endDate} />
       </Paper>
       <Paper variant="outlined" sx={{ mb: 3, mt: 1, p: { xs: 2, sm: 2.5 }, borderRadius: 2 }}>
-        <Box sx={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 1.5, flexWrap: 'wrap', mb: 1 }}>
-          <Box>
+        <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1.5, mb: 1 }}>
+          <Box sx={{ minWidth: 0, flex: 1 }}>
             <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>Dự phóng tăng trưởng từ hiện tại</Typography>
             <Typography variant="caption" color="text.secondary">Mô phỏng riêng 12 tháng tới từ giá trị hiện tại và lịch góp định kỳ; kết quả lịch sử và kỳ vọng so với thực tế nằm ở biểu đồ Hiệu quả đầu tư phía trên.</Typography>
           </Box>
           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-            <IconButton aria-label="Mở rộng biểu đồ tăng trưởng tài sản và mô phỏng" title="Mở rộng biểu đồ" onClick={() => setProjectionExpanded(true)} size="small"><Maximize2 size={17} /></IconButton>
+            <FullscreenButton title="Mở rộng biểu đồ tăng trưởng tài sản và mô phỏng" onClick={() => setProjectionExpanded(true)} />
           </Box>
         </Box>
         <Box component="figure" aria-label={`Biểu đồ dự phóng vốn gốc và lãi/lỗ kỳ vọng trong ${projectionPeriodLabel}`} sx={{ m: 0, width: '100%' }}>
@@ -417,8 +410,8 @@ export function InvestmentAllocationPanel({ assets, transactions, startDate, end
       ) : (
         <>
           <Paper variant="outlined" sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'minmax(300px, 0.9fr) minmax(0, 1.1fr)' }, alignItems: 'stretch', gap: 2, mb: 2, p: { xs: 1.5, sm: 2 }, borderRadius: 2 }}>
-          <Box component="figure" aria-label={`Biểu đồ cơ cấu danh mục, tổng giá trị ${money(totalValue)}`} sx={{ m: 0, display: 'flex', justifyContent: 'center', py: 1, position: 'relative', minWidth: 0, overflow: 'hidden' }}>
-              <IconButton aria-label="Phóng to biểu đồ cơ cấu danh mục" onClick={() => setAllocationPieOpen(true)} size="small" sx={{ position: 'absolute', right: 0, top: 0, zIndex: 1 }}><Maximize2 size={16} /></IconButton>
+          <Box component="figure" aria-label={`Biểu đồ cơ cấu danh mục, tổng giá trị ${money(totalValue)}`} sx={{ m: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', py: 1, position: 'relative', minWidth: 0, overflow: 'hidden' }}>
+              <Box className="chart-header"><Typography variant="subtitle2" sx={{ fontWeight: 600 }}>Cơ cấu danh mục</Typography><FullscreenButton title="Phóng to biểu đồ cơ cấu danh mục" onClick={() => setAllocationPieOpen(true)} /></Box>
               <Box sx={{ width: '100%' }}><InteractiveDonut items={allocationItems.map((item, index) => ({ ...item, color: CHART_COLORS[index % CHART_COLORS.length] }))} totalLabel="Tổng danh mục" visible={balanceVisible} selectedId={selectedAllocationId} onSelect={setSelectedAllocationId} /></Box>
             </Box>
             <Box sx={{ minWidth: 0, p: { xs: 1.5, sm: 2 }, border: '1px solid', borderColor: 'divider', borderRadius: 2, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
@@ -506,15 +499,11 @@ export function InvestmentAllocationPanel({ assets, transactions, startDate, end
         </>
       )}
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>Lãi/lỗ, cổ tức, phí và thuế chỉ tổng hợp những giao dịch đã ghi vào Finora; tỷ trọng là công cụ theo dõi, không phải khuyến nghị mua bán.</Typography>
-      <Dialog open={Boolean(selectedInsight)} onClose={() => setSelectedInsight(null)} fullWidth maxWidth="lg" slotProps={{ paper: { sx: { maxHeight: 'calc(100dvh - 32px)', m: { xs: 1, sm: 2 }, width: '100%' } } }}>
-        <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
-          <Box sx={{ textAlign: 'center', flex: 1 }}><Typography variant="subtitle1" sx={{ fontWeight: 700 }}>{selectedInsight}</Typography><Typography variant="caption" color="text.secondary">Lịch sử · {CHART_PERIOD_OPTIONS.find(option => option.value === period)?.label}</Typography></Box>
-          <IconButton aria-label="Đóng biểu đồ" onClick={() => setSelectedInsight(null)}><X size={18} /></IconButton>
-        </DialogTitle>
-        <DialogContent dividers>
+      <FullscreenModal open={Boolean(selectedInsight)} onClose={() => setSelectedInsight(null)} title={selectedInsight || 'Lịch sử danh mục'} subtitle={`Lịch sử · ${CHART_PERIOD_OPTIONS.find(option => option.value === period)?.label}`}>
+        <Box sx={{ height: '100%', minHeight: 0, display: 'flex', flexDirection: 'column' }}>
           {insightHistory && historyData.length < 2 ? <Alert severity="info">Chưa có đủ mốc định giá trong giai đoạn này. Các mốc mới sẽ được ghi khi thêm vị thế hoặc đồng bộ giá.</Alert> : !insightHistory && (!insightMetric || !cashflowData.some(point => point[insightMetric] !== 0)) ? <Alert severity="info">Chưa có dữ liệu {selectedInsight?.toLocaleLowerCase('vi-VN')} trong giai đoạn đã chọn.</Alert> : (
-            <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2 }}>
-              {insightHistory ? <Box sx={{ minWidth: 0, height: { xs: 320, md: 360 } }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2, flex: 1, minHeight: 0 }}>
+              {insightHistory ? <Box sx={{ minWidth: 0, height: '100%', minHeight: 0 }}>
                 <Typography variant="body2" sx={{ fontWeight: 600, mb: 1, textAlign: 'center' }}>{selectedInsight === 'Giá trị danh mục' ? 'Giá trị danh mục so với vốn gốc' : 'Lãi/lỗ thực tế theo thời gian'}</Typography>
                 <Typography variant="caption" color="text.secondary" sx={{ display: 'block', textAlign: 'center' }}>{selectedInsight === 'Giá trị danh mục' ? 'Giá trị lấy từ snapshot đã lưu; vốn gốc là chi phí mua tích lũy ở cùng mốc.' : 'Chênh lệch giữa giá trị danh mục và vốn gốc tại từng mốc đã lưu.'}</Typography>
                 <ReactECharts notMerge lazyUpdate style={{ height: 'calc(100% - 48px)', width: '100%' }} option={withFinoraChartDefaults({
@@ -542,7 +531,7 @@ export function InvestmentAllocationPanel({ assets, transactions, startDate, end
                     { name: 'Mốc 0', type: 'line', data: historyData.map(() => 0), showSymbol: false, silent: true, lineStyle: { color: '#89938F', width: 1, type: 'dashed' } }
                   ]
                 } as EChartsOption)} />
-              </Box> : <Box sx={{ minWidth: 0, height: { xs: 320, md: 340 } }}>
+              </Box> : <Box sx={{ minWidth: 0, height: '100%', minHeight: 0 }}>
                 <Typography variant="body2" sx={{ fontWeight: 600, mb: 1, textAlign: 'center' }}>{selectedInsight}</Typography>
                 <Typography variant="caption" color="text.secondary" sx={{ display: 'block', textAlign: 'center' }}>Tổng hợp từ giao dịch đã ghi nhận trong giai đoạn đã chọn.</Typography>
                 <ReactECharts notMerge lazyUpdate style={{ height: 'calc(100% - 48px)', width: '100%' }} option={withFinoraChartDefaults({
@@ -569,17 +558,11 @@ export function InvestmentAllocationPanel({ assets, transactions, startDate, end
             </Box>
           )}
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1, textAlign: 'center' }}>Giá trị được lấy từ snapshot đã lưu; dòng tiền lấy từ sổ giao dịch. Không nội suy dữ liệu lịch sử chưa được ghi nhận.</Typography>
-        </DialogContent>
-      </Dialog>
-      <Dialog open={allocationPieOpen} onClose={() => setAllocationPieOpen(false)} fullWidth maxWidth="sm" slotProps={{ paper: { sx: { maxHeight: 'calc(100dvh - 32px)', m: 1 } } }}>
-        <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
-          <Box><Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Cơ cấu danh mục đầu tư</Typography><Typography variant="caption" color="text.secondary">Tỷ trọng theo giá trị hiện tại</Typography></Box>
-          <IconButton aria-label="Đóng biểu đồ" onClick={() => setAllocationPieOpen(false)}><X size={18} /></IconButton>
-        </DialogTitle>
-        <DialogContent dividers sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', justifyItems: 'center', alignContent: 'start', gap: .5, p: { xs: 1, sm: 2 }, overflowX: 'hidden' }}>
-          <Box sx={{ width: '100%', maxWidth: allocationPieWidth }}><InteractiveDonut items={allocationItems.map((item, index) => ({ ...item, color: CHART_COLORS[index % CHART_COLORS.length] }))} totalLabel="Tổng danh mục" visible={balanceVisible} selectedId={selectedAllocationId} onSelect={setSelectedAllocationId} /></Box>
-        </DialogContent>
-      </Dialog>
+        </Box>
+      </FullscreenModal>
+      <FullscreenModal open={allocationPieOpen} onClose={() => setAllocationPieOpen(false)} title="Cơ cấu danh mục" subtitle="Chạm vào lát hoặc chú giải để xem chi tiết">
+        <InteractiveDonut items={allocationItems.map((item, index) => ({ ...item, color: CHART_COLORS[index % CHART_COLORS.length] }))} totalLabel="Tổng danh mục" visible={balanceVisible} selectedId={selectedAllocationId} onSelect={setSelectedAllocationId} />
+      </FullscreenModal>
     </Card>
   );
 }
@@ -587,6 +570,6 @@ export function InvestmentAllocationPanel({ assets, transactions, startDate, end
 function Summary({ label, value, onClick }: { label: string; value: number; onClick: () => void }) {
   return <ButtonBase onClick={onClick} aria-label={`Mở biểu đồ: ${label}`} sx={{ p: 1.25, minWidth: 0, display: 'block', textAlign: 'left', '&:nth-of-type(2n)': { borderInlineStart: { xs: '1px solid', sm: 'none' }, borderColor: 'divider' }, '&:nth-of-type(n+3)': { borderBlockStart: { xs: '1px solid', sm: 'none' }, borderColor: 'divider' }, '&:not(:nth-of-type(5))': { borderInlineEnd: { sm: '1px solid' }, borderColor: 'divider' }, '&:hover': { bgcolor: 'action.hover' }, '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: -2 } }}>
     <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: .5 }}><Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{label}</Typography><ChartNoAxesCombined size={14} aria-hidden="true" color="var(--text-secondary)" /></Box>
-    <Typography variant="body2" sx={{ fontWeight: 600 }}>{<PrivateAmount>{money(value)}</PrivateAmount>}</Typography>
+    <Typography variant="body2" sx={{ fontWeight: 600, color: label.includes('Lãi/lỗ') ? value > 0 ? 'var(--accent-income)' : value < 0 ? 'var(--accent-expense)' : 'text.primary' : value > 0 && label.includes('Cổ tức') ? 'var(--accent-income)' : 'text.primary' }}>{<PrivateAmount>{money(value)}</PrivateAmount>}</Typography>
   </ButtonBase>;
 }

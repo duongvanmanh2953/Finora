@@ -81,21 +81,24 @@ export function Modal({
 
 export function Progress({
   value,
-  color = '#10b981'
+  color = 'var(--money-cashflow-accent)',
+  label = 'Tiến độ'
 }: {
   value: number;
   color?: string;
+  label?: string;
 }) {
   const clamped = Math.min(100, Math.max(0, value));
   return (
     <Box sx={{ width: '100%', my: 0.5 }}>
       <LinearProgress
+        aria-label={label}
         variant="determinate"
         value={clamped}
         sx={{
           height: 8,
           borderRadius: '4px',
-          bgcolor: 'action.hover',
+          bgcolor: 'var(--progress-track)',
           '& .MuiLinearProgress-bar': {
             bgcolor: color,
             borderRadius: '4px'

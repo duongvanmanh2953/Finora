@@ -414,8 +414,10 @@ export default function Dashboard() {
         <FinancialOverviewCards
           netWorthSummary={netWorthSummary}
           accountCount={data.accounts.length}
+          receivablesBalance={receivablesBalance}
           income={income}
           incomeChange={incomeChange}
+          previousIncome={prevTotals.income}
           expense={expense}
           expenseChange={expenseChange}
           avgDailyExpense={Math.round(expense / Math.max(1, new Date().getDate()))}
@@ -968,14 +970,16 @@ export default function Dashboard() {
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: 3,
-                  fontSize: 12,
+                  gap: 8,
+                  minHeight: 44,
+                  paddingInline: 8,
+                  fontSize: 13,
                   fontWeight: 600,
                   color: 'var(--brand-primary)',
                   textDecoration: 'none'
                 }}
               >
-                <span>Xem tất cả</span>
+                <span>Xem tất cả giao dịch</span>
                 <ArrowRight size={13} />
               </Link>
             </Box>
@@ -1199,7 +1203,7 @@ export default function Dashboard() {
                   variant="caption"
                   sx={{
                     fontWeight: 600,
-                    color: budgetUsagePct >= 100 ? 'var(--accent-expense)' : budgetUsagePct >= 80 ? 'var(--accent-warning)' : 'var(--accent-income)'
+                    color: budgetUsagePct >= 100 ? 'var(--money-expense-accent)' : 'var(--money-budget-accent)'
                   }}
                 >
                   {formatPercent(budgetUsagePct)}
@@ -1212,9 +1216,9 @@ export default function Dashboard() {
                 sx={{
                   height: 7,
                   borderRadius: '6px',
-                  bgcolor: 'action.hover',
+                  bgcolor: 'var(--progress-track)',
                   '& .MuiLinearProgress-bar': {
-                    bgcolor: budgetUsagePct >= 100 ? 'var(--accent-expense)' : budgetUsagePct >= 80 ? 'var(--accent-warning)' : 'var(--accent-income)',
+                    bgcolor: budgetUsagePct >= 100 ? 'var(--money-expense-accent)' : 'var(--money-budget-accent)',
                     borderRadius: '4px'
                   }
                 }}
@@ -1251,11 +1255,11 @@ export default function Dashboard() {
                         variant="determinate"
                         value={Math.min(100, pct)}
                         sx={{
-                          height: 5,
+                          height: 8,
                           borderRadius: '6px',
-                          bgcolor: 'action.hover',
+                          bgcolor: 'var(--progress-track)',
                           '& .MuiLinearProgress-bar': {
-                            bgcolor: isExceeded ? 'var(--accent-expense)' : isWarning ? 'var(--accent-warning)' : 'var(--accent-income)',
+                            bgcolor: isExceeded ? 'var(--money-expense-accent)' : isWarning ? 'var(--money-budget-accent)' : 'var(--money-cashflow-accent)',
                             borderRadius: '4px'
                           }
                         }}
@@ -1362,11 +1366,11 @@ export default function Dashboard() {
                         variant="determinate"
                         value={pct}
                         sx={{
-                          height: 4,
+                          height: 8,
                           borderRadius: '4px',
-                          bgcolor: 'action.hover',
+                          bgcolor: 'var(--progress-track)',
                           '& .MuiLinearProgress-bar': {
-                            bgcolor: pct >= 100 ? 'var(--accent-income)' : '#5479AD',
+                            bgcolor: pct >= 100 ? 'var(--money-income-accent)' : 'var(--money-assets-accent)',
                             borderRadius: '4px'
                           }
                         }}

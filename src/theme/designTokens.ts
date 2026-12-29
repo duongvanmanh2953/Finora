@@ -80,40 +80,36 @@ export const FINORA_TOKENS = {
     }
   },
 
-  // Financial overview tones: distinct tinted surfaces so each money category scans at a glance.
+  // Desaturated financial surfaces with readable accents in both themes.
   overviewCards: {
     assets: {
-      light: { bg: '#B8D9F0', border: '#83B9D9', text: '#164D70', accent: '#145B83', iconBg: '#95C7E4' },
-      dark: { bg: '#233E55', border: 'rgba(120, 190, 236, 0.5)', text: '#B8E2FC', accent: '#91D5FF', iconBg: 'rgba(145, 213, 255, 0.22)' }
+      light: { bg: '#DEE5EA', border: '#A8B8C4', text: '#243C4D', accent: '#48677E', iconBg: '#C7D4DE' },
+      dark: { bg: '#252F38', border: '#455866', text: '#E1E9EF', accent: '#98B2C6', iconBg: '#344550' },
     },
     income: {
-      // Emerald / Green tint
-      light: { bg: '#BFE8C9', border: '#87C99A', text: '#14532D', accent: '#126B3A', iconBg: '#9EDAAF' },
-      dark: { bg: '#244732', border: 'rgba(111, 211, 146, 0.48)', text: '#B8F0C8', accent: '#83E7A5', iconBg: 'rgba(131, 231, 165, 0.22)' }
+      light: { bg: '#DEE7DF', border: '#A6BCA9', text: '#293F30', accent: '#496F54', iconBg: '#C7D8CA' },
+      dark: { bg: '#28342D', border: '#465E4C', text: '#E0EAE2', accent: '#A0BDA7', iconBg: '#35483B' },
     },
     expense: {
-      // Coral / Red tint
-      light: { bg: '#F3C8CB', border: '#E29AA1', text: '#7F1D2A', accent: '#A51F32', iconBg: '#EAA3AA' },
-      dark: { bg: '#4B2A30', border: 'rgba(255, 132, 145, 0.48)', text: '#FFC0C5', accent: '#FF929B', iconBg: 'rgba(255, 146, 155, 0.22)' }
+      light: { bg: '#EBDDD9', border: '#C6AAA1', text: '#573B34', accent: '#8D5B4E', iconBg: '#DEC8C1' },
+      dark: { bg: '#382C29', border: '#665047', text: '#F0E2DD', accent: '#CAA697', iconBg: '#4C3A33' },
     },
     cashflow: {
-      light: { bg: '#B7E9E1', border: '#7FCFC2', text: '#155B51', accent: '#137668', iconBg: '#93DCCF' },
-      dark: { bg: '#1F4850', border: 'rgba(111, 218, 201, 0.48)', text: '#B4F4E9', accent: '#79E7D5', iconBg: 'rgba(121, 231, 213, 0.22)' }
+      light: { bg: '#DAE5E3', border: '#A0B9B3', text: '#29443E', accent: '#436D64', iconBg: '#C1D5D0' },
+      dark: { bg: '#25332F', border: '#425D55', text: '#DFEBE6', accent: '#9CBEB2', iconBg: '#33473F' },
     },
     savings: {
-      light: { bg: '#DCC7F3', border: '#B89BDA', text: '#503273', accent: '#68429A', iconBg: '#C9A9EA' },
-      dark: { bg: '#40304F', border: 'rgba(194, 157, 241, 0.48)', text: '#E3CCFF', accent: '#D2AEFF', iconBg: 'rgba(210, 174, 255, 0.22)' }
+      light: { bg: '#E4E0E8', border: '#B5ACBF', text: '#443B50', accent: '#6B5B7C', iconBg: '#D2CADA' },
+      dark: { bg: '#2F2C36', border: '#554D62', text: '#E9E3F0', accent: '#B9ACCA', iconBg: '#40394B' },
     },
     budget: {
-      // Amber / Yellow tint
-      light: { bg: '#F4E0A3', border: '#D6BC63', text: '#5E4710', accent: '#795B12', iconBg: '#E9CF75' },
-      dark: { bg: '#4B401F', border: 'rgba(237, 206, 105, 0.48)', text: '#F9E8A4', accent: '#F0D36D', iconBg: 'rgba(240, 211, 109, 0.22)' }
+      light: { bg: '#E9E3D5', border: '#BFB297', text: '#4F4430', accent: '#7A6743', iconBg: '#DCD1BA' },
+      dark: { bg: '#353125', border: '#62583F', text: '#EFE8D9', accent: '#C4B48D', iconBg: '#494230' },
     },
     debt: {
-      // Rose / Rose tint
-      light: { bg: '#F0C7B7', border: '#D9A28C', text: '#75342B', accent: '#A64130', iconBg: '#E6AC97' },
-      dark: { bg: '#4B3127', border: 'rgba(239, 160, 127, 0.48)', text: '#FFD0BC', accent: '#FFAF8F', iconBg: 'rgba(255, 175, 143, 0.22)' }
-    }
+      light: { bg: '#E8DFD8', border: '#C1AC9B', text: '#503E32', accent: '#80624A', iconBg: '#D9C9BB' },
+      dark: { bg: '#352E29', border: '#625143', text: '#EDE3DA', accent: '#C4AC95', iconBg: '#493C31' },
+    },
   },
 
   // Discrete stock-market palette. These are fixed stops; gauges and percentages must not interpolate between hues.

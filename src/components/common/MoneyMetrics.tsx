@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { CircleArrowDown, CircleArrowUp, ChartNoAxesCombined, ChartPie, HandCoins, Landmark, PiggyBank } from 'lucide-react';
 import { money, formatPercent } from '../../lib/finance';
 import { PrivateAmount } from './PrivateAmount';
@@ -11,6 +12,9 @@ export type MoneyMetric = {
   format?: 'money' | 'percent' | 'count';
   tone?: 'assets' | 'income' | 'expense' | 'cashflow' | 'savings' | 'budget' | 'debt';
   detail?: ReactNode;
+  rows?: { label: string; value: ReactNode }[];
+  action?: { label: string; to: string };
+  valueDirection?: 'positive' | 'negative';
   change?: number;
   info?: string;
   progress?: number;
@@ -41,9 +45,12 @@ export function MoneyMetrics({ items, className = '', compact = false }: { items
           <span>{item.label}</span>
           {item.info && <InfoButton title={item.label} content={item.info} />}
         </dt>
-        <dd className="money-metric-value" data-direction={item.format !== 'count' && (item.tone === 'income' || item.tone === 'cashflow' || item.tone === 'savings' || item.tone === 'assets' || item.format === 'percent') ? item.value > 0 ? 'positive' : item.value < 0 ? 'negative' : undefined : undefined}>
+        <dd className="money-metric-value" data-direction={item.valueDirection}>
           {item.format === 'percent' ? formatPercent(item.value) : item.format === 'count' ? item.value.toLocaleString('vi-VN') : <PrivateAmount>{money(item.value)}</PrivateAmount>}
         </dd>
+        {item.rows && <dd className="money-metric-rows"><dl>
+          {item.rows.map(row => <div key={row.label}><dt>{row.label}</dt><dd>{row.value}</dd></div>)}
+        </dl></dd>}
         {progress !== undefined && <dd className="money-metric-progress-block">
           <div className="money-metric-progress-label"><span>{item.progressLabel || 'Tiến độ'}</span><strong>{formatPercent(item.progress!)}</strong></div>
           <div className="money-metric-progress"><span role="progressbar" aria-label={item.progressLabel || item.label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} aria-valuetext={formatPercent(item.progress!)} style={{ width: `${progress}%` }} /></div>
@@ -52,6 +59,7 @@ export function MoneyMetrics({ items, className = '', compact = false }: { items
           {item.change !== undefined && <TrendBadge change={item.change} />}
           {item.detail && <span>{item.detail}</span>}
         </dd>}
+        {item.action && <dd className="money-metric-action"><Link to={item.action.to}>{item.action.label}<span aria-hidden="true">↗</span></Link></dd>}
       </div>;
     })}
   </dl>;

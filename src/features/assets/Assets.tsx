@@ -386,6 +386,8 @@ export default function Assets() {
       <Box id="tour-asset-net-worth">
         <NetWorthControlHeader
           summary={netWorthSummary}
+          receivablesBalance={receivablesBalance}
+          investmentCount={investments.length + netWorthSummary.activeCount}
           hideRiskyAssets={hideRiskyAssets}
           onToggleHideRiskyAssets={handleToggleSafeMode}
         />

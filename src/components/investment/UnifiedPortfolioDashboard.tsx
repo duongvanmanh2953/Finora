@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
+import { MoneyMetrics, moneyCardStyle } from '../common/MoneyMetrics';
 import { PrivateAmount } from '../common/PrivateAmount';
 import {
   Box,
@@ -19,9 +20,6 @@ import {
 } from '@mui/material';
 import LayoutGridRounded from '@mui/icons-material/GridViewRounded';
 import ListRounded from '@mui/icons-material/FormatListBulletedRounded';
-import TrendingUpRounded from '@mui/icons-material/TrendingUpRounded';
-import TrendingDownRounded from '@mui/icons-material/TrendingDownRounded';
-import SavingsRounded from '@mui/icons-material/SavingsRounded';
 import DeleteOutlineRounded from '@mui/icons-material/DeleteOutlineRounded';
 import EditRounded from '@mui/icons-material/EditRounded';
 
@@ -170,159 +168,24 @@ export function UnifiedPortfolioDashboard({
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
-      {/* 1. Executive NAV Summary Bento (4-column Responsive Grid via Box) */}
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' },
-          gap: 2
-        }}
-      >
-        {/* Total NAV */}
-        <Paper
-          elevation={0}
-          sx={{
-            p: 2,
-            borderRadius: '8px',
-            border: '1px solid',
-            borderColor: isDark ? 'rgba(139, 92, 246, 0.4)' : '#DDD6FE',
-            bgcolor: isDark ? 'rgba(124, 58, 237, 0.08)' : '#FAF5FF',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 0.5,
-            transition: 'all 0.2s ease',
-            '&:hover': {
-              borderColor: '#7C3AED',
-              boxShadow: '0 4px 16px rgba(124, 58, 237, 0.18)'
-            }
-          }}
-        >
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Typography variant="caption" sx={{ color: isDark ? '#C4B5FD' : '#6D28D9', fontWeight: 600, fontSize: '0.78rem', letterSpacing: '0.02em' }}>
-              TỔNG GIÁ TRỊ TÀI SẢN (NAV)
-            </Typography>
-            <Chip
-              label="Tím Trần"
-              size="small"
-              sx={{
-                height: 18,
-                fontSize: '0.65rem',
-                fontWeight: 600,
-                bgcolor: isDark ? 'rgba(139, 92, 246, 0.2)' : 'rgba(124, 58, 237, 0.12)',
-                color: isDark ? '#E9D5FF' : '#7C3AED',
-                borderRadius: '4px'
-              }}
-            />
-          </Box>
-          <Typography variant="h5" sx={{ fontWeight: 600, color: isDark ? '#FFFFFF' : '#4C1D95', letterSpacing: '-0.02em' }}>
-            {<PrivateAmount>{money(metrics.totalCurrentValue)}</PrivateAmount>}
-          </Typography>
-          <Typography variant="caption" sx={{ color: isDark ? '#A78BFA' : '#7C3AED', fontSize: '0.75rem', fontWeight: 600 }}>
-            {enrichedAssets.length} vị thế đầu tư đang sinh lời
-          </Typography>
-        </Paper>
-
-        {/* Total Invested Basis */}
-        <Paper
-          elevation={0}
-          sx={{
-            p: 2,
-            borderRadius: '6px',
-            border: '1px solid',
-            borderColor: 'divider',
-            bgcolor: 'background.paper',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 0.5
-          }}
-        >
-          <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: '0.78rem' }}>
-            TỔNG VỐN ĐẦU TƯ
-          </Typography>
-          <Typography variant="h5" sx={{ fontWeight: 600, color: 'text.primary', letterSpacing: '-0.02em' }}>
-            {<PrivateAmount>{money(metrics.totalInvested)}</PrivateAmount>}
-          </Typography>
-          <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.75rem' }}>
-            Giá vốn bình quân thực tế
-          </Typography>
-        </Paper>
-
-        {/* Total Unrealized P&L */}
-        <Paper
-          elevation={0}
-          sx={{
-            p: 2,
-            borderRadius: '6px',
-            border: '1px solid',
-            borderColor: metrics.totalPnL >= 0 ? 'rgba(16, 185, 129, 0.3)' : 'rgba(239, 68, 68, 0.3)',
-            bgcolor: metrics.totalPnL >= 0 ? 'rgba(16, 185, 129, 0.04)' : 'rgba(239, 68, 68, 0.04)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 0.5
-          }}
-        >
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: '0.78rem' }}>
-              LÃI / LỖ CHƯA CHỐT
-            </Typography>
-            {metrics.totalPnL >= 0 ? (
-              <TrendingUpRounded sx={{ fontSize: 18, color: 'var(--accent-income)' }} />
-            ) : (
-              <TrendingDownRounded sx={{ fontSize: 18, color: '#EF4444' }} />
-            )}
-          </Box>
-          <Typography
-            variant="h5"
-            sx={{
-              fontWeight: 600,
-              color: metrics.totalPnL >= 0 ? 'var(--accent-income)' : '#EF4444',
-              letterSpacing: '-0.02em'
-            }}
-          >
-            {metrics.totalPnL >= 0 ? '+' : ''}
-            {<PrivateAmount>{money(metrics.totalPnL)}</PrivateAmount>}
-          </Typography>
-          <Typography
-            variant="caption"
-            sx={{
-              color: metrics.totalPnL >= 0 ? 'var(--accent-income)' : '#EF4444',
-              fontWeight: 600,
-              fontSize: '0.75rem'
-            }}
-          >
-            {metrics.totalPnLPercent >= 0 ? '+' : ''}
-            {metrics.totalPnLPercent.toFixed(2)}% so với vốn
-          </Typography>
-        </Paper>
-
-        {/* Daily Accrued Interest (Zero-effort feature) */}
-        <Paper
-          elevation={0}
-          sx={{
-            p: 2,
-            borderRadius: '6px',
-            border: '1px solid',
-            borderColor: 'rgba(217, 119, 6, 0.3)',
-            bgcolor: 'rgba(217, 119, 6, 0.04)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 0.5
-          }}
-        >
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Typography variant="caption" sx={{ color: 'var(--accent-warning)', fontWeight: 600, fontSize: '0.78rem' }}>
-              LÃI TÍCH LŨY TỰ ĐỘNG
-            </Typography>
-            <SavingsRounded sx={{ fontSize: 18, color: 'var(--accent-warning)' }} />
-          </Box>
-          <Typography variant="h5" sx={{ fontWeight: 600, color: 'var(--accent-warning)', letterSpacing: '-0.02em' }}>
-            +{<PrivateAmount>{money(metrics.totalDailyAccrued)}</PrivateAmount>}
-          </Typography>
-          <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.75rem' }}>
-            Tiết kiệm & Trái phiếu tự sinh lãi
-          </Typography>
-        </Paper>
-      </Box>
+      <MoneyMetrics className="portfolio-money-summary" items={[
+        { label: 'Giá trị danh mục (NAV)', value: metrics.totalCurrentValue, tone: 'assets', rows: [
+          { label: 'Số mục đầu tư', value: enrichedAssets.length },
+          { label: 'Nhóm tài sản', value: new Set(enrichedAssets.map(asset => asset.assetClass)).size }
+        ], detail: 'Giá trị theo giá / NAV đang được lưu' },
+        { label: 'Tổng vốn đầu tư', value: metrics.totalInvested, tone: 'budget', rows: [
+          { label: 'Đang có lãi', value: enrichedAssets.filter(asset => asset.calculatedPnL > 0).length + ' mục' },
+          { label: 'Đang lỗ', value: enrichedAssets.filter(asset => asset.calculatedPnL < 0).length + ' mục' }
+        ], detail: 'Vốn của các mục trong danh mục này' },
+        { label: 'Lãi / lỗ tạm tính', value: metrics.totalPnL, tone: metrics.totalPnL < 0 ? 'expense' : 'income', valueDirection: metrics.totalPnL < 0 ? 'negative' : undefined, rows: [
+          { label: 'Tỷ suất trên vốn', value: metrics.totalInvested > 0 ? `${metrics.totalPnLPercent > 0 ? '+' : ''}${metrics.totalPnLPercent.toLocaleString('vi-VN', { maximumFractionDigits: 2 })}%` : 'Chưa có vốn để tính' },
+          { label: 'Trạng thái', value: metrics.totalPnL > 0 ? 'Đang có lãi' : metrics.totalPnL < 0 ? 'Đang lỗ' : 'Chưa có chênh lệch' }
+        ], detail: 'Chênh lệch giữa giá trị hiện tại và vốn' },
+        { label: 'Lãi tích lũy', value: metrics.totalDailyAccrued, tone: 'savings', rows: [
+          { label: 'Tiết kiệm', value: enrichedAssets.filter(asset => asset.assetClass === 'savings').length + ' mục' },
+          { label: 'Trái phiếu', value: enrichedAssets.filter(asset => asset.assetClass === 'bond').length + ' mục' }
+        ], detail: 'Lãi ước tính, đã tính trong giá trị danh mục' }
+      ]} />
 
       {/* 2. Control Toolbar: Strategy Filter Tabs, Asset Filter Pills & View Switcher */}
       <Paper
@@ -421,14 +284,17 @@ export function UnifiedPortfolioDashboard({
             return (
               <Paper
                 key={asset.id}
+                className="investment-position-card"
+                style={moneyCardStyle(asset.assetClass === 'savings' ? 'savings' : asset.assetClass === 'bond' || asset.assetClass === 'gold' ? 'budget' : 'assets')}
                 elevation={0}
                 sx={{
                   p: 2,
                   height: '100%',
-                  borderRadius: '8px',
-                  border: '1px solid',
-                  borderColor: isDark ? 'rgba(255, 255, 255, 0.16)' : '#E2E8F0',
-                  bgcolor: isDark ? '#1E2633' : '#FFFFFF',
+                  minWidth: 0,
+                  borderRadius: '12px',
+                  border: '1px solid var(--metric-border)',
+                  borderTop: '3px solid var(--metric-accent)',
+                  bgcolor: 'color-mix(in srgb, var(--metric-bg) 45%, var(--bg-surface))',
                   display: 'flex',
                   flexDirection: 'column',
                   justifyContent: 'space-between',
@@ -436,14 +302,13 @@ export function UnifiedPortfolioDashboard({
                   transition: 'all 0.15s ease',
                   '&:hover': {
                     borderColor: 'primary.main',
-                    boxShadow: isDark ? '0 4px 16px rgba(0, 0, 0, 0.4)' : '0 4px 12px rgba(0, 0, 0, 0.08)',
-                    transform: 'translateY(-2px)'
+                    boxShadow: 'none'
                   }
                 }}
               >
                 {/* Top Header: Symbol, Strategy Chip & Actions */}
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, flex: 1, minWidth: 0 }}>
                     <AssetLogoBadge
                       symbol={asset.symbol}
                       assetClass={asset.assetClass}
@@ -454,7 +319,7 @@ export function UnifiedPortfolioDashboard({
                       <Typography variant="subtitle2" sx={{ fontWeight: 600, lineHeight: 1.2, color: 'text.primary' }}>
                         {asset.symbol}
                       </Typography>
-                      <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.72rem', display: 'block' }} noWrap>
+                      <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.8rem', display: 'block', overflowWrap: 'anywhere' }}>
                         {asset.name || asset.symbol}
                       </Typography>
                     </Box>
@@ -468,15 +333,16 @@ export function UnifiedPortfolioDashboard({
                       fontWeight: 600,
                       fontSize: '0.7rem',
                       height: 20,
-                      bgcolor: asset.strategy_type === 'DCA' ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)',
-                      color: asset.strategy_type === 'DCA' ? 'var(--accent-income)' : '#DC2626'
+                      flexShrink: 0,
+                      bgcolor: 'var(--metric-icon-bg)',
+                      color: 'var(--metric-text)'
                     }}
                   />
                 </Box>
 
                 {/* Body: Quantity, Market Value & PnL */}
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 1 }}>
                     <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                       Số lượng:
                     </Typography>
@@ -501,7 +367,7 @@ export function UnifiedPortfolioDashboard({
                     </Tooltip>
                   </Box>}
 
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 1 }}>
                     <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                       Giá trị hiện tại:
                     </Typography>
@@ -509,7 +375,7 @@ export function UnifiedPortfolioDashboard({
                       variant="subtitle2"
                       sx={{
                         fontWeight: 600,
-                        color: isDark ? '#34D399' : 'var(--accent-income)',
+                        color: 'text.primary',
                         fontVariantNumeric: 'tabular-nums',
                         fontSize: '0.92rem'
                       }}
@@ -524,16 +390,18 @@ export function UnifiedPortfolioDashboard({
                       sx={{
                         p: 0.75,
                         borderRadius: '4px',
-                        bgcolor: 'rgba(217, 119, 6, 0.1)',
+                        bgcolor: 'var(--money-budget-bg)',
                         display: 'flex',
                         justifyContent: 'space-between',
-                        alignItems: 'center'
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                        gap: 1
                       }}
                     >
-                      <Typography variant="caption" sx={{ color: '#D97706', fontWeight: 600, fontSize: '0.72rem' }}>
+                      <Typography variant="caption" sx={{ color: 'var(--money-budget-text)', fontWeight: 600, fontSize: '0.72rem' }}>
                         Lãi đã sinh ({asset.annualYieldRate}%):
                       </Typography>
-                      <Typography variant="caption" sx={{ color: '#D97706', fontWeight: 600, fontSize: '0.75rem' }}>
+                      <Typography variant="caption" sx={{ color: 'var(--money-budget-text)', fontWeight: 600, fontSize: '0.75rem' }}>
                         +{<PrivateAmount>{money(asset.calculatedAccruedInterest)}</PrivateAmount>}
                       </Typography>
                     </Box>
@@ -542,16 +410,18 @@ export function UnifiedPortfolioDashboard({
                       sx={{
                         p: 0.75,
                         borderRadius: '4px',
-                        bgcolor: isProfit ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)',
+                        bgcolor: isProfit ? 'var(--money-income-bg)' : 'var(--money-expense-bg)',
                         display: 'flex',
                         justifyContent: 'space-between',
-                        alignItems: 'center'
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                        gap: 1
                       }}
                     >
                       <Typography
                         variant="caption"
                         sx={{
-                          color: isProfit ? 'var(--accent-income)' : '#DC2626',
+                          color: isProfit ? 'var(--money-income-text)' : 'var(--money-expense-text)',
                           fontWeight: 600,
                           fontSize: '0.72rem'
                         }}
@@ -561,7 +431,7 @@ export function UnifiedPortfolioDashboard({
                       <Typography
                         variant="caption"
                         sx={{
-                          color: isProfit ? 'var(--accent-income)' : '#DC2626',
+                          color: isProfit ? 'var(--money-income-text)' : 'var(--money-expense-text)',
                           fontWeight: 600,
                           fontSize: '0.75rem'
                         }}
@@ -575,7 +445,7 @@ export function UnifiedPortfolioDashboard({
 
                   {/* Trade Notes / DCA target pill */}
                   {asset.trade_note && (
-                    <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.7rem', fontStyle: 'italic' }} noWrap>
+                    <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.8rem', overflowWrap: 'anywhere' }}>
                       Ghi chú: {asset.trade_note}
                     </Typography>
                   )}
@@ -665,7 +535,7 @@ export function UnifiedPortfolioDashboard({
                 return (
                   <TableRow key={asset.id} hover sx={{ '& td': { py: 0.85, px: 1.25, borderBottom: '1px solid var(--border-subtle)' } }}>
                     <TableCell>
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, flex: 1, minWidth: 0 }}>
                         <AssetLogoBadge
                           symbol={asset.symbol}
                           assetClass={asset.assetClass}
@@ -676,7 +546,7 @@ export function UnifiedPortfolioDashboard({
                           <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.80rem', color: 'text.primary', lineHeight: 1.2 }}>
                             {asset.symbol}
                           </Typography>
-                          <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.72rem', display: 'block' }} noWrap>
+                          <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.8rem', display: 'block', overflowWrap: 'anywhere' }}>
                             {asset.name || asset.symbol}
                           </Typography>
                         </Box>
@@ -726,7 +596,7 @@ export function UnifiedPortfolioDashboard({
                           fontWeight: 600,
                           fontSize: '0.82rem',
                           fontFeatureSettings: '"tnum"',
-                          color: isDark ? '#34D399' : 'var(--accent-income)'
+                          color: 'text.primary'
                         }}
                       >
                         {<PrivateAmount>{money(asset.calculatedCurrentValue)}</PrivateAmount>}

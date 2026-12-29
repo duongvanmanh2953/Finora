@@ -1,6 +1,7 @@
 import { InteractiveDonut } from '../../components/charts/InteractiveDonut';
 import { ResponsiveTabs } from '../../components/ui/ResponsiveTabs';
 import React, { useState } from 'react';
+import { MoneyMetrics, moneyCardStyle } from '../../components/common/MoneyMetrics';
 import { PrivateAmount } from '../../components/common/PrivateAmount';
 import { Plus, Pencil, Trash2, History, Bell, Send, Copy, AlertTriangle, CheckCircle2, LayoutGrid, List, RotateCw } from 'lucide-react';
 import {
@@ -231,6 +232,11 @@ export default function Debts() {
     .reduce((n, d) => n + debtRemaining(d), 0);
 
   const visibleDebts = data.debts.filter(d => d.kind === activeKind);
+  const openDebts = visibleDebts.filter(d => debtRemaining(d) > 0);
+  const totalPrincipal = visibleDebts.reduce((sum, d) => sum + d.principal, 0);
+  const totalPaid = visibleDebts.reduce((sum, d) => sum + Math.max(0, d.principal - debtRemaining(d)), 0);
+  const overdueDebts = openDebts.filter(d => d.dueDate && d.dueDate < todayKey());
+  const dueWithin30Days = openDebts.filter(d => d.dueDate && d.dueDate <= new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10));
   const activeTotal = activeKind === 'owed' ? owed : lent;
 
   const dueDebts = visibleDebts.filter(
@@ -384,28 +390,22 @@ export default function Debts() {
         </Alert>
       )}
 
-      <div id="tour-debts-summary" className="grid-stats finora-summary-grid" style={{ marginBottom: 20 }}>
-        <div className="card stat finance-tone-expense">
-          <span className="stat-label">{activeKind === 'owed' ? 'Tổng dư nợ phải trả' : 'Tổng cần thu hồi'}</span>
-          <div className={`stat-value ${activeKind === 'owed' ? 'negative' : 'positive'}`}><PrivateAmount>{money(activeTotal)}</PrivateAmount></div>
-        </div>
-        <div className="card stat finance-tone-income">
-          <span className="stat-label">Khoản đang theo dõi</span>
-          <div className="stat-value">{visibleDebts.length}</div>
-        </div>
-        <div className="card stat finance-tone-orange">
-          <span className="stat-label">Sắp hoặc đã đến hạn</span>
-          <div className="stat-value">
-            {
-              visibleDebts.filter(
-                d =>
-                  debtRemaining(d) > 0 &&
-                  Boolean(d.dueDate) && d.dueDate! <= new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10)
-              ).length
-            }
-          </div>
-        </div>
-      </div>
+      <section id="tour-debts-summary" aria-label={activeKind === 'owed' ? 'Tổng hợp nợ phải trả' : 'Tổng hợp khoản cho vay'}>
+        <MoneyMetrics items={[
+          { label: activeKind === 'owed' ? 'Tổng dư nợ phải trả' : 'Tổng cần thu hồi', value: activeTotal, tone: activeKind === 'owed' ? 'debt' : 'income', rows: [
+            { label: 'Tổng gốc ban đầu', value: <PrivateAmount>{money(totalPrincipal)}</PrivateAmount> },
+            { label: activeKind === 'owed' ? 'Đã trả' : 'Đã thu', value: <PrivateAmount>{money(totalPaid)}</PrivateAmount> }
+          ], progress: totalPrincipal > 0 ? totalPaid / totalPrincipal * 100 : undefined, progressLabel: activeKind === 'owed' ? 'Tiến độ trả nợ' : 'Tiến độ thu hồi', detail: 'Tổng hợp theo nhóm khoản vay đang chọn' },
+          { label: 'Khoản đang theo dõi', value: openDebts.length, format: 'count', tone: 'assets', rows: [
+            { label: 'Đã tất toán', value: visibleDebts.length - openDebts.length },
+            { label: 'Chưa có ngày đến hạn', value: openDebts.filter(d => !d.dueDate).length }
+          ], detail: `${visibleDebts.length} khoản trong sổ ${activeKind === 'owed' ? 'đi vay' : 'cho vay'}` },
+          { label: 'Đến hạn trong 30 ngày', value: dueWithin30Days.reduce((sum, d) => sum + debtRemaining(d), 0), tone: overdueDebts.length ? 'expense' : 'budget', rows: [
+            { label: 'Số khoản đến hạn', value: dueWithin30Days.length },
+            { label: 'Trong đó đã quá hạn', value: overdueDebts.length }
+          ], detail: 'Bao gồm dư nợ của các khoản đã quá hạn' }
+        ]} />
+      </section>
 
       {/* View Mode Toggle Header */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, flexWrap: 'wrap', gap: 1 }}>
@@ -477,15 +477,17 @@ export default function Debts() {
                 return (
                   <Card
                     variant="outlined"
-                    className="card tile"
+                    className="card tile debt-record-card"
+                    style={moneyCardStyle(overdue ? 'expense' : d.kind === 'owed' ? 'debt' : 'income')}
                     key={d.id}
                     sx={{
-                      borderRadius: '6px',
+                      borderRadius: '12px',
+                      borderColor: 'var(--metric-border)',
+                      borderTop: '3px solid var(--metric-accent)',
                       p: 2.5,
                       transition: 'all 0.2s ease',
                       '&:hover': {
-                        transform: 'translateY(-2px)',
-                        boxShadow: '0 4px 12px rgba(0,0,0,0.06)'
+                        borderColor: 'var(--metric-accent)'
                       }
                     }}
                   >
@@ -507,7 +509,7 @@ export default function Debts() {
                       />
                     </Box>
 
-                    <Typography variant="h6" sx={{ fontWeight: 600, mb: 0.25 }}>
+                    <Typography variant="h6" sx={{ fontWeight: 600, mb: 0.25, overflowWrap: 'anywhere' }}>
                       {d.name}
                     </Typography>
                     <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5 }}>
@@ -523,9 +525,14 @@ export default function Debts() {
                       {d.interestType === 'none' || (!d.interestType && !d.interestRate) ? ' · Không lãi' : ` · ${d.interestRate || 0}%/năm · ${d.interestType === 'simple' ? 'lãi đơn' : 'lãi kép'}`}
                     </Typography>
 
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, mb: 0.5, fontSize: 13 }}>
+                      <span>{d.kind === 'owed' ? 'Đã trả' : 'Đã thu'} <PrivateAmount>{money(Math.max(0, d.principal - remaining))}</PrivateAmount></span>
+                      <strong>{Math.round(d.principal > 0 ? ((d.principal - remaining) / d.principal) * 100 : 0)}%</strong>
+                    </Box>
                     <Progress
-                      value={((d.principal - remaining) / d.principal) * 100}
-                      color={d.kind === 'owed' ? '#f59e0b' : '#10b981'}
+                      label={d.kind === 'owed' ? `Tiến độ trả nợ ${d.name}` : `Tiến độ thu hồi ${d.name}`}
+                      value={d.principal > 0 ? ((d.principal - remaining) / d.principal) * 100 : 0}
+                      color={d.kind === 'owed' ? 'var(--money-debt-accent)' : 'var(--money-income-accent)'}
                     />
 
                     {/* Action Buttons: 1 Nút chính có màu + Nút More */}
@@ -543,11 +550,11 @@ export default function Debts() {
                           borderRadius: '4px',
                           fontWeight: 600,
                           fontSize: '0.78rem',
-                          bgcolor: d.kind === 'owed' ? '#F59E0B' : 'var(--accent-income-fill)',
+                          bgcolor: 'var(--brand-primary)',
                           color: '#FFFFFF',
-                          boxShadow: d.kind === 'owed' ? '0 2px 6px rgba(245, 158, 11, 0.25)' : '0 2px 6px rgba(16, 185, 129, 0.25)',
+                          boxShadow: 'none',
                           '&:hover': {
-                            bgcolor: d.kind === 'owed' ? '#D97706' : 'var(--accent-income-fill)'
+                            bgcolor: 'var(--brand-primary-hover)'
                           }
                         }}
                       >
@@ -736,10 +743,10 @@ export default function Debts() {
                                 borderRadius: '4px',
                                 fontWeight: 600,
                                 fontSize: '0.75rem',
-                                bgcolor: d.kind === 'owed' ? '#F59E0B' : 'var(--accent-income-fill)',
+                                bgcolor: 'var(--brand-primary)',
                                 color: '#FFFFFF',
                                 '&:hover': {
-                                  bgcolor: d.kind === 'owed' ? '#D97706' : 'var(--accent-income-fill)'
+                                  bgcolor: 'var(--brand-primary-hover)'
                                 }
                               }}
                             >

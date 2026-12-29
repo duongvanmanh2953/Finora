@@ -149,8 +149,11 @@ export function MetricCard({
   interactive?: boolean;
   onClick?: () => void;
 }) {
+  const theme = useTheme();
+  const tones = { investments: 'cashflow', budgets: 'budget', accounts: 'assets', debts: 'debt', reports: 'assets', admin: 'assets', income: 'income', expense: 'expense', savings: 'savings' } as const;
+  const colors = FINORA_TOKENS.overviewCards[tones[module]][theme.palette.mode];
   return (
-    <BaseCard interactive={interactive} onClick={onClick}>
+    <BaseCard interactive={interactive} onClick={onClick} sx={{ bgcolor: colors.bg, borderColor: colors.border, color: colors.text }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1.5 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
           {icon && <IconContainer icon={icon} module={module} size={34} />}

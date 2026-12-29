@@ -30,7 +30,6 @@ import {
   FileCheck,
   ShieldCheck,
   CheckCircle,
-  Sparkles,
   Clock
 } from 'lucide-react';
 import { useFinance } from '../../store';
@@ -605,7 +604,7 @@ export function AddInvestmentModal({ open, onClose, onSuccess, initialData, dest
         }}
       >
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          {isEdit ? <Pencil size={20} color="var(--brand-primary, #355E52)" /> : <Sparkles size={20} color="var(--brand-primary, #355E52)" />}
+          {isEdit ? <Pencil size={20} color="var(--brand-primary, #355E52)" /> : <Plus size={20} color="var(--brand-primary, #355E52)" />}
           <span>{isEdit ? 'Chỉnh Sửa Khoản Đầu Tư' : destination === 'capital' ? 'Ghi nhận khoản vốn' : 'Thêm Mục Đầu Tư Mới'}</span>
         </Box>
         <IconButton size="small" onClick={onClose} sx={{ color: 'text.secondary' }}>

@@ -24,7 +24,7 @@ import {
   Flashlight,
   FlashlightOff,
   Clock,
-  Sparkles,
+  Bot,
   ArrowRight,
   ShieldCheck,
   Receipt,
@@ -861,7 +861,7 @@ export function SmartQrTransactionModal({ open, onClose }: Props) {
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                    <Sparkles size={14} color="#10b981" />
+                    <Bot size={14} color="#10b981" />
                     Danh mục gợi ý thông minh:
                   </Typography>
                   <Chip

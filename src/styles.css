@@ -3208,7 +3208,7 @@ a:focus-visible,
 
 /* Larger mobile plots with quieter labels; touch targets keep their size. */
 @media (max-width: 599.98px) {
-  .main .mobile-chart-stage { min-height: 300px; }
+  .main .mobile-chart-stage { min-width: 0; }
   .main .recharts-cartesian-axis-tick text,
   .main .recharts-label { font-size: 9px !important; }
   .main .recharts-legend-wrapper,
@@ -3279,42 +3279,45 @@ body .MuiMenu-paper.MuiMenu-paper { border-radius: 8px !important; }
 .money-metric {
   padding: 16px 20px;
   min-width: 0;
-  border: 1px solid var(--border-subtle);
-  border-radius: 8px;
-  background: var(--bg-surface);
+  border: 1px solid var(--metric-border, var(--border-subtle));
+  border-radius: 12px;
+  background: var(--metric-bg, var(--bg-surface));
+  color: var(--metric-text, var(--text-primary));
+  display: flex;
+  flex-direction: column;
   text-align: start;
 }
+.money-metric-icon { display: grid; place-items: center; width: 32px; height: 32px; flex-shrink: 0; border-radius: 8px; background: var(--metric-icon-bg); color: var(--metric-accent); }
 .money-metric-label {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 4px;
+  gap: 8px;
   min-height: 32px;
   font-size: 13px;
-  color: var(--text-secondary);
+  color: inherit;
+  font-weight: 600;
   line-height: 1.45;
 }
+.money-metric-label > span:not(.money-metric-icon) { flex: 1; }
 .money-metric-value { margin: 8px 0 0; font-size: clamp(19px, 1.7vw, 25px); font-weight: 650; line-height: 1.4; min-width: 0; }
-.money-metric-detail { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; font-size: 12px; line-height: 1.5; color: var(--text-secondary); }
-.money-metric[data-tone="income"] .money-metric-value { color: var(--finance-income, var(--accent-income)); }
-.money-metric[data-tone="expense"] .money-metric-value { color: var(--finance-expense, var(--accent-expense)); }
-.money-metric[data-tone="assets"] .money-metric-value { color: var(--finance-assets); }
-.money-metric[data-tone="cashflow"] .money-metric-value { color: var(--accent-income); }
-.money-metric[data-tone="budget"] .money-metric-value { color: var(--finance-yellow); }
-.money-metric[data-tone="debt"] .money-metric-value { color: var(--finance-orange); }
-.money-metrics-compact { gap: 0; border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--bg-surface); }
-.money-metrics-compact .money-metric { border: 0; background: transparent; border-radius: 0; }
-.money-metrics-compact .money-metric + .money-metric { border-inline-start: 1px solid var(--border-subtle); }
+.money-metric-detail { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; font-size: 12px; line-height: 1.5; color: inherit; padding-top: 12px; margin-top: auto; }
+/* Each metric remains an individual card, including compact summaries. */
+.money-metric[data-tone] .money-metric-value { color: var(--metric-text); }
 .money-metrics-compact .money-metric-value { font-size: 21px; }
+.money-metric-progress { height: 6px; border-radius: 4px; background: var(--metric-icon-bg); margin: 12px 0 0; overflow: hidden; }
+.money-metric-progress > span { display: block; height: 100%; background: var(--metric-accent); border-radius: inherit; }
 .contract-money-metrics { margin-block: 16px 24px; }
 .financial-overview { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-block-end: 24px; }
 .financial-overview .money-metrics { margin: 0; }
-.net-worth-headline { border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--bg-surface); padding: 20px; min-width: 0; }
-.net-worth-heading { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); min-height: 32px; }
-.net-worth-heading > svg { color: var(--brand-primary); flex-shrink: 0; }
+.net-worth-headline { border: 1px solid var(--metric-border); border-radius: 12px; background: var(--metric-bg); color: var(--metric-text); padding: 20px; min-width: 0; display: flex; flex-direction: column; }
+.net-worth-heading { display: flex; align-items: center; gap: 8px; font-size: 13px; color: inherit; font-weight: 600; min-height: 32px; }
+.net-worth-heading > svg { color: inherit; flex-shrink: 0; }
 .net-worth-heading .MuiIconButton-root { margin-inline-start: auto; }
 .net-worth-amount { font-size: clamp(26px, 2.5vw, 34px); font-weight: 650; line-height: 1.35; margin-block: 12px; }
-.net-worth-meta { display: flex; gap: 8px 16px; flex-wrap: wrap; color: var(--text-secondary); font-size: 12px; }
+.net-worth-meta { display: flex; gap: 8px 16px; flex-wrap: wrap; color: inherit; font-size: 12px; }
+.net-worth-breakdown { display: grid; gap: 8px; border-top: 1px solid var(--metric-border); margin: 16px 0 0; padding-top: 12px; font-size: 12px; }
+.net-worth-breakdown > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; }
+.net-worth-breakdown dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; }
 .overview-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-block-end: 20px; }
 .overview-header h1 { margin: 4px 0; font-size: 26px; line-height: 1.3; font-weight: 650; letter-spacing: -.03em; }
 .overview-header p { margin: 0; font-size: 13px; color: var(--text-secondary); }
@@ -3344,7 +3347,8 @@ body .MuiMenu-paper.MuiMenu-paper { border-radius: 8px !important; }
 .donut-key { width: 8px; height: 8px; flex-shrink: 0; border-radius: 2px; }
 @media (min-width: 1100px) {
   .financial-overview { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); }
-  .overview-support-metrics { grid-column: 1 / -1; }
+  .net-worth-headline { grid-row: span 2; }
+  .overview-support-metrics { grid-column: 2; }
 }
 @media (max-width: 699.98px) {
   .overview-header { display: block; }
@@ -3367,9 +3371,8 @@ body .MuiMenu-paper.MuiMenu-paper { border-radius: 8px !important; }
   .money-metric-value { font-size: 21px; }
   .money-metrics-compact { grid-template-columns: minmax(0, 1fr); }
   .money-metrics-compact .money-metric { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 4px 12px; align-items: center; padding: 14px; }
-  .money-metrics-compact .money-metric + .money-metric { border-inline-start: 0; border-block-start: 1px solid var(--border-subtle); }
   .money-metrics-compact .money-metric-value { margin: 0; font-size: 19px; text-align: end; }
-  .money-metrics-compact .money-metric-detail { grid-column: 1 / -1; margin-top: 0; font-size: 12px; }
+  .money-metrics-compact .money-metric-detail, .money-metrics-compact .money-metric-progress { grid-column: 1 / -1; margin-top: 0; font-size: 12px; }
   .net-worth-headline { padding: 16px; }
   .net-worth-amount { font-size: 29px; }
 }
@@ -3414,7 +3417,10 @@ body .MuiMenu-paper.MuiMenu-paper { border-radius: 8px !important; }
 .filter-summary-context > span { font-size: 12px; color: var(--text-secondary); line-height: 1.5; overflow-wrap: anywhere; }
 .filter-summary-context > span + span::before { content: '·'; margin-inline-end: 8px; color: var(--text-muted); }
 .compact-filter-summary .filter-summary-reset { grid-column: 1 / -1; justify-self: start; padding-inline: 0; min-height: 36px; font-size: 12px; }
-:is(.light, .dark) .main .card.stat[class*="finance-tone-"] { background: var(--bg-surface) !important; border: 1px solid var(--border-subtle) !important; }
+/* Shared palette also covers legacy financial summaries. */
+:is(.light, .dark) .main .card.stat[class*="finance-tone-"] { background: var(--metric-bg) !important; color: var(--metric-text); border: 1px solid var(--metric-border) !important; border-radius: 12px !important; }
+:is(.light, .dark) .main .card.stat[class*="finance-tone-"] :is(.stat-label, .stat-value, .stat-meta) { color: inherit; }
+
 :is(.light, .dark) .main .mobile-money-grid .MuiTypography-caption { font-size: 13px; }
 :is(.light, .dark) .main .transaction-money-grid .MuiTypography-subtitle1 { display: flex; align-items: baseline; gap: 2px; }
 :root, .light, .dark { --radius-input: 4px; --radius-btn: 4px; --radius-pill: 4px; }
@@ -3449,3 +3455,48 @@ body .smart-quick-entry-dialog .MuiOutlinedInput-notchedOutline { border-radius:
 }
 /* Small monetary text needs the full 4.5:1 contrast ratio on white surfaces. */
 .light { --finance-yellow: #785912; --finance-orange: #9A4D17; }
+
+.finance-tone-cash { --metric-bg: var(--money-assets-bg); --metric-text: var(--money-assets-text); --metric-border: var(--money-assets-border); }
+.finance-tone-income { --metric-bg: var(--money-income-bg); --metric-text: var(--money-income-text); --metric-border: var(--money-income-border); }
+.finance-tone-expense { --metric-bg: var(--money-expense-bg); --metric-text: var(--money-expense-text); --metric-border: var(--money-expense-border); }
+.finance-tone-green { --metric-bg: var(--money-cashflow-bg); --metric-text: var(--money-cashflow-text); --metric-border: var(--money-cashflow-border); }
+.finance-tone-purple { --metric-bg: var(--money-savings-bg); --metric-text: var(--money-savings-text); --metric-border: var(--money-savings-border); }
+.finance-tone-budget { --metric-bg: var(--money-budget-bg); --metric-text: var(--money-budget-text); --metric-border: var(--money-budget-border); }
+.finance-tone-orange { --metric-bg: var(--money-debt-bg); --metric-text: var(--money-debt-text); --metric-border: var(--money-debt-border); }
+
+/* Recognizable navigation icons share the financial colour vocabulary. */
+.nav-icon { display: grid; place-items: center; width: 32px; height: 32px; flex-shrink: 0; border-radius: 8px; background: var(--metric-bg); color: var(--metric-text); }
+.navlink .nav-icon svg { color: inherit; width: 19px; height: 19px; }
+.navlink { min-height: 48px; gap: 10px; }
+.mobile-bottom-item > svg { box-sizing: content-box; padding: 4px 12px; border-radius: 10px; stroke-width: 1.8; }
+.mobile-bottom-item.active > svg { background: var(--brand-primary-soft); color: var(--brand-primary); }
+.mobile-bottom-bar .mobile-bottom-add-btn { border-radius: 12px !important; }
+.donut-legend-value { font-variant-numeric: tabular-nums; font-size: 11px; flex-shrink: 0; color: var(--text-secondary); }
+:is(.light, .dark) .main .account-card.tile { background: var(--account-bg, var(--bg-surface)) !important; border: 1px solid var(--account-border, var(--border-subtle)) !important; }
+.account-card[data-account-type="bank"] { --account-bg: var(--money-assets-bg); --account-border: var(--money-assets-border); }
+.account-card[data-account-type="cash"] { --account-bg: var(--money-income-bg); --account-border: var(--money-income-border); }
+.account-card[data-account-type="credit_card"] { --account-bg: var(--money-expense-bg); --account-border: var(--money-expense-border); }
+.account-card[data-account-type="savings"] { --account-bg: var(--money-savings-bg); --account-border: var(--money-savings-border); }
+.account-card[data-account-type="investment"] { --account-bg: var(--money-cashflow-bg); --account-border: var(--money-cashflow-border); }
+.overview-toolbar > .compact-filter-summary { flex: 1; margin: 0; }
+.mobile-filter-fields { padding-block-start: 4px; }
+@media (max-width: 380px) {
+  .money-metrics:not(.money-metrics-compact) { grid-template-columns: minmax(0, 1fr); }
+  .income-money-summary { grid-template-columns: minmax(0, 1fr); }
+}
+.financial-summary-card[data-tone="assets"] { --metric-bg: var(--money-assets-bg); --metric-text: var(--money-assets-text); --metric-border: var(--money-assets-border); }
+.financial-summary-card[data-tone="income"] { --metric-bg: var(--money-income-bg); --metric-text: var(--money-income-text); --metric-border: var(--money-income-border); }
+.financial-summary-card[data-tone="budget"] { --metric-bg: var(--money-budget-bg); --metric-text: var(--money-budget-text); --metric-border: var(--money-budget-border); }
+.financial-summary-card[data-tone="cashflow"] { --metric-bg: var(--money-cashflow-bg); --metric-text: var(--money-cashflow-text); --metric-border: var(--money-cashflow-border); }
+:is(.light, .dark) .main .financial-summary-card { background: var(--metric-bg) !important; color: var(--metric-text); border: 1px solid var(--metric-border) !important; }
+:is(.light, .dark) .main .financial-summary-card :is(.MuiTypography-root, .MuiSvgIcon-root) { color: inherit; }
+.MuiTableContainer-root .overview-transactions-table.MuiTable-root { width: 100%; min-width: 0; }
+.overview-transactions-table.MuiTable-root :is(th, td) { min-width: 0; padding-inline: 6px; }
+.overview-transactions-table.MuiTable-root th { font-size: 11px; }
+.overview-transactions-table.MuiTable-root td time { white-space: normal; font-size: 11px; }
+.overview-transactions-table.MuiTable-root td:nth-child(4) .MuiTypography-root { font-size: 12px; }
+.overview-transactions-table.MuiTable-root td .MuiChip-root { max-width: 100%; font-size: 10px; }
+.overview-transactions-table.MuiTable-root td .MuiChip-label { overflow: hidden; text-overflow: ellipsis; }
+.net-worth-breakdown { margin-top: auto; padding-top: 16px; }
+@media (max-width: 1099.98px) { .net-worth-breakdown { margin-top: 16px; } }
+.account-card[data-account-type="ewallet"] { --account-bg: var(--money-cashflow-bg); --account-border: var(--money-cashflow-border); }

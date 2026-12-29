@@ -2880,7 +2880,7 @@ export default function LandingPage() {
         <Container maxWidth="lg">
           <Box sx={{ textAlign: 'center', mb: 6 }}>
             <Chip
-              icon={<Sparkles size={14} color="#10B981" />}
+              icon={<Bot size={14} color="#10B981" />}
               label="AI INVESTMENT & ADVISORY ENGINE"
               sx={{
                 bgcolor: 'rgba(16, 185, 129, 0.12)',
@@ -4874,7 +4874,7 @@ export default function LandingPage() {
                     color: selectedLandingAdvisory.badgeColor
                   }}
                 >
-                  <Sparkles size={18} />
+                  <Bot size={18} />
                 </Box>
                 <Box>
                   <Chip

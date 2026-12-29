@@ -128,6 +128,13 @@ export function getFinoraTheme(mode: 'light' | 'dark') {
       }
     },
     components: {
+      MuiCssBaseline: {
+        styleOverrides: {
+          ':root': Object.fromEntries(Object.entries(FINORA_TOKENS.overviewCards).flatMap(([tone, modes]) =>
+            Object.entries(modes[mode]).map(([key, value]) => [`--money-${tone}-${key}`, value])
+          ))
+        }
+      },
       // 0. BACKDROP: Keep overlays dim and calm without blurring the page.
       MuiBackdrop: {
         styleOverrides: {
@@ -364,7 +371,17 @@ export function getFinoraTheme(mode: 'light' | 'dark') {
         styleOverrides: { root: { 'label + &': { marginTop: 0 } } }
       },
       MuiFormControl: {
-        defaultProps: { margin: 'none' }
+        defaultProps: { margin: 'none' },
+        styleOverrides: {
+          root: {
+            minWidth: 0,
+            // Reserve room for outlined labels, including fields in tight toolbars.
+            '&:has(> .MuiInputLabel-root)': { marginTop: 12 }
+          }
+        }
+      },
+      MuiPickersTextField: {
+        styleOverrides: { root: { marginTop: 12, minWidth: 0 } }
       },
       MuiOutlinedInput: {
         styleOverrides: {

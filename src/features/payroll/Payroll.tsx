@@ -1,3 +1,4 @@
+import { ResponsiveFilterPanel } from '../../components/ui/ResponsiveFilterPanel';
 import { ResponsiveTabs } from '../../components/ui/ResponsiveTabs';
 import { useState, useMemo } from 'react';
 import { PrivateAmount } from '../../components/common/PrivateAmount';
@@ -533,6 +534,7 @@ export default function Payroll() {
       {activeTab === 'records' && (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           {/* Month Selector Bar with MUI MonthPicker */}
+          <ResponsiveFilterPanel title="Bộ lọc kỳ lương" summary={`Tháng ${formatVnMonth(selectedMonth)}`}>
           <Paper
             sx={{
               p: 1.5,
@@ -576,6 +578,7 @@ export default function Payroll() {
               />
             </Box>
           </Paper>
+          </ResponsiveFilterPanel>
 
           {currentRecord ? (
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 2fr' }, gap: 3 }}>

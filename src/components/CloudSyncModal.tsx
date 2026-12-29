@@ -21,7 +21,7 @@ import {
   FileUp,
   UserPlus,
   LogIn,
-  Sparkles
+  CircleCheck
 } from 'lucide-react';
 import { useFinance } from '../store';
 import { stashGuestMigrationData } from '../services/financeService';
@@ -255,7 +255,7 @@ export function CloudSyncModal({ open, onClose, backupOnly = false }: CloudSyncM
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             <Box sx={{ p: 2, borderRadius: '8px', bgcolor: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.3)' }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-                <Sparkles size={18} color="#10B981" />
+                <CircleCheck size={18} color="#10B981" />
                 <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary' }}>
                   Đồng bộ Cloud yêu cầu tài khoản
                 </Typography>

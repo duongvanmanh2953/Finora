@@ -1,7 +1,10 @@
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, useState, type ReactNode } from 'react';
 import { Box, Button, useMediaQuery } from '@mui/material';
 import { ListFilter } from 'lucide-react';
 import { MobileBottomSheet } from './MobileBottomSheet';
+
+const FilterPanelContext = createContext(false);
+export const useInsideFilterPanel = () => useContext(FilterPanelContext);
 
 /** One compact filter summary for ledgers, reports, assets and shared funds. */
 export function FilterSummaryBar({ title = 'Bộ lọc', summary, activeCount = 0, onReset, open, onOpen }: {
@@ -29,15 +32,17 @@ export function ResponsiveFilterPanel({ title = 'Bộ lọc', summary, activeCou
 }) {
   const mobile = useMediaQuery('(max-width: 900px)');
   const [open, setOpen] = useState(false);
+  const nested = useInsideFilterPanel();
   useEffect(() => { if (!mobile) setOpen(false); }, [mobile]);
-  if (!mobile) return <>{children}</>;
+  if (nested) return <>{children}</>;
+  if (!mobile) return <FilterPanelContext.Provider value={true}>{children}</FilterPanelContext.Provider>;
   return <>
     <FilterSummaryBar title={title} summary={summary} activeCount={activeCount} onReset={onReset} open={open} onOpen={() => setOpen(true)} />
     <MobileBottomSheet open={open} onClose={() => setOpen(false)} title={title} subtitle="Kết quả cập nhật ngay khi bạn thay đổi lựa chọn." autoFocusInput={false} actions={<>
       {onReset && <Button onClick={onReset} sx={{ minHeight: 44 }}>Đặt lại</Button>}
       <Button variant="contained" onClick={() => setOpen(false)} sx={{ minHeight: 48, flex: 1 }}>Xem kết quả</Button>
     </>}>
-      <Box className="mobile-filter-fields">{children}</Box>
+      <FilterPanelContext.Provider value={true}><Box className="mobile-filter-fields">{children}</Box></FilterPanelContext.Provider>
     </MobileBottomSheet>
   </>;
 }

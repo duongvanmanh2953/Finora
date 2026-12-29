@@ -20,7 +20,7 @@ import {
   Check,
   Edit2,
   ShieldCheck,
-  Sparkles
+  Bot
 } from 'lucide-react';
 import type { ActionPlan, ActionItem } from '../../server/ai/types';
 import { StatusBadge } from '../ui/StatusBadge';
@@ -140,7 +140,7 @@ export function AIActionPlanCard({
               justifyContent: 'center'
             }}
           >
-            <Sparkles size={16} />
+            <Bot size={16} />
           </Box>
           <Box>
             <Typography variant="subtitle2" sx={{ fontWeight: 600, fontSize: 13.5 }}>

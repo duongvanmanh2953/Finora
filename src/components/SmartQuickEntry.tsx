@@ -31,7 +31,7 @@ import {
 import CalculateOutlined from '@mui/icons-material/CalculateOutlined';
 import { CalculatorKeypad } from './calculator/CalculatorKeypad';
 import type { TransitionProps } from '@mui/material/transitions';
-import AutoAwesomeRounded from '@mui/icons-material/AutoAwesomeRounded';
+import SmartToyRounded from '@mui/icons-material/SmartToyRounded';
 import PaymentsRounded from '@mui/icons-material/PaymentsRounded';
 import WorkRounded from '@mui/icons-material/WorkRounded';
 import LocalCafeRounded from '@mui/icons-material/LocalCafeRounded';
@@ -49,7 +49,6 @@ import AccountBalanceRounded from '@mui/icons-material/AccountBalanceRounded';
 import MonetizationOnRounded from '@mui/icons-material/MonetizationOnRounded';
 import SavingsRounded from '@mui/icons-material/SavingsRounded';
 import ReceiptLongRounded from '@mui/icons-material/ReceiptLongRounded';
-import SparklesRounded from '@mui/icons-material/AutoAwesomeRounded';
 import KeyboardRounded from '@mui/icons-material/KeyboardRounded';
 
 import {
@@ -60,7 +59,6 @@ import {
   CornerDownLeft,
   PiggyBank,
   Bot,
-  Sparkles,
   X,
   UtensilsCrossed,
   Briefcase,
@@ -347,7 +345,7 @@ export function getPromptCategoryIcon(name: string, size = 14) {
     case 'chart':
       return <TrendingUp size={size} />;
     default:
-      return <Sparkles size={size} />;
+      return <Bot size={size} />;
   }
 }
 
@@ -584,7 +582,7 @@ export function SmartQuickEntryTriggerBar({
           <Plus size={18} aria-hidden="true" className="quick-entry-add" />
         </button>
         <div className="quick-entry-tools">
-          <IconButton aria-label={`Gợi ý ${timeInfo.timeLabel.toLowerCase()}`} aria-haspopup="menu" aria-expanded={Boolean(dropdownAnchor)} onClick={handleOpenDropdown}><Sparkles size={19} strokeWidth={1.75} /></IconButton>
+          <IconButton aria-label={`Gợi ý ${timeInfo.timeLabel.toLowerCase()}`} aria-haspopup="menu" aria-expanded={Boolean(dropdownAnchor)} onClick={handleOpenDropdown}><Bot size={19} strokeWidth={1.75} /></IconButton>
           <IconButton aria-label="Quét biên lai" onClick={() => onOpenModal('camera')}><ScanLine size={21} strokeWidth={1.75} /></IconButton>
         </div>
       </Paper>
@@ -677,7 +675,7 @@ export function SmartQuickEntryTriggerBar({
               handleCloseDropdown();
               onOpenModal('ai');
             }}
-            startIcon={<AutoAwesomeRounded sx={{ fontSize: 14, color: '#10B981' }} />}
+            startIcon={<SmartToyRounded sx={{ fontSize: 14, color: '#10B981' }} />}
             sx={{ fontSize: '0.76rem', fontWeight: 600, textTransform: 'none', color: '#10B981' }}
           >
             Mở Trợ lý AI NLP →
@@ -2341,13 +2339,13 @@ export function SmartQuickEntryModal({
             {(mainMode === 'daily'
               ? ([
                   { id: 'camera', label: 'Quét', icon: <Camera size={14} /> },
-                  { id: 'ai', label: 'AI', icon: <Sparkles size={14} /> },
+                  { id: 'ai', label: 'AI', icon: <Bot size={14} /> },
                   { id: 'manual', label: 'Chi tiết', icon: <Plus size={14} /> }
                 ] as const)
               : ([
                   { id: 'daily', label: 'Nhập nhanh', icon: <PenLine size={14} /> },
                   { id: 'camera', label: 'Quét', icon: <Camera size={14} /> },
-                  { id: 'ai', label: 'AI', icon: <Sparkles size={14} /> },
+                  { id: 'ai', label: 'AI', icon: <Bot size={14} /> },
                   { id: 'manual', label: 'Chi tiết', icon: <Plus size={14} /> }
                 ] as const)
             ).map(item => {
@@ -3557,7 +3555,7 @@ export function SmartQuickEntryModal({
                       {/* Header Badge */}
                       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                          <SparklesRounded sx={{ fontSize: 16, color: '#10B981' }} />
+                          <SmartToyRounded sx={{ fontSize: 16, color: '#10B981' }} />
                           <Typography variant="subtitle2" sx={{ fontWeight: 600, fontSize: '0.85rem', color: 'text.primary' }}>
                             AI đã nhận diện lệnh giao dịch
                           </Typography>
@@ -3705,7 +3703,7 @@ export function SmartQuickEntryModal({
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
                   <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: '0.76rem', display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                    <SparklesRounded sx={{ fontSize: 13, color: '#10B981' }} />
+                    <SmartToyRounded sx={{ fontSize: 13, color: '#10B981' }} />
                     Kịch bản mẫu (Chạm để điền):
                   </Typography>
 

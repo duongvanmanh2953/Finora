@@ -60,7 +60,7 @@ import {
 import { RecommendationActionModal } from '../../components/investment/RecommendationActionModal';
 import { CHART_PERIOD_OPTIONS, ChartPeriodFilter, type ChartPeriod } from '../../components/charts/ChartPeriodFilter';
 import { MuiDatePicker } from '../../components/mui/MuiInputs';
-import { Sparkles, ArrowRight } from 'lucide-react';
+import { Bot, ArrowRight } from 'lucide-react';
 import type { InvestmentAsset, InvestmentTransaction } from '../../types';
 import type { InvestmentNote } from '../../types/smartLedger';
 
@@ -478,7 +478,7 @@ export default function Assets() {
                     flexShrink: 0
                   }}
                 >
-                  <Sparkles size={18} />
+                  <Bot size={18} />
                 </Box>
                 <Box>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.25 }}>

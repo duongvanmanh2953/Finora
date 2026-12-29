@@ -1,3 +1,4 @@
+import { moneyCardStyle, type MoneyMetric } from './common/MoneyMetrics';
 import { ResponsiveTabs } from './ui/ResponsiveTabs';
 import { useState, useEffect, useRef } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
@@ -39,7 +40,8 @@ import {
   Briefcase,
   Users,
   ReceiptText,
-  CircleDashed,
+  Layers3,
+  PanelsTopLeft,
   History
 } from 'lucide-react';
 import { BankNotificationMonitor } from './family/BankNotificationSuggestions';
@@ -111,7 +113,7 @@ const navWealth: NavItemConfig[] = [
   { url: '/assets', label: 'Tài sản & Đầu tư', icon: TrendingUp, isPro: true },
   { url: '/savings', label: 'Mục tiêu tiết kiệm', icon: Target },
   { url: '/debts', label: 'Vay & Nợ tài chính', icon: HandCoins },
-  { url: '/jars', label: 'Phân bổ 6 hũ', icon: CircleDashed }
+  { url: '/jars', label: 'Phân bổ 6 hũ', icon: Layers3 }
 ];
 
 const navSystem: NavItemConfig[] = [
@@ -119,6 +121,13 @@ const navSystem: NavItemConfig[] = [
   { url: '/pricing', label: 'Bảng giá & Gói cước', icon: Crown },
   { url: '/settings', label: 'Cài đặt hệ thống', icon: Settings }
 ];
+
+const navTones: Record<string, NonNullable<MoneyMetric['tone']>> = {
+  '/': 'assets', '/transactions': 'cashflow', '/recurring': 'budget', '/accounts': 'assets',
+  '/family/funds': 'savings', '/family/bills': 'expense', '/income': 'income', '/budgets': 'budget',
+  '/assets': 'cashflow', '/savings': 'savings', '/debts': 'debt', '/jars': 'budget',
+  '/reports': 'assets', '/pricing': 'budget', '/categories': 'cashflow'
+};
 
 const allNavItems: NavItemConfig[] = [
   ...navActivity,
@@ -454,7 +463,7 @@ export function Layout() {
               minWidth: 0
             }}
           >
-            <Icon size={17} style={{ flexShrink: 0 }} />
+            <span className="nav-icon" style={moneyCardStyle(navTones[item.url] || 'assets')}><Icon size={19} strokeWidth={1.8} aria-hidden="true" /></span>
             <span
               style={{
                 flex: 1,
@@ -1699,8 +1708,8 @@ export function Layout() {
               aria-label="Mở menu tất cả tính năng"
               style={{ background: 'none', border: 'none', cursor: 'pointer' }}
             >
-              <Menu size={20} />
-              <span>Menu</span>
+              <PanelsTopLeft size={20} strokeWidth={1.8} />
+              <span>Tính năng</span>
             </button>
           </nav>
 

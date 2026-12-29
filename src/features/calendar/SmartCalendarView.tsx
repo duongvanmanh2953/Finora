@@ -1,3 +1,4 @@
+import { MuiMonthPicker } from '../../components/mui/MuiInputs';
 import { ResponsiveFilterPanel } from '../../components/ui/ResponsiveFilterPanel';
 import { useState, useMemo, useEffect } from 'react';
 import { PrivateAmount } from '../../components/common/PrivateAmount';
@@ -31,7 +32,7 @@ import {
   Trash2,
   Eye,
   Clock,
-  Sparkles,
+  CalendarCheck,
   CalendarDays,
   CalendarClock,
   Play,
@@ -246,7 +247,7 @@ export function SmartCalendarView({
                 fontWeight: 600,
                 fontSize: { xs: '0.78rem', sm: '0.82rem' },
                 bgcolor: isMobile ? 'var(--brand-primary, #2041F6)' : undefined,
-                color: isMobile ? '#FFFFFF' : 'text.primary',
+                color: isMobile ? 'primary.contrastText' : 'text.primary',
                 borderColor: isMobile ? undefined : (isDark ? 'rgba(255, 255, 255, 0.15)' : '#CBD5E1'),
                 px: { xs: 1.25, sm: 1.5 },
                 py: { xs: 0.5, sm: 0.6 },
@@ -328,7 +329,7 @@ export function SmartCalendarView({
                 variant="subtitle2"
                 sx={{
                   fontWeight: 600,
-                  color: isDark ? '#F87171' : '#DC2626',
+                  color: isDark ? '#F87171' : '#B91C1C',
                   fontSize: '0.88rem',
                   fontVariantNumeric: 'tabular-nums',
                   whiteSpace: 'nowrap'
@@ -347,7 +348,7 @@ export function SmartCalendarView({
                   fontWeight: 600,
                   color: calendarSummary.netCashflow >= 0
                     ? (isDark ? '#34D399' : 'var(--accent-income)')
-                    : (isDark ? '#F87171' : '#DC2626'),
+                    : (isDark ? '#F87171' : '#B91C1C'),
                   fontSize: '0.88rem',
                   fontVariantNumeric: 'tabular-nums',
                   whiteSpace: 'nowrap'
@@ -405,7 +406,7 @@ export function SmartCalendarView({
               }}
             >
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.5 }}>
-                <TrendingDown size={16} color={isDark ? '#F87171' : '#DC2626'} />
+                <TrendingDown size={16} color={isDark ? '#F87171' : '#B91C1C'} />
                 <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                   Tổng chi tháng
                 </Typography>
@@ -414,7 +415,7 @@ export function SmartCalendarView({
                 variant="subtitle1"
                 sx={{
                   fontWeight: 600,
-                  color: isDark ? '#F87171' : '#DC2626',
+                  color: isDark ? '#F87171' : '#B91C1C',
                   fontSize: { xs: '1rem', sm: '1.18rem' },
                   fontVariantNumeric: 'tabular-nums'
                 }}
@@ -476,7 +477,7 @@ export function SmartCalendarView({
               }}
             >
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.5 }}>
-                <Sparkles size={16} color="#6C63B5" />
+                <CalendarCheck size={16} color={isDark ? '#C6B1F2' : '#5949A0'} />
                 <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                   Ngày có giao dịch
                 </Typography>
@@ -485,7 +486,7 @@ export function SmartCalendarView({
                 variant="subtitle1"
                 sx={{
                   fontWeight: 600,
-                  color: '#6C63B5',
+                  color: isDark ? '#C6B1F2' : '#5949A0',
                   fontSize: { xs: '1rem', sm: '1.15rem' }
                 }}
               >
@@ -496,7 +497,7 @@ export function SmartCalendarView({
         )}
       </Paper>
 
-<ResponsiveFilterPanel title="Bộ lọc lịch" summary={`${typeFilter === 'all' ? 'Thu & chi' : typeFilter === 'income' ? 'Chỉ thu' : 'Chỉ chi'} · ${accountFilter === 'all' ? 'Tất cả tài khoản' : accounts.find(a => a.id === accountFilter)?.name || 'Tài khoản đã chọn'}${categoryFilter === 'all' ? '' : ' · ' + (categories.find(c => c.id === categoryFilter)?.name || 'Danh mục đã chọn')}`} activeCount={Number(typeFilter !== 'all') + Number(accountFilter !== 'all') + Number(categoryFilter !== 'all')} onReset={() => { setTypeFilter('all'); setAccountFilter('all'); setCategoryFilter('all'); }}>
+<ResponsiveFilterPanel title="Bộ lọc lịch" summary={`Tháng ${format(currentDate, 'MM/yyyy')} · ${typeFilter === 'all' ? 'Thu & chi' : typeFilter === 'income' ? 'Chỉ thu' : 'Chỉ chi'} · ${accountFilter === 'all' ? 'Tất cả tài khoản' : accounts.find(a => a.id === accountFilter)?.name || 'Tài khoản đã chọn'}${categoryFilter === 'all' ? '' : ' · ' + (categories.find(c => c.id === categoryFilter)?.name || 'Danh mục đã chọn')}`} activeCount={Number(typeFilter !== 'all') + Number(accountFilter !== 'all') + Number(categoryFilter !== 'all')} onReset={() => { setTypeFilter('all'); setAccountFilter('all'); setCategoryFilter('all'); }}>
       {/* 2. SYNCHRONIZED CALENDAR FILTER BAR */}
       <Paper
         elevation={0}
@@ -518,6 +519,8 @@ export function SmartCalendarView({
             Bộ lọc:
           </Typography>
         </Box>
+
+        <MuiMonthPicker label="Tháng hiển thị" value={format(currentDate, 'yyyy-MM')} onChange={value => { if (value) setCurrentDate(new Date(`${value}-01T00:00:00`)); }} />
 
         {/* Type Filter Buttons */}
         <Box sx={{ display: 'flex', gap: 0.5 }}>
@@ -791,7 +794,7 @@ export function SmartCalendarView({
                         fontWeight: cell.isToday ? 850 : cell.isCurrentMonth ? 700 : 400,
                         bgcolor: cell.isToday ? 'var(--brand-primary, #2041F6)' : 'transparent',
                         color: cell.isToday
-                          ? '#FFFFFF'
+                          ? 'primary.contrastText'
                           : cell.isCurrentMonth
                           ? 'text.primary'
                           : 'text.secondary',
@@ -866,7 +869,7 @@ export function SmartCalendarView({
                           color: isSurplus
                             ? (isDark ? '#34D399' : 'var(--accent-income)')
                             : isDeficit
-                            ? (isDark ? '#F87171' : '#DC2626')
+                            ? (isDark ? '#F87171' : '#B91C1C')
                             : 'text.secondary',
                           lineHeight: 1,
                           whiteSpace: 'nowrap',
@@ -1037,11 +1040,11 @@ export function SmartCalendarView({
                     height: 40,
                     border: '1px solid',
                     borderColor: isDark ? 'rgba(239, 68, 68, 0.3)' : 'rgba(239, 68, 68, 0.25)',
-                    color: isDark ? '#F87171' : '#DC2626',
+                    color: isDark ? '#F87171' : '#B91C1C',
                     bgcolor: isDark ? 'rgba(239, 68, 68, 0.12)' : 'rgba(239, 68, 68, 0.08)',
                     transition: 'all 0.15s ease',
                     '&:hover': {
-                      borderColor: isDark ? '#F87171' : '#DC2626',
+                      borderColor: isDark ? '#F87171' : '#B91C1C',
                       bgcolor: isDark ? 'rgba(239, 68, 68, 0.2)' : 'rgba(239, 68, 68, 0.15)'
                     }
                   }}
@@ -1427,11 +1430,11 @@ export function SmartCalendarView({
                     height: 40,
                     border: '1px solid',
                     borderColor: isDark ? 'rgba(239, 68, 68, 0.3)' : 'rgba(239, 68, 68, 0.25)',
-                    color: isDark ? '#F87171' : '#DC2626',
+                    color: isDark ? '#F87171' : '#B91C1C',
                     bgcolor: isDark ? 'rgba(239, 68, 68, 0.12)' : 'rgba(239, 68, 68, 0.08)',
                     transition: 'all 0.15s ease',
                     '&:hover': {
-                      borderColor: isDark ? '#F87171' : '#DC2626',
+                      borderColor: isDark ? '#F87171' : '#B91C1C',
                       bgcolor: isDark ? 'rgba(239, 68, 68, 0.2)' : 'rgba(239, 68, 68, 0.15)'
                     }
                   }}

@@ -134,6 +134,8 @@ export function NetWorthControlHeader({
       >
         {/* Card 1: Tổng Tài Sản Ròng */}
         <Paper
+          className="financial-summary-card"
+          data-tone="assets"
           elevation={0}
           sx={{
             p: 2,
@@ -172,6 +174,8 @@ export function NetWorthControlHeader({
 
         {/* Card 2: Tiền Thực Có */}
         <Paper
+          className="financial-summary-card"
+          data-tone="income"
           elevation={0}
           sx={{
             p: 2,
@@ -210,6 +214,8 @@ export function NetWorthControlHeader({
 
         {/* Card 3: Vốn Chưa Thu Hồi */}
         <Paper
+          className="financial-summary-card"
+          data-tone="budget"
           elevation={0}
           sx={{
             p: 2,
@@ -248,6 +254,8 @@ export function NetWorthControlHeader({
 
         {/* Card 4: Giá Trị Hiện Tại */}
         <Paper
+          className="financial-summary-card"
+          data-tone="cashflow"
           elevation={0}
           sx={{
             p: 2,

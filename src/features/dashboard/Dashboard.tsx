@@ -18,7 +18,7 @@ import {
   ChevronRight,
   ArrowRight,
   Calendar,
-  Sparkles,
+  Lightbulb,
   Plus,
   Pin,
   Target,
@@ -78,6 +78,7 @@ import { HelpButton } from '../../components/HelpButton';
 import { FullscreenModal, FullscreenButton, FullscreenChartContent } from '../../components/ui/FullscreenModal';
 import { ChartPeriodFilter, type ChartPeriod } from '../../components/charts/ChartPeriodFilter';
 import { readPinnedOverviewModules, togglePinModuleToOverview } from '../../lib/overviewWidgets';
+import { ResponsiveFilterPanel } from '../../components/ui/ResponsiveFilterPanel';
 import { AndroidPermissionsNotice } from '../../components/dashboard/AndroidPermissionsNotice';
 
 type CashflowPeriod = ChartPeriod;
@@ -389,7 +390,7 @@ export default function Dashboard() {
       <header className="overview-header">
         <div><span className="overview-greeting">{greeting}</span><h1>Tổng quan tài chính</h1><p>Thu chi, tài sản và kế hoạch của bạn.</p></div>
         <div className="overview-toolbar">
-          <div className="overview-period" role="group" aria-label="Kỳ báo cáo tổng quan">
+          <ResponsiveFilterPanel title="Bộ lọc tháng tổng quan" summary={`Tháng ${format(selectedMonthDate, 'MM/yyyy')}`}><div className="overview-period" role="group" aria-label="Kỳ báo cáo tổng quan">
             <IconButton aria-label="Tháng trước" onClick={handlePrevMonth}><ChevronLeft size={18} /></IconButton>
             <FormControl variant="standard" className="overview-month-select">
               <Select value={monthKey(selectedMonthDate)} onChange={event => handleMonthSelect(event.target.value)} disableUnderline inputProps={{ 'aria-label': 'Tháng báo cáo' }}>
@@ -398,7 +399,7 @@ export default function Dashboard() {
             </FormControl>
             <IconButton aria-label="Tháng tiếp theo" onClick={handleNextMonth}><ChevronRight size={18} /></IconButton>
           </div>
-          <Button className="overview-today" onClick={handleCurrentMonth}>Tháng này</Button>
+          <Button className="overview-today" onClick={handleCurrentMonth}>Tháng này</Button></ResponsiveFilterPanel>
           <HelpButton pageKey="dashboard" />
         </div>
       </header>
@@ -713,7 +714,8 @@ export default function Dashboard() {
           mb: { xs: 2, sm: 2.5 },
           width: '100%',
           maxWidth: '100%',
-          minWidth: 0
+          minWidth: 0,
+          alignItems: 'start'
         }}
       >
         {/* SECTION 6: DÒNG TIỀN (INCOME VS EXPENSE) */}
@@ -770,7 +772,7 @@ export default function Dashboard() {
                 width: '100%',
                 flexShrink: 1,
                 minWidth: 0,
-                height: { xs: 300, sm: 240 }
+                height: { xs: 300, sm: 440 }
               }}
             >
               {cashflowDataset.length ? (
@@ -794,7 +796,7 @@ export default function Dashboard() {
               gap: 1
             }}
           >
-            <Sparkles size={16} color="var(--brand-primary)" style={{ flexShrink: 0 }} />
+            <Lightbulb size={16} color="var(--brand-primary)" style={{ flexShrink: 0 }} />
             <Typography variant="caption" sx={{ color: 'text.primary', fontWeight: 600, fontSize: 12 }}>
               {cashflowInsight}
             </Typography>
@@ -837,8 +839,8 @@ export default function Dashboard() {
 
           <>
               {/* Donut Chart with Recharts */}
-              <Box sx={{ width: '100%', minHeight: { xs: 235, sm: 255 }, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
-                <Box sx={{ width: '100%' }}><InteractiveDonut height={190} items={expenseCategories.map((item, index) => ({ id: item.id, label: item.name, value: item.value, color: item.color || EXPENSE_CHART_SHADES[index % EXPENSE_CHART_SHADES.length] }))} totalLabel="Tổng chi tiêu" visible={showBalance} /></Box>
+              <Box sx={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
+                <Box sx={{ width: '100%' }}><InteractiveDonut height={280} items={expenseCategories.map((item, index) => ({ id: item.id, label: item.name, value: item.value, color: item.color || EXPENSE_CHART_SHADES[index % EXPENSE_CHART_SHADES.length] }))} totalLabel="Tổng chi tiêu" visible={showBalance} /></Box>
               </Box>
 
 
@@ -912,6 +914,7 @@ export default function Dashboard() {
           display: 'grid',
           gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1.45fr) minmax(0, 1fr)' },
           gap: 2.5,
+          alignItems: 'start',
           width: '100%',
           maxWidth: '100%',
           minWidth: 0
@@ -996,7 +999,8 @@ export default function Dashboard() {
               }
             }}
           >
-            <Table size="small" sx={{ minWidth: 540 }}>
+            <Table className="overview-transactions-table" size="small" sx={{ tableLayout: 'fixed' }}>
+              <colgroup>{[30, 18, 14, 23, 15].map(width => <col key={width} style={{ width: `${width}%` }} />)}</colgroup>
               <TableHead sx={{ bgcolor: 'action.hover' }}>
                 <TableRow>
                   <TableCell sx={{ fontWeight: 600, fontSize: 12, whiteSpace: 'nowrap' }}>Giao dịch</TableCell>
@@ -1050,7 +1054,7 @@ export default function Dashboard() {
                       </TableCell>
 
                       <TableCell sx={{ fontSize: 12, color: 'text.secondary', whiteSpace: 'nowrap', minWidth: 80 }}>
-                        {dateLabel(t.date)}
+                        <time dateTime={t.date} title={dateLabel(t.date)}>{format(parseISO(t.date), 'dd/MM/yyyy')}</time>
                       </TableCell>
 
                       <TableCell align="right" sx={{ whiteSpace: 'nowrap', minWidth: 100 }}>
@@ -1123,7 +1127,7 @@ export default function Dashboard() {
                         {t.name}
                       </Typography>
                       <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11 }}>
-                        {acc?.name} · {dateLabel(t.date)}{t.status === 'pending' && ' · Chờ xử lý'}
+                        {acc?.name} · <time dateTime={t.date} title={dateLabel(t.date)}>{format(parseISO(t.date), 'dd/MM/yyyy')}</time>{t.status === 'pending' && ' · Chờ xử lý'}
                       </Typography>
                     </Box>
                   </Box>
@@ -1480,7 +1484,7 @@ export default function Dashboard() {
                             </Box>
                           </TableCell>
                           <TableCell>{acc?.name}</TableCell>
-                          <TableCell sx={{ color: 'text.secondary' }}>{dateLabel(t.date)}</TableCell>
+                          <TableCell sx={{ color: 'text.secondary' }}><time dateTime={t.date} title={dateLabel(t.date)}>{format(parseISO(t.date), 'dd/MM/yyyy')}</time></TableCell>
                           <TableCell align="right">
                             <Typography variant="body2" sx={{ fontWeight: 600, color: t.type === 'income' ? 'var(--accent-income)' : 'text.primary' }}>
                               {mask(`${t.type === 'income' ? '+' : '-'}${money(t.amount)}`)}

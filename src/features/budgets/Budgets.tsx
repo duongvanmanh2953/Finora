@@ -1,3 +1,4 @@
+import { ResponsiveFilterPanel } from '../../components/ui/ResponsiveFilterPanel';
 import React, { useState } from 'react';
 import { PrivateAmount } from '../../components/common/PrivateAmount';
 import { Plus, Pencil, Trash2, LayoutGrid, List, RotateCw } from 'lucide-react';
@@ -219,13 +220,15 @@ export default function Budgets() {
                 </Button>
               </Tooltip>
               <AddToOverviewButton moduleId="budgets" moduleName="Ngân sách" />
-              <Box id="tour-budget-month">
+              <ResponsiveFilterPanel title="Bộ lọc tháng ngân sách" summary={`Tháng ${month.slice(5, 7)}/${month.slice(0, 4)}`}>
+                <Box id="tour-budget-month">
                 <MuiMonthPicker
                   label="Chọn tháng"
                   value={month}
                   onChange={val => { setMonth(val); setPage(0); }}
                 />
-              </Box>
+                </Box>
+              </ResponsiveFilterPanel>
               <Button
                 id="tour-budget-add-btn"
                 variant="contained"

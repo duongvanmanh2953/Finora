@@ -27,7 +27,7 @@ import {
   Building2,
   ExternalLink,
   RotateCcw,
-  Sparkles
+  Bot
 } from 'lucide-react';
 import { parseVietQr } from '../../lib/vietQrScanner';
 import { processReceiptFile, parseReceiptText, type ScannedReceiptResult } from '../../lib/receiptScanner';
@@ -1144,7 +1144,7 @@ Thanh toán thành công qua Thẻ / VietQR`;
         }}
       >
         <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1, py: 1.5 }}>
-          <Sparkles size={20} color="#10B981" />
+          <Bot size={20} color="#10B981" />
           <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
             Xác Nhận Đã Thanh Toán?
           </Typography>

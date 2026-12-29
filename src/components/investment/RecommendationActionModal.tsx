@@ -10,7 +10,7 @@ import {
   LinearProgress
 } from '@mui/material';
 import {
-  Sparkles,
+  Bot,
   ArrowRight,
   X,
   TrendingUp,
@@ -94,7 +94,7 @@ export function RecommendationActionModal({
               flexShrink: 0
             }}
           >
-            <Sparkles size={20} />
+            <Bot size={20} />
           </Box>
           <Box>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.25 }}>

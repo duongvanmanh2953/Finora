@@ -58,7 +58,7 @@ export function InteractiveDonut({ items, totalLabel, visible = true, selectedId
   const tipTop = point.y < plotSize.height / 2 ? 8 : Math.max(8, plotSize.height - 116);
 
   return <Box ref={rootRef} className="interactive-donut" onKeyDown={event => { if (event.key === 'Escape') resetRef.current(); }}>
-    <Box ref={plotRef} className="donut-plot" sx={{ position: 'relative', height: { xs: 'clamp(320px, 95vw, 420px)', sm: Math.max(400, height) } }}>
+    <Box ref={plotRef} className="donut-plot" sx={{ position: 'relative', height: { xs: Math.max(220, Math.min(height, 320)), sm: height }, minWidth: 0 }}>
       <ReactECharts role="img" onChartReady={chart => {
         chart.getZr().on('click', (event: { target?: unknown }) => { if (!event.target) resetRef.current(); });
       }} style={{ height: '100%', width: '100%' }} option={withFinoraChartDefaults({
@@ -89,7 +89,7 @@ export function InteractiveDonut({ items, totalLabel, visible = true, selectedId
     <span className="sr-only" role="status" aria-live="polite">{active ? `${active.label}: ${visible ? money(active.value) : 'Số tiền đã ẩn'}, ${percent(active.value)}` : 'Chọn một lát biểu đồ để xem chi tiết'}</span>
     <Box role="group" aria-label={totalLabel} className="donut-legend">
       {items.map((item, index) => <button type="button" key={item.id} aria-pressed={selected === item.id} aria-describedby={activeId === item.id ? tooltipId : undefined} onClick={() => select(item.id)} onPointerEnter={event => { if (event.pointerType === 'mouse') setHovered(item.id); }} onPointerLeave={() => setHovered(null)} onFocus={event => { if (event.currentTarget.matches(':focus-visible')) setHovered(item.id); }} onBlur={() => setHovered(null)}>
-        <span className="donut-key" style={{ backgroundColor: item.color || COLORS[index % COLORS.length] }} /><span>{item.label}</span>{selected === item.id && <Check size={14} aria-hidden="true" />}
+        <span className="donut-key" style={{ backgroundColor: item.color || COLORS[index % COLORS.length] }} /><span>{item.label}</span><span className="donut-legend-value">{percent(item.value)}</span>{selected === item.id && <Check size={14} aria-hidden="true" />}
       </button>)}
     </Box>
     {!items.length && <Typography sx={{ textAlign: 'center', fontSize: 12, color: 'text.secondary' }}>Chưa có dữ liệu trong kỳ này</Typography>}

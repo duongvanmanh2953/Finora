@@ -1,3 +1,4 @@
+import { ResponsiveFilterPanel } from '../../components/ui/ResponsiveFilterPanel';
 import React, { useState } from 'react';
 import { PrivateAmount } from '../../components/common/PrivateAmount';
 import {
@@ -246,7 +247,9 @@ export const SixJarsView: React.FC = () => {
         </Box>
 
         <Box sx={{ display: 'flex', gap: 1.25, alignItems: 'center', width: { xs: '100%', sm: 'auto' }, flexWrap: 'wrap', flexShrink: 0 }}>
-          <MuiMonthPicker label="Kỳ ngân sách" value={month} onChange={setMonth} />
+          <ResponsiveFilterPanel title="Bộ lọc kỳ phân bổ" summary={`Tháng ${month.slice(5, 7)}/${month.slice(0, 4)}`}>
+            <MuiMonthPicker label="Kỳ ngân sách" value={month} onChange={setMonth} />
+          </ResponsiveFilterPanel>
           <Button
             variant="outlined"
             color="inherit"

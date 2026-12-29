@@ -1,4 +1,5 @@
 import { MuiSelect } from '../mui/MuiInputs';
+import { ResponsiveFilterPanel } from '../ui/ResponsiveFilterPanel';
 
 export const CHART_PERIOD_OPTIONS = [
   { value: '7days', label: '7 ngày' },
@@ -21,11 +22,11 @@ export function ChartPeriodFilter({
   onChange: (period: ChartPeriod) => void;
   label?: string;
 }) {
-  return <MuiSelect
+  return <ResponsiveFilterPanel title="Bộ lọc thời gian biểu đồ" summary={CHART_PERIOD_OPTIONS.find(option => option.value === value)?.label || value}><MuiSelect
     label={label}
     value={value}
     onChange={next => onChange(next as ChartPeriod)}
     options={[...CHART_PERIOD_OPTIONS]}
     sx={{ minWidth: 132, '& .MuiSelect-select': { whiteSpace: 'nowrap' } }}
-  />;
+  /></ResponsiveFilterPanel>;
 }

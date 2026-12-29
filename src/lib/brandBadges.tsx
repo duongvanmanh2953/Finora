@@ -12,7 +12,7 @@ import {
   ArrowRightLeft,
   Receipt,
   ShieldCheck,
-  Sparkles,
+  PartyPopper,
   Plane,
   GraduationCap,
   Heart,
@@ -509,7 +509,7 @@ export function FundLogoBadge({
           flexShrink: 0
         }}
       >
-        <Sparkles size={dim * 0.52} />
+        <PartyPopper size={dim * 0.52} />
       </Box>
     );
   }

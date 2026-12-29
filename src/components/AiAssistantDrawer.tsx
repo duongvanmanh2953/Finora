@@ -13,7 +13,6 @@ import {
   X,
   Send,
   Crown,
-  Sparkles,
   Bot,
   BarChart2,
   Wallet,
@@ -285,7 +284,7 @@ export function AiAssistantDrawer({
                     <FinoraButton
                       variant="primary"
                       size="small"
-                      icon={<Sparkles size={14} />}
+                      icon={<Bot size={14} />}
                       onClick={() => openPricing('Nâng cấp gói VIP Gold để trò chuyện Tích Sản AI không giới hạn!')}
                       sx={{
                         alignSelf: 'flex-start',

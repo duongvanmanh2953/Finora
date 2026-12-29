@@ -305,7 +305,7 @@ export default function Accounts() {
           const bal = balance(a, data.transactions);
           const isPos = bal >= 0;
           return (
-            <div className="card stat finance-tone-cash" key={a.id}>
+            <div className={`card stat finance-tone-${a.type === 'cash' ? 'income' : a.type === 'ewallet' ? 'green' : a.type === 'credit_card' ? 'expense' : a.type === 'savings' ? 'purple' : a.type === 'investment' ? 'green' : 'cash'}`} key={a.id}>
               <div className="stat-top">
                 <span className="stat-label">{a.name}</span>
                 <span className="stat-icon" style={{ background: 'transparent', color: a.color }}>
@@ -363,7 +363,8 @@ export default function Accounts() {
           return (
             <Card
               variant="outlined"
-              className="card tile"
+              className="card tile account-card"
+              data-account-type={a.type}
               key={a.id}
               sx={{
                 borderRadius: '8px',

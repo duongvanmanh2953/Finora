@@ -1237,6 +1237,7 @@ export function Layout() {
                 </Tooltip>
 
                 <Popover
+                  className="notification-popover"
                   open={notiOpen}
                   anchorEl={notiAnchorEl}
                   onClose={() => setNotiAnchorEl(null)}
@@ -1355,6 +1356,7 @@ export function Layout() {
                     value={notificationTab}
                     onChange={(_, value: 'actions' | 'all') => setNotificationTab(value)}
                     variant="fullWidth"
+                    className="notification-tabs"
                     aria-label="Lọc thông báo"
                     sx={{ minHeight: 42, borderBottom: '1px solid var(--border-subtle)', '& .MuiTab-root': { minHeight: 42, textTransform: 'none', fontSize: '0.8rem', fontWeight: 600 } }}
                   >

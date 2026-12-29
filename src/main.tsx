@@ -335,22 +335,16 @@ function App() {
 
   const muiTheme = useMemo(() => getFinoraTheme(theme), [theme]);
 
-  if (!initialReady || showSplash) {
-    return (
-      <ThemeProvider theme={muiTheme}>
-        <CssBaseline />
-        <SplashScreen onFinish={() => setShowSplash(false)} />
-      </ThemeProvider>
-    );
-  }
-
   const envMode = getAppEnvironmentMode();
 
   return (
     <ThemeProvider theme={muiTheme}>
       <LocalizationProvider dateAdapter={AdapterDayjs}>
         <CssBaseline />
-        <BrowserRouter>
+        <AppLockGuard authReady={initialReady}>
+        {!initialReady || showSplash ? (
+          <SplashScreen persistent={!initialReady} onFinish={() => setShowSplash(false)} minimumDurationMs={Capacitor.isNativePlatform() ? 0 : 1200} />
+        ) : <BrowserRouter>
           <ScrollToTop />
           <NativeNotificationNavigation />
           <GlobalModalAutoFocus />
@@ -418,7 +412,7 @@ function App() {
               <Route path="pay" element={<SmartBankGatewayView />} />
 
               {/* SEPARATE INDEPENDENT ADMIN CONSOLE ENVIRONMENT */}
-              <Route path="admin" element={<AppLockGuard><AdminLayout /></AppLockGuard>}>
+              <Route path="admin" element={<AdminLayout />}>
                 <Route index element={<AdminDashboardView />} />
                 <Route path="dashboard" element={<AdminDashboardView />} />
                 <Route path="users" element={<AdminUsersView />} />
@@ -434,7 +428,7 @@ function App() {
               </Route>
 
               {/* CONSUMER PERSONAL FINANCE APPLICATION SHELL (PROTECTED) */}
-              <Route element={<ProtectedRoute><AppLockGuard><Layout /></AppLockGuard></ProtectedRoute>}>
+              <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
                 <Route index element={<Dashboard />} />
                 <Route path="transactions" element={<Transactions />} />
                 <Route path="history" element={<ActivityHistory />} />
@@ -462,7 +456,8 @@ function App() {
           )}
           </Suspense>
           <CookieConsentBanner />
-        </BrowserRouter>
+        </BrowserRouter>}
+        </AppLockGuard>
       </LocalizationProvider>
     </ThemeProvider>
   );

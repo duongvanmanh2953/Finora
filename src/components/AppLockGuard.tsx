@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { App as CapApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { BiometricAuth } from '@aparajita/capacitor-biometric-auth';
@@ -37,8 +37,10 @@ export async function authenticateWithDevice(): Promise<void> {
   });
 }
 
-export function AppLockGuard({ children }: { children: React.ReactNode }) {
-  const userId = useFinance(state => state.data?.user?.id ?? null);
+export function AppLockGuard({ children, authReady = true }: { children: React.ReactNode; authReady?: boolean }) {
+  const loadedUserId = useFinance(state => state.data?.user?.id ?? null);
+  const userId = loadedUserId ?? (authReady ? null : getStoredUserId());
+  const authenticating = useRef(false);
   const [locked, setLocked] = useState(() => isEnabled(getStoredUserId()));
   const [error, setError] = useState('');
   const native = Capacitor.isNativePlatform();
@@ -51,13 +53,13 @@ export function AppLockGuard({ children }: { children: React.ReactNode }) {
     if (!native || !userId || !isEnabled(userId)) return;
     let active = true;
     const handle = CapApp.addListener('appStateChange', ({ isActive }) => {
-      if (!isActive) {
+      if (!isActive && !authenticating.current) {
         setLocked(true);
         setError('');
       }
     });
     const onVisibility = () => {
-      if (document.visibilityState === 'hidden') {
+      if (document.visibilityState === 'hidden' && !authenticating.current) {
         setLocked(true);
         setError('');
       }
@@ -81,12 +83,16 @@ export function AppLockGuard({ children }: { children: React.ReactNode }) {
   }, [userId]);
 
   const unlock = useCallback(async () => {
+    if (authenticating.current) return;
+    authenticating.current = true;
     setError('');
     try {
       await authenticateWithDevice();
       setLocked(false);
     } catch {
       setError('Chưa xác thực được. Hãy thử lại hoặc dùng mã khóa màn hình của thiết bị.');
+    } finally {
+      authenticating.current = false;
     }
   }, []);
 

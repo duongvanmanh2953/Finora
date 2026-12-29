@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Box, Typography, Chip, LinearProgress } from '@mui/material';
 import { WifiOff, ShieldCheck } from 'lucide-react';
 import { networkManager } from '../../lib/offline/networkStatus';
@@ -14,6 +14,8 @@ export function SplashScreen({
   minimumDurationMs = 1200,
   persistent = false
 }: SplashScreenProps) {
+  const onFinishRef = useRef(onFinish);
+  onFinishRef.current = onFinish;
   const [progress, setProgress] = useState(15);
   const [fading, setFading] = useState(false);
   const [isOffline, setIsOffline] = useState(networkManager.getState() === 'OFFLINE');
@@ -25,6 +27,8 @@ export function SplashScreen({
 
     if (persistent) return () => unsub();
 
+    setFading(false);
+    let fadeTimer: ReturnType<typeof setTimeout> | undefined;
     const interval = setInterval(() => {
       setProgress(prev => {
         if (prev >= 95) return 95;
@@ -35,17 +39,18 @@ export function SplashScreen({
     const timer = setTimeout(() => {
       setProgress(100);
       setFading(true);
-      setTimeout(() => {
-        if (onFinish) onFinish();
+      fadeTimer = setTimeout(() => {
+        onFinishRef.current?.();
       }, 400); // Wait for fade-out transition
     }, minimumDurationMs);
 
     return () => {
       clearInterval(interval);
       clearTimeout(timer);
+      clearTimeout(fadeTimer);
       unsub();
     };
-  }, [minimumDurationMs, onFinish, persistent]);
+  }, [minimumDurationMs, persistent]);
 
   return (
     <Box

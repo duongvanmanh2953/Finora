@@ -170,7 +170,7 @@ export function BudgetCategoryBadge({
         minWidth: size,
         minHeight: size,
         borderRadius: '6px',
-        backgroundColor: meta.bg,
+        backgroundColor: `color-mix(in srgb, ${meta.color} 14%, var(--bg-surface))`,
         border: `1px solid ${meta.color}35`,
         boxShadow: '0 2px 6px rgba(0,0,0,0.04)',
         display: 'flex',

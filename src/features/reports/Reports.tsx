@@ -92,6 +92,7 @@ export default function Reports() {
 
   // Chart and report display preferences
   const [fullscreenChartOpen, setFullscreenChartOpen] = useState(false);
+  const [hiddenTrendSeries, setHiddenTrendSeries] = useState<string[]>([]);
   const [timelineViewMode, setTimelineViewMode] = useState<'cards' | 'table'>('cards');
   const [activeReportTab, setActiveReportTab] = useState<'all' | 'overview' | 'rollover' | 'savings' | 'health' | 'planning'>('overview');
 
@@ -269,7 +270,7 @@ export default function Reports() {
     const chartOption: EChartsOption = withFinoraChartDefaults({
       animationDuration: 250,
       color: ['#168AAD', '#E07A1F'],
-      grid: { top: isCompactViewport ? 18 : 42, right: isCompactViewport ? 28 : 42, bottom: 28, left: 12, containLabel: true },
+      grid: { top: 20, right: isCompactViewport ? 28 : 42, bottom: 28, left: 12, containLabel: true },
       tooltip: {
         trigger: 'axis',
         triggerOn: 'mousemove|click|mousewheel',
@@ -298,7 +299,7 @@ export default function Reports() {
           return [label, ...values].join('<br/>');
         }
       },
-      legend: { show: !isCompactViewport, top: 2, left: 'center', textStyle: { color: theme.palette.text.secondary, fontSize: 10 }, data: ['Thu nhập', 'Chi tiêu', 'Tăng trưởng thu nhập', 'Tăng trưởng chi tiêu'] },
+      legend: { show: false, selected: Object.fromEntries(['Thu nhập', 'Chi tiêu', 'Tăng trưởng thu nhập', 'Tăng trưởng chi tiêu'].map(label => [label, !hiddenTrendSeries.includes(label)])) },
       xAxis: {
         type: 'category',
         data: unifiedTrend.map(item => item.shortLabel),
@@ -325,14 +326,15 @@ export default function Reports() {
     });
     return (
       <Box sx={{ width: '100%', minWidth: 0 }}>
-        {isCompactViewport && <Box role="group" aria-label="Chú giải biểu đồ" sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.25, mb: 1, px: 0.5 }}>
+        <Box className="cashflow-legend" role="group" aria-label="Chú giải biểu đồ">
           {[
             ['#168AAD', 'Thu nhập'], ['#E07A1F', 'Chi tiêu'], ['#356B8C', 'Tăng trưởng thu nhập'], ['#A84D4D', 'Tăng trưởng chi tiêu']
-          ].map(([color, label]) => <Box key={label} sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.6, minWidth: 0 }}>
-            <Box sx={{ width: 9, height: 9, borderRadius: 1, bgcolor: color, flexShrink: 0 }} />
-            <Typography variant="caption" sx={{ color: 'text.secondary', lineHeight: 1.3 }}>{label}</Typography>
-          </Box>)}
-        </Box>}
+          ].map(([color, label]) => <button type="button" className="cashflow-legend-toggle" key={label} aria-pressed={!hiddenTrendSeries.includes(label)}
+            onClick={() => setHiddenTrendSeries(current => current.includes(label) ? current.filter(item => item !== label) : [...current, label])}>
+            <Box component="span" sx={{ width: 9, height: 9, borderRadius: 1, bgcolor: color, flexShrink: 0 }} />
+            <span>{label}</span>
+          </button>)}
+        </Box>
         <Box sx={{ width: '100%', minWidth: 0, overflow: 'hidden' }}>
         <Box sx={{ width: '100%', minWidth: 0, height: renderedHeight, minHeight: typeof renderedHeight === 'number' ? renderedHeight : 180 }}>
           {unifiedTrend.length ? (
@@ -469,7 +471,7 @@ export default function Reports() {
             justifyContent: 'space-between',
             alignItems: { xs: 'flex-start', lg: 'center' },
             gap: 2,
-            mb: 2.5
+            mb: { xs: 0.5, sm: 1.5 }
           }}
         >
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: { xs: '100%', lg: 'auto' } }}>
@@ -481,6 +483,7 @@ export default function Reports() {
                 </Typography>
               </Box>
             </Box>
+            <FullscreenButton onClick={() => setFullscreenChartOpen(true)} title="Mở rộng xem biểu đồ toàn màn hình (Khung nhìn ngang)" size={18} />
           </Box>
 
 <ResponsiveFilterPanel title="Bộ lọc báo cáo" summary={`${CHART_PERIOD_OPTIONS.find(option => option.value === period)?.label || period} · ${account === 'all' ? 'Tất cả tài khoản' : data.accounts.find(a => a.id === account)?.name || 'Tài khoản đã chọn'}${category === 'all' ? '' : ' · ' + (data.categories.find(c => c.id === category)?.name || 'Danh mục đã chọn')}`} activeCount={Number(account !== 'all') + Number(category !== 'all') + Number(period !== '30days')} onReset={() => { handlePeriodPreset('30days'); setAccount('all'); setCategory('all'); }}>
@@ -496,32 +499,6 @@ export default function Reports() {
 
 
 </ResponsiveFilterPanel>
-          {/* Metric Toggle Chips & Fullscreen Action at Top-Right */}
-          <Box
-            sx={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 1.25,
-              justifyContent: { xs: 'space-between', lg: 'flex-end' },
-              width: { xs: '100%', lg: 'auto' }
-            }}
-          >
-            <Box role="group" aria-label="Chú giải biểu đồ" sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-              {[['#168AAD', 'Thu nhập'], ['#E07A1F', 'Chi tiêu']].map(([color, label]) => (
-                <Box key={label} sx={{ display: 'flex', alignItems: 'center', gap: 0.6 }}>
-                  <Box sx={{ width: 9, height: 9, borderRadius: 1, bgcolor: color }} />
-                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>{label}</Typography>
-                </Box>
-              ))}
-            </Box>
-
-            {/* Expanded fullscreen button positioned at top-right of chart */}
-            <FullscreenButton
-              onClick={() => setFullscreenChartOpen(true)}
-              title="Mở rộng xem biểu đồ toàn màn hình (Khung nhìn ngang)"
-              size={18}
-            />
-          </Box>
         </Box>
 
         {/* ECharts cashflow visualization */}

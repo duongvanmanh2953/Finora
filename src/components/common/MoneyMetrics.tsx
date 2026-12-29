@@ -14,6 +14,7 @@ export type MoneyMetric = {
   change?: number;
   info?: string;
   progress?: number;
+  progressLabel?: string;
 };
 
 const metricIcons = { assets: Landmark, income: ArrowDownLeft, expense: ArrowUpRight, cashflow: ChartNoAxesCombined, savings: PiggyBank, budget: ChartPie, debt: HandCoins };
@@ -43,8 +44,9 @@ export function MoneyMetrics({ items, className = '', compact = false }: { items
         <dd className="money-metric-value">
           {item.format === 'percent' ? formatPercent(item.value) : item.format === 'count' ? item.value.toLocaleString('vi-VN') : <PrivateAmount>{money(item.value)}</PrivateAmount>}
         </dd>
-        {progress !== undefined && <dd className="money-metric-progress">
-          <span role="progressbar" aria-label={item.label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} aria-valuetext={formatPercent(item.progress!)} style={{ width: `${progress}%` }} />
+        {progress !== undefined && <dd className="money-metric-progress-block">
+          <div className="money-metric-progress-label"><span>{item.progressLabel || 'Tiến độ'}</span><strong>{formatPercent(item.progress!)}</strong></div>
+          <div className="money-metric-progress"><span role="progressbar" aria-label={item.progressLabel || item.label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} aria-valuetext={formatPercent(item.progress!)} style={{ width: `${progress}%` }} /></div>
         </dd>}
         {(item.change !== undefined || item.detail) && <dd className="money-metric-detail">
           {item.change !== undefined && <TrendBadge change={item.change} />}

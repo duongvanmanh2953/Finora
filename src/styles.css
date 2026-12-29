@@ -3143,7 +3143,7 @@ a:focus-visible,
   :is(.light, .dark) .main .mobile-money-grid .MuiTypography-caption { font-size: 12px; line-height: 1.5; letter-spacing: 0; }
   .main #tour-reports-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .main #tour-reports-kpi > :last-child { grid-column: 1 / -1; }
-  .main #tour-reports-kpi > * { min-width: 0; padding: 16px; border-radius: 16px !important; }
+  .main #tour-reports-kpi > .MuiPaper-root { min-width: 0; padding: 16px; border-radius: 16px !important; }
   .main #tour-reports-kpi .MuiTypography-h4,
   .main #tour-reports-kpi .MuiTypography-h5 { font-size: clamp(18px, 4.8vw, 24px); overflow-wrap: anywhere; }
   :is(.light, .dark) .main .cashflow-reconciliation { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -3287,7 +3287,7 @@ body .MuiMenu-paper.MuiMenu-paper { border-radius: 8px !important; }
   flex-direction: column;
   text-align: start;
 }
-.money-metric-icon { display: grid; place-items: center; width: 32px; height: 32px; flex-shrink: 0; border-radius: 8px; background: var(--metric-icon-bg); color: var(--metric-accent); }
+.money-metric-icon { display: grid; place-items: center; width: 32px; height: 32px; flex-shrink: 0; border-radius: 8px; background: color-mix(in srgb, var(--metric-accent) 14%, var(--bg-surface)); color: var(--metric-accent); }
 .money-metric-label {
   display: flex;
   align-items: center;
@@ -3299,12 +3299,15 @@ body .MuiMenu-paper.MuiMenu-paper { border-radius: 8px !important; }
   line-height: 1.45;
 }
 .money-metric-label > span:not(.money-metric-icon) { flex: 1; }
-.money-metric-value { margin: 8px 0 0; font-size: clamp(19px, 1.7vw, 25px); font-weight: 650; line-height: 1.4; min-width: 0; }
+.money-metric-value { margin: 12px 0 8px; font-size: clamp(19px, 1.7vw, 25px); font-weight: 650; line-height: 1.4; min-width: 0; }
 .money-metric-detail { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; font-size: 12px; line-height: 1.5; color: inherit; padding-top: 12px; margin-top: auto; }
 /* Each metric remains an individual card, including compact summaries. */
 .money-metric[data-tone] .money-metric-value { color: var(--metric-text); }
-.money-metrics-compact .money-metric-value { font-size: 21px; }
-.money-metric-progress { height: 6px; border-radius: 4px; background: var(--metric-icon-bg); margin: 12px 0 0; overflow: hidden; }
+.money-metrics-compact .money-metric-value { font-size: 20px; }
+.money-metric-progress-block { margin: 12px 0 0; min-width: 0; }
+.money-metric-progress-label { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12px; line-height: 1.5; }
+.money-metric-progress-label strong { font-weight: 600; font-variant-numeric: tabular-nums; }
+.money-metric-progress { height: 5px; border-radius: 4px; background: color-mix(in srgb, var(--metric-accent) 16%, var(--bg-surface)); margin-top: 6px; overflow: hidden; }
 .money-metric-progress > span { display: block; height: 100%; background: var(--metric-accent); border-radius: inherit; }
 .contract-money-metrics { margin-block: 16px 24px; }
 .financial-overview { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-block-end: 24px; }
@@ -3313,7 +3316,7 @@ body .MuiMenu-paper.MuiMenu-paper { border-radius: 8px !important; }
 .net-worth-heading { display: flex; align-items: center; gap: 8px; font-size: 13px; color: inherit; font-weight: 600; min-height: 32px; }
 .net-worth-heading > svg { color: inherit; flex-shrink: 0; }
 .net-worth-heading .MuiIconButton-root { margin-inline-start: auto; }
-.net-worth-amount { font-size: clamp(26px, 2.5vw, 34px); font-weight: 650; line-height: 1.35; margin-block: 12px; }
+.net-worth-amount { font-size: clamp(24px, 2.2vw, 30px); font-weight: 650; line-height: 1.35; margin-block: 12px; }
 .net-worth-meta { display: flex; gap: 8px 16px; flex-wrap: wrap; color: inherit; font-size: 12px; }
 .net-worth-breakdown { display: grid; gap: 8px; border-top: 1px solid var(--metric-border); margin: 16px 0 0; padding-top: 12px; font-size: 12px; }
 .net-worth-breakdown > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; }
@@ -3331,7 +3334,7 @@ body .MuiMenu-paper.MuiMenu-paper { border-radius: 8px !important; }
 :is(.light, .dark) .main .quick-entry-bar.MuiPaper-root { display: flex; align-items: stretch; gap: 8px; padding: 8px; border: 1px solid var(--border-subtle) !important; background: var(--bg-surface); }
 .quick-entry-primary { display: flex; align-items: center; flex: 1; min-width: 0; gap: 12px; text-align: start; border: 0; border-radius: 6px; padding: 8px; background: transparent; color: var(--text-primary); cursor: pointer; font: inherit; }
 .quick-entry-primary:hover { background: var(--bg-hover, rgba(92, 115, 101, .06)); }
-.quick-entry-mark { display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; background: var(--brand-primary-soft, #e8efea); color: var(--brand-primary); border-radius: 6px; }
+.quick-entry-mark { display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; background: color-mix(in srgb, var(--brand-primary) 14%, var(--bg-surface)); color: var(--brand-primary); border-radius: 6px; }
 .quick-entry-primary strong { font-size: 14px; font-weight: 600; }
 .quick-entry-example { display: block; margin-top: 3px; font-size: 12px; color: var(--text-secondary); }
 .quick-entry-add { margin-inline-start: auto; flex-shrink: 0; color: var(--brand-primary); }
@@ -3366,15 +3369,15 @@ body .MuiMenu-paper.MuiMenu-paper { border-radius: 8px !important; }
   .quick-entry-example { font-size: 11px; }
   .money-metrics:not(.money-metrics-compact) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .overview-cash-metrics > :last-child { grid-column: 1 / -1; }
-  .money-metric { padding: 14px; }
+  .money-metric { padding: 16px; }
   .money-metric-label { font-size: 13px; }
-  .money-metric-value { font-size: 21px; }
+  .money-metric-value { font-size: 20px; }
   .money-metrics-compact { grid-template-columns: minmax(0, 1fr); }
   .money-metrics-compact .money-metric { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 4px 12px; align-items: center; padding: 14px; }
   .money-metrics-compact .money-metric-value { margin: 0; font-size: 19px; text-align: end; }
-  .money-metrics-compact .money-metric-detail, .money-metrics-compact .money-metric-progress { grid-column: 1 / -1; margin-top: 0; font-size: 12px; }
+  .money-metrics-compact .money-metric-detail, .money-metrics-compact .money-metric-progress-block { grid-column: 1 / -1; margin-top: 0; font-size: 12px; }
   .net-worth-headline { padding: 16px; }
-  .net-worth-amount { font-size: 29px; }
+  .net-worth-amount { font-size: 25px; }
 }
 /* The same metric rhythm also applies to established summary components. */
 :is(.light, .dark) .main .card.stat { padding: 16px 20px; gap: 8px; background: var(--bg-surface) !important; }
@@ -3465,11 +3468,16 @@ body .smart-quick-entry-dialog .MuiOutlinedInput-notchedOutline { border-radius:
 .finance-tone-orange { --metric-bg: var(--money-debt-bg); --metric-text: var(--money-debt-text); --metric-border: var(--money-debt-border); }
 
 /* Recognizable navigation icons share the financial colour vocabulary. */
-.nav-icon { display: grid; place-items: center; width: 32px; height: 32px; flex-shrink: 0; border-radius: 8px; background: var(--metric-bg); color: var(--metric-text); }
+.nav-icon { display: grid; place-items: center; width: 32px; height: 32px; flex-shrink: 0; border-radius: 8px; background: color-mix(in srgb, var(--metric-accent) 14%, var(--bg-surface)); color: var(--metric-accent); }
 .navlink .nav-icon svg { color: inherit; width: 19px; height: 19px; }
 .navlink { min-height: 48px; gap: 10px; }
 .mobile-bottom-item > svg { box-sizing: content-box; padding: 4px 12px; border-radius: 10px; stroke-width: 1.8; }
-.mobile-bottom-item.active > svg { background: var(--brand-primary-soft); color: var(--brand-primary); }
+.mobile-bottom-item.active::before { display: none; }
+.mobile-bottom-item.active > svg { background: var(--brand-primary); color: var(--bg-surface); transform: translateY(-2px); }
+.mobile-bottom-item > svg { transition: background-color 180ms ease, color 180ms ease, transform 180ms ease, box-shadow 180ms ease; }
+@media (prefers-reduced-motion: reduce) {
+  .mobile-bottom-item > svg { transition: none; }
+}
 .mobile-bottom-bar .mobile-bottom-add-btn { border-radius: 12px !important; }
 .donut-legend-value { font-variant-numeric: tabular-nums; font-size: 11px; flex-shrink: 0; color: var(--text-secondary); }
 :is(.light, .dark) .main .account-card.tile { background: var(--account-bg, var(--bg-surface)) !important; border: 1px solid var(--account-border, var(--border-subtle)) !important; }
@@ -3500,3 +3508,44 @@ body .smart-quick-entry-dialog .MuiOutlinedInput-notchedOutline { border-radius:
 .net-worth-breakdown { margin-top: auto; padding-top: 16px; }
 @media (max-width: 1099.98px) { .net-worth-breakdown { margin-top: 16px; } }
 .account-card[data-account-type="ewallet"] { --account-bg: var(--money-cashflow-bg); --account-border: var(--money-cashflow-border); }
+
+/* Notification center is a modal surface, including its page backdrop. */
+body .notification-popover.MuiPopover-root > .MuiBackdrop-root {
+  background: rgba(6, 11, 20, 0.68) !important;
+}
+body .notification-popover .notification-tabs .MuiTab-root {
+  border: 0 !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--text-secondary) !important;
+}
+body .notification-popover .notification-tabs .MuiTab-root.Mui-selected {
+  border-bottom-color: var(--brand-primary) !important;
+  color: var(--brand-primary) !important;
+}
+
+.financial-overview .money-metric-detail { overflow-wrap: anywhere; }
+.financial-overview .money-metric-progress-block + .money-metric-detail { margin-top: 0; }
+@media (max-width: 699.98px) {
+  .report-money-summary .money-metric:last-child { grid-column: 1 / -1; }
+  .overview-support-metrics .money-metric-label { font-size: 12px; }
+  .overview-support-metrics .money-metric-icon { width: 28px; height: 28px; }
+  .overview-support-metrics .money-metric-label > span:not(.money-metric-icon) { overflow-wrap: anywhere; }
+}
+
+.cashflow-legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 8px; padding-block: 8px 12px; }
+.main .cashflow-legend[role="group"] > button.cashflow-legend-toggle[aria-pressed] {
+  display: flex; align-items: center; gap: 6px; min-height: 44px; min-width: 0;
+  padding: 6px 4px; border: 0 !important; border-radius: 4px !important;
+  background: transparent !important; color: var(--text-secondary) !important;
+  box-shadow: none !important; text-align: start; font: inherit; font-size: 12px; font-weight: 500 !important; cursor: pointer;
+}
+.cashflow-legend-toggle > span:last-child { min-width: 0; }
+.cashflow-legend-toggle[aria-pressed='false'] { opacity: .7; text-decoration: line-through; }
+.cashflow-legend-toggle:focus-visible, .mobile-bottom-item:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 2px; }
+.metric-note { display: block; }
+@media (min-width: 600px) {
+  .cashflow-legend { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+}

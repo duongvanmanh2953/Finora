@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
+import { useMediaQuery } from '@mui/material';
 import { Link } from 'react-router-dom';
 import { CircleArrowDown, CircleArrowUp, ChartNoAxesCombined, ChartPie, HandCoins, Landmark, PiggyBank } from 'lucide-react';
 import { money, formatPercent } from '../../lib/finance';
@@ -34,20 +35,13 @@ export function moneyCardStyle(tone: NonNullable<MoneyMetric['tone']>): CSSPrope
 }
 
 /** A single label/value/detail rhythm for overview cards and embedded summaries. */
-export function MoneyMetrics({ items, className = '', compact = false }: { items: MoneyMetric[]; className?: string; compact?: boolean }) {
+export function MoneyMetrics({ items, className = '', compact = false, collapseDetailsOnMobile = false }: { items: MoneyMetric[]; className?: string; compact?: boolean; collapseDetailsOnMobile?: boolean }) {
+  const mobile = useMediaQuery('(max-width: 699.98px)');
   return <dl className={`money-metrics ${compact ? 'money-metrics-compact' : ''} ${className}`}>
     {items.map(item => {
       const Icon = item.tone ? metricIcons[item.tone] : undefined;
       const progress = item.progress === undefined ? undefined : Math.max(0, Math.min(100, item.progress));
-      return <div key={item.label} className="money-metric" data-tone={item.tone} style={item.tone ? moneyCardStyle(item.tone) : undefined}>
-        <dt className="money-metric-label">
-          {Icon && <span className="money-metric-icon"><Icon size={18} strokeWidth={1.8} aria-hidden="true" /></span>}
-          <span>{item.label}</span>
-          {item.info && <InfoButton title={item.label} content={item.info} />}
-        </dt>
-        <dd className="money-metric-value" data-direction={item.valueDirection}>
-          {item.format === 'percent' ? formatPercent(item.value) : item.format === 'count' ? item.value.toLocaleString('vi-VN') : <PrivateAmount>{money(item.value)}</PrivateAmount>}
-        </dd>
+      const detailContent = <>
         {item.rows && <dd className="money-metric-rows"><dl>
           {item.rows.map(row => <div key={row.label}><dt>{row.label}</dt><dd>{row.value}</dd></div>)}
         </dl></dd>}
@@ -60,6 +54,20 @@ export function MoneyMetrics({ items, className = '', compact = false }: { items
           {item.detail && <span>{item.detail}</span>}
         </dd>}
         {item.action && <dd className="money-metric-action"><Link to={item.action.to}>{item.action.label}<span aria-hidden="true">↗</span></Link></dd>}
+      </>;
+      return <div key={item.label} className="money-metric" data-tone={item.tone} style={item.tone ? moneyCardStyle(item.tone) : undefined}>
+        <dt className="money-metric-label">
+          {Icon && <span className="money-metric-icon"><Icon size={18} strokeWidth={1.8} aria-hidden="true" /></span>}
+          <span>{item.label}</span>
+          {item.info && <InfoButton title={item.label} content={item.info} />}
+        </dt>
+        <dd className="money-metric-value" data-direction={item.valueDirection}>
+          {item.format === 'percent' ? formatPercent(item.value) : item.format === 'count' ? item.value.toLocaleString('vi-VN') : <PrivateAmount>{money(item.value)}</PrivateAmount>}
+        </dd>
+        {mobile && collapseDetailsOnMobile ? <dd className="money-metric-disclosure"><details>
+          <summary>Chi tiết<span className="sr-only"> {item.label.toLocaleLowerCase()}</span></summary>
+          <dl><dt className="sr-only">Phân tích {item.label.toLocaleLowerCase()}</dt>{detailContent}</dl>
+        </details></dd> : detailContent}
       </div>;
     })}
   </dl>;

@@ -10,7 +10,7 @@ import {
   Chip
 } from '@mui/material';
 import { Tooltip as RechartsTooltip } from 'recharts';
-import { Maximize2, Minimize2, RotateCw } from 'lucide-react';
+import { Expand, X, RotateCw } from 'lucide-react';
 
 export interface FullscreenContextValue {
   isLandscape90: boolean;
@@ -55,7 +55,7 @@ export function FullscreenModal({
   onClose,
   title,
   subtitle,
-  badge = 'Trình chiếu',
+  badge = '',
   children
 }: FullscreenModalProps) {
   const titleId = useId();
@@ -175,7 +175,7 @@ export function FullscreenModal({
                   onClick={onClose}
                   sx={{ width: 44, height: 44 }}
                 >
-                  <Minimize2 size={17} />
+                  <X size={18} />
                 </IconButton>
               </Tooltip>
             </Box>
@@ -210,16 +210,21 @@ export function FullscreenButton({
       <IconButton
         onClick={onClick}
         size="small"
+        className="chart-expand-button"
+        aria-haspopup="dialog"
         sx={{
-          width: 44,
-          height: 44,
+          width: 32,
+          height: 32,
+          minWidth: 32,
           flexShrink: 0,
-          p: 1,
-          border: '1px solid',
-          borderColor: 'divider',
+          p: 0.75,
+          border: 0,
+          bgcolor: 'action.hover',
           color: 'text.secondary',
           borderRadius: '6px',
-          transition: 'all 0.15s ease',
+          transition: 'background-color 150ms ease, color 150ms ease',
+          '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 2 },
+          '@media (pointer: coarse)': { width: 44, height: 44 },
           '&:hover': {
             color: 'primary.main',
             bgcolor: 'action.hover'
@@ -227,7 +232,7 @@ export function FullscreenButton({
         }}
         aria-label={title}
       >
-        <Maximize2 size={size} />
+        <Expand size={size} strokeWidth={1.75} aria-hidden="true" />
       </IconButton>
     </Tooltip>
   );

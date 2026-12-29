@@ -39,13 +39,13 @@ export function ResponsiveTabs({ value, onChange, children, sx, orientation = 'h
             value={value}
             onChange={event => onChange(event, event.target.value)}
             inputProps={{ 'aria-label': props['aria-label'] || 'Chọn mục' }}
-            sx={{ minHeight: 48, borderRadius: 2, '& .MuiSelect-select': { py: 1.5, fontWeight: 600 } }}
+            sx={{ minHeight: 44, borderRadius: 1, '& .MuiSelect-select': { py: 1, fontWeight: 600 } }}
           >
             {options.map(option => <MenuItem key={String(option.value)} value={option.value}>{option.label}</MenuItem>)}
           </Select>
         </FormControl>
       ) : (
-        <Tabs value={value} onChange={onChange} orientation={orientation} sx={{ minWidth: 0, '& .MuiTab-root': { minHeight: 48, px: { xs: 1.75, sm: 2 }, py: 1.25 }, '& .MuiTabs-scroller': { overflowX: 'auto !important' }, ...((Array.isArray(sx) ? {} : sx) as object) }} {...props}>
+        <Tabs value={value} onChange={onChange} orientation={orientation} sx={{ minWidth: 0, '& .MuiTab-root': { minHeight: 40, px: { xs: 1.5, sm: 2 }, py: 1, '@media (pointer: coarse)': { minHeight: 44 } }, '& .MuiTabs-scroller': { overflowX: 'auto !important' }, ...((Array.isArray(sx) ? {} : sx) as object) }} {...props}>
           {children}
         </Tabs>
       )}

@@ -64,7 +64,7 @@ export function FinancialHealthGaugeCluster({ showBalance = true }: { showBalanc
   const goalFeasibilityScore = primaryGoal ? Math.min(100, Math.round(goalProgressPct * 0.6 + (Number(runwayMonths) >= 3 ? 35 : 15))) : 80;
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1.25, sm: 2 }, width: '100%', maxWidth: '100%', minWidth: 0 }}>
+    <Box className="health-indicators" sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1.25, sm: 2 }, width: '100%', maxWidth: '100%', minWidth: 0 }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: { xs: 'flex-start', sm: 'center' }, flexWrap: 'wrap', gap: 1 }}>
         <Box>
           <Typography variant="h3" sx={{ fontWeight: 600, fontSize: { xs: '1rem', sm: '1.15rem' }, color: 'text.primary' }}>
@@ -80,14 +80,14 @@ export function FinancialHealthGaugeCluster({ showBalance = true }: { showBalanc
       {/* Stack indicators on phones so labels and amounts remain readable. */}
       <Box sx={{
           display: 'grid',
-          gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'repeat(2, minmax(0, 1fr))', xl: 'minmax(0, 1.25fr) repeat(3, minmax(0, 1fr))' },
-          gap: { xs: 1, sm: 2 },
+          gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, minmax(0, 1fr))' },
+          gap: { xs: 1, sm: 1.5 },
           width: '100%',
           maxWidth: '100%',
           minWidth: 0,
         }}>
         {/* Gauge 1: Master Health Index */}
-        <SemiCircleGauge
+        <SemiCircleGauge compact size={160}
           title="Sức khỏe Tài chính Tổng thể"
           subtitle="Chỉ số an toàn tổng hợp 360°"
           score={overallHealthScore}
@@ -106,9 +106,9 @@ export function FinancialHealthGaugeCluster({ showBalance = true }: { showBalanc
           }
         />
 
-        <MobileDisclosure collapseOnMobile={false} title="Các chỉ số thành phần" summary="Nợ · Dự phòng · Mục tiêu">
+        <MobileDisclosure collapseOnMobile title="Các chỉ số thành phần" summary="Nợ · Dự phòng · Mục tiêu">
         {/* Gauge 2: Debt Safety */}
-        <SemiCircleGauge
+        <SemiCircleGauge compact size={160}
           title="Chỉ số An toàn Dư nợ"
           subtitle="Tỷ lệ đòn bẩy trên tổng tài sản"
           score={debtSafetyScore}
@@ -121,7 +121,7 @@ export function FinancialHealthGaugeCluster({ showBalance = true }: { showBalanc
         />
 
         {/* Gauge 3: Liquidity Runway */}
-        <SemiCircleGauge
+        <SemiCircleGauge compact size={160}
           title="Thanh khoản Dự phòng"
           subtitle="Khả năng đáp ứng chi tiêu ngay"
           score={liquiditySafetyScore}
@@ -134,7 +134,7 @@ export function FinancialHealthGaugeCluster({ showBalance = true }: { showBalanc
         />
 
         {/* Gauge 4: Goal Feasibility */}
-        <SemiCircleGauge
+        <SemiCircleGauge compact size={160}
           title="Khả thi Mục tiêu Tài chính"
           subtitle={primaryGoal ? primaryGoal.name : 'Mục tiêu tích lũy'}
           score={goalFeasibilityScore}

@@ -1,5 +1,4 @@
-import { MuiSelect } from '../mui/MuiInputs';
-import { ResponsiveFilterPanel } from '../ui/ResponsiveFilterPanel';
+import { FormControl, Select, MenuItem } from '@mui/material';
 
 export const CHART_PERIOD_OPTIONS = [
   { value: '7days', label: '7 ngày' },
@@ -22,11 +21,16 @@ export function ChartPeriodFilter({
   onChange: (period: ChartPeriod) => void;
   label?: string;
 }) {
-  return <ResponsiveFilterPanel title="Bộ lọc thời gian biểu đồ" summary={CHART_PERIOD_OPTIONS.find(option => option.value === value)?.label || value}><MuiSelect
-    label={label}
-    value={value}
-    onChange={next => onChange(next as ChartPeriod)}
-    options={[...CHART_PERIOD_OPTIONS]}
-    sx={{ minWidth: 132, '& .MuiSelect-select': { whiteSpace: 'nowrap' } }}
-  /></ResponsiveFilterPanel>;
+  return <FormControl size="small" sx={{ minWidth: 112, maxWidth: '100%' }}>
+    <Select
+      value={value}
+      onChange={event => onChange(event.target.value as ChartPeriod)}
+      inputProps={{ 'aria-label': label }}
+      sx={{ minHeight: 36, bgcolor: 'background.paper', fontSize: 13,
+        '& .MuiSelect-select': { py: 0.75, whiteSpace: 'nowrap' },
+        '@media (pointer: coarse)': { minHeight: 44 } }}
+    >
+      {CHART_PERIOD_OPTIONS.map(option => <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>)}
+    </Select>
+  </FormControl>;
 }

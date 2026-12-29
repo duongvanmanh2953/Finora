@@ -405,7 +405,7 @@ export default function Dashboard() {
       </header>
 
       {/* 5.1. HABIT LOOP - MAGIC QUICK-BAR (NHẬP NHANH CHI TIÊU ĐƯỢC ĐƯA LÊN ĐẦU TRANG CHO USER TIẾP CẬN) */}
-      <Box id="tour-quick-bar" sx={{ width: '100%', maxWidth: '100%', minWidth: 0, mb: 3 }}>
+      <Box id="tour-quick-bar" sx={{ width: '100%', maxWidth: '100%', minWidth: 0, mb: 2 }}>
         <MagicQuickBar onOpenPricing={openPricing} />
       </Box>
 
@@ -441,11 +441,6 @@ export default function Dashboard() {
       <FeatureDiscoveryCarousel />
 
       <Box>
-      {/* 5.3. FINANCIAL HEALTH SPEEDOMETER GAUGES CLUSTER */}
-      <Box id="tour-gauges-cluster" sx={{ mb: 3 }}>
-        <FinancialHealthGaugeCluster showBalance={showBalance} />
-      </Box>
-
       {/* 5.4. PINNED OVERVIEW MODULES (TRUY CẬP & THÊM NHANH) */}
       {pinnedModules.length > 0 && (
         <Paper
@@ -736,35 +731,15 @@ export default function Dashboard() {
             overflow: 'hidden'
           }}
         >
-          <Box
-            sx={{
-              display: 'flex',
-              flexDirection: { xs: 'column', sm: 'row' },
-              justifyContent: 'space-between',
-              alignItems: { xs: 'flex-start', sm: 'center' },
-              gap: 1.5,
-              mb: 2
-            }}
-          >
+          <Box className="chart-header" sx={{ alignItems: 'flex-start' }}>
             <Box>
-              <Typography variant="subtitle1" sx={{ fontWeight: 600, fontSize: 16 }}>
-                Dòng tiền Hợp nhất
-              </Typography>
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 12 }}>
-                Biểu đồ kết hợp: Cột Thu/Chi và Đường cong Thặng dư ròng
-              </Typography>
+              <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>Dòng tiền hợp nhất</Typography>
+              <Typography variant="caption" color="text.secondary">Thu nhập, chi tiêu và thặng dư ròng</Typography>
             </Box>
-
-            {/* Top-Right Controls: MUI Period Select + Top-Right Fullscreen Expand Button */}
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, alignSelf: { xs: 'flex-end', sm: 'center' } }}>
-              <Box sx={{ width: 170 }}><ChartPeriodFilter value={cashflowPeriod} onChange={setCashflowPeriod} /></Box>
-
-              <FullscreenButton
-                onClick={() => setFullscreenCashflowOpen(true)}
-                title="Mở rộng xem biểu đồ toàn màn hình (Góc trên bên phải)"
-                size={17}
-              />
-            </Box>
+            <FullscreenButton onClick={() => setFullscreenCashflowOpen(true)} title="Mở rộng biểu đồ dòng tiền" />
+          </Box>
+          <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 1 }}>
+            <ChartPeriodFilter value={cashflowPeriod} onChange={setCashflowPeriod} />
           </Box>
 
           {/* Composed chart scales to the available width without a separate scroll bar. */}
@@ -774,7 +749,7 @@ export default function Dashboard() {
                 width: '100%',
                 flexShrink: 1,
                 minWidth: 0,
-                height: { xs: 300, sm: 440 }
+                height: { xs: 240, sm: 280 }
               }}
             >
               {cashflowDataset.length ? (
@@ -848,6 +823,11 @@ export default function Dashboard() {
 
           </>
         </Paper>
+      </Box>
+
+      {/* 5.3. FINANCIAL HEALTH SPEEDOMETER GAUGES CLUSTER */}
+      <Box id="tour-gauges-cluster" sx={{ mb: 3 }}>
+        <FinancialHealthGaugeCluster showBalance={showBalance} />
       </Box>
 
       {/* FINANCIAL CALENDAR SECTION IN OVERVIEW */}
@@ -979,7 +959,7 @@ export default function Dashboard() {
                   textDecoration: 'none'
                 }}
               >
-                <span>Xem tất cả giao dịch</span>
+                <span>Xem tất cả</span>
                 <ArrowRight size={13} />
               </Link>
             </Box>

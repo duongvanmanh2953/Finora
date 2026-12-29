@@ -450,7 +450,7 @@ export default function Reports() {
         id="tour-reports-charts"
         variant="outlined"
         sx={{
-          p: { xs: 1.5, sm: 2.75 },
+          p: { xs: 1.5, sm: 2 },
           mb: { xs: 2, sm: 3 },
           borderRadius: '8px',
           bgcolor: 'background.paper',
@@ -467,14 +467,14 @@ export default function Reports() {
         <Box
           sx={{
             display: 'flex',
-            flexDirection: { xs: 'column', lg: 'row' },
+            flexDirection: 'column',
             justifyContent: 'space-between',
-            alignItems: { xs: 'flex-start', lg: 'center' },
-            gap: 2,
+            alignItems: 'stretch',
+            gap: 1.5,
             mb: { xs: 0.5, sm: 1.5 }
           }}
         >
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: { xs: '100%', lg: 'auto' } }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
             <Box>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Layers size={19} color="var(--brand-primary)" />
@@ -483,7 +483,7 @@ export default function Reports() {
                 </Typography>
               </Box>
             </Box>
-            <FullscreenButton onClick={() => setFullscreenChartOpen(true)} title="Mở rộng xem biểu đồ toàn màn hình (Khung nhìn ngang)" size={18} />
+            <FullscreenButton onClick={() => setFullscreenChartOpen(true)} title="Mở rộng biểu đồ thu nhập và chi tiêu" />
           </Box>
 
 <ResponsiveFilterPanel title="Bộ lọc báo cáo" summary={`${CHART_PERIOD_OPTIONS.find(option => option.value === period)?.label || period} · ${account === 'all' ? 'Tất cả tài khoản' : data.accounts.find(a => a.id === account)?.name || 'Tài khoản đã chọn'}${category === 'all' ? '' : ' · ' + (data.categories.find(c => c.id === category)?.name || 'Danh mục đã chọn')}`} activeCount={Number(account !== 'all') + Number(category !== 'all') + Number(period !== '30days')} onReset={() => { handlePeriodPreset('30days'); setAccount('all'); setCategory('all'); }}>

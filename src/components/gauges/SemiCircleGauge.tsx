@@ -17,6 +17,7 @@ export interface GaugeZone {
 }
 
 export interface SemiCircleGaugeProps {
+  compact?: boolean;
   score: number; // 0 to 100
   targetScore?: number; // target benchmark, e.g. 80
   title: string;
@@ -50,6 +51,7 @@ const RISK_ZONES: GaugeZone[] = [
 ];
 
 export function SemiCircleGauge({
+  compact = false,
   score,
   targetScore = 80,
   title,
@@ -315,6 +317,11 @@ export function SemiCircleGauge({
         </Box>
       </Box>
 
+      <Box component={compact ? 'details' : 'div'} sx={{ minWidth: 0,
+        ...(compact && { borderTop: '1px solid', borderColor: 'divider', pt: 0.5,
+          '& > summary': { cursor: 'pointer', minHeight: 36, display: 'list-item', alignContent: 'center', fontSize: 13, color: 'text.secondary',
+            '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 2 } } }) }}>
+      {compact && <summary>Xem phân tích</summary>}
       {/* Factors / Driver details if provided */}
       {factors.length > 0 && (
         <Box sx={{ pt: 1, minWidth: 0 }}>
@@ -365,6 +372,7 @@ export function SemiCircleGauge({
           {recommendation}
         </Typography>
       )}
+      </Box>
     </Paper>
   );
 }

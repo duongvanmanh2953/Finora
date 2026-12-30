@@ -402,8 +402,8 @@ export default function Assets() {
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))' }, gap: 1.5, width: '100%', maxWidth: 660, mx: 'auto' }}>
             <ChartPeriodFilter value={chartPeriod} onChange={setChartPeriod} label="Giai đoạn lịch sử" />
             <FormControl size="small" fullWidth>
-          <InputLabel id="assets-global-scope-label">Tài sản áp dụng</InputLabel>
-          <Select labelId="assets-global-scope-label" multiple value={filterAssetIds} label="Tài sản áp dụng" renderValue={value => value.length ? `${value.length} tài sản` : `Tất cả tài sản (${investments.length})`}
+          <InputLabel shrink id="assets-global-scope-label">Tài sản áp dụng</InputLabel>
+          <Select displayEmpty labelId="assets-global-scope-label" multiple value={filterAssetIds} label="Tài sản áp dụng" renderValue={value => value.length ? `${value.length} tài sản` : `Tất cả tài sản (${investments.length})`}
             onChange={event => { const raw = event.target.value; const value = typeof raw === 'string' ? raw.split(',') : raw as string[]; setFilterAssetIds(value.includes('__all__') ? [] : value); }}>
             <MenuItem value="__all__"><Checkbox size="small" checked={!filterAssetIds.length} />Tất cả tài sản ({investments.length})</MenuItem>
             {investments.map(asset => <MenuItem key={asset.id} value={asset.id}><Checkbox size="small" checked={filterAssetIds.includes(asset.id)} />{asset.symbol} · {asset.name}</MenuItem>)}

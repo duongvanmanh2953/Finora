@@ -30,7 +30,8 @@ export function HelpButton({ pageKey, label = 'Hướng dẫn' }: HelpButtonProp
           bgcolor: 'background.paper',
           transition: 'all 0.15s ease',
           '@media (max-width: 599.98px)': {
-            '& .MuiButton-startIcon': { mr: .75, ml: 0 }
+            justifyContent: 'center',
+            '& .MuiButton-startIcon': { mr: 0, ml: 0 }
           },
           '&:hover': {
             borderColor: 'var(--brand-primary)',

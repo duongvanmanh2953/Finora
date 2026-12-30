@@ -220,7 +220,7 @@ export default function Budgets() {
                 </Button>
               </Tooltip>
               <AddToOverviewButton moduleId="budgets" moduleName="Ngân sách" />
-              <ResponsiveFilterPanel title="Bộ lọc tháng ngân sách" summary={`Tháng ${month.slice(5, 7)}/${month.slice(0, 4)}`}>
+              <ResponsiveFilterPanel title="Bộ lọc tháng ngân sách" summary={`Tháng ${month.slice(5, 7)}/${month.slice(0, 4)}`} inlineOnMobile>
                 <Box id="tour-budget-month" sx={{ width: { xs: '100%', sm: 180 } }}>
                 <MuiMonthPicker
                   label="Chọn tháng"

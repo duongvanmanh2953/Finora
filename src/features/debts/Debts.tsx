@@ -483,7 +483,7 @@ export default function Debts() {
                     sx={{
                       borderRadius: '12px',
                       borderColor: 'var(--metric-border)',
-                      borderTop: '3px solid var(--metric-accent)',
+                      borderLeft: '3px solid var(--metric-accent)',
                       p: 2.5,
                       transition: 'all 0.2s ease',
                       '&:hover': {

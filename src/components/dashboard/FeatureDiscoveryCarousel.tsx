@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, CalendarRange, NotebookPen, TrendingUp } from 'lucide-react';
+import { CalendarRange, NotebookPen, TrendingUp } from 'lucide-react';
 
 /** Keep overview shortcuts visible; there is no hidden carousel on phones. */
 export function FeatureDiscoveryCarousel() {
@@ -8,6 +8,6 @@ export function FeatureDiscoveryCarousel() {
       { to: '/recurring', label: 'Khoản cố định', detail: 'Hóa đơn & giao dịch định kỳ', icon: CalendarRange },
       { to: '/income?tab=payroll', label: 'Lương & thuế', detail: 'Phiếu lương & khoản thực nhận', icon: NotebookPen },
       { to: '/assets', label: 'Tài sản & đầu tư', detail: 'Danh mục & hiệu quả đầu tư', icon: TrendingUp }
-    ].map(({ to, label, detail, icon: Icon }) => <Link key={to} to={to}><Icon size={19} strokeWidth={1.75} aria-hidden="true" /><span><strong>{label}</strong><small>{detail}</small></span><ArrowUpRight size={15} aria-hidden="true" /></Link>)}
+    ].map(({ to, label, detail, icon: Icon }) => <Link key={to} to={to}><Icon size={19} strokeWidth={1.75} aria-hidden="true" /><span><strong>{label}</strong><small>{detail}</small></span></Link>)}
   </nav>;
 }

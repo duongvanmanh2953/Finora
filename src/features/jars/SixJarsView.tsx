@@ -247,7 +247,7 @@ export const SixJarsView: React.FC = () => {
         </Box>
 
         <Box sx={{ display: 'flex', gap: 1.25, alignItems: 'center', width: { xs: '100%', sm: 'auto' }, flexWrap: 'wrap', flexShrink: 0 }}>
-          <ResponsiveFilterPanel title="Bộ lọc kỳ phân bổ" summary={`Tháng ${month.slice(5, 7)}/${month.slice(0, 4)}`}>
+          <ResponsiveFilterPanel title="Bộ lọc kỳ phân bổ" summary={`Tháng ${month.slice(5, 7)}/${month.slice(0, 4)}`} inlineOnMobile>
             <MuiMonthPicker label="Kỳ ngân sách" value={month} onChange={setMonth} />
           </ResponsiveFilterPanel>
           <Button

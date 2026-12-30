@@ -392,7 +392,7 @@ export default function Dashboard() {
       <header className="overview-header">
         <div><span className="overview-greeting">{greeting}</span><h1>Tổng quan tài chính</h1><p>Thu chi, tài sản và kế hoạch của bạn.</p></div>
         <div className="overview-toolbar">
-          <ResponsiveFilterPanel title="Bộ lọc tháng tổng quan" summary={`Tháng ${format(selectedMonthDate, 'MM/yyyy')}`}><div className="overview-period" role="group" aria-label="Kỳ báo cáo tổng quan">
+          <ResponsiveFilterPanel title="Bộ lọc tháng tổng quan" summary={`Tháng ${format(selectedMonthDate, 'MM/yyyy')}`} showIcon={false} inlineOnMobile><div className="overview-period" role="group" aria-label="Kỳ báo cáo tổng quan">
             <IconButton aria-label="Tháng trước" onClick={handlePrevMonth}><ChevronLeft size={18} /></IconButton>
             <FormControl variant="standard" className="overview-month-select">
               <Select value={monthKey(selectedMonthDate)} onChange={event => handleMonthSelect(event.target.value)} disableUnderline inputProps={{ 'aria-label': 'Tháng báo cáo' }}>
@@ -1082,7 +1082,7 @@ export default function Dashboard() {
             </Table>
           </TableContainer>
 
-          <Box sx={{ display: { xs: 'flex', sm: 'none' }, flexDirection: 'column', gap: 1 }}>
+          <Box className="overview-mobile-transactions" sx={{ display: { xs: 'flex', sm: 'none' }, flexDirection: 'column', gap: 1 }}>
             {recentTransactions.length === 0 ? (
               <Box sx={{ textAlign: 'center', py: 3, color: 'text.secondary', fontStyle: 'italic' }}>
                 Không có số liệu / dữ liệu

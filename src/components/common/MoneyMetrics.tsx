@@ -53,7 +53,7 @@ export function MoneyMetrics({ items, className = '', compact = false, collapseD
           {item.change !== undefined && <TrendBadge change={item.change} />}
           {item.detail && <span>{item.detail}</span>}
         </dd>}
-        {item.action && <dd className="money-metric-action"><Link to={item.action.to}>{item.action.label}<span aria-hidden="true">↗</span></Link></dd>}
+        {item.action && <dd className="money-metric-action"><Link to={item.action.to}>{item.action.label}</Link></dd>}
       </>;
       return <div key={item.label} className="money-metric" data-tone={item.tone} style={item.tone ? moneyCardStyle(item.tone) : undefined}>
         <dt className="money-metric-label">

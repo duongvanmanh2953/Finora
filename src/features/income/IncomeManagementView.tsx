@@ -514,7 +514,7 @@ function IncomeContractsView() {
         </Paper>
       )}
 
-<ResponsiveFilterPanel title="Bộ lọc thu nhập" summary={`${SOURCE_OPTIONS.find(o => o.value === selectedSourceFilter)?.label || 'Tất cả nguồn'} · ${({all:'Tất cả trạng thái',in_progress:'Đang thực hiện',completed:'Đã hoàn tất',canceled:'Đã hủy'} as Record<string,string>)[selectedStatusFilter]}`} activeCount={Number(selectedSourceFilter !== 'all') + Number(selectedStatusFilter !== 'all')} onReset={() => { setSelectedSourceFilter('all'); setSelectedStatusFilter('all'); }}>
+<ResponsiveFilterPanel title="Bộ lọc thu nhập" summary={`${SOURCE_OPTIONS.find(o => o.value === selectedSourceFilter)?.label || 'Tất cả nguồn'} · ${({all:'Tất cả trạng thái',in_progress:'Đang thực hiện',completed:'Đã hoàn tất',canceled:'Đã hủy'} as Record<string,string>)[selectedStatusFilter]}`} activeCount={Number(selectedSourceFilter !== 'all') + Number(selectedStatusFilter !== 'all')} onReset={() => { setSelectedSourceFilter('all'); setSelectedStatusFilter('all'); }} inlineOnMobile>
       {/* FILTER CONTROLS */}
       <Box
         sx={{

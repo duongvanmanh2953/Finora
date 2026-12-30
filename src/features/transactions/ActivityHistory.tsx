@@ -50,13 +50,13 @@ export default function ActivityHistory() {
     return all.sort((a, b) => b.date.localeCompare(a.date));
   }, [data, workspaces]);
   const visible = filter === 'all' ? entries : entries.filter(item => item.kind === filter);
-  return <Box><PageHead eyebrow="NHẬT KÝ TÀI CHÍNH" title="Lịch sử hoạt động" subtitle="Theo dõi hoạt động tài chính và rà soát gợi ý từ thông báo ngân hàng." actions={<History size={22} />} />
+  return <Box className="activity-history-page"><PageHead eyebrow="NHẬT KÝ TÀI CHÍNH" title="Lịch sử hoạt động" subtitle="Theo dõi hoạt động tài chính và rà soát gợi ý từ thông báo ngân hàng." actions={<History size={22} />} />
     <ResponsiveTabs value={section} onChange={(_, value) => setSection(value)} sx={{ mb: 2 }} aria-label="Lịch sử và đề xuất hành động">
       <Tab value="history" label="Lịch sử hoạt động" />
       <Tab value="actions" label="Đề xuất hành động" />
     </ResponsiveTabs>
     {section === 'actions' ? <BankNotificationSuggestions compact={false} /> : <>
-    <Card variant="outlined" sx={{ mb: 1.5, p: { xs: 1.25, sm: 1.5 }, display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'minmax(220px, 300px) minmax(0, 1fr)' }, alignItems: 'center', gap: 1.25 }}>
+    <Card className="activity-filter-card" variant="outlined" sx={{ mb: 1.5, p: { xs: 1.25, sm: 1.5 }, display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'minmax(220px, 300px) minmax(0, 1fr)' }, alignItems: 'center', gap: 1.25 }}>
       <TextField select size="small" label="Loại hoạt động" value={filter} onChange={e => setFilter(e.target.value)} fullWidth>
         <MenuItem value="all">Tất cả hoạt động</MenuItem><MenuItem value="transaction">Giao dịch & thu nhập</MenuItem><MenuItem value="debt">Nợ</MenuItem><MenuItem value="savings">Tiết kiệm</MenuItem><MenuItem value="investment">Đầu tư</MenuItem><MenuItem value="shared">Quỹ chung & chia bill</MenuItem><MenuItem value="audit">Nhật ký tạo, sửa, xóa</MenuItem>
       </TextField>
@@ -65,7 +65,7 @@ export default function ActivityHistory() {
         <Chip size="small" variant="outlined" label={`${visible.length} hoạt động`} />
       </Box>
     </Card>
-    {visible.length ? <VirtualizedList items={visible} getKey={item => item.id} estimateHeight={86} renderItem={item => { const Icon = item.icon; return <Card variant="outlined" sx={{ p: 1.5, mb: 1 }}><Stack direction="row" sx={{ alignItems: 'center', gap: 1.5 }}><Box sx={{ width: 38, height: 38, borderRadius: 2, bgcolor: 'action.hover', display: 'grid', placeItems: 'center', flexShrink: 0 }}><Icon size={18}/></Box><Box sx={{ flex: 1, minWidth: 0 }}><Typography sx={{ fontWeight: 650 }}>{item.title}</Typography><Typography variant="caption" color="text.secondary">{formatVnDate(item.date)} · {item.detail}</Typography></Box><Chip size="small" color={item.kind === 'transaction' ? 'default' : 'info'} label={<PrivateAmount>{money(item.amount)}</PrivateAmount>} /></Stack></Card>; }} /> : <Card variant="outlined" sx={{ p: 3, textAlign: 'center' }}><Typography color="text.secondary">Chưa có hoạt động trong mục này.</Typography></Card>}
+    {visible.length ? <VirtualizedList items={visible} getKey={item => item.id} estimateHeight={76} renderItem={item => { const Icon = item.icon; return <Card className="activity-entry-card" variant="outlined" sx={{ p: 1.25, mb: 0.75 }}><Stack direction="row" sx={{ alignItems: 'center', gap: 1 }}><Box className="activity-entry-icon" sx={{ width: 34, height: 34, borderRadius: 1.5, bgcolor: 'action.hover', display: 'grid', placeItems: 'center', flexShrink: 0 }}><Icon size={16}/></Box><Box sx={{ flex: 1, minWidth: 0 }}><Typography className="activity-entry-title" sx={{ fontWeight: 650, fontSize: 14 }}>{item.title}</Typography><Typography className="activity-entry-detail" variant="caption" color="text.secondary">{formatVnDate(item.date)} · {item.detail}</Typography></Box><Chip className="activity-entry-amount" size="small" color={item.kind === 'transaction' ? 'default' : 'info'} label={<PrivateAmount>{money(item.amount)}</PrivateAmount>} /></Stack></Card>; }} /> : <Card variant="outlined" sx={{ p: 3, textAlign: 'center' }}><Typography color="text.secondary">Chưa có hoạt động trong mục này.</Typography></Card>}
     </>}
   </Box>;
 }

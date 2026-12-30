@@ -20,7 +20,6 @@ import {
   Moon,
   Bell,
   Menu,
-  X,
   Plus,
   Search,
   Eye,
@@ -601,14 +600,6 @@ export function Layout() {
                   Tích Sản · Tài chính cá nhân
                 </Typography>
               </Box>
-              <button
-                className="iconbtn mobile-toggle"
-                style={{ marginLeft: 'auto', marginTop: 2 }}
-                onClick={() => setOpen(false)}
-                aria-label="Đóng menu"
-              >
-                <X size={16} />
-              </button>
             </div>
 
             {!isPro && (
@@ -1711,7 +1702,7 @@ export function Layout() {
               aria-label="Mở menu tất cả tính năng"
               style={{ background: 'none', border: 'none', cursor: 'pointer' }}
             >
-              <PanelsTopLeft size={20} strokeWidth={1.8} />
+              <Menu size={20} strokeWidth={1.8} />
               <span>Tính năng</span>
             </button>
           </nav>

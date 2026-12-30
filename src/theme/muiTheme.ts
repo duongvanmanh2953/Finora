@@ -61,10 +61,10 @@ export function getFinoraTheme(mode: 'light' | 'dark') {
     palette: {
       mode,
       primary: {
-        // A cool, high-contrast action colour stays distinct from Finora's warm light canvas.
+        // Evergreen is the single light-theme action colour; gold stays reserved for premium accents.
         main: isDark ? '#C7AD62' : '#176B5B',
-        light: isDark ? '#D9C98D' : '#E8CE7D',
-        dark: isDark ? '#A9914C' : '#B58A2A',
+        light: isDark ? '#D9C98D' : '#4D9483',
+        dark: isDark ? '#A9914C' : '#0D463B',
         contrastText: isDark ? '#302B20' : '#FFFFFF'
       },
       secondary: {

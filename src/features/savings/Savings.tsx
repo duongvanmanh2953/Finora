@@ -698,7 +698,7 @@ export default function Savings() {
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
                       <FundLogoBadge name={g.name} kind={g.icon} size="medium" />
                       <Chip
-                        label={saved >= g.target ? 'Hoàn thành' : dateLabel(g.dueDate)}
+                        label={saved >= g.target ? 'Hoàn thành' : format(parseISO(g.dueDate), 'dd/MM/yyyy')}
                         size="small"
                         color={saved >= g.target ? 'success' : 'default'}
                         variant="outlined"
@@ -712,13 +712,13 @@ export default function Savings() {
                     {g.isShared && <Chip size="small" color="primary" variant="outlined" label="Chung · cùng theo dõi" sx={{ mb: 1 }} />}
                     {health && <Box sx={{ display: 'flex', alignItems: 'center', gap: .75, mb: 1, flexWrap: 'wrap' }}>
                       <Chip size="small" color={health.status === 'completed' || health.status === 'on_track' ? 'success' : health.status === 'at_risk' ? 'warning' : 'error'} label={{ completed: 'Đã hoàn thành', on_track: 'Đúng nhịp', at_risk: 'Sát tiến độ', behind: 'Chậm tiến độ', overdue: 'Quá hạn' }[health.status]} sx={{ height: 22 }} />
-                      <Typography variant="caption" color="text.secondary">{health.forecastDate ? `Dự kiến đạt ${dateLabel(health.forecastDate)}` : 'Chưa đủ dữ liệu dự báo'}</Typography>
+                      <Typography variant="caption" color="text.secondary">{health.forecastDate ? `Dự kiến đạt ${format(parseISO(health.forecastDate), 'dd/MM/yyyy')}` : 'Chưa đủ dữ liệu dự báo'}</Typography>
                     </Box>}
                     <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5 }}>
                       Tài khoản: {data.accounts.find(a => a.id === g.accountId)?.name}
                     </Typography>
 
-                    <Typography variant="h5" sx={{ fontWeight: 600, mb: 2, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 0.75 }}>
+                    <Typography variant="h5" sx={{ fontWeight: 600, mb: { xs: 1, sm: 2 }, display: 'flex', flexDirection: { xs: 'row', sm: 'column' }, alignItems: { xs: 'baseline', sm: 'flex-start' }, flexWrap: 'wrap', gap: { xs: 0.5, sm: 0.75 } }}>
                       {<PrivateAmount>{money(saved)}</PrivateAmount>}{' '}
                       <Typography component="span" variant="caption" sx={{ color: 'text.secondary', fontSize: 12 }}>
                         / {<PrivateAmount>{money(g.target)}</PrivateAmount>}

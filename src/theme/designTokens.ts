@@ -12,13 +12,13 @@ export interface SemanticColorToken {
 }
 
 export const FINORA_TOKENS = {
-  // Finora champagne gold brand accents with calm, neutral supporting surfaces.
+  // Deep evergreen actions on a neutral, high-clarity canvas. Gold remains a premium accent.
   brand: {
-    primary: '#805F1B',
-    primaryHover: '#6D5015',
-    primaryActive: '#5E4512',
-    primarySoft: '#F7EBC5',
-    primarySubtle: '#EFE0AE',
+    primary: '#176B5B',
+    primaryHover: '#125548',
+    primaryActive: '#0D463B',
+    primarySoft: '#E4EFEB',
+    primarySubtle: '#D0E3DC',
     accent: '#755B24',
     accentSoft: '#F5EBD0',
     accentHover: '#60491C'
@@ -27,18 +27,18 @@ export const FINORA_TOKENS = {
   // Neutral Surfaces (Calm Technology, Light Editorial & Dark Luxury)
   surfaces: {
     light: {
-      appBg: '#ECE6E3',
+      appBg: '#F1F4F2',
       surface: '#FFFFFF',
       cardDefault: '#FFFFFF',
-      surfaceSecondary: '#F7E8E7',
-      secondary: '#F7E8E7',
+      surfaceSecondary: '#F7F9F8',
+      secondary: '#F7F9F8',
       elevated: '#FFFFFF',
-      border: '#D8C8C2',
-      borderStrong: '#B29C93',
-      textPrimary: '#302B20',
-      textSecondary: '#514B3D',
-      textMuted: '#6B6454',
-      disabled: '#756D5A'
+      border: '#C8D2CD',
+      borderStrong: '#93A39B',
+      textPrimary: '#202824',
+      textSecondary: '#3F4D46',
+      textMuted: '#56645D',
+      disabled: '#68756E'
     },
     dark: {
       appBg: '#17191A',
@@ -82,33 +82,33 @@ export const FINORA_TOKENS = {
 
   // Desaturated financial surfaces with readable accents in both themes.
   overviewCards: {
-    assets: {
-      light: { bg: '#DEE5EA', border: '#A8B8C4', text: '#243C4D', accent: '#48677E', iconBg: '#C7D4DE' },
-      dark: { bg: '#252F38', border: '#455866', text: '#E1E9EF', accent: '#98B2C6', iconBg: '#344550' },
+      assets: {
+      light: { bg: '#DEE5EA', border: '#A8B8C4', text: '#243C4D', accent: '#245B7A', iconBg: '#C7D4DE' },
+      dark: { bg: '#252F38', border: '#455866', text: '#E1E9EF', accent: '#78BDE0', iconBg: '#344550' },
     },
     income: {
-      light: { bg: '#DEE7DF', border: '#A6BCA9', text: '#293F30', accent: '#496F54', iconBg: '#C7D8CA' },
-      dark: { bg: '#28342D', border: '#465E4C', text: '#E0EAE2', accent: '#A0BDA7', iconBg: '#35483B' },
+      light: { bg: '#DEE7DF', border: '#A6BCA9', text: '#293F30', accent: '#247342', iconBg: '#C7D8CA' },
+      dark: { bg: '#28342D', border: '#465E4C', text: '#E0EAE2', accent: '#66D391', iconBg: '#35483B' },
     },
     expense: {
-      light: { bg: '#EBDDD9', border: '#C6AAA1', text: '#573B34', accent: '#8D5B4E', iconBg: '#DEC8C1' },
-      dark: { bg: '#382C29', border: '#665047', text: '#F0E2DD', accent: '#CAA697', iconBg: '#4C3A33' },
+      light: { bg: '#EBDDD9', border: '#C6AAA1', text: '#573B34', accent: '#B33C2E', iconBg: '#DEC8C1' },
+      dark: { bg: '#382C29', border: '#665047', text: '#F0E2DD', accent: '#FF8878', iconBg: '#4C3A33' },
     },
     cashflow: {
-      light: { bg: '#DAE5E3', border: '#A0B9B3', text: '#29443E', accent: '#436D64', iconBg: '#C1D5D0' },
-      dark: { bg: '#25332F', border: '#425D55', text: '#DFEBE6', accent: '#9CBEB2', iconBg: '#33473F' },
+      light: { bg: '#DAE5E3', border: '#A0B9B3', text: '#29443E', accent: '#176B5B', iconBg: '#C1D5D0' },
+      dark: { bg: '#25332F', border: '#425D55', text: '#DFEBE6', accent: '#62C8AE', iconBg: '#33473F' },
     },
     savings: {
-      light: { bg: '#E4E0E8', border: '#B5ACBF', text: '#443B50', accent: '#6B5B7C', iconBg: '#D2CADA' },
-      dark: { bg: '#2F2C36', border: '#554D62', text: '#E9E3F0', accent: '#B9ACCA', iconBg: '#40394B' },
+      light: { bg: '#E4E0E8', border: '#B5ACBF', text: '#443B50', accent: '#69418A', iconBg: '#D2CADA' },
+      dark: { bg: '#2F2C36', border: '#554D62', text: '#E9E3F0', accent: '#C29BE8', iconBg: '#40394B' },
     },
     budget: {
-      light: { bg: '#E9E3D5', border: '#BFB297', text: '#4F4430', accent: '#7A6743', iconBg: '#DCD1BA' },
-      dark: { bg: '#353125', border: '#62583F', text: '#EFE8D9', accent: '#C4B48D', iconBg: '#494230' },
+      light: { bg: '#E9E3D5', border: '#BFB297', text: '#4F4430', accent: '#866000', iconBg: '#DCD1BA' },
+      dark: { bg: '#353125', border: '#62583F', text: '#EFE8D9', accent: '#E5C46C', iconBg: '#494230' },
     },
     debt: {
-      light: { bg: '#FFF0F1', border: '#F1B8BE', text: '#9F2535', accent: '#D84254', iconBg: '#FFDBDF' },
-      dark: { bg: '#3A2429', border: '#75404A', text: '#FFD5DA', accent: '#FF96A3', iconBg: '#542F38' },
+      light: { bg: '#FFF0F1', border: '#F1B8BE', text: '#9F2535', accent: '#C52F45', iconBg: '#FFDBDF' },
+      dark: { bg: '#3A2429', border: '#75404A', text: '#FFD5DA', accent: '#FF8292', iconBg: '#542F38' },
     },
   },
 
@@ -185,8 +185,8 @@ export const FINORA_TOKENS = {
 
   // Backward-compat aliases for older components
   primary: {
-    main: '#805F1B',
-    hover: '#6D5015',
+    main: '#176B5B',
+    hover: '#125548',
     darkMain: '#E1BD57',
     darkHover: '#F0D477'
   },

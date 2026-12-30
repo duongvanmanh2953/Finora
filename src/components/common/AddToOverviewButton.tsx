@@ -49,6 +49,7 @@ export function AddToOverviewButton({ moduleId, moduleName, size = 'small' }: Ad
         color={pinned ? 'primary' : 'inherit'}
         size={size}
         startIcon={pinned ? <Check size={14} /> : <BookmarkPlus size={14} />}
+        aria-label={pinned ? `Bỏ ghim ${moduleName} khỏi Tổng quan` : `Ghim ${moduleName} vào Tổng quan`}
         onClick={handleToggle}
         sx={{
           borderRadius: '8px',
@@ -68,7 +69,7 @@ export function AddToOverviewButton({ moduleId, moduleName, size = 'small' }: Ad
           }
         }}
       >
-        {pinned ? 'Đã thêm vào tổng quan' : 'Thêm vào tổng quan'}
+        <span className="add-to-overview-label">{pinned ? 'Đã thêm vào tổng quan' : 'Thêm vào tổng quan'}</span>
       </Button>
     </Tooltip>
   );

@@ -129,7 +129,7 @@ export function AdminAuditLogsView() {
             </Typography>
           </Box>
 
-          <ResponsiveFilterPanel title="Bộ lọc nhật ký quản trị" summary={`${filteredLogs.length} nhật ký${searchQuery ? ' · ' + searchQuery : ''} · ${statusFilter === 'all' ? 'Mọi trạng thái' : statusFilter}`} activeCount={Number(Boolean(searchQuery)) + Number(statusFilter !== 'all')} onReset={() => { setSearchQuery(''); setStatusFilter('all'); setPage(0); }}>
+          <ResponsiveFilterPanel title="Bộ lọc nhật ký quản trị" summary={`${filteredLogs.length} nhật ký${searchQuery ? ' · ' + searchQuery : ''} · ${statusFilter === 'all' ? 'Mọi trạng thái' : statusFilter}`} activeCount={Number(Boolean(searchQuery)) + Number(statusFilter !== 'all')} onReset={() => { setSearchQuery(''); setStatusFilter('all'); setPage(0); }} inlineOnMobile>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
             <TextField
               size="small"

@@ -380,7 +380,7 @@ export function FinancialHealthFutureSection() {
           </Typography>
         </Box>
 
-        <ResponsiveFilterPanel title="Bộ lọc khuyến nghị" summary={`${selectedCategory === 'all' ? 'Tất cả khuyến nghị' : advisoryCategoryLabels[selectedCategory]} · ${filteredRecs.length} kết quả`} activeCount={Number(selectedCategory !== 'all')} onReset={() => setSelectedCategory('all')}>
+        <ResponsiveFilterPanel title="Bộ lọc khuyến nghị" summary={`${selectedCategory === 'all' ? 'Tất cả khuyến nghị' : advisoryCategoryLabels[selectedCategory]} · ${filteredRecs.length} kết quả`} activeCount={Number(selectedCategory !== 'all')} onReset={() => setSelectedCategory('all')} inlineOnMobile>
         <Box role="group" aria-label="Lọc khuyến nghị" sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mb: 1.5 }}>
           {([
             ['all', `Tất cả (${advisoryRecs.length})`],
@@ -725,7 +725,7 @@ export function FinancialHealthFutureSection() {
             }}
           >
             {/* Stage 1 */}
-            <Box sx={{ p: { xs: 1.1, sm: 1.5 }, borderRadius: '8px', border: '1px solid var(--border-subtle)', bgcolor: 'var(--finance-cash-surface)', borderTop: '3px solid var(--finance-cash)' }}>
+            <Box sx={{ p: { xs: 1.1, sm: 1.5 }, borderRadius: '8px', border: '1px solid var(--border-subtle)', bgcolor: 'var(--finance-cash-surface)', borderLeft: '3px solid var(--finance-cash)' }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.5, flexWrap: 'wrap' }}>
                 <Chip label="Cột mốc 1" size="small" sx={{ height: 18, fontSize: 9.5, fontWeight: 600, bgcolor: 'var(--finance-cash-surface)', color: 'var(--finance-cash)' }} />
                 <Typography variant="body2" sx={{ fontWeight: 600, color: 'var(--finance-cash)', fontSize: { xs: '0.78rem', sm: '0.875rem' } }}>
@@ -738,7 +738,7 @@ export function FinancialHealthFutureSection() {
             </Box>
 
             {/* Stage 2 */}
-            <Box sx={{ p: { xs: 1.1, sm: 1.5 }, borderRadius: '8px', border: '1px solid var(--border-subtle)', bgcolor: 'var(--finance-yellow-surface)', borderTop: '3px solid var(--finance-yellow)' }}>
+            <Box sx={{ p: { xs: 1.1, sm: 1.5 }, borderRadius: '8px', border: '1px solid var(--border-subtle)', bgcolor: 'var(--finance-yellow-surface)', borderLeft: '3px solid var(--finance-yellow)' }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.5, flexWrap: 'wrap' }}>
                 <Chip label="Cột mốc 2" size="small" sx={{ height: 18, fontSize: 9.5, fontWeight: 600, bgcolor: 'var(--finance-yellow-surface)', color: 'var(--finance-yellow)' }} />
                 <Typography variant="body2" sx={{ fontWeight: 600, color: 'var(--finance-yellow)', fontSize: { xs: '0.78rem', sm: '0.875rem' } }}>
@@ -751,7 +751,7 @@ export function FinancialHealthFutureSection() {
             </Box>
 
             {/* Stage 3 */}
-            <Box sx={{ p: { xs: 1.1, sm: 1.5 }, borderRadius: '8px', border: '1px solid var(--border-subtle)', bgcolor: 'var(--finance-purple-surface)', borderTop: '3px solid var(--finance-purple)' }}>
+            <Box sx={{ p: { xs: 1.1, sm: 1.5 }, borderRadius: '8px', border: '1px solid var(--border-subtle)', bgcolor: 'var(--finance-purple-surface)', borderLeft: '3px solid var(--finance-purple)' }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.5, flexWrap: 'wrap' }}>
                 <Chip label="Cột mốc 3" size="small" sx={{ height: 18, fontSize: 9.5, fontWeight: 600, bgcolor: 'var(--finance-purple-surface)', color: 'var(--finance-purple)' }} />
                 <Typography variant="body2" sx={{ fontWeight: 600, color: 'var(--finance-purple)', fontSize: { xs: '0.78rem', sm: '0.875rem' } }}>
@@ -764,7 +764,7 @@ export function FinancialHealthFutureSection() {
             </Box>
 
             {/* Stage 4 */}
-            <Box sx={{ p: { xs: 1.1, sm: 1.5 }, borderRadius: '8px', border: '1px solid var(--border-subtle)', bgcolor: 'var(--finance-green-surface)', borderTop: '3px solid var(--finance-green)' }}>
+            <Box sx={{ p: { xs: 1.1, sm: 1.5 }, borderRadius: '8px', border: '1px solid var(--border-subtle)', bgcolor: 'var(--finance-green-surface)', borderLeft: '3px solid var(--finance-green)' }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.5, flexWrap: 'wrap' }}>
                 <Chip label="Cột mốc 4" size="small" sx={{ height: 18, fontSize: 9.5, fontWeight: 600, bgcolor: 'var(--finance-green-surface)', color: 'var(--finance-green)' }} />
                 <Typography variant="body2" sx={{ fontWeight: 600, color: 'var(--finance-green)', fontSize: { xs: '0.78rem', sm: '0.875rem' } }}>

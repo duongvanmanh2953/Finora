@@ -293,7 +293,7 @@ export function UnifiedPortfolioDashboard({
                   minWidth: 0,
                   borderRadius: '12px',
                   border: '1px solid var(--metric-border)',
-                  borderTop: '3px solid var(--metric-accent)',
+                  borderLeft: '3px solid var(--metric-accent)',
                   bgcolor: 'color-mix(in srgb, var(--metric-bg) 45%, var(--bg-surface))',
                   display: 'flex',
                   flexDirection: 'column',

@@ -46,7 +46,7 @@ export function FinancialOverviewCards(props: FinancialOverviewCardsProps) {
         <div><dt>Cho vay cần thu</dt><dd>{mask(money(props.receivablesBalance))}</dd></div>
         <div><dt>Nợ phải trả</dt><dd>{mask(money(props.netWorthSummary.totalLiabilities))}</dd></div>
       </dl>
-      <Link className="money-summary-link" to="/assets">Chi tiết tài sản <span aria-hidden="true">↗</span></Link>
+      <Link className="money-summary-link" to="/assets">Chi tiết tài sản</Link>
     </div>
     <MoneyMetrics collapseDetailsOnMobile className="overview-cash-metrics" items={[
       { label: 'Thu nhập', value: props.income, tone: 'income', change: props.incomeChange, detail: 'so với tháng trước', rows: [{ label: 'Tháng trước', value: mask(money(props.previousIncome)) }], action: { label: 'Xem thu nhập', to: '/income' } },

@@ -534,7 +534,7 @@ export default function Payroll() {
       {activeTab === 'records' && (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           {/* Month Selector Bar with MUI MonthPicker */}
-          <ResponsiveFilterPanel title="Bộ lọc kỳ lương" summary={`Tháng ${formatVnMonth(selectedMonth)}`}>
+          <ResponsiveFilterPanel title="Bộ lọc kỳ lương" summary={`Tháng ${formatVnMonth(selectedMonth)}`} inlineOnMobile>
           <Paper
             sx={{
               p: 1.5,

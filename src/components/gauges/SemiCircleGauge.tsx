@@ -165,7 +165,7 @@ export function SemiCircleGauge({
       data-health-tone="true"
       elevation={0}
       sx={{
-        p: { xs: 2, sm: 2.5 },
+        p: compact ? { xs: 1.5, sm: 2 } : { xs: 2, sm: 2.5 },
         borderRadius: { xs: '12px', sm: '14px' },
         border: '1px solid',
         borderColor: 'var(--border-subtle)',
@@ -175,7 +175,7 @@ export function SemiCircleGauge({
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'flex-start',
-        gap: { xs: 1.5, sm: 2 },
+        gap: compact ? { xs: 1, sm: 1.5 } : { xs: 1.5, sm: 2 },
         minWidth: 0,
         width: '100%',
         maxWidth: '100%',
@@ -192,11 +192,11 @@ export function SemiCircleGauge({
       {/* Header: Title, Subtitle & Info Tooltip */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', minWidth: 0 }}>
         <Box sx={{ minWidth: 0, mr: 0.5 }}>
-        <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary', fontSize: '0.9rem', lineHeight: 1.25, display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden' }}>
+        <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary', fontSize: compact ? '0.875rem' : '0.9rem', lineHeight: 1.25, display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden' }}>
             {title}
           </Typography>
           {subtitle && (
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.8125rem', lineHeight: 1.25, display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden' }}>
+            <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: compact ? '0.75rem' : '0.8125rem', lineHeight: 1.25, display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden' }}>
               {subtitle}
             </Typography>
           )}
@@ -266,7 +266,7 @@ export function SemiCircleGauge({
         </svg>
 
         {/* Value and Zone Badge sitting cleanly under the speedometer */}
-        <Box sx={{ textAlign: 'center', mt: 1.25 }}>
+        <Box sx={{ textAlign: 'center', mt: compact ? 0.75 : 1.25 }}>
           <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 0.5 }}>
             <Typography
               variant="h4"
@@ -286,7 +286,7 @@ export function SemiCircleGauge({
             </Typography>
           </Box>
 
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.75, mt: 0.75 }}>
+          <Box sx={{ display: 'flex', flexDirection: compact ? 'column' : 'row', alignItems: 'center', justifyContent: 'center', gap: compact ? 0.5 : 0.75, mt: 0.75 }}>
             <Typography
               variant="caption"
               sx={{

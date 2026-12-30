@@ -487,12 +487,24 @@ export default function Reports() {
           </Box>
 
 <ResponsiveFilterPanel title="Bộ lọc báo cáo" summary={`${CHART_PERIOD_OPTIONS.find(option => option.value === period)?.label || period} · ${account === 'all' ? 'Tất cả tài khoản' : data.accounts.find(a => a.id === account)?.name || 'Tài khoản đã chọn'}${category === 'all' ? '' : ' · ' + (data.categories.find(c => c.id === category)?.name || 'Danh mục đã chọn')}`} activeCount={Number(account !== 'all') + Number(category !== 'all') + Number(period !== '30days')} onReset={() => { handlePeriodPreset('30days'); setAccount('all'); setCategory('all'); }}>
-          <Box id="tour-reports-timeframe" sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, width: { xs: '100%', lg: 'auto' } }}>
-            <Box sx={{ width: { xs: '100%', sm: 170 } }}><ChartPeriodFilter value={period} onChange={handlePeriodPreset} /></Box>
-            <Box sx={{ width: { xs: '100%', sm: 160 } }}>
+          <Box
+            id="tour-reports-timeframe"
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(3, minmax(0, 1fr))' },
+              alignItems: 'center',
+              gap: 1,
+              width: '100%',
+              maxWidth: 600,
+              mx: 'auto',
+              '& .MuiFormControl-root': { width: '100%', minWidth: 0 }
+            }}
+          >
+            <Box sx={{ minWidth: 0 }}><ChartPeriodFilter value={period} onChange={handlePeriodPreset} /></Box>
+            <Box sx={{ minWidth: 0 }}>
               <MuiSelect label="Tài khoản" value={account} onChange={setAccount} options={[{ value: 'all', label: 'Tất cả tài khoản' }, ...data.accounts.map(a => ({ value: a.id, label: a.name }))]} />
             </Box>
-            <Box sx={{ width: { xs: '100%', sm: 160 } }}>
+            <Box sx={{ minWidth: 0 }}>
               <MuiSelect label="Danh mục" value={category} onChange={setCategory} options={[{ value: 'all', label: 'Tất cả danh mục' }, ...data.categories.map(c => ({ value: c.id, label: c.name }))]} />
             </Box>
           </Box>

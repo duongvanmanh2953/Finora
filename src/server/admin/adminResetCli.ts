@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 import readline from 'readline';
 import '../envLoader';
-import { db } from '../db/database';
 import { generateSecurePassword } from '../auth/security';
+import { runResetInDocker } from './adminResetTarget';
 
 const DEFAULT_ADMIN_EMAIL = process.env.ADMIN_BOOTSTRAP_EMAIL || 'admin@tichsan.vn';
 
@@ -28,11 +28,15 @@ function askSecurityKey(query: string): Promise<string> {
 }
 
 async function runAdminReset() {
+  const args = process.argv.slice(2);
+  const dockerStatus = runResetInDocker(args);
+  if (dockerStatus !== null) process.exit(dockerStatus);
+
+  console.log(`Đích reset: database tại ${process.cwd()}/.data (môi trường hiện tại).`);
   console.log('\n======================================================================');
   console.log('       TÍCH SẢN / FINORA — CÔNG CỤ RESET MẬT KHẨU QUẢN TRỊ VIÊN       ');
   console.log('======================================================================');
 
-  const args = process.argv.slice(2);
   let providedKey = '';
   let providedEmail = '';
 
@@ -72,6 +76,8 @@ async function runAdminReset() {
   const adminEmail = providedEmail || process.env.ADMIN_EMAIL || process.env.ADMIN_BOOTSTRAP_EMAIL || DEFAULT_ADMIN_EMAIL;
 
   try {
+    // Initialize storage only after target selection and master-key verification.
+    const { db } = await import('../db/database');
     // Generate high-entropy secure new password
     const newPassword = generateSecurePassword(16);
 

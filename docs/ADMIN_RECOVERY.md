@@ -33,6 +33,10 @@ pnpm admin:reset
 bash scripts/admin-bootstrap.sh
 ```
 
+Khi dịch vụ Compose `finora-api` đang chạy, lệnh tự chuyển vào container để cập nhật database của website. Database tại `.data` trên máy và volume Docker là hai kho dữ liệu riêng; reset trên máy không cập nhật mật khẩu trong Docker. Công cụ in đích reset trước khi yêu cầu Master Key.
+
+Để chỉ reset tài khoản của môi trường phát triển trên máy, chạy `pnpm admin:reset --local`. Có thể chọn trực tiếp môi trường website bằng `docker compose exec finora-api pnpm admin:reset`.
+
 Hệ thống sẽ yêu cầu nhập Master Key (cấu hình trong `ADMIN_SECURITY_KEY` của `.env`) để xác thực trước khi cấp mật khẩu. Mã nhập hiển thị trực tiếp, không tự chèn dấu `*`. Bạn có thể dán mã, dùng Backspace và phím mũi tên để sửa, rồi nhấn Enter; Ctrl+C để hủy.
 
 ---

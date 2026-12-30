@@ -495,7 +495,7 @@ export default function Reports() {
               alignItems: 'center',
               gap: 1,
               width: '100%',
-              maxWidth: 600,
+              maxWidth: 660,
               mx: 'auto',
               '& .MuiFormControl-root': { width: '100%', minWidth: 0 }
             }}

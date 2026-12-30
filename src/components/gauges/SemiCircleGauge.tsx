@@ -165,7 +165,7 @@ export function SemiCircleGauge({
       data-health-tone="true"
       elevation={0}
       sx={{
-        p: { xs: 1.1, sm: 2 },
+        p: { xs: 2, sm: 2.5 },
         borderRadius: { xs: '12px', sm: '14px' },
         border: '1px solid',
         borderColor: 'var(--border-subtle)',
@@ -174,8 +174,8 @@ export function SemiCircleGauge({
         bgcolor: 'var(--bg-surface)',
         display: 'flex',
         flexDirection: 'column',
-        justifyContent: 'space-between',
-        gap: { xs: 0.75, sm: 1.25 },
+        justifyContent: 'flex-start',
+        gap: { xs: 1.5, sm: 2 },
         minWidth: 0,
         width: '100%',
         maxWidth: '100%',
@@ -317,7 +317,7 @@ export function SemiCircleGauge({
         </Box>
       </Box>
 
-      <Box component={compact ? 'details' : 'div'} sx={{ minWidth: 0,
+      <Box component={compact ? 'details' : 'div'} sx={{ minWidth: 0, display: 'grid', gap: 1.5,
         ...(compact && { borderTop: '1px solid', borderColor: 'divider', pt: 0.5,
           '& > summary': { cursor: 'pointer', minHeight: 36, display: 'list-item', alignContent: 'center', fontSize: 13, color: 'text.secondary',
             '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 2 } } }) }}>

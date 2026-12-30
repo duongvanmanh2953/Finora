@@ -529,9 +529,9 @@ export default function Savings() {
         <Box className="mobile-chart-stage" role="img" aria-label="Biểu đồ sức khỏe mục tiêu: nhịp góp hiện tại so với mức cần góp mỗi tháng" sx={{ width: '100%', height: Math.max(190, goalHealth.length * 46), mt: 1 }}>
           <ResponsiveContainer width="100%" height="100%"><BarChart data={healthChartData} layout="vertical" margin={{ top: 4, right: 20, bottom: 4, left: 4 }}>
             <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-            <XAxis type="number" tickFormatter={value => new Intl.NumberFormat('vi-VN', { notation: 'compact' }).format(Number(value))} />
+            <XAxis type="number" tickFormatter={value => balanceVisible ? new Intl.NumberFormat('vi-VN', { notation: 'compact' }).format(Number(value)) : '•••'} />
             <YAxis type="category" dataKey="name" width={112} tick={{ fontSize: 11 }} />
-            <ChartTooltip cursor={false} formatter={value => money(Number(value))} />
+            <ChartTooltip cursor={false} formatter={value => balanceVisible ? money(Number(value)) : '••••••'} />
             <Legend />
             <Bar dataKey="canReach" name="Nhịp góp hiện tại / kế hoạch" fill="var(--chart-series-1)" radius={[0, 4, 4, 0]} maxBarSize={18} />
             <Bar dataKey="need" name="Cần góp để kịp hạn" fill="var(--chart-income)" radius={[0, 4, 4, 0]} maxBarSize={18} />
@@ -669,7 +669,7 @@ export default function Savings() {
               </Button>
             </Card>
           ) : (
-            <div className="tiles">
+            <div className="tiles savings-goal-grid">
             {data.goals
               .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
               .map(g => {
@@ -683,8 +683,9 @@ export default function Savings() {
                     className="card tile"
                     key={g.id}
                     sx={{
-                      borderRadius: '6px',
-                      p: { xs: 1.75, sm: 2.5 },
+                      borderRadius: '12px',
+                      p: { xs: 2.5, sm: 3 },
+                      display: 'flex', flexDirection: 'column',
                       minWidth: 0,
                       overflowWrap: 'anywhere',
                       transition: 'all 0.2s ease',
@@ -705,7 +706,7 @@ export default function Savings() {
                       />
                     </Box>
 
-                    <Typography variant="h6" sx={{ fontWeight: 600, mb: 0.25 }}>
+                    <Typography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>
                       {g.name}
                     </Typography>
                     {g.isShared && <Chip size="small" color="primary" variant="outlined" label="Chung · cùng theo dõi" sx={{ mb: 1 }} />}
@@ -717,7 +718,7 @@ export default function Savings() {
                       Tài khoản: {data.accounts.find(a => a.id === g.accountId)?.name}
                     </Typography>
 
-                    <Typography variant="h5" sx={{ fontWeight: 600, mb: 1 }}>
+                    <Typography variant="h5" sx={{ fontWeight: 600, mb: 2, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 0.75 }}>
                       {<PrivateAmount>{money(saved)}</PrivateAmount>}{' '}
                       <Typography component="span" variant="caption" sx={{ color: 'text.secondary', fontSize: 12 }}>
                         / {<PrivateAmount>{money(g.target)}</PrivateAmount>}
@@ -736,7 +737,7 @@ export default function Savings() {
                     </Typography>
 
                     {/* Action Buttons: 1 Nút chính có màu + Nút More */}
-                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 'auto', pt: 1.5, borderTop: '1px solid var(--border-subtle)' }}>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 2.5, pt: 2, borderTop: '1px solid var(--border-subtle)' }}>
                       <Button
                         size="small"
                         variant="contained"
@@ -1144,7 +1145,7 @@ export default function Savings() {
               <div className="mini-row" key={c.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                 <Box sx={{ display: 'grid' }}>
                   <span>{dateLabel(c.date)} · {data.accounts.find(account => account.id === c.accountId)?.name || 'Tài khoản nguồn'}</span>
-                  {c.maturityDate && <Typography variant="caption" color="text.secondary">Đáo hạn {dateLabel(c.maturityDate)} · lãi dự kiến {money(calculateDepositLotInterest(c.amount, c.annualInterestRate || 0, c.date, c.maturityDate).interest)}</Typography>}
+                  {c.maturityDate && <Typography variant="caption" color="text.secondary">Đáo hạn {dateLabel(c.maturityDate)} · lãi dự kiến <PrivateAmount>{money(calculateDepositLotInterest(c.amount, c.annualInterestRate || 0, c.date, c.maturityDate).interest)}</PrivateAmount></Typography>}
                 </Box>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                   <strong style={{ color: 'var(--accent-income)' }}>+{<PrivateAmount>{money(c.amount)}</PrivateAmount>}</strong>

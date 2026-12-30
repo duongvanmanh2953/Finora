@@ -12,7 +12,7 @@ export function FilterSummaryBar({ title = 'Bộ lọc', summary, activeCount = 
 }) {
   const summaryId = useId();
   return <Box className="mobile-filter-bar compact-filter-summary">
-    <Box id={summaryId} className="filter-summary-context">
+    <Box id={summaryId} className="filter-summary-context visually-hidden">
       {summary.split(' · ').map((part, index) => <span key={index}>{part}</span>)}
     </Box>
     <Button aria-label={`Mở ${title.toLocaleLowerCase()}`} aria-haspopup="dialog" aria-expanded={open} aria-describedby={summaryId} startIcon={<ListFilter size={17} />} variant={activeCount ? 'contained' : 'outlined'} onClick={onOpen} sx={{ minHeight: 44, flexShrink: 0, fontSize: 12 }}>
@@ -35,14 +35,14 @@ export function ResponsiveFilterPanel({ title = 'Bộ lọc', summary, activeCou
   const nested = useInsideFilterPanel();
   useEffect(() => { if (!mobile) setOpen(false); }, [mobile]);
   if (nested) return <>{children}</>;
-  if (!mobile) return <FilterPanelContext.Provider value={true}>{children}</FilterPanelContext.Provider>;
+  if (!mobile) return <FilterPanelContext.Provider value={true}><Box className="filter-panel-fields" sx={{ display: 'contents' }}>{children}</Box></FilterPanelContext.Provider>;
   return <>
     <FilterSummaryBar title={title} summary={summary} activeCount={activeCount} onReset={onReset} open={open} onOpen={() => setOpen(true)} />
     <MobileBottomSheet open={open} onClose={() => setOpen(false)} title={title} subtitle="Kết quả cập nhật ngay khi bạn thay đổi lựa chọn." autoFocusInput={false} actions={<>
       {onReset && <Button onClick={onReset} sx={{ minHeight: 44 }}>Đặt lại</Button>}
       <Button variant="contained" onClick={() => setOpen(false)} sx={{ minHeight: 48, flex: 1 }}>Xem kết quả</Button>
     </>}>
-      <FilterPanelContext.Provider value={true}><Box className="mobile-filter-fields">{children}</Box></FilterPanelContext.Provider>
+      <FilterPanelContext.Provider value={true}><Box className="mobile-filter-fields filter-panel-fields">{children}</Box></FilterPanelContext.Provider>
     </MobileBottomSheet>
   </>;
 }

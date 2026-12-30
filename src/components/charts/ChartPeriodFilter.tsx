@@ -1,4 +1,5 @@
-import { FormControl, Select, MenuItem } from '@mui/material';
+import { useId } from 'react';
+import { FormControl, InputLabel, Select, MenuItem } from '@mui/material';
 
 export const CHART_PERIOD_OPTIONS = [
   { value: '7days', label: '7 ngày' },
@@ -21,12 +22,16 @@ export function ChartPeriodFilter({
   onChange: (period: ChartPeriod) => void;
   label?: string;
 }) {
-  return <FormControl size="small" sx={{ minWidth: 112, maxWidth: '100%' }}>
+  const labelId = useId();
+  return <FormControl size="small" sx={{ minWidth: 0, width: '100%', maxWidth: '100%' }}>
+    <InputLabel id={labelId}>{label}</InputLabel>
     <Select
+      labelId={labelId}
+      label={label}
       value={value}
       onChange={event => onChange(event.target.value as ChartPeriod)}
       inputProps={{ 'aria-label': label }}
-      sx={{ minHeight: 36, bgcolor: 'background.paper', fontSize: 13,
+      sx={{ minHeight: 44, bgcolor: 'background.paper', fontSize: 13,
         '& .MuiSelect-select': { py: 0.75, whiteSpace: 'nowrap' },
         '@media (pointer: coarse)': { minHeight: 44 } }}
     >

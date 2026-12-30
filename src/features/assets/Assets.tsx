@@ -394,12 +394,12 @@ export default function Assets() {
       </Box>
 
       {(activeTab === 'transactions' || activeTab === 'performance' || activeTab === 'projection') && <ResponsiveFilterPanel title="Bộ lọc tài sản" summary={`${CHART_PERIOD_OPTIONS.find(option => option.value === chartPeriod)?.label || '1 năm'} · ${filterAssetIds.length ? filterAssetIds.length + ' tài sản đã chọn' : 'Tất cả tài sản'}`} activeCount={Number(chartPeriod !== '12months') + Number(filterAssetIds.length > 0)} onReset={() => { setChartPeriod('12months'); setFilterAssetIds([]); }}><Card variant="outlined" sx={{ px: { xs: 1.5, sm: 2 }, py: 1.5, borderRadius: 2, backgroundImage: 'none' }}>
-        <Box sx={{ display: 'flex', alignItems: { xs: 'stretch', md: 'center' }, justifyContent: 'space-between', gap: 1.5, flexDirection: { xs: 'column', md: 'row' } }}>
+        <Box sx={{ display: 'flex', alignItems: 'stretch', gap: 2.5, flexDirection: 'column' }}>
           <Box sx={{ minWidth: 0 }}>
             <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: .25 }}>Phạm vi biểu đồ</Typography>
             <Typography variant="caption" color="text.secondary">Chọn giai đoạn lịch sử và tài sản cần đối chiếu.</Typography>
           </Box>
-          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'minmax(150px, 190px) minmax(220px, 320px)' }, gap: 1, width: { xs: '100%', md: 'auto' } }}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))' }, gap: 1.5, width: '100%', maxWidth: 660, mx: 'auto' }}>
             <ChartPeriodFilter value={chartPeriod} onChange={setChartPeriod} label="Giai đoạn lịch sử" />
             <FormControl size="small" fullWidth>
           <InputLabel id="assets-global-scope-label">Tài sản áp dụng</InputLabel>

@@ -3,13 +3,18 @@ import { ResponsiveTabs } from './ui/ResponsiveTabs';
 import { useState, useEffect, useRef } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-  LayoutDashboard,
-  ArrowLeftRight,
-  Wallet,
-  CircleDollarSign,
+  ArrowRightLeft,
+  WalletCards,
+  NotebookPen,
+  CalendarRange,
+  ChartColumnIncreasing,
+  Goal,
+  Landmark,
+  SlidersHorizontal,
+  FolderClock,
+  Tags,
+  CircleFadingPlus,
   ChartNoAxesCombined,
-  Target,
-  HandCoins,
   Settings,
   Sun,
   Moon,
@@ -17,7 +22,6 @@ import {
   Menu,
   X,
   Plus,
-  ChartPie,
   Search,
   Eye,
   EyeOff,
@@ -35,14 +39,11 @@ import {
   BellOff,
   AlertTriangle,
   Calendar,
-  CalendarClock,
   Sparkles,
-  Briefcase,
   Users,
   ReceiptText,
   Layers3,
   PanelsTopLeft,
-  History
 } from 'lucide-react';
 import { BankNotificationMonitor } from './family/BankNotificationSuggestions';
 import {
@@ -92,34 +93,34 @@ export interface NavItemConfig {
 }
 
 const navOverview: NavItemConfig[] = [
-  { url: '/', label: 'Tổng quan', icon: LayoutDashboard }
+  { url: '/', label: 'Tổng quan', icon: PanelsTopLeft }
 ];
 
 const navActivity: NavItemConfig[] = [
-  { url: '/history', label: 'Lịch sử hoạt động', icon: History }
+  { url: '/history', label: 'Lịch sử hoạt động', icon: FolderClock }
 ];
 
 const navFinance: NavItemConfig[] = [
-  { url: '/transactions', label: 'Giao dịch', icon: ArrowLeftRight },
-  { url: '/recurring', label: 'Khoản cố định', icon: CalendarClock },
-  { url: '/accounts', label: 'Tài khoản & Ví', icon: Wallet },
+  { url: '/transactions', label: 'Giao dịch', icon: ArrowRightLeft },
+  { url: '/recurring', label: 'Khoản cố định', icon: CalendarRange },
+  { url: '/accounts', label: 'Tài khoản & Ví', icon: WalletCards },
   { url: '/family/funds', label: 'Quỹ chung', icon: Users },
   { url: '/family/bills', label: 'Chia bill', icon: ReceiptText },
-  { url: '/income', label: 'Thu nhập · Hợp đồng & Lương', icon: Briefcase },
-  { url: '/budgets', label: 'Ngân sách', icon: ChartPie },
+  { url: '/income', label: 'Thu nhập · Hợp đồng & Lương', icon: NotebookPen },
+  { url: '/budgets', label: 'Ngân sách', icon: ChartColumnIncreasing },
 ];
 
 const navWealth: NavItemConfig[] = [
   { url: '/assets', label: 'Tài sản & Đầu tư', icon: TrendingUp, isPro: true },
-  { url: '/savings', label: 'Mục tiêu tiết kiệm', icon: Target },
-  { url: '/debts', label: 'Vay & Nợ tài chính', icon: HandCoins },
+  { url: '/savings', label: 'Mục tiêu tiết kiệm', icon: Goal },
+  { url: '/debts', label: 'Vay & Nợ tài chính', icon: Landmark },
   { url: '/jars', label: 'Phân bổ 6 hũ', icon: Layers3 }
 ];
 
 const navSystem: NavItemConfig[] = [
   { url: '/reports', label: 'Báo cáo & Phân tích', icon: ChartNoAxesCombined, isPro: true },
   { url: '/pricing', label: 'Bảng giá & Gói cước', icon: Crown },
-  { url: '/settings', label: 'Cài đặt hệ thống', icon: Settings }
+  { url: '/settings', label: 'Cài đặt hệ thống', icon: SlidersHorizontal }
 ];
 
 const navTones: Record<string, NonNullable<MoneyMetric['tone']>> = {
@@ -135,7 +136,7 @@ const allNavItems: NavItemConfig[] = [
   ...navFinance,
   ...navWealth,
   ...navSystem,
-  { url: '/categories', label: 'Danh mục thu chi', icon: CircleDollarSign }
+  { url: '/categories', label: 'Danh mục thu chi', icon: Tags }
 ];
 
 const nav = allNavItems.map(n => [n.url, n.label, n.icon] as const);
@@ -1669,14 +1670,14 @@ export function Layout() {
               end
               className={({ isActive }) => `mobile-bottom-item ${isActive ? 'active' : ''}`}
             >
-              <LayoutDashboard size={20} />
+              <PanelsTopLeft size={21} strokeWidth={1.8} />
               <span>Tổng quan</span>
             </NavLink>
             <NavLink
               to="/transactions"
               className={({ isActive }) => `mobile-bottom-item ${isActive ? 'active' : ''}`}
             >
-              <ArrowLeftRight size={20} />
+              <ArrowRightLeft size={21} strokeWidth={1.8} />
               <span>Giao dịch</span>
             </NavLink>
             <button
@@ -1694,13 +1695,13 @@ export function Layout() {
               aria-label="Thêm giao dịch mới nhanh"
               style={{ border: 'none', cursor: 'pointer' }}
             >
-              <Plus size={22} />
+              <CircleFadingPlus size={24} strokeWidth={1.8} />
             </button>
             <NavLink
               to="/accounts"
               className={({ isActive }) => `mobile-bottom-item ${isActive ? 'active' : ''}`}
             >
-              <Wallet size={20} />
+              <WalletCards size={21} strokeWidth={1.8} />
               <span>Tài khoản</span>
             </NavLink>
             <button

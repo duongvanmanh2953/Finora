@@ -205,7 +205,7 @@ export default function Budgets() {
         title="Ngân sách"
         subtitle="Theo dõi mức đã dùng từ các giao dịch chi tiêu thực tế."
         actions={
-            <Box sx={{ display: 'flex', gap: 1.25, alignItems: 'center', flexWrap: 'wrap' }}>
+            <Box className="budget-page-actions" sx={{ display: 'flex', gap: 1.25, alignItems: 'center', flexWrap: 'wrap' }}>
               <HelpButton pageKey="budgets" />
               <Tooltip title="Làm mới & gọi lại API cập nhật dữ liệu ngân sách mới nhất">
                 <Button
@@ -221,7 +221,7 @@ export default function Budgets() {
               </Tooltip>
               <AddToOverviewButton moduleId="budgets" moduleName="Ngân sách" />
               <ResponsiveFilterPanel title="Bộ lọc tháng ngân sách" summary={`Tháng ${month.slice(5, 7)}/${month.slice(0, 4)}`}>
-                <Box id="tour-budget-month">
+                <Box id="tour-budget-month" sx={{ width: { xs: '100%', sm: 180 } }}>
                 <MuiMonthPicker
                   label="Chọn tháng"
                   value={month}

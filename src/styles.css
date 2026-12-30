@@ -3653,3 +3653,39 @@ body .notification-popover .notification-tabs .MuiTab-root.Mui-selected {
   .financial-overview .money-metric-value { font-size: 18px; overflow-wrap: anywhere; }
   .financial-overview .money-metrics > :last-child { grid-column: 1 / -1; }
 }
+
+/* Shared filter rhythm: equal fields, aligned outlines and touch-friendly controls. */
+.filter-panel-fields :is(.MuiFormControl-root, .MuiPickersTextField-root) {
+  margin-block: 0 !important;
+  min-width: 0;
+  width: 100%;
+}
+.filter-panel-fields :is(.MuiInputBase-root, .MuiPickersInputBase-root) {
+  min-height: 44px;
+  height: 44px;
+  box-sizing: border-box;
+  font-size: 13px;
+}
+.filter-panel-fields .MuiSelect-select { display: flex; align-items: center; box-sizing: border-box; }
+.mobile-filter-bar.compact-filter-summary { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.compact-filter-summary > .MuiButton-root { width: 100%; min-height: 44px; }
+.filter-summary-context.visually-hidden {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.budget-page-actions > .MuiButton-root { min-height: 44px; height: 44px; }
+.savings-goal-grid.tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.savings-goal-grid .tile { content-visibility: visible; }
+.savings-goal-grid .tile > .MuiTypography-body2 { margin-bottom: 4px; line-height: 1.6; }
+.nav-icon { border-radius: 10px; width: 34px; height: 34px; background: var(--bg-subtle); color: var(--text-secondary); }
+.navlink.active .nav-icon { background: var(--brand-primary); color: #fff; }
+.navlink:hover .nav-icon { color: var(--brand-primary); background: var(--brand-primary-tint); }
+.navlink.active:hover .nav-icon { color: #fff; background: var(--brand-primary); }
+.mobile-bottom-item.active > svg { background: var(--brand-primary-tint); border-radius: 8px; outline: 6px solid var(--brand-primary-tint); }
+@media (min-width: 1600px) { .savings-goal-grid.tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 700px) {
+  .savings-goal-grid.tiles { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .savings-goal-grid.tiles .tile { padding: 20px !important; }
+  .budget-page-actions { width: 100%; }
+  .budget-page-actions > :is(.filter-panel-fields, .compact-filter-summary) { flex: 1 1 100%; }
+}

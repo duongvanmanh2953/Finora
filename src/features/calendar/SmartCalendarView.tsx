@@ -1,4 +1,4 @@
-import { MuiMonthPicker } from '../../components/mui/MuiInputs';
+import { MuiMonthPicker, MuiSelect } from '../../components/mui/MuiInputs';
 import { ResponsiveFilterPanel } from '../../components/ui/ResponsiveFilterPanel';
 import { useState, useMemo, useEffect } from 'react';
 import { PrivateAmount } from '../../components/common/PrivateAmount';
@@ -11,9 +11,6 @@ import {
   IconButton,
   Chip,
   Tooltip,
-  Select,
-  MenuItem,
-  FormControl,
   Drawer,
   Divider,
   useTheme,
@@ -507,13 +504,13 @@ export function SmartCalendarView({
           bgcolor: isDark ? 'rgba(255, 255, 255, 0.02)' : '#F8FAFC',
           border: '1px solid',
           borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : '#E2E8F0',
-          display: 'flex',
-          flexWrap: 'wrap',
+          display: 'grid',
+          gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, minmax(0, 1fr))' },
           alignItems: 'center',
           gap: 1.5
         }}
       >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, color: 'text.secondary' }}>
+        <Box sx={{ gridColumn: '1 / -1', display: 'flex', alignItems: 'center', gap: 0.75, color: 'text.secondary' }}>
           <Filter size={16} />
           <Typography variant="caption" sx={{ fontWeight: 600, textTransform: 'uppercase' }}>
             Bộ lọc:
@@ -522,95 +519,15 @@ export function SmartCalendarView({
 
         <MuiMonthPicker label="Tháng hiển thị" value={format(currentDate, 'yyyy-MM')} onChange={value => { if (value) setCurrentDate(new Date(`${value}-01T00:00:00`)); }} />
 
-        {/* Type Filter Buttons */}
-        <Box sx={{ display: 'flex', gap: 0.5 }}>
-          {(['all', 'income', 'expense'] as const).map(f => (
-            <Chip
-              key={f}
-              label={f === 'all' ? 'Tất cả' : f === 'income' ? 'Chỉ Thu' : 'Chỉ Chi'}
-              size="small"
-              onClick={() => setTypeFilter(f)}
-              sx={{
-                fontWeight: 600,
-                fontSize: '0.75rem',
-                cursor: 'pointer',
-                bgcolor:
-                  typeFilter === f
-                    ? f === 'income'
-                      ? 'rgba(16, 185, 129, 0.15)'
-                      : f === 'expense'
-                      ? 'rgba(244, 63, 94, 0.15)'
-                      : 'var(--brand-primary, #355E52)'
-                    : 'transparent',
-                color:
-                  typeFilter === f
-                    ? f === 'income'
-                      ? 'var(--accent-income)'
-                      : f === 'expense'
-                      ? '#f43f5e'
-                      : '#FFFFFF'
-                    : 'text.secondary',
-                border: '1px solid',
-                borderColor:
-                  typeFilter === f
-                    ? f === 'income'
-                      ? 'var(--accent-income)'
-                      : f === 'expense'
-                      ? '#f43f5e'
-                      : 'var(--brand-primary, #355E52)'
-                    : isDark
-                    ? 'rgba(255, 255, 255, 0.1)'
-                    : '#CBD5E1'
-              }}
-            />
-          ))}
-        </Box>
-
-        {/* Account Filter */}
-        <FormControl size="small" sx={{ minWidth: 140 }}>
-          <Select
-            inputProps={{ 'aria-label': 'Lọc lịch theo tài khoản hoặc ví' }}
-            value={accountFilter}
-            onChange={e => setAccountFilter(e.target.value)}
-            displayEmpty
-            sx={{
-              height: 32,
-              fontSize: '0.8rem',
-              borderRadius: '8px',
-              bgcolor: isDark ? 'rgba(255, 255, 255, 0.05)' : '#FFFFFF'
-            }}
-          >
-            <MenuItem value="all">Tất cả tài khoản / ví</MenuItem>
-            {accounts.map(acc => (
-              <MenuItem key={acc.id} value={acc.id}>
-                {acc.name}
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-
-        {/* Category Filter */}
-        <FormControl size="small" sx={{ minWidth: 140 }}>
-          <Select
-            inputProps={{ 'aria-label': 'Lọc lịch theo danh mục' }}
-            value={categoryFilter}
-            onChange={e => setCategoryFilter(e.target.value)}
-            displayEmpty
-            sx={{
-              height: 32,
-              fontSize: '0.8rem',
-              borderRadius: '8px',
-              bgcolor: isDark ? 'rgba(255, 255, 255, 0.05)' : '#FFFFFF'
-            }}
-          >
-            <MenuItem value="all">Tất cả danh mục</MenuItem>
-            {categories.map(cat => (
-              <MenuItem key={cat.id} value={cat.id}>
-                {cat.name}
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
+        <MuiSelect label="Loại giao dịch" value={typeFilter} onChange={value => setTypeFilter(value as 'all' | 'income' | 'expense')} options={[
+          { value: 'all', label: 'Thu & chi' }, { value: 'income', label: 'Thu nhập' }, { value: 'expense', label: 'Chi tiêu' }
+        ]} />
+        <MuiSelect label="Tài khoản / ví" value={accountFilter} onChange={setAccountFilter} options={[
+          { value: 'all', label: 'Tất cả tài khoản' }, ...accounts.map(acc => ({ value: acc.id, label: acc.name }))
+        ]} />
+        <MuiSelect label="Danh mục" value={categoryFilter} onChange={setCategoryFilter} options={[
+          { value: 'all', label: 'Tất cả danh mục' }, ...categories.map(cat => ({ value: cat.id, label: cat.name }))
+        ]} />
 
         {/* Reset Filter Button if active */}
         {(typeFilter !== 'all' || accountFilter !== 'all' || categoryFilter !== 'all') && (
@@ -623,7 +540,7 @@ export function SmartCalendarView({
               setCategoryFilter('all');
             }}
             sx={{
-              ml: { xs: 0, sm: 'auto' },
+              gridColumn: '1 / -1', justifySelf: 'end',
               fontSize: '0.75rem',
               fontWeight: 600,
               textTransform: 'none',
@@ -877,7 +794,7 @@ export function SmartCalendarView({
                           textOverflow: 'ellipsis'
                         }}
                       >
-                        {isSurplus
+                        {!balanceVisible ? '••••••' : isSurplus
                           ? formatCompactCalendarMoney(cell.netDifference, 'income')
                           : isDeficit
                           ? formatCompactCalendarMoney(cell.netDifference, 'expense')

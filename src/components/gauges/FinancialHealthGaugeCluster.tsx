@@ -1,14 +1,14 @@
-import { MobileDisclosure } from '../ui/MobileDisclosure';
 import { useMemo } from 'react';
 import { Box, Typography } from '@mui/material';
 import { SemiCircleGauge } from './SemiCircleGauge';
 import { useFinance } from '../../store';
 import { balance, debtRemaining, money } from '../../lib/finance';
 
-export function FinancialHealthGaugeCluster({ showBalance = true }: { showBalance?: boolean }) {
+export function FinancialHealthGaugeCluster({ showBalance }: { showBalance?: boolean }) {
+  const balanceVisible = useFinance(s => s.balanceVisible);
   const data = useFinance(s => s.data);
   if (!data) return null;
-  const maskMoney = (value: number) => showBalance ? money(value) : '••••••••';
+  const maskMoney = (value: number) => (showBalance ?? balanceVisible) ? money(value) : '••••••••';
 
   // 1. LIQUID CASH & DEBT CALCULATION
   const cashAccounts = (data.accounts || []).filter(a => a.type === 'cash' || a.type === 'bank' || a.type === 'ewallet');
@@ -80,14 +80,14 @@ export function FinancialHealthGaugeCluster({ showBalance = true }: { showBalanc
       {/* Stack indicators on phones so labels and amounts remain readable. */}
       <Box sx={{
           display: 'grid',
-          gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, minmax(0, 1fr))' },
+          gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))', xl: 'repeat(4, minmax(0, 1fr))' },
           gap: { xs: 1, sm: 1.5 },
           width: '100%',
           maxWidth: '100%',
           minWidth: 0,
         }}>
         {/* Gauge 1: Master Health Index */}
-        <SemiCircleGauge compact size={160}
+        <SemiCircleGauge size={240}
           title="Sức khỏe Tài chính Tổng thể"
           subtitle="Chỉ số an toàn tổng hợp 360°"
           score={overallHealthScore}
@@ -106,9 +106,8 @@ export function FinancialHealthGaugeCluster({ showBalance = true }: { showBalanc
           }
         />
 
-        <MobileDisclosure collapseOnMobile title="Các chỉ số thành phần" summary="Nợ · Dự phòng · Mục tiêu">
         {/* Gauge 2: Debt Safety */}
-        <SemiCircleGauge compact size={160}
+        <SemiCircleGauge size={240}
           title="Chỉ số An toàn Dư nợ"
           subtitle="Tỷ lệ đòn bẩy trên tổng tài sản"
           score={debtSafetyScore}
@@ -121,7 +120,7 @@ export function FinancialHealthGaugeCluster({ showBalance = true }: { showBalanc
         />
 
         {/* Gauge 3: Liquidity Runway */}
-        <SemiCircleGauge compact size={160}
+        <SemiCircleGauge size={240}
           title="Thanh khoản Dự phòng"
           subtitle="Khả năng đáp ứng chi tiêu ngay"
           score={liquiditySafetyScore}
@@ -134,7 +133,7 @@ export function FinancialHealthGaugeCluster({ showBalance = true }: { showBalanc
         />
 
         {/* Gauge 4: Goal Feasibility */}
-        <SemiCircleGauge compact size={160}
+        <SemiCircleGauge size={240}
           title="Khả thi Mục tiêu Tài chính"
           subtitle={primaryGoal ? primaryGoal.name : 'Mục tiêu tích lũy'}
           score={goalFeasibilityScore}
@@ -145,7 +144,6 @@ export function FinancialHealthGaugeCluster({ showBalance = true }: { showBalanc
           ]}
           recommendation={goalFeasibilityScore >= 70 ? 'Mục tiêu đang diễn biến rất thuận lợi theo đúng kế hoạch.' : 'Cân nhắc tối ưu chi phí sinh hoạt hàng tháng để gia tăng tốc độ tích lũy.'}
         />
-        </MobileDisclosure>
       </Box>
     </Box>
   );

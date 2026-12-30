@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Card, Chip, Divider, Typography, useTheme } from '@mui/material';
-import { Info, CalendarClock, CircleDollarSign, TrendingDown } from 'lucide-react';
+import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Card, Chip, Divider, Typography, alpha, useTheme } from '@mui/material';
+import { Info, HandCoins } from 'lucide-react';
+import { MoneyMetrics } from '../../components/common/MoneyMetrics';
 import type { Debt } from '../../types';
 import { debtRemaining, money } from '../../lib/finance';
 import { calculateDebtPayoffPlan } from '../../lib/debtPayoffPlanner';
@@ -49,22 +50,24 @@ export function DebtPayoffPlanner({ debts }: { debts: Debt[] }) {
   }, [avalanche.schedule, avalanche.months, period]);
 
   return (
-    <Card variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, mb: 2.5, borderRadius: '12px', boxShadow: 'none', backgroundImage: 'none' }}>
-      <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2, mb: 2 }}>
-        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.25 }}>
-          <Box sx={{ width: 38, height: 38, borderRadius: '10px', display: 'grid', placeItems: 'center', color: '#174C3B', bgcolor: '#DBEFE7' }}><TrendingDown size={19} /></Box>
+    <Card className="debt-payoff-planner" variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, mb: 2.5, borderRadius: '12px', boxShadow: 'none', backgroundImage: 'none' }}>
+      <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1.5, mb: 2 }}>
+        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.25, flex: '1 1 260px', minWidth: 0 }}>
+          <Box sx={{ width: 38, height: 38, flexShrink: 0, borderRadius: '10px', display: 'grid', placeItems: 'center', color: 'var(--money-debt-accent)', bgcolor: 'var(--money-debt-iconBg)' }}><HandCoins size={19} /></Box>
           <Box>
             <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Kế hoạch trả nợ</Typography>
             <Typography variant="body2" color="text.secondary">So sánh cách phân bổ khoản trả hàng tháng và xem dư nợ dự kiến giảm theo thời gian.</Typography>
           </Box>
         </Box>
-        <Chip size="small" variant="outlined" label={`${owed.length} khoản vay`} sx={{ display: { xs: 'none', sm: 'flex' } }} />
+        <Chip size="small" variant="outlined" label={`${owed.length} khoản vay`} sx={{ flexShrink: 0, color: 'var(--money-debt-text)', borderColor: 'var(--money-debt-border)', bgcolor: 'var(--money-debt-bg)' }} />
       </Box>
 
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(3, 1fr)' }, border: '1px solid', borderColor: 'divider', borderRadius: '10px', mb: 2, overflow: 'hidden' }}>
-        <Metric icon={<CircleDollarSign size={16} />} label="Dư nợ còn lại" value={money(outstanding)} />
-        <Metric icon={<CalendarClock size={16} />} label="Khoản tối thiểu đã khai báo" value={money(minimumRequired)} />
-        <Box sx={{ gridColumn: { xs: 'span 2', md: 'auto' }, p: 1.5, bgcolor: 'action.hover' }}>
+      <Box className="debt-planner-summary">
+        <MoneyMetrics className="debt-planner-metrics" items={[
+          { label: 'Dư nợ còn lại', value: outstanding, tone: 'debt' },
+          { label: 'Khoản tối thiểu đã khai báo', value: minimumRequired, tone: 'debt' }
+        ]} />
+        <Box className="debt-planner-budget">
           <MuiCurrencyInput label="Ngân sách trả mỗi tháng" value={budget} onChange={setBudget} showCalculator={false} />
         </Box>
       </Box>
@@ -80,10 +83,10 @@ export function DebtPayoffPlanner({ debts }: { debts: Debt[] }) {
                 </Box>
                 <Accordion disableGutters elevation={0} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: '10px !important', '&:before': { display: 'none' } }}>
                   <AccordionSummary expandIcon={<ChevronDown size={18} />}><Box><Typography variant="body2" sx={{ fontWeight: 700 }}>Biểu đồ mô phỏng trả nợ</Typography><Typography variant="caption" color="text.secondary">Mở để xem khoản trả, lãi và dư nợ theo thời gian</Typography></Box></AccordionSummary>
-                  <AccordionDetails>
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, mb: 1 }}>
-                    <Box><Typography variant="body2" sx={{ fontWeight: 700 }}>Khoản trả & dư nợ dự kiến</Typography><Typography variant="caption" color="text.secondary">Cột thể hiện tiền trả, lãi và dư nợ; đường thể hiện thời gian còn lại</Typography></Box>
-                    <Box sx={{ width: 150 }}><MuiSelect label="Gộp dữ liệu" value={period} onChange={value => setPeriod(value as Period)} options={[
+                  <AccordionDetails sx={{ px: { xs: 0, sm: 2 } }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: { xs: 'stretch', sm: 'center' }, flexDirection: { xs: 'column', sm: 'row' }, gap: 1.5, mb: 1 }}>
+                    <Box><Typography variant="body2" sx={{ fontWeight: 700 }}>Khoản trả & dư nợ dự kiến</Typography><Typography variant="caption" color="text.secondary">Cột thể hiện khoản trả và lãi; đường thể hiện dư nợ và thời gian còn lại</Typography></Box>
+                    <Box sx={{ width: { xs: '100%', sm: 150 }, flexShrink: 0 }}><MuiSelect label="Gộp dữ liệu" value={period} onChange={value => setPeriod(value as Period)} options={[
                       { value: 'month', label: 'Theo tháng' }, { value: 'year', label: 'Theo năm' }
                     ]} /></Box>
                   </Box>
@@ -92,7 +95,7 @@ export function DebtPayoffPlanner({ debts }: { debts: Debt[] }) {
                       aria: { enabled: true, description: 'Dự báo dư nợ, khoản trả, lãi phát sinh và thời gian còn lại.' },
                       // Keep the x-axis labels and legend in separate bands. The previous
                       // 38px bottom grid let the legend sit on top of the axis (Ox).
-                      grid: { top: 24, right: 52, bottom: chartData.length > 12 ? 82 : 64, left: 64, containLabel: true },
+                      grid: { top: 24, right: 8, bottom: chartData.length > 12 ? 82 : 64, left: 8, containLabel: true },
                       dataZoom: chartData.length > 12 ? [
                         { type: 'inside', xAxisIndex: 0, zoomOnMouseWheel: true, moveOnMouseMove: true, moveOnMouseWheel: true, filterMode: 'filter', startValue: Math.max(0, chartData.length - 12), endValue: chartData.length - 1 },
                         { type: 'inside', yAxisIndex: [0, 1], zoomOnMouseWheel: true, moveOnMouseMove: true, moveOnMouseWheel: true, filterMode: 'filter' },
@@ -107,10 +110,10 @@ export function DebtPayoffPlanner({ debts }: { debts: Debt[] }) {
                       xAxis: { type: 'category', data: chartData.map(point => point.label), axisLabel: { color: theme.palette.text.secondary, hideOverlap: true, margin: 10 }, axisLine: { lineStyle: { color: theme.palette.divider } } },
                       yAxis: [{ type: 'value', axisLabel: { color: theme.palette.text.secondary, formatter: (value: number) => value >= 1_000_000 ? `${Math.round(value / 1_000_000)}tr` : `${Math.round(value / 1000)}k` }, axisLine: { show: true, lineStyle: { color: theme.palette.divider } }, splitLine: { lineStyle: { color: theme.palette.divider, opacity: 0.55, type: 'dashed' } } }, { type: 'value', min: 0, axisLabel: { color: theme.palette.text.secondary, formatter: '{value}th' }, axisLine: { show: true, lineStyle: { color: theme.palette.divider } }, splitLine: { show: false } }],
                       series: [
-                        { name: 'Dư nợ còn lại', type: 'line', smooth: true, data: chartData.map(point => point.avalanche), itemStyle: { color: '#D49A45' }, lineStyle: { width: 3 } },
-                        { name: 'Khoản trả', type: 'bar', data: chartData.map(point => point.payment), itemStyle: { color: '#397866', borderRadius: [3, 3, 3, 3] } },
-                        { name: 'Lãi phát sinh', type: 'bar', data: chartData.map(point => point.interest), itemStyle: { color: '#C94C4C', borderRadius: [3, 3, 3, 3] } },
-                        { name: 'Thời gian còn lại', type: 'line', yAxisIndex: 1, data: chartData.map(point => point.monthsRemaining), itemStyle: { color: '#6D83A8' }, lineStyle: { width: 2, type: 'dashed' } }
+                        { name: 'Dư nợ còn lại', type: 'line', smooth: true, data: chartData.map(point => point.avalanche), itemStyle: { color: 'var(--chart-expense)' }, lineStyle: { width: 3 } },
+                        { name: 'Khoản trả', type: 'bar', data: chartData.map(point => point.payment), itemStyle: { color: 'var(--chart-income)', borderRadius: [3, 3, 3, 3] } },
+                        { name: 'Lãi phát sinh', type: 'bar', data: chartData.map(point => point.interest), itemStyle: { color: 'var(--chart-series-4)', borderRadius: [3, 3, 3, 3] } },
+                        { name: 'Thời gian còn lại', type: 'line', yAxisIndex: 1, data: chartData.map(point => point.monthsRemaining), itemStyle: { color: 'var(--chart-net)' }, lineStyle: { width: 2, type: 'dashed' } }
                       ]
                     } as EChartsOption)} />
                   </Box>
@@ -125,17 +128,11 @@ export function DebtPayoffPlanner({ debts }: { debts: Debt[] }) {
   );
 }
 
-function Metric({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
-  return <Box sx={{ p: 1.5, minWidth: 0, borderRight: { xs: 'none', md: '1px solid' }, borderBottom: { xs: '1px solid', md: 'none' }, borderColor: 'divider' }}>
-    <Box sx={{ display: 'flex', gap: 0.75, alignItems: 'center', color: 'text.secondary', mb: 0.5 }}>{icon}<Typography variant="caption">{label}</Typography></Box>
-    <Typography variant="body1" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{value}</Typography>
-  </Box>;
-}
-
 function PlanCard({ title, subtitle, months, interest, totalPaid, active }: { title: string; subtitle: string; months: number; interest: number; totalPaid: number; active: boolean }) {
+  const theme = useTheme();
   const years = Math.floor(months / 12);
   const duration = years ? `${years} năm ${months % 12} tháng` : `${months} tháng`;
-  return <Box sx={{ p: 1.75, borderRadius: '10px', border: '1px solid', borderColor: active ? 'success.main' : 'divider', bgcolor: active ? 'success.light' : 'background.paper' }}>
+  return <Box sx={{ p: 1.75, borderRadius: '10px', border: '1px solid', borderColor: active ? 'success.main' : 'divider', bgcolor: active ? alpha(theme.palette.success.main, .08) : 'background.paper' }}>
     <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, alignItems: 'flex-start' }}>
       <Box><Typography variant="body2" sx={{ fontWeight: 700 }}>{title}</Typography><Typography variant="caption" color="text.secondary">{subtitle}</Typography></Box>
       {active && <Chip size="small" color="success" label="Ít lãi hơn" />}

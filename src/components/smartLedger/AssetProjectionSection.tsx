@@ -117,9 +117,9 @@ export function AssetProjectionSection({
           series: [
             { name: 'Vốn tự tích lũy', type: 'line', data: chartData.map(point => point.vonTichLuy), smooth: 0.18, showSymbol: false, lineStyle: { color: '#83908C', width: 2, type: 'dashed', cap: 'round' } },
             { name: 'Kịch bản Thận trọng', type: 'line', data: chartData.map(point => point.thanTrong), smooth: 0.2, showSymbol: false, lineStyle: { color: chartColor('--chart-net', '#9C7618'), width: 2.5, cap: 'round' } },
-            { name: `Kịch bản Cơ sở (${expectedRate}%)`, type: 'line', data: chartData.map(point => point.coSo), smooth: 0.2, showSymbol: false, lineStyle: { color: chartColor('--accent-income', '#147A45'), width: 3, cap: 'round' }, emphasis: { focus: 'series', scale: 1.2 } },
-            { name: 'Kịch bản Tích cực', type: 'line', data: chartData.map(point => point.tichCuc), smooth: 0.2, showSymbol: false, lineStyle: { color: chartColor('--brand-accent', '#755B24'), width: 2.5, cap: 'round' } },
-            { name: 'Sức mua sau lạm phát', type: 'line', data: chartData.map(point => point.sucMuaThucTe), smooth: 0.2, showSymbol: false, lineStyle: { color: chartColor('--accent-warning', '#9C7618'), width: 2, type: 'dashed', cap: 'round' } }
+            { name: `Kịch bản Cơ sở (${expectedRate}%)`, type: 'line', data: chartData.map(point => point.coSo), smooth: 0.2, showSymbol: false, lineStyle: { color: chartColor('--chart-income', '#147A45'), width: 3, cap: 'round' }, emphasis: { focus: 'series', scale: 1.2 } },
+            { name: 'Kịch bản Tích cực', type: 'line', data: chartData.map(point => point.tichCuc), smooth: 0.2, showSymbol: false, lineStyle: { color: chartColor('--chart-series-5', '#755B24'), width: 2.5, cap: 'round' } },
+            { name: 'Sức mua sau lạm phát', type: 'line', data: chartData.map(point => point.sucMuaThucTe), smooth: 0.2, showSymbol: false, lineStyle: { color: chartColor('--chart-series-4', '#9C7618'), width: 2, type: 'dashed', cap: 'round' } }
           ]
         } as EChartsOption)}
       />

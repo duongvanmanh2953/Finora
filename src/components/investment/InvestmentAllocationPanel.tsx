@@ -19,7 +19,7 @@ const CLASS_NAMES: Record<AssetClass, string> = {
   crypto: 'Tài sản số', currency: 'Ngoại tệ', savings: 'Tiết kiệm', real_estate: 'Bất động sản', custom: 'Khác'
 };
 const parseTarget = (value: string | undefined) => value?.trim() ? Number(value.trim().replace(',', '.')) : NaN;
-const CHART_COLORS = ['#355E52', '#4F8A78', '#D89B45', '#6D83A8', '#B96F64', '#8B78A8', '#6E8790', '#A3A99A', '#526A50', '#0D9488'];
+const CHART_COLORS = ['var(--chart-series-1)', 'var(--chart-income)', 'var(--chart-series-4)', 'var(--chart-series-5)', 'var(--chart-expense)', 'var(--chart-series-6)'];
 export function InvestmentAllocationPanel({ assets, transactions, startDate, endDate }: { assets: Array<InvestmentAsset & { calculatedCurrentValue?: number }>; transactions: InvestmentTransaction[]; startDate: string; endDate: string }) {
   const { data, update, balanceVisible } = useFinance();
   const chartColor = (token: string, fallback: string) => typeof window === 'undefined'
@@ -98,7 +98,7 @@ export function InvestmentAllocationPanel({ assets, transactions, startDate, end
         const amount = (value: number) => balanceVisible ? money(value) : '••••••';
         const colorByName: Record<string, string> = {
           'Vốn gốc': chartColor('--chart-series-1', '#66CCEE'),
-          'Tổng giá trị danh mục': chartColor('--brand-primary', '#355E52'),
+          'Tổng giá trị danh mục': chartColor('--chart-income', '#355E52'),
           'Giá trị dự kiến': chartColor('--chart-income', '#147A45'),
           'Lãi dự kiến': chartColor('--chart-income', '#147A45'),
           'Lỗ dự kiến': chartColor('--chart-expense', '#C3444F'),
@@ -122,14 +122,14 @@ export function InvestmentAllocationPanel({ assets, transactions, startDate, end
     ] : [],
     xAxis: { type: 'category', data: projectionChartData.map(point => point.label), axisLabel: { color: chartText, hideOverlap: true }, axisLine: { lineStyle: { color: chartBorder } }, axisTick: { show: false } },
     yAxis: [
-      { type: 'value', name: 'Giá trị', axisLabel: { color: chartText, formatter: (value: number) => `{${value < 0 ? 'negative' : 'normal'}|${new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(value)}}`, rich: { negative: { color: '#D64B4B' }, normal: { color: chartText } } }, splitLine: { lineStyle: { color: chartGrid } } },
-      { type: 'value', name: 'Tỷ lệ', position: 'right', axisLabel: { color: chartText, formatter: (value: number) => `{${value < 0 ? 'negative' : 'normal'}|${value}%}`, rich: { negative: { color: '#D64B4B' }, normal: { color: chartText } } }, splitLine: { show: false } }
+      { type: 'value', name: 'Giá trị', axisLabel: { color: chartText, formatter: (value: number) => `{${value < 0 ? 'negative' : 'normal'}|${new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(value)}}`, rich: { negative: { color: chartColor('--chart-expense', '#D64B4B') }, normal: { color: chartText } } }, splitLine: { lineStyle: { color: chartGrid } } },
+      { type: 'value', name: 'Tỷ lệ', position: 'right', axisLabel: { color: chartText, formatter: (value: number) => `{${value < 0 ? 'negative' : 'normal'}|${value}%}`, rich: { negative: { color: chartColor('--chart-expense', '#D64B4B') }, normal: { color: chartText } } }, splitLine: { show: false } }
     ],
     series: [
-      { name: 'Vốn gốc', type: 'bar', stack: 'portfolio', barMaxWidth: 34, data: projectionChartData.map(point => point.investedValue), itemStyle: { color: '#3977C5' } },
-      { name: 'Lãi / lỗ mô phỏng', type: 'bar', stack: 'portfolio', barMaxWidth: 34, data: projectionChartData.map(point => ({ value: point.projectedValue - point.investedValue, itemStyle: { color: point.projectedValue > point.investedValue ? '#27845B' : point.projectedValue < point.investedValue ? '#D64B4B' : '#89938F' } })) },
-      { name: 'Tỷ lệ kỳ vọng · lãi', type: 'line', yAxisIndex: 1, data: projectionChartData.map(point => Math.max(0, point.expectedReturnPct)), smooth: 0.32, smoothMonotone: 'x', showSymbol: false, areaStyle: { color: 'rgba(39,132,91,0.14)' }, lineStyle: { color: '#27845B', width: 2.5, cap: 'round', join: 'round' }, markLine: { silent: true, symbol: 'none', data: [{ yAxis: 0 }], lineStyle: { color: '#89938F', width: 1, type: 'dashed' } }, emphasis: { focus: 'series' } },
-      { name: 'Tỷ lệ kỳ vọng · lỗ', type: 'line', yAxisIndex: 1, data: projectionChartData.map(point => Math.min(0, point.expectedReturnPct)), smooth: 0.32, smoothMonotone: 'x', showSymbol: false, areaStyle: { color: 'rgba(214,75,75,0.13)' }, lineStyle: { color: '#D64B4B', width: 2.5, cap: 'round', join: 'round' }, emphasis: { focus: 'series' } }
+      { name: 'Vốn gốc', type: 'bar', stack: 'portfolio', barMaxWidth: 34, data: projectionChartData.map(point => point.investedValue), itemStyle: { color: chartColor('--chart-series-1', '#3977C5') } },
+      { name: 'Lãi / lỗ mô phỏng', type: 'bar', stack: 'portfolio', barMaxWidth: 34, data: projectionChartData.map(point => ({ value: point.projectedValue - point.investedValue, itemStyle: { color: point.projectedValue > point.investedValue ? chartColor('--chart-income', '#27845B') : point.projectedValue < point.investedValue ? chartColor('--chart-expense', '#D64B4B') : '#89938F' } })) },
+      { name: 'Tỷ lệ kỳ vọng · lãi', type: 'line', yAxisIndex: 1, data: projectionChartData.map(point => Math.max(0, point.expectedReturnPct)), smooth: 0.32, smoothMonotone: 'x', showSymbol: false, areaStyle: { color: 'rgba(39,132,91,0.14)' }, lineStyle: { color: chartColor('--chart-income', '#27845B'), width: 2.5, cap: 'round', join: 'round' }, markLine: { silent: true, symbol: 'none', data: [{ yAxis: 0 }], lineStyle: { color: '#89938F', width: 1, type: 'dashed' } }, emphasis: { focus: 'series' } },
+      { name: 'Tỷ lệ kỳ vọng · lỗ', type: 'line', yAxisIndex: 1, data: projectionChartData.map(point => Math.min(0, point.expectedReturnPct)), smooth: 0.32, smoothMonotone: 'x', showSymbol: false, areaStyle: { color: 'rgba(214,75,75,0.13)' }, lineStyle: { color: chartColor('--chart-expense', '#D64B4B'), width: 2.5, cap: 'round', join: 'round' }, emphasis: { focus: 'series' } }
     ]
   });
   const allocationItems = classes.length === 1
@@ -522,12 +522,12 @@ export function InvestmentAllocationPanel({ assets, transactions, startDate, end
                   } },
                   legend: { bottom: 0, textStyle: { color: 'var(--text-secondary)', fontSize: 10 } },
                   xAxis: { type: 'category', boundaryGap: false, data: historyData.map(point => point.label), axisLabel: { color: chartText, hideOverlap: true }, axisLine: { lineStyle: { color: chartBorder } }, axisTick: { show: false } },
-                  yAxis: { type: 'value', axisLabel: { color: chartText, formatter: (value: number) => `{${value < 0 ? 'negative' : 'normal'}|${new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(value)}}`, rich: { negative: { color: '#D64B4B' }, normal: { color: chartText } } }, splitLine: { lineStyle: { color: chartGrid } } },
+                  yAxis: { type: 'value', axisLabel: { color: chartText, formatter: (value: number) => `{${value < 0 ? 'negative' : 'normal'}|${new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(value)}}`, rich: { negative: { color: chartColor('--chart-expense', '#D64B4B') }, normal: { color: chartText } } }, splitLine: { lineStyle: { color: chartGrid } } },
                   series: selectedInsight === 'Giá trị danh mục' ? [
-                    { name: 'Giá trị danh mục', type: 'line', data: historyData.map(point => point.totalValue), smooth: 0.24, smoothMonotone: 'x', showSymbol: false, connectNulls: false, lineStyle: { color: '#355E52', width: 2.5, cap: 'round', join: 'round' }, emphasis: { focus: 'series', scale: 1.2 } },
-                    { name: 'Vốn gốc', type: 'line', data: historyData.map(point => point.totalCostBasis), smooth: 0.24, smoothMonotone: 'x', showSymbol: false, connectNulls: false, lineStyle: { color: '#D89B45', width: 2, type: 'dashed', cap: 'round', join: 'round' }, emphasis: { focus: 'series', scale: 1.2 } }
+                    { name: 'Giá trị danh mục', type: 'line', data: historyData.map(point => point.totalValue), smooth: 0.24, smoothMonotone: 'x', showSymbol: false, connectNulls: false, lineStyle: { color: chartColor('--chart-income', '#355E52'), width: 2.5, cap: 'round', join: 'round' }, emphasis: { focus: 'series', scale: 1.2 } },
+                    { name: 'Vốn gốc', type: 'line', data: historyData.map(point => point.totalCostBasis), smooth: 0.24, smoothMonotone: 'x', showSymbol: false, connectNulls: false, lineStyle: { color: chartColor('--chart-series-4', '#D89B45'), width: 2, type: 'dashed', cap: 'round', join: 'round' }, emphasis: { focus: 'series', scale: 1.2 } }
                   ] : [
-                    { name: 'Lãi/lỗ thực tế', type: 'line', data: historyData.map(point => point.profitAmount), smooth: 0.24, smoothMonotone: 'x', showSymbol: false, connectNulls: false, lineStyle: { color: '#355E52', width: 2.5, cap: 'round', join: 'round' }, emphasis: { focus: 'series', scale: 1.2 } },
+                    { name: 'Lãi/lỗ thực tế', type: 'line', data: historyData.map(point => point.profitAmount), smooth: 0.24, smoothMonotone: 'x', showSymbol: false, connectNulls: false, lineStyle: { color: chartColor('--chart-income', '#355E52'), width: 2.5, cap: 'round', join: 'round' }, emphasis: { focus: 'series', scale: 1.2 } },
                     { name: 'Mốc 0', type: 'line', data: historyData.map(() => 0), showSymbol: false, silent: true, lineStyle: { color: '#89938F', width: 1, type: 'dashed' } }
                   ]
                 } as EChartsOption)} />
@@ -550,8 +550,8 @@ export function InvestmentAllocationPanel({ assets, transactions, startDate, end
                   } },
                   legend: { bottom: 0, textStyle: { color: 'var(--text-secondary)', fontSize: 10 } },
                   xAxis: { type: 'category', data: cashflowData.map(point => point.label), axisLabel: { color: chartText, hideOverlap: true }, axisLine: { lineStyle: { color: chartBorder } }, axisTick: { show: false } },
-                  yAxis: { type: 'value', axisLabel: { color: chartText, formatter: (value: number) => `{${value < 0 ? 'negative' : 'normal'}|${new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(value)}}`, rich: { negative: { color: '#D64B4B' }, normal: { color: chartText } } }, splitLine: { lineStyle: { color: chartGrid } } },
-                  series: [{ name: selectedInsight || '', type: 'bar', data: cashflowData.map(point => point[insightMetric!]), itemStyle: { color: insightMetric === 'fees' ? '#D64B4B' : insightMetric === 'realized' ? '#355E52' : '#D89B45', borderRadius: [4, 4, 0, 0] }, barMaxWidth: 28 }]
+                  yAxis: { type: 'value', axisLabel: { color: chartText, formatter: (value: number) => `{${value < 0 ? 'negative' : 'normal'}|${new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(value)}}`, rich: { negative: { color: chartColor('--chart-expense', '#D64B4B') }, normal: { color: chartText } } }, splitLine: { lineStyle: { color: chartGrid } } },
+                  series: [{ name: selectedInsight || '', type: 'bar', data: cashflowData.map(point => point[insightMetric!]), itemStyle: { color: insightMetric === 'fees' ? chartColor('--chart-expense', '#D64B4B') : insightMetric === 'realized' ? chartColor('--chart-income', '#355E52') : chartColor('--chart-series-4', '#D89B45'), borderRadius: [4, 4, 0, 0] }, barMaxWidth: 28 }]
                 } as EChartsOption)} />
               </Box>
               }

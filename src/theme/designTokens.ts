@@ -107,8 +107,8 @@ export const FINORA_TOKENS = {
       dark: { bg: '#353125', border: '#62583F', text: '#EFE8D9', accent: '#C4B48D', iconBg: '#494230' },
     },
     debt: {
-      light: { bg: '#E9EFF8', border: '#BDCCE3', text: '#283F62', accent: '#4B6E9E', iconBg: '#D6E2F3' },
-      dark: { bg: '#253044', border: '#435B7D', text: '#E0EAF8', accent: '#A6C3EA', iconBg: '#324660' },
+      light: { bg: '#FFF0F1', border: '#F1B8BE', text: '#9F2535', accent: '#D84254', iconBg: '#FFDBDF' },
+      dark: { bg: '#3A2429', border: '#75404A', text: '#FFD5DA', accent: '#FF96A3', iconBg: '#542F38' },
     },
   },
 

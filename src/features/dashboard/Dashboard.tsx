@@ -21,11 +21,11 @@ import {
   Lightbulb,
   Plus,
   Pin,
-  Target,
-  HandCoins,
-  ChartPie,
-  Briefcase,
-  CalendarClock,
+  CalendarRange,
+  ChartColumnIncreasing,
+  NotebookPen,
+  Landmark,
+  Goal,
   TrendingUp,
   X
 } from 'lucide-react';
@@ -85,6 +85,8 @@ type CashflowPeriod = ChartPeriod;
 const EXPENSE_CHART_SHADES = ['#E34B43', '#3282D2', '#7554CF', '#08A0A4', '#20A35A', '#C56B16'];
 
 export default function Dashboard() {
+  // Rebuild canvas options when the user switches the theme.
+  useFinance(s => s.theme);
   const data = useFinance(s => s.data)!;
   const openPricing = useFinance(s => s.openPricing);
   const navigate = useNavigate();
@@ -120,7 +122,7 @@ export default function Dashboard() {
     option={withFinoraChartDefaults({
       animation: !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
       color: [chartToken('--chart-income', '#168AAD'), chartToken('--chart-expense', '#E07A1F'), chartToken('--chart-net', '#356B8C')],
-      legend: { bottom: 0, textStyle: { color: chartToken('--text-secondary', '#66736F'), fontSize: 11 }, selected: Object.fromEntries([['income', 'Thu nhập'], ['expense', 'Chi tiêu'], ['net', 'Thặng dư ròng']].map(([key, label]) => [label, !hiddenCashflowSeries.includes(key)])) },
+      legend: { bottom: 0, textStyle: { color: chartToken('--text-primary', '#26332F'), fontSize: 12 }, selected: Object.fromEntries([['income', 'Thu nhập'], ['expense', 'Chi tiêu'], ['net', 'Thặng dư ròng']].map(([key, label]) => [label, !hiddenCashflowSeries.includes(key)])) },
       grid: { left: 8, right: 12, top: 12, bottom: 42, containLabel: true },
       tooltip: { trigger: 'axis', renderMode: 'richText', valueFormatter: value => mask(money(Number(value))) },
       xAxis: { type: 'category', data: cashflowDataset.map(row => row.displayDate), axisTick: { show: false }, axisLabel: { color: chartToken('--text-secondary', '#66736F'), fontSize: 10 }, axisLine: { show: false } },
@@ -516,7 +518,7 @@ export default function Dashboard() {
               <Card variant="outlined" sx={{ p: 2, borderRadius: '8px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 1.5 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Target size={16} color="var(--brand-primary)" />
+                    <Goal size={16} color="var(--brand-primary)" />
                     <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>Mục tiêu tiết kiệm</Typography>
                   </Box>
                   <IconButton size="small" onClick={() => togglePinModuleToOverview('savings')} title="Bỏ khỏi tổng quan">
@@ -547,7 +549,7 @@ export default function Dashboard() {
               <Card variant="outlined" sx={{ p: 2, borderRadius: '8px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 1.5 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <HandCoins size={16} color="var(--brand-primary)" />
+                    <Landmark size={16} color="var(--brand-primary)" />
                     <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>Quản lý nợ & Cho vay</Typography>
                   </Box>
                   <IconButton size="small" onClick={() => togglePinModuleToOverview('debts')} title="Bỏ khỏi tổng quan">
@@ -578,7 +580,7 @@ export default function Dashboard() {
               <Card variant="outlined" sx={{ p: 2, borderRadius: '8px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 1.5 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Briefcase size={16} color="var(--brand-primary)" />
+                    <NotebookPen size={16} color="var(--brand-primary)" />
                     <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>Thu nhập & Hợp đồng</Typography>
                   </Box>
                   <IconButton size="small" onClick={() => togglePinModuleToOverview('income')} title="Bỏ khỏi tổng quan">
@@ -609,7 +611,7 @@ export default function Dashboard() {
               <Card variant="outlined" sx={{ p: 2, borderRadius: '8px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 1.5 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <ChartPie size={16} color="var(--brand-primary)" />
+                    <ChartColumnIncreasing size={16} color="var(--brand-primary)" />
                     <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>Ngân sách chi tiêu</Typography>
                   </Box>
                   <IconButton size="small" onClick={() => togglePinModuleToOverview('budgets')} title="Bỏ khỏi tổng quan">
@@ -640,7 +642,7 @@ export default function Dashboard() {
               <Card variant="outlined" sx={{ p: 2, borderRadius: '8px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 1.5 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <CalendarClock size={16} color="var(--brand-primary)" />
+                    <CalendarRange size={16} color="var(--brand-primary)" />
                     <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>Giao dịch định kỳ</Typography>
                   </Box>
                   <IconButton size="small" onClick={() => togglePinModuleToOverview('recurring')} title="Bỏ khỏi tổng quan">

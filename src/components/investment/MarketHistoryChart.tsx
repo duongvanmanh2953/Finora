@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Box, Checkbox, FormControl, InputLabel, MenuItem, Select, Typography, useTheme } from '@mui/material';
 import ReactECharts from 'echarts-for-react';
-import { coloredChartTooltipRow, withFinoraChartDefaults } from '../../lib/chartUtils';
+import { chartToken, coloredChartTooltipRow, withFinoraChartDefaults } from '../../lib/chartUtils';
 import type { EChartsOption } from 'echarts';
 import type { InvestmentAsset, InvestmentTransaction } from '../../types';
 import { marketApiClient } from '../../services/marketApiClient';
@@ -116,7 +116,7 @@ export function MarketHistoryChart({ assets, transactions, startDate, endDate }:
       const point = points[Array.isArray(items) ? items[0]?.dataIndex : items?.dataIndex];
       if (!point) return '';
       const value = display === 'total' ? (balanceVisible ? money(point.value) : '••••••') : `${point.value >= 0 ? '+' : ''}${point.value.toFixed(2)}%`;
-      const color = point.value >= 0 ? '#27845B' : '#D64B4B';
+      const color = point.value >= 0 ? chartToken('--chart-income', '#22A568') : chartToken('--chart-expense', '#ED5966');
       const marker = `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${color};margin-right:6px"></span>`;
       const priceRows = point.prices.slice(0, 8).map(item => `${item.symbol}: ${money(item.close)}`).join('<br/>');
       return [
@@ -130,8 +130,8 @@ export function MarketHistoryChart({ assets, transactions, startDate, endDate }:
     xAxis: { type: 'category', boundaryGap: false, data: points.map(point => point.label), axisLabel: { hideOverlap: true } },
     yAxis: { type: 'value', scale: true, axisLabel: { formatter: (value: number) => display === 'total' ? new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(value) : `${value}%` }, splitLine: { lineStyle: { color: 'var(--chart-grid)' } } },
     series: [
-      { name: 'Lãi', type: 'line', showSymbol: false, connectNulls: false, data: points.map(point => Math.max(0, point.value)), lineStyle: { color: '#27845B', width: 2 }, areaStyle: { color: 'rgba(39,132,91,0.16)' } },
-      { name: 'Lỗ', type: 'line', showSymbol: false, connectNulls: false, data: points.map(point => Math.min(0, point.value)), lineStyle: { color: '#D64B4B', width: 2 }, areaStyle: { color: 'rgba(214,75,75,0.16)' } },
+      { name: 'Lãi', type: 'line', showSymbol: false, connectNulls: false, data: points.map(point => Math.max(0, point.value)), lineStyle: { color: chartToken('--chart-income', '#22A568'), width: 2 }, areaStyle: { color: 'rgba(39,132,91,0.16)' } },
+      { name: 'Lỗ', type: 'line', showSymbol: false, connectNulls: false, data: points.map(point => Math.min(0, point.value)), lineStyle: { color: chartToken('--chart-expense', '#ED5966'), width: 2 }, areaStyle: { color: 'rgba(214,75,75,0.16)' } },
       { name: 'Mốc 0', type: 'line', data: points.map(() => 0), showSymbol: false, silent: true, lineStyle: { color: '#89938F', width: 1, type: 'dashed' } }
     ]
   });
@@ -153,7 +153,7 @@ export function MarketHistoryChart({ assets, transactions, startDate, endDate }:
       {error && <Alert severity="warning" sx={{ mb: 1 }}>{error} Các mã thiếu giá bị loại khỏi từng mốc; dùng giá nhập thủ công trong vị thế làm fallback cho giá hiện tại.</Alert>}
       <Box sx={{ height: { xs: 320, md: 280 } }}><ReactECharts option={option} notMerge lazyUpdate style={{ height: '100%', width: '100%' }} /></Box>
       <Typography variant="caption" color="text.secondary" sx={{ display: 'block', textAlign: 'center' }}>{activeStocks.length} mã được chọn · {points.length} phiên có dữ liệu · tỷ suất = lãi/lỗ tích lũy chia tổng vốn mua đã ghi sổ (không phải TWR).</Typography>
-      <Typography variant="caption" sx={{ display: 'block', textAlign: 'center', color: points.at(-1)!.value >= 0 ? '#27845B' : '#D64B4B', fontWeight: 600, mt: 0.5 }}>Mốc mới nhất: {display === 'total' ? <PrivateAmount>{money(points.at(-1)!.value)}</PrivateAmount> : `${points.at(-1)!.value >= 0 ? '+' : ''}${points.at(-1)!.value.toFixed(2)}%`}</Typography>
+      <Typography variant="caption" sx={{ display: 'block', textAlign: 'center', color: points.at(-1)!.value >= 0 ? chartToken('--chart-income', '#22A568') : chartToken('--chart-expense', '#ED5966'), fontWeight: 600, mt: 0.5 }}>Mốc mới nhất: {display === 'total' ? <PrivateAmount>{money(points.at(-1)!.value)}</PrivateAmount> : `${points.at(-1)!.value >= 0 ? '+' : ''}${points.at(-1)!.value.toFixed(2)}%`}</Typography>
     </>}
     <FullscreenModal open={expanded} onClose={() => setExpanded(false)} title="Giá lịch sử & lãi/lỗ cổ phiếu" subtitle={display === 'total' ? 'Lãi/lỗ tích lũy từ giá đóng cửa theo ngày' : 'Tỷ suất trên vốn mua đã ghi nhận'}>
       <FullscreenChartContent>{({ height }) => loading ? <Alert severity="info">Đang tải giá đóng cửa theo ngày…</Alert> : points.length < 2 ? <Alert severity="info">{error || 'Chưa có đủ dữ liệu giá lịch sử và giao dịch.'}</Alert> : <Box sx={{ width: '100%', height, minHeight: 0, display: 'flex', flexDirection: 'column' }}><Box sx={{ width: '100%', minHeight: 0, flex: 1 }}><ReactECharts option={option} notMerge lazyUpdate style={{ height: '100%', width: '100%' }} /></Box><Typography variant="caption" color="text.secondary" sx={{ display: 'block', textAlign: 'center', pt: 1 }}>{activeStocks.length} mã · giá đóng cửa lịch sử · lãi/lỗ theo giao dịch đã ghi</Typography></Box>}</FullscreenChartContent>

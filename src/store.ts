@@ -190,6 +190,13 @@ export const useFinance = create<State>((set, get) => {
   },
 
   setTheme: theme => {
+    // Canvas charts read CSS tokens during the render triggered by set().
+    if (typeof document !== 'undefined') {
+      for (const element of [document.documentElement, document.body]) {
+        element.classList.toggle('dark', theme === 'dark');
+        element.classList.toggle('light', theme === 'light');
+      }
+    }
     localStorage.setItem('finora:theme', theme);
     set({ theme });
   },

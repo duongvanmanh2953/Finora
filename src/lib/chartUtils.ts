@@ -10,11 +10,31 @@ export function chartToken(name: string, fallback: string): string {
     || fallback;
 }
 
+/** Keep category identity while lifting dark swatches above a dark chart surface. */
+export function chartDataColor(color: string): string {
+  const resolved = color.startsWith('var(')
+    ? chartToken(color.slice(4, -1), '#438FD1') : color;
+  if (typeof document === 'undefined' || !document.documentElement.classList.contains('dark')) return resolved;
+  const match = resolved.match(/^#([\da-f]{6})$/i);
+  if (!match) return resolved;
+  const channels = [0, 2, 4].map(offset => parseInt(match[1].slice(offset, offset + 2), 16));
+  const luminance = (rgb: number[]) => rgb.reduce((sum, channel, index) => {
+    const value = channel / 255;
+    return sum + (value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4) * [.2126, .7152, .0722][index];
+  }, 0);
+  let lifted = channels;
+  for (let step = 1; luminance(lifted) < .3 && step <= 10; step++) {
+    lifted = channels.map(channel => Math.round(channel + (255 - channel) * step / 10));
+  }
+  return `#${lifted.map(channel => channel.toString(16).padStart(2, '0')).join('')}`;
+}
+
 /** Common canvas typography and interaction defaults for ECharts. */
 export function withFinoraChartDefaults<T extends EChartsOption>(option: T): T {
   const text = chartToken('--text-primary', '#26332F');
   const surface = chartToken('--bg-surface', '#FFFFFF');
   const border = chartToken('--border-subtle', '#D8DFDC');
+  const axisText = chartToken('--chart-axis', '#737B78');
   const normalized = { ...option } as EChartsOption;
   normalized.textStyle = { fontFamily: FINORA_CHART_FONT, color: text, fontSize: 11, fontWeight: 400, ...option.textStyle };
   if (!Array.isArray(option.grid)) normalized.grid = { containLabel: true, left: 12, right: 16, top: 24, bottom: 20, ...option.grid };
@@ -31,15 +51,23 @@ export function withFinoraChartDefaults<T extends EChartsOption>(option: T): T {
       textStyle: { fontFamily: FINORA_CHART_FONT, color: text, fontSize: 12, fontWeight: 400, ...tooltip.textStyle },
     };
   }
+  if (option.xAxis) {
+    const axes = Array.isArray(option.xAxis) ? option.xAxis : [option.xAxis];
+    normalized.xAxis = axes.map(axis => ({ ...axis, axisLabel: { color: axisText, ...axis.axisLabel } } as typeof axis));
+  }
+  if (option.yAxis) {
+    const axes = Array.isArray(option.yAxis) ? option.yAxis : [option.yAxis];
+    normalized.yAxis = axes.map(axis => ({ ...axis, axisLabel: { color: axisText, ...axis.axisLabel } } as typeof axis));
+  }
   // Keep more of the phone viewport for the plotted data.
   if (typeof window !== 'undefined' && window.matchMedia('(max-width: 599.98px)').matches) {
     normalized.textStyle = { ...normalized.textStyle, fontSize: 10 };
     if (option.xAxis) {
-      const axes = Array.isArray(option.xAxis) ? option.xAxis : [option.xAxis];
+      const axes = Array.isArray(normalized.xAxis) ? normalized.xAxis : [normalized.xAxis!];
       normalized.xAxis = axes.map(axis => ({ ...axis, axisLabel: { ...axis.axisLabel, fontSize: 9 } } as typeof axis));
     }
     if (option.yAxis) {
-      const axes = Array.isArray(option.yAxis) ? option.yAxis : [option.yAxis];
+      const axes = Array.isArray(normalized.yAxis) ? normalized.yAxis : [normalized.yAxis!];
       normalized.yAxis = axes.map(axis => ({ ...axis, axisLabel: { ...axis.axisLabel, fontSize: 9 } } as typeof axis));
     }
     if (option.legend) {
@@ -64,7 +92,7 @@ export function withFinoraChartDefaults<T extends EChartsOption>(option: T): T {
     const legends = Array.isArray(normalized.legend) ? normalized.legend : [normalized.legend!];
     normalized.legend = legends.map(legend => ({
       type: 'scroll', pageTextStyle: { color: text }, pageIconColor: text,
-      ...legend, textStyle: { color: text, ...legend.textStyle }
+      ...legend, textStyle: { ...legend.textStyle, color: text, fontSize: Math.max(11, Number(legend.textStyle?.fontSize) || 12) }
     }));
   }
   if (option.series) {

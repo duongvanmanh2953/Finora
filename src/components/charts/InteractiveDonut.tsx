@@ -1,20 +1,22 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Box, IconButton, Typography } from '@mui/material';
+import { Box, IconButton, Typography, useTheme } from '@mui/material';
 import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import ReactECharts from 'echarts-for-react';
 import { money } from '../../lib/finance';
-import { withFinoraChartDefaults } from '../../lib/chartUtils';
+import { chartDataColor, withFinoraChartDefaults } from '../../lib/chartUtils';
 import { useFullscreenModal } from '../ui/FullscreenModal';
 import { AmountText } from '../common/AmountText';
 
 type Item = { id: string; label: string; value: number; color?: string };
-const COLORS = ['#355E52', '#4F8A78', '#D89B45', '#6D83A8', '#B96F64', '#8B78A8'];
+const COLORS = ['var(--chart-series-1)', 'var(--chart-income)', 'var(--chart-series-4)', 'var(--chart-series-5)', 'var(--chart-expense)', 'var(--chart-series-6)'];
 
 /** Large shared pie with an anchored total and a floating, touch-friendly tooltip. */
 export function InteractiveDonut({ items, totalLabel, visible = true, selectedId, onSelect, height = 280 }: {
   items: Item[]; totalLabel: string; visible?: boolean; selectedId?: string | null;
   onSelect?: (id: string | null) => void; height?: number;
 }) {
+  useTheme(); // Repaint canvas slices and their legend together on a theme change.
+  items = items.map((item, index) => ({ ...item, color: chartDataColor(item.color || COLORS[index % COLORS.length]) }));
   const { isFullscreen, chartHeight, chartWidth } = useFullscreenModal();
   const [legendPage, setLegendPage] = useState(0);
   const horizontal = isFullscreen && chartWidth > chartHeight * 1.3;

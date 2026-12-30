@@ -251,9 +251,9 @@ body {
   --accent-runway: #197443;
   --chart-grid: #E8E7E2;
   --chart-axis: #737B78;
-  --chart-income: #25834F;
-  --chart-expense: #C3444F;
-  --chart-net: #4477AA;
+  --chart-income: #22A568;
+  --chart-expense: #ED5966;
+  --chart-net: #438FD1;
   --chart-series-1: #4477AA;
   --chart-series-2: #EE6677;
   --chart-series-3: #228833;
@@ -3540,7 +3540,7 @@ body .notification-popover .notification-tabs .MuiTab-root.Mui-selected {
 .main .cashflow-legend[role="group"] > button.cashflow-legend-toggle[aria-pressed] {
   display: flex; align-items: center; gap: 6px; min-height: 44px; min-width: 0;
   padding: 6px 4px; border: 0 !important; border-radius: 4px !important;
-  background: transparent !important; color: var(--text-secondary) !important;
+  background: transparent !important; color: var(--text-primary) !important;
   box-shadow: none !important; text-align: start; font: inherit; font-size: 12px; font-weight: 500 !important; cursor: pointer;
 }
 .cashflow-legend-toggle > span:last-child { min-width: 0; }
@@ -3689,3 +3689,13 @@ body .notification-popover .notification-tabs .MuiTab-root.Mui-selected {
   .budget-page-actions { width: 100%; }
   .budget-page-actions > :is(.filter-panel-fields, .compact-filter-summary) { flex: 1 1 100%; }
 }
+
+/* Separate debt figures into the same semantic cards used throughout Finora. */
+.debt-planner-summary { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; margin-bottom: 20px; }
+.debt-planner-summary .debt-planner-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.debt-planner-summary .money-metric { min-width: 0; padding: 16px; }
+.debt-planner-summary .money-metric-value { font-size: 23px; overflow-wrap: anywhere; }
+.debt-planner-budget { display: flex; align-items: center; padding: 16px; border: 1px solid var(--border-subtle); border-radius: 12px; background: var(--bg-surface); min-width: 0; }
+.debt-planner-budget > * { width: 100%; min-width: 0; }
+@media (max-width: 899.98px) { .debt-planner-summary { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 599.98px) { .debt-planner-summary .debt-planner-metrics { grid-template-columns: minmax(0, 1fr); } }

@@ -27,31 +27,31 @@ export const FINORA_TOKENS = {
   // Neutral Surfaces (Calm Technology, Light Editorial & Dark Luxury)
   surfaces: {
     light: {
-      appBg: '#F1F4F2',
+      appBg: '#F4F5F7',
       surface: '#FFFFFF',
       cardDefault: '#FFFFFF',
-      surfaceSecondary: '#F7F9F8',
-      secondary: '#F7F9F8',
+      surfaceSecondary: '#EBEDF0',
+      secondary: '#EBEDF0',
       elevated: '#FFFFFF',
-      border: '#A3B2AA',
-      borderStrong: '#87968E',
-      textPrimary: '#202824',
-      textSecondary: '#3F4D46',
-      textMuted: '#56645D',
-      disabled: '#68756E'
+      border: '#898F98',
+      borderStrong: '#686F79',
+      textPrimary: '#20252B',
+      textSecondary: '#363E48',
+      textMuted: '#4D5662',
+      disabled: '#5A626D'
     },
     dark: {
-      appBg: '#171D1E',
-      surface: '#253735',
-      cardDefault: '#253735',
-      surfaceSecondary: '#304642',
-      secondary: '#304642',
-      elevated: '#39504B',
+      appBg: '#17191D',
+      surface: '#23262B',
+      cardDefault: '#23262B',
+      surfaceSecondary: '#2D3138',
+      secondary: '#2D3138',
+      elevated: '#393E47',
       border: 'rgba(236, 239, 238, 0.13)',
       borderStrong: 'rgba(236, 239, 238, 0.24)',
-      textPrimary: '#F0F1EF',
-      textSecondary: '#C5C9C8',
-      textMuted: '#AEB5B4',
+      textPrimary: '#F0F1F3',
+      textSecondary: '#E0E3E8',
+      textMuted: '#C6CBD3',
       disabled: '#8E9695'
     }
   },
@@ -87,16 +87,16 @@ export const FINORA_TOKENS = {
       dark: { bg: '#252F38', border: '#455866', text: '#E1E9EF', accent: '#78BDE0', iconBg: '#344550' },
     },
     income: {
-      light: { bg: '#DEE7DF', border: '#A6BCA9', text: '#293F30', accent: '#247342', iconBg: '#C7D8CA' },
-      dark: { bg: '#28342D', border: '#465E4C', text: '#E0EAE2', accent: '#66D391', iconBg: '#35483B' },
+      light: { bg: '#EAF6ED', border: '#AACDB4', text: '#233E2C', accent: '#08713C', iconBg: '#D5ECD9' },
+      dark: { bg: '#24352B', border: '#4E705B', text: '#EAF5ED', accent: '#86E4A9', iconBg: '#304A3A' },
     },
     expense: {
-      light: { bg: '#EBDDD9', border: '#C6AAA1', text: '#573B34', accent: '#B33C2E', iconBg: '#DEC8C1' },
-      dark: { bg: '#382C29', border: '#665047', text: '#F0E2DD', accent: '#FF8878', iconBg: '#4C3A33' },
+      light: { bg: '#FFF0F1', border: '#E6B0B8', text: '#512731', accent: '#B42332', iconBg: '#FADBE0' },
+      dark: { bg: '#38272D', border: '#80515D', text: '#FCE9ED', accent: '#FFA1AD', iconBg: '#50313C' },
     },
     cashflow: {
-      light: { bg: '#DAE5E3', border: '#A0B9B3', text: '#29443E', accent: '#176B5B', iconBg: '#C1D5D0' },
-      dark: { bg: '#25332F', border: '#425D55', text: '#DFEBE6', accent: '#62C8AE', iconBg: '#33473F' },
+      light: { bg: '#E7F4F7', border: '#A4CCD5', text: '#203B45', accent: '#12647A', iconBg: '#CFE8EE' },
+      dark: { bg: '#23343D', border: '#4A6E7A', text: '#E8F5F9', accent: '#86D9EC', iconBg: '#304B57' },
     },
     savings: {
       light: { bg: '#E4E0E8', border: '#B5ACBF', text: '#443B50', accent: '#69418A', iconBg: '#D2CADA' },
@@ -107,8 +107,8 @@ export const FINORA_TOKENS = {
       dark: { bg: '#353125', border: '#62583F', text: '#EFE8D9', accent: '#E5C46C', iconBg: '#494230' },
     },
     debt: {
-      light: { bg: '#FFF0F1', border: '#F1B8BE', text: '#9F2535', accent: '#C52F45', iconBg: '#FFDBDF' },
-      dark: { bg: '#3A2429', border: '#75404A', text: '#FFD5DA', accent: '#FF8292', iconBg: '#542F38' },
+      light: { bg: '#FBE9EE', border: '#E2A6B7', text: '#592338', accent: '#9F2B51', iconBg: '#F3D0DC' },
+      dark: { bg: '#3D2834', border: '#7F5065', text: '#FCE9F2', accent: '#FFA7C7', iconBg: '#563548' },
     },
   },
 

@@ -1161,7 +1161,8 @@ export default function Dashboard() {
                   Ngân sách tháng này
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11.5 }}>
-                  Đã chi {mask(money(totalBudgetSpent))} / {mask(money(totalBudgetLimit))}
+                  Đã chi <Box component="strong" sx={{ color: budgetUsagePct >= 100 ? 'var(--money-expense-accent)' : 'var(--money-budget-accent)' }}>{mask(money(totalBudgetSpent))}</Box>
+                  {' / '}{mask(money(totalBudgetLimit))}
                 </Typography>
               </Box>
               <Link to="/budgets" style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 12, fontWeight: 600, color: 'var(--brand-primary)', textDecoration: 'none' }}>
@@ -1334,7 +1335,7 @@ export default function Dashboard() {
                             {g.name}
                           </Typography>
                         </Box>
-                        <Typography variant="caption" sx={{ fontWeight: 600 }}>
+                        <Typography variant="caption" sx={{ fontWeight: 600, color: 'var(--money-savings-accent)' }}>
                           {mask(money(saved))} ({formatPercent(pct)})
                         </Typography>
                       </Box>
@@ -1347,7 +1348,7 @@ export default function Dashboard() {
                           borderRadius: '4px',
                           bgcolor: 'var(--progress-track)',
                           '& .MuiLinearProgress-bar': {
-                            bgcolor: pct >= 100 ? 'var(--money-income-accent)' : 'var(--money-assets-accent)',
+                            bgcolor: 'var(--money-savings-accent)',
                             borderRadius: '4px'
                           }
                         }}

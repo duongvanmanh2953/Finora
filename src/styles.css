@@ -208,16 +208,16 @@ body {
   --brand-accent-soft: #F5EBD0;
   --brand-accent-hover: #60491C;
 
-  --bg-app: #F1F4F2;
+  --bg-app: #F4F5F7;
   --bg-surface: #FFFFFF;
-  --bg-surface-secondary: #F7F9F8;
-  --bg-subtle: #EAF0ED;
-  --bg-hover: #E4EFEB;
+  --bg-surface-secondary: #EBEDF0;
+  --bg-subtle: #E8EBEF;
+  --bg-hover: #DFE3E8;
   --bg-glass: rgba(255, 255, 255, 0.98);
 
   /* High Contrast Borders (WCAG 3:1 non-text compliant) */
-  --border-subtle: #A3B2AA;
-  --border-strong: #87968E;
+  --border-subtle: #898F98;
+  --border-strong: #686F79;
   --border-glass: rgba(200, 210, 205, 0.96);
   --glass-shadow: 0 12px 32px -20px rgba(24, 42, 33, 0.24);
 
@@ -228,10 +228,10 @@ body {
   --focus-ring: rgba(23, 107, 91, 0.72);
 
   /* Ink-first text colors with a readable muted tier. */
-  --text-primary: #202824;
-  --text-secondary: #3F4D46;
-  --text-muted: #56645D;
-  --text-disabled: #68756E;
+  --text-primary: #20252B;
+  --text-secondary: #363E48;
+  --text-muted: #4D5662;
+  --text-disabled: #5A626D;
 
   /* Semantic Colors - Rich, Accessible Tones on Light Backgrounds */
   --status-success-text: #0B6335;
@@ -318,13 +318,13 @@ body {
 }
 
 .dark {
-  /* Dark teal surfaces give the page and cards distinct layers. */
-  --bg-app: #171D1E;
-  --bg-surface: #253735;
-  --bg-surface-secondary: #304642;
-  --bg-glass: rgba(37, 55, 53, 0.98);
-  --bg-subtle: #304642;
-  --bg-hover: #3B534E;
+  /* Neutral surfaces distinguish the page from its cards. */
+  --bg-app: #17191D;
+  --bg-surface: #23262B;
+  --bg-surface-secondary: #2D3138;
+  --bg-glass: rgba(35, 38, 43, 0.98);
+  --bg-subtle: #2D3138;
+  --bg-hover: #393E47;
 
   --border-subtle: rgba(236, 239, 238, 0.13);
   --border-strong: rgba(236, 239, 238, 0.24);
@@ -335,9 +335,9 @@ body {
   --card-inset-bg: var(--bg-surface);
   --card-inset-shadow: 0 2px 0 rgba(0,0,0,.35), 0 8px 18px -10px rgba(0,0,0,.72), inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
 
-  --text-primary: #F0F1EF;
-  --text-secondary: #C5C9C8;
-  --text-muted: #AEB5B4;
+  --text-primary: #F0F1F3;
+  --text-secondary: #E0E3E8;
+  --text-muted: #C6CBD3;
 
   --brand-primary: #C7AD62;
   --brand-primary-light: #D9C98D;
@@ -3304,7 +3304,8 @@ body .MuiMenu-paper.MuiMenu-paper { border-radius: 8px !important; }
 .money-metric-value { margin: 8px 0 4px; font-size: clamp(18px, 1.5vw, 22px); font-weight: 650; line-height: 1.4; min-width: 0; }
 .money-metric-detail { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; font-size: 13px; line-height: 1.5; color: inherit; padding-top: 4px; }
 /* Each metric remains an individual card, including compact summaries. */
-.money-metric[data-tone] .money-metric-value { color: var(--metric-text); }
+.money-metric[data-tone] .money-metric-value,
+.net-worth-amount { color: var(--metric-accent, var(--text-primary)); }
 .money-metrics-compact .money-metric-value { font-size: 20px; }
 .money-metric-progress-block { margin: 8px 0 0; min-width: 0; }
 .money-metric-progress-label { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 13px; line-height: 1.5; }
@@ -3587,7 +3588,7 @@ body .notification-popover .notification-tabs .MuiTab-root.Mui-selected {
 
 /* Financial summaries: restrained surfaces, explicit data rows and quiet navigation. */
 .light { --progress-track: #BBC3C0; }
-.dark { --progress-track: #141A17; }
+.dark { --progress-track: #16191E; }
 .money-metric { border-block-start: 1px solid var(--metric-border, var(--border-subtle)); border-left: 3px solid var(--metric-accent, var(--border-subtle)); }
 .money-metric-value { font-variant-numeric: tabular-nums; letter-spacing: -.025em; }
 .money-metric-rows { margin: 4px 0 0; padding-block-start: 8px; border-block-start: 1px solid var(--metric-border, var(--border-subtle)); }
@@ -3906,4 +3907,18 @@ body .notification-popover .notification-tabs .MuiTab-root.Mui-selected {
   .overview-mobile-transactions .MuiTypography-body2 { font-size: 12px !important; }
   .overview-mobile-transactions .MuiTypography-caption { font-size: 10px !important; line-height: 1.35; }
   .overview-mobile-transactions .MuiTypography-body2:last-child { font-size: 12px !important; }
+}
+
+:is(.light, .dark) .main .savings-goal-grid .card.tile {
+  background: color-mix(in srgb, var(--money-savings-bg) 42%, var(--bg-surface)) !important;
+  border-inline-start: 3px solid var(--money-savings-accent) !important;
+}
+
+.money-progress-amount {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }

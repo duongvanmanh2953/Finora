@@ -49,6 +49,8 @@ import type { SavingsGoal, Transaction } from '../../types';
 import { calculateDepositLotInterest } from '../../lib/investmentCalculator';
 import { FullscreenChartTooltip as ChartTooltip, FullscreenModal } from '../../components/ui/FullscreenModal';
 
+const savingsProgressColor = 'var(--money-savings-accent)';
+
 export default function Savings() {
   const data = useFinance(s => s.data)!;
   const balanceVisible = useFinance(s => s.balanceVisible);
@@ -486,7 +488,7 @@ export default function Savings() {
           <span className="stat-label">Đã dành cho mục tiêu</span>
           <div className="stat-value">{<PrivateAmount>{money(data.goals.reduce((n, g) => n + goalSaved(g), 0))}</PrivateAmount>}</div>
         </button>
-        <button type="button" className="card stat finance-tone-purple" onClick={() => setSavingsInsight('target')} aria-label="Mở phân tích tiến độ mục tiêu tiết kiệm" style={{ textAlign: 'left', cursor: 'pointer' }}>
+        <button type="button" className="card stat finance-tone-cash" onClick={() => setSavingsInsight('target')} aria-label="Mở phân tích tiến độ mục tiêu tiết kiệm" style={{ textAlign: 'left', cursor: 'pointer' }}>
           <span className="stat-label">Tổng số tiền mục tiêu</span>
           <div className="stat-value">{<PrivateAmount>{money(data.goals.reduce((n, g) => n + g.target, 0))}</PrivateAmount>}</div>
         </button>
@@ -494,7 +496,7 @@ export default function Savings() {
           <span className="stat-label">Mục tiêu đang thực hiện</span>
           <div className="stat-value">{data.goals.filter(g => goalSaved(g) < g.target).length}</div>
         </div>
-        <div className="card stat finance-tone-green">
+        <div className="card stat finance-tone-income">
           <span className="stat-label">Lãi dự kiến đến hạn</span>
           <div className="stat-value">{<PrivateAmount>{money(expectedMaturityInterest)}</PrivateAmount>}</div>
         </div>
@@ -709,7 +711,7 @@ export default function Savings() {
                     <Typography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>
                       {g.name}
                     </Typography>
-                    {g.isShared && <Chip size="small" color="primary" variant="outlined" label="Chung · cùng theo dõi" sx={{ mb: 1 }} />}
+                    {g.isShared && <Chip size="small" variant="outlined" label="Chung quỹ" sx={{ alignSelf: 'flex-start', width: 'fit-content', mb: 1 }} />}
                     {health && <Box sx={{ display: 'flex', alignItems: 'center', gap: .75, mb: 1, flexWrap: 'wrap' }}>
                       <Chip size="small" color={health.status === 'completed' || health.status === 'on_track' ? 'success' : health.status === 'at_risk' ? 'warning' : 'error'} label={{ completed: 'Đã hoàn thành', on_track: 'Đúng nhịp', at_risk: 'Sát tiến độ', behind: 'Chậm tiến độ', overdue: 'Quá hạn' }[health.status]} sx={{ height: 22 }} />
                       <Typography variant="caption" color="text.secondary">{health.forecastDate ? `Dự kiến đạt ${format(parseISO(health.forecastDate), 'dd/MM/yyyy')}` : 'Chưa đủ dữ liệu dự báo'}</Typography>
@@ -718,18 +720,18 @@ export default function Savings() {
                       Tài khoản: {data.accounts.find(a => a.id === g.accountId)?.name}
                     </Typography>
 
-                    <Typography variant="h5" sx={{ fontWeight: 600, mb: { xs: 1, sm: 2 }, display: 'flex', flexDirection: { xs: 'row', sm: 'column' }, alignItems: { xs: 'baseline', sm: 'flex-start' }, flexWrap: 'wrap', gap: { xs: 0.5, sm: 0.75 } }}>
-                      {<PrivateAmount>{money(saved)}</PrivateAmount>}{' '}
+                    <Typography variant="h5" component="div" className="money-progress-amount" sx={{ fontWeight: 700, mb: 1, color: savingsProgressColor }}>
+                      <span><PrivateAmount>{money(saved)}</PrivateAmount></span>
                       <Typography component="span" variant="caption" sx={{ color: 'text.secondary', fontSize: 12 }}>
-                        / {<PrivateAmount>{money(g.target)}</PrivateAmount>}
+                        {'/ '}<PrivateAmount>{money(g.target)}</PrivateAmount>
                       </Typography>
                     </Typography>
 
-                    <Progress value={(saved / g.target) * 100} />
+                    <Progress value={(saved / g.target) * 100} color={savingsProgressColor} label={`Tiến độ mục tiêu ${g.name}`} />
 
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 0.5, mt: 1, fontSize: 11, color: 'text.secondary' }}>
                       <span>Còn thiếu {<PrivateAmount>{money(remaining)}</PrivateAmount>}</span>
-                      <span>{Math.round((saved / g.target) * 100)}%</span>
+                      <strong style={{ color: savingsProgressColor }}>{Math.round((saved / g.target) * 100)}%</strong>
                     </Box>
 
                     <Typography variant="body2" sx={{ mt: 1.5, fontSize: 12 }}>
@@ -859,7 +861,7 @@ export default function Savings() {
                               <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                                 Bắt đầu: {dateLabel(g.startDate)}
                               </Typography>
-                              {g.isShared && <Chip size="small" color="primary" variant="outlined" label="Chung" sx={{ ml: 1, height: 20 }} />}
+                              {g.isShared && <Chip size="small" variant="outlined" label="Chung quỹ" sx={{ ml: 1, height: 20 }} />}
                             </Box>
                           </Box>
                         </TableCell>
@@ -868,7 +870,7 @@ export default function Savings() {
                           {data.accounts.find(a => a.id === g.accountId)?.name || 'Mặc định'}
                         </TableCell>
 
-                        <TableCell align="right" sx={{ fontWeight: 600, color: 'var(--accent-income)' }}>
+                        <TableCell align="right" sx={{ fontWeight: 600, color: savingsProgressColor }}>
                           {<PrivateAmount>{money(saved)}</PrivateAmount>}
                         </TableCell>
 
@@ -893,9 +895,9 @@ export default function Savings() {
                         <TableCell>
                           <Box sx={{ width: '100%' }}>
                             <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5, fontSize: '0.725rem' }}>
-                              <span style={{ fontWeight: 600 }}>{Math.round(pct)}%</span>
+                              <span style={{ fontWeight: 600, color: savingsProgressColor }}>{Math.round(pct)}%</span>
                             </Box>
-                            <Progress value={pct} />
+                            <Progress value={pct} color={savingsProgressColor} label={`Tiến độ mục tiêu ${g.name}`} />
                           </Box>
                         </TableCell>
 

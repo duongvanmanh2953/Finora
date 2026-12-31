@@ -362,6 +362,7 @@ export default function Budgets() {
                   .map(b => {
                     const n = budgetSpent(b, data.transactions);
                     const pct = (n / b.limit) * 100;
+                    const usageColor = pct >= 100 ? 'var(--money-expense-accent)' : 'var(--money-budget-accent)';
                     return (
                       <Card
                         variant="outlined"
@@ -397,20 +398,21 @@ export default function Budgets() {
                           · Tháng {b.month}
                         </Typography>
 
-                        <Typography variant="h5" sx={{ fontWeight: 600, mb: 1 }}>
-                          {<PrivateAmount>{money(n)}</PrivateAmount>}{' '}
+                        <Typography variant="h5" component="div" className="money-progress-amount" sx={{ fontWeight: 700, mb: 1, color: usageColor }}>
+                          <span><PrivateAmount>{money(n)}</PrivateAmount></span>
                           <Typography component="span" variant="caption" sx={{ color: 'text.secondary', fontSize: 12 }}>
-                            / {<PrivateAmount>{money(b.limit)}</PrivateAmount>}
+                            {'/ '}<PrivateAmount>{money(b.limit)}</PrivateAmount>
                           </Typography>
                         </Typography>
 
                         <Progress
                           value={pct}
-                          color={pct >= 100 ? '#ef4444' : pct >= 80 ? '#f59e0b' : '#10b981'}
+                          color={usageColor}
+                          label={`Tiến độ sử dụng ngân sách ${b.name}`}
                         />
 
-                        <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1, fontSize: 11, color: 'text.secondary' }}>
-                          <span>{Math.round(pct)}% đã dùng</span>
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 0.5, mt: 1, fontSize: 11, color: 'text.secondary' }}>
+                          <strong style={{ color: usageColor }}>{Math.round(pct)}% đã dùng</strong>
                           <span>Còn {<PrivateAmount>{money(Math.max(0, b.limit - n))}</PrivateAmount>}</span>
                         </Box>
 
@@ -520,6 +522,7 @@ export default function Budgets() {
                         .map(b => {
                         const n = budgetSpent(b, data.transactions);
                         const pct = (n / b.limit) * 100;
+                        const usageColor = pct >= 100 ? 'var(--money-expense-accent)' : 'var(--money-budget-accent)';
                         const cat = data.categories.find(c => c.id === b.categoryId);
                         return (
                           <TableRow key={b.id} hover>
@@ -541,7 +544,7 @@ export default function Budgets() {
                               {<PrivateAmount>{money(b.limit)}</PrivateAmount>}
                             </TableCell>
 
-                            <TableCell align="right" sx={{ fontWeight: 600, color: 'text.primary' }}>
+                            <TableCell align="right" sx={{ fontWeight: 600, color: usageColor }}>
                               {<PrivateAmount>{money(n)}</PrivateAmount>}
                             </TableCell>
 
@@ -552,11 +555,12 @@ export default function Budgets() {
                             <TableCell>
                               <Box sx={{ width: '100%' }}>
                                 <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5, fontSize: '0.725rem' }}>
-                                  <span style={{ fontWeight: 600 }}>{Math.round(pct)}%</span>
+                                  <span style={{ fontWeight: 600, color: usageColor }}>{Math.round(pct)}%</span>
                                 </Box>
                                 <Progress
                                   value={pct}
-                                  color={pct >= 100 ? '#ef4444' : pct >= 80 ? '#f59e0b' : '#10b981'}
+                                  color={usageColor}
+                                  label={`Tiến độ sử dụng ngân sách ${b.name}`}
                                 />
                               </Box>
                             </TableCell>

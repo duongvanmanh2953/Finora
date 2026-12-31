@@ -1,3 +1,4 @@
+import { StatusBadge } from '../../components/ui/StatusBadge';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Box, Button, Chip, FormControl, InputLabel, LinearProgress, MenuItem, Select, Switch, TextField, Typography } from '@mui/material';
 import { Megaphone, Pencil, Plus, Trash2 } from 'lucide-react';
@@ -51,7 +52,7 @@ export function AdminAnnouncementsView() {
       {items.length === 0 && <BaseCard><Typography color="text.secondary">Chưa có thông báo nào.</Typography></BaseCard>}
       {items.map(item => <BaseCard key={item.id}>
         <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2 }}>
-          <Box sx={{ flex: 1, minWidth: 0 }}><Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap', mb: .75 }}><Typography sx={{ fontWeight: 750 }}>{item.title}</Typography><Chip size="small" label={categoryNames[item.category]} /><Chip size="small" color={item.active ? 'success' : 'default'} label={item.active ? 'Đang bật' : 'Đã tắt'} /></Box><Typography color="text.secondary" sx={{ whiteSpace: 'pre-line' }}>{item.message}</Typography><Typography variant="caption" color="text.secondary">Cập nhật {new Date(item.updatedAt).toLocaleString('vi-VN')}</Typography></Box>
+          <Box sx={{ flex: 1, minWidth: 0 }}><Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap', mb: .75 }}><Typography sx={{ fontWeight: 750 }}>{item.title}</Typography><Chip size="small" label={categoryNames[item.category]} /><StatusBadge status={item.active ? 'active' : 'inactive'} label={item.active ? 'Đang bật' : 'Đã tắt'} /></Box><Typography color="text.secondary" sx={{ whiteSpace: 'pre-line' }}>{item.message}</Typography><Typography variant="caption" color="text.secondary">Cập nhật {new Date(item.updatedAt).toLocaleString('vi-VN')}</Typography></Box>
           <Button size="small" aria-label="Chỉnh sửa thông báo" onClick={() => edit(item)}><Pencil size={16} /></Button><Button size="small" color="error" aria-label="Xóa thông báo" onClick={() => void remove(item.id)}><Trash2 size={16} /></Button>
         </Box>
       </BaseCard>)}

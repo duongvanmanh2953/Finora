@@ -1,3 +1,4 @@
+import { StatusBadge } from '../../components/ui/StatusBadge';
 import { useEffect, useMemo, useState } from 'react';
 import { formatVnDate } from '../../lib/dateUtils';
 import {
@@ -374,19 +375,7 @@ export default function PricingPage() {
                   </Box>
 
                   {isGoldTrialing ? (
-                    <Chip
-                      size="small"
-                      label={`Đang dùng thử (Còn ${daysRemaining} ngày)`}
-                      sx={{
-                        flexShrink: 0,
-                        height: 22,
-                        fontSize: '0.68rem',
-                        fontWeight: 600,
-                        bgcolor: 'rgba(197, 160, 89, 0.25)',
-                        color: 'var(--accent-warning)',
-                        border: `1px solid ${GOLD_COLOR_TOKENS.borderLight}`
-                      }}
-                    />
+                    <StatusBadge label={`Đang dùng thử (Còn ${daysRemaining} ngày)`} status="trialing" />
                   ) : plan.badge ? (
                     <Chip
                       size="small"

@@ -1,3 +1,4 @@
+import { StatusBadge } from '../../components/ui/StatusBadge';
 import { MoneyMetrics } from '../../components/common/MoneyMetrics';
 import { ResponsiveFilterPanel } from '../../components/ui/ResponsiveFilterPanel';
 import { useState, useMemo } from 'react';
@@ -639,12 +640,7 @@ function IncomeContractsView() {
                           height: 22
                         }}
                       />
-                      <Chip
-                        label={c.status === 'completed' ? 'Hoàn tất' : c.status === 'canceled' ? 'Đã hủy' : 'Đang thực hiện'}
-                        size="small"
-                        color={c.status === 'completed' ? 'success' : c.status === 'canceled' ? 'default' : 'info'}
-                        sx={{ fontWeight: 600, fontSize: '0.72rem', height: 22 }}
-                      />
+                      <StatusBadge label={c.status === 'completed' ? 'Hoàn tất' : c.status === 'canceled' ? 'Đã hủy' : 'Đang thực hiện'} status={c.status} />
                     </Box>
                     {c.clientName && (
                       <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.35, fontSize: { xs: '0.78rem', sm: '0.875rem' } }}>
@@ -714,13 +710,7 @@ function IncomeContractsView() {
                               </Typography>
                             </TableCell>
                             <TableCell>
-                              <Chip
-                                label={isReceived ? 'Đã nhận tiền' : 'Chờ thanh toán'}
-                                size="small"
-                                color={isReceived ? 'success' : 'warning'}
-                                variant={isReceived ? 'filled' : 'outlined'}
-                                sx={{ fontWeight: 600, fontSize: '0.7rem', height: 22 }}
-                              />
+                              <StatusBadge label={isReceived ? 'Đã nhận tiền' : 'Chờ thanh toán'} status={isReceived ? 'paid' : 'pending'} />
                             </TableCell>
                             <TableCell align="right">
                               {!isReceived ? (

@@ -1,3 +1,4 @@
+import { StatusBadge } from '../../components/ui/StatusBadge';
 import { InteractiveDonut } from '../../components/charts/InteractiveDonut';
 import ReactECharts from 'echarts-for-react';
 import { chartToken, withFinoraChartDefaults } from '../../lib/chartUtils';
@@ -1066,13 +1067,7 @@ export default function Dashboard() {
                       </TableCell>
 
                       <TableCell align="center" sx={{ whiteSpace: 'nowrap', minWidth: 70 }}>
-                        <Chip
-                          label={t.status === 'completed' ? 'Hoàn tất' : 'Chờ'}
-                          size="small"
-                          color={t.status === 'completed' ? 'success' : 'warning'}
-                          variant="outlined"
-                          sx={{ height: 18, fontSize: 9.5, fontWeight: 600 }}
-                        />
+                        <StatusBadge label={t.status === 'completed' ? 'Hoàn tất' : 'Chờ xử lý'} status={t.status} />
                       </TableCell>
                     </TableRow>
                   );
@@ -1113,7 +1108,7 @@ export default function Dashboard() {
                         {t.name}
                       </Typography>
                       <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11 }}>
-                        {acc?.name} · <time dateTime={t.date} title={dateLabel(t.date)}>{format(parseISO(t.date), 'dd/MM/yyyy')}</time>{t.status === 'pending' && ' · Chờ xử lý'}
+                        {acc?.name} · <time dateTime={t.date} title={dateLabel(t.date)}>{format(parseISO(t.date), 'dd/MM/yyyy')}</time>{t.status === 'pending' && <> · <Box component="span" sx={{ color: 'var(--status-warning-text)', fontWeight: 600 }}>Chờ xử lý</Box></>}
                       </Typography>
                     </Box>
                   </Box>
@@ -1476,7 +1471,7 @@ export default function Dashboard() {
                             </Typography>
                           </TableCell>
                           <TableCell align="center">
-                            <Chip label={t.status === 'completed' ? 'Hoàn tất' : 'Chờ xử lý'} size="small" color={t.status === 'completed' ? 'success' : 'warning'} />
+                            <StatusBadge label={t.status === 'completed' ? 'Hoàn tất' : 'Chờ xử lý'} status={t.status} />
                           </TableCell>
                         </TableRow>
                       );

@@ -1,3 +1,4 @@
+import { StatusBadge } from '../../components/ui/StatusBadge';
 import { useNavigate } from 'react-router-dom';
 import { PrivateAmount } from '../../components/common/PrivateAmount';
 import { Alert, Box, LinearProgress, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
@@ -47,7 +48,7 @@ export function AdminDashboardView() {
                   <TableRow key={order.orderCode}>
                     <TableCell>{order.orderCode}</TableCell><TableCell>{order.userEmail}</TableCell>
                     <TableCell>{formatVnDate(order.createdAt)}</TableCell><TableCell align="right">{<PrivateAmount>{money(order.amount)}</PrivateAmount>}</TableCell>
-                    <TableCell>{orderStatus[order.status]}</TableCell>
+                    <TableCell><StatusBadge label={orderStatus[order.status]} status={order.status} /></TableCell>
                   </TableRow>
                 ))}
               </TableBody>

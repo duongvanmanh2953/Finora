@@ -1,3 +1,4 @@
+import { StatusBadge } from '../../components/ui/StatusBadge';
 import React, { useState } from 'react';
 import { PrivateAmount } from '../../components/common/PrivateAmount';
 import {
@@ -398,13 +399,7 @@ export default function Accounts() {
                   </Box>
 
                   <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 0.75 }}>
-                    <Chip
-                      label={a.active ? 'Hoạt động' : 'Đã khóa'}
-                      size="small"
-                      color={a.active ? 'success' : 'default'}
-                      variant="outlined"
-                      sx={{ height: 22, fontSize: 10.5, fontWeight: 600 }}
-                    />
+                    <StatusBadge label={a.active ? 'Hoạt động' : 'Đã khóa'} status={a.active ? 'active' : 'locked'} />
                     {a.isShared && (
                       <Chip
                         icon={<Users size={12} color="var(--accent-income)" />}

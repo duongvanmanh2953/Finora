@@ -1,3 +1,4 @@
+import { StatusBadge } from '../../components/ui/StatusBadge';
 import { useState } from 'react';
 import {
   Box,
@@ -91,17 +92,9 @@ export function AdminLegalView() {
                     v{doc.version}
                   </TableCell>
                   <TableCell>
-                    <Chip
-                      size="small"
+                    <StatusBadge
                       label={doc.status === 'published' ? 'Bản công khai' : doc.status === 'draft' ? 'Bản nháp' : 'Lưu trữ'}
-                      sx={{
-                        borderRadius: '6px',
-                        fontWeight: 600,
-                        fontSize: '0.7rem',
-                        height: 22,
-                        bgcolor: doc.status === 'published' ? 'rgba(21, 128, 61, 0.12)' : 'rgba(180, 83, 9, 0.12)',
-                        color: doc.status === 'published' ? '#15803D' : '#B45309'
-                      }}
+                      status={doc.status === 'published' ? 'success' : doc.status}
                     />
                   </TableCell>
                   <TableCell sx={{ fontSize: '0.8rem', color: 'text.secondary' }}>

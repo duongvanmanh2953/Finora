@@ -22,19 +22,17 @@ import {
   Button,
   Card,
   Typography,
-  Chip,
   Dialog,
   DialogTitle,
   DialogContent,
   DialogActions,
   ToggleButtonGroup,
-  ToggleButton,
-  useTheme
+  ToggleButton
 } from '@mui/material';
 
 import { useFinance } from '../../store';
 import { uid, money } from '../../lib/finance';
-import { PageHead } from '../../components/ui';
+import { PageHead, StatusBadge } from '../../components/ui';
 import { MuiTextField, MuiSelect } from '../../components/mui/MuiInputs';
 import type { Category } from '../../types';
 
@@ -74,8 +72,6 @@ const blank = {
 };
 
 export default function Categories() {
-  const theme = useTheme();
-  const isDark = theme.palette.mode === 'dark';
   const data = useFinance(s => s.data)!;
   const update = useFinance(s => s.update);
 
@@ -84,6 +80,19 @@ export default function Categories() {
   const [form, setForm] = useState(blank);
   const [tab, setTab] = useState<'expense' | 'income'>('expense');
   const [search, setSearch] = useState('');
+
+  const isIncome = tab === 'income';
+  const totals = new Map<string, { count: number; amount: number }>();
+  for (const transaction of data.transactions) {
+    if (!transaction.categoryId) continue;
+    const total = totals.get(transaction.categoryId);
+    if (total) {
+      total.count += 1;
+      total.amount += transaction.amount;
+    } else {
+      totals.set(transaction.categoryId, { count: 1, amount: transaction.amount });
+    }
+  }
 
   const visibleCategories = data.categories.filter(c =>
     c.type === tab && c.name.toLocaleLowerCase('vi').includes(search.trim().toLocaleLowerCase('vi'))
@@ -128,6 +137,8 @@ export default function Categories() {
       {/* Tabs */}
       <Box sx={{ mb: 2.5, display: 'flex', alignItems: 'center' }}>
         <ToggleButtonGroup
+          className="category-type-tabs"
+          aria-label="Loại danh mục"
           exclusive
           value={tab}
           onChange={(_, next) => {
@@ -135,11 +146,6 @@ export default function Categories() {
           }}
           size="small"
           sx={{
-            bgcolor: 'action.hover',
-            p: 0.5,
-            borderRadius: '8px',
-            border: '1px solid',
-            borderColor: 'divider',
             width: { xs: '100%', sm: 'auto' },
             '& .MuiToggleButtonGroup-grouped': {
               border: 'none',
@@ -151,13 +157,7 @@ export default function Categories() {
               fontWeight: 600,
               textTransform: 'none',
               whiteSpace: 'nowrap',
-              color: 'text.secondary',
-              '&.Mui-selected': {
-                bgcolor: 'var(--brand-primary-soft)',
-                color: 'var(--text-primary)',
-                fontWeight: 600,
-                boxShadow: '0 1px 0 rgba(255,255,255,.82) inset, 0 2px 0 #D4BE76'
-              }
+              color: 'text.secondary'
             }
           }}
         >
@@ -193,128 +193,100 @@ export default function Categories() {
           </Card>
         ) : visibleCategories
           .map(c => {
-            const used = data.transactions.filter(t => t.categoryId === c.id);
-            const totalSpent = used.reduce((n, t) => n + t.amount, 0);
-            const isIncome = tab === 'income';
+            const total = totals.get(c.id);
             const Icon = icons[c.icon as keyof typeof icons] || Shapes;
+            const tone = isIncome ? 'income' : 'expense';
+            const accent = c.color || `var(--money-${tone}-accent)`;
             return (
               <Card
                 variant="outlined"
-                className="card tile"
+                className="tile category-card"
                 key={c.id}
-                sx={{
-                  borderRadius: '8px',
-                  p: 2.5,
-                  opacity: c.hidden ? 0.6 : 1,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  transition: 'border-color 120ms ease, box-shadow 120ms ease',
-                  border: '1px solid',
-                  borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : '#E2E8F0',
-                  '&:hover': {
-                    borderColor: isIncome
-                      ? (isDark ? '#34D399' : '#059669')
-                      : (isDark ? '#F87171' : '#DC2626'),
-                    boxShadow: isDark ? '0 4px 16px rgba(0, 0, 0, 0.35)' : '0 4px 12px rgba(0, 0, 0, 0.06)'
-                  }
-                }}
+                component="article"
+                sx={{ gap: 1.5, minWidth: 0 }}
               >
-                <Box>
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-                    <Box
-                      sx={{
-                        width: 44,
-                        height: 44,
-                        borderRadius: '8px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        bgcolor: c.color ? `${c.color}1A` : (isIncome ? 'rgba(16, 185, 129, 0.14)' : 'rgba(239, 68, 68, 0.14)'),
-                        color: c.color || (isIncome ? '#10B981' : '#EF4444'),
-                        border: 0,
-                        boxShadow: '0 1px 0 rgba(255,255,255,0.76) inset, 0 1px 3px rgba(47,48,42,0.12)'
-                      }}
-                    >
-                      <Icon size={22} />
-                    </Box>
-                    <Chip
-                      label={c.hidden ? 'Đã ẩn' : 'Đang dùng'}
-                      size="small"
-                      color={c.hidden ? 'warning' : 'default'}
-                      variant="outlined"
-                      sx={{ height: 22, fontSize: 11, fontWeight: 600 }}
-                    />
-                  </Box>
-
-                  <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 0.25, color: 'text.primary', lineHeight: 1.25 }}>
-                    {c.name}
-                  </Typography>
-                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, display: 'block', mb: 1.75 }}>
-                    {used.length} giao dịch phát sinh
-                  </Typography>
-
-                  {/* Highlighted Amount Pill with Primary Semantic Tone */}
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
                   <Box
                     sx={{
-                      mb: 2,
-                      p: 1.25,
-                      borderRadius: '8px',
-                      bgcolor: isDark ? (isIncome ? 'rgba(16, 185, 129, 0.16)' : 'rgba(239, 68, 68, 0.16)') : (isIncome ? '#E4EBD9' : '#F1DFD8'),
-                      border: 0,
-                      boxShadow: isDark ? 'inset 0 1px 0 rgba(255,255,255,0.04)' : '0 1px 0 rgba(255,255,255,0.78) inset, 0 1px 2px rgba(47,48,42,0.10)',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center'
+                      width: 40,
+                      height: 40,
+                      flexShrink: 0,
+                      borderRadius: 2,
+                      display: 'grid',
+                      placeItems: 'center',
+                      bgcolor: `color-mix(in srgb, ${accent} 20%, var(--bg-surface))`,
+                      color: `color-mix(in srgb, ${accent} 62%, var(--text-primary))`,
+                      boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${accent} 32%, transparent)`
                     }}
                   >
-                    <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: '0.74rem' }}>
-                      {isIncome ? 'Tổng thu:' : 'Tổng chi:'}
+                    <Icon size={21} aria-hidden="true" />
+                  </Box>
+                  <Box sx={{ minWidth: 0 }}>
+                    <Typography component="h2" variant="subtitle1" sx={{ fontWeight: 700, lineHeight: 1.3, overflowWrap: 'anywhere' }}>
+                      {c.name}
                     </Typography>
-                    <Typography
-                      variant="subtitle1"
-                      sx={{
-                        fontWeight: 600,
-                        fontSize: '0.95rem',
-                        color: isIncome
-                          ? (isDark ? '#34D399' : '#047857')
-                          : (isDark ? '#F87171' : '#B91C1C'),
-                        fontVariantNumeric: 'tabular-nums'
-                      }}
-                    >
-                      {isIncome ? '+' : '-'}{<PrivateAmount>{money(totalSpent)}</PrivateAmount>}
+                    <Typography variant="caption" color="text.secondary">
+                      {total?.count ?? 0} giao dịch
                     </Typography>
                   </Box>
                 </Box>
 
-                <Box sx={{ display: 'flex', gap: 1, mt: 'auto', pt: 1, alignItems: 'center' }}>
-                  <Button
-                    size="small"
-                    variant="outlined"
-                    color="inherit"
-                    startIcon={<Pencil size={14} />}
-                    onClick={() => start(c)}
-                    sx={{ borderRadius: '6px', fontSize: 12, fontWeight: 600, textTransform: 'none' }}
-                  >
-                    Sửa
-                  </Button>
-                  <Button
-                    size="small"
-                    variant="text"
-                    color="inherit"
-                    startIcon={c.hidden ? <Eye size={14} /> : <EyeOff size={14} />}
-                    onClick={() =>
-                      update(d => ({
-                        ...d,
-                        categories: d.categories.map(x =>
-                          x.id === c.id ? { ...x, hidden: !x.hidden } : x
-                        )
-                      }))
-                    }
-                    sx={{ borderRadius: '6px', fontSize: 12, fontWeight: 600, textTransform: 'none' }}
-                  >
-                    {c.hidden ? 'Hiện' : 'Ẩn'}
-                  </Button>
+                <Box
+                  sx={{
+                    p: 1.25,
+                    mt: 'auto',
+                    borderRadius: 1.5,
+                    bgcolor: `color-mix(in srgb, var(--money-${tone}-bg) 65%, var(--bg-surface))`,
+                    color: `var(--money-${tone}-text)`,
+                    border: `1px solid color-mix(in srgb, var(--money-${tone}-border) 56%, transparent)`,
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    justifyContent: 'space-between',
+                    alignItems: 'baseline',
+                    gap: 0.5
+                  }}
+                >
+                  <Typography variant="caption" sx={{ fontWeight: 600 }}>
+                    {isIncome ? 'Tổng thu' : 'Tổng chi'}
+                  </Typography>
+                  <Typography component="span" variant="subtitle1" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere' }}>
+                    <PrivateAmount>{`${isIncome ? '+' : '-'}${money(total?.amount ?? 0)}`}</PrivateAmount>
+                  </Typography>
+                </Box>
+
+                <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 0.5, alignItems: 'center' }}>
+                  <StatusBadge label={c.hidden ? 'Đã ẩn' : 'Đang dùng'} status={c.hidden ? 'neutral' : 'active'} />
+                  <Box sx={{ display: 'flex', gap: 0.5 }}>
+                    <Button
+                      size="small"
+                      variant="outlined"
+                      color="inherit"
+                      startIcon={<Pencil size={14} />}
+                      aria-label={`Sửa danh mục ${c.name}`}
+                      onClick={() => start(c)}
+                      sx={{ borderRadius: '6px', fontSize: 12, fontWeight: 600, textTransform: 'none' }}
+                    >
+                      Sửa
+                    </Button>
+                    <Button
+                      size="small"
+                      variant="text"
+                      color="inherit"
+                      startIcon={c.hidden ? <Eye size={14} /> : <EyeOff size={14} />}
+                      aria-label={`${c.hidden ? 'Hiện' : 'Ẩn'} danh mục ${c.name}`}
+                      onClick={() =>
+                        update(d => ({
+                          ...d,
+                          categories: d.categories.map(x =>
+                            x.id === c.id ? { ...x, hidden: !x.hidden } : x
+                          )
+                        }))
+                      }
+                      sx={{ borderRadius: '6px', fontSize: 12, fontWeight: 600, textTransform: 'none' }}
+                    >
+                      {c.hidden ? 'Hiện' : 'Ẩn'}
+                    </Button>
+                  </Box>
                 </Box>
               </Card>
             );

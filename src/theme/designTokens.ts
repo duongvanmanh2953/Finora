@@ -41,12 +41,12 @@ export const FINORA_TOKENS = {
       disabled: '#68756E'
     },
     dark: {
-      appBg: '#17191A',
-      surface: '#212426',
-      cardDefault: '#242729',
-      surfaceSecondary: '#292D2F',
-      secondary: '#292D2F',
-      elevated: '#303436',
+      appBg: '#171D1E',
+      surface: '#253735',
+      cardDefault: '#253735',
+      surfaceSecondary: '#304642',
+      secondary: '#304642',
+      elevated: '#39504B',
       border: 'rgba(236, 239, 238, 0.13)',
       borderStrong: 'rgba(236, 239, 238, 0.24)',
       textPrimary: '#F0F1EF',
@@ -59,24 +59,24 @@ export const FINORA_TOKENS = {
   // Semantic Colors (Explicit Text, Background, Border & Contrast)
   semantic: {
     success: {
-      light: { text: '#145B36', bg: '#DDF5E4', border: '#A9DDB8', contrastText: '#FFFFFF', solid: '#168044' },
-      dark: { text: '#34D399', bg: 'rgba(16, 185, 129, 0.15)', border: 'rgba(16, 185, 129, 0.35)', contrastText: '#FFFFFF', solid: '#166B4D' }
+      light: { text: '#0B6335', bg: '#D5F4DF', border: '#8DCFA2', contrastText: '#FFFFFF', solid: '#087A41' },
+      dark: { text: '#52E6A1', bg: 'rgba(16, 185, 129, 0.22)', border: 'rgba(52, 211, 153, 0.48)', contrastText: '#FFFFFF', solid: '#087A41' }
     },
     warning: {
       light: { text: '#744B00', bg: '#FFF2C6', border: '#E8CC74', contrastText: '#FFFFFF' },
       dark: { text: '#FBBF24', bg: 'rgba(245, 158, 11, 0.15)', border: 'rgba(245, 158, 11, 0.35)', contrastText: '#FFFFFF' }
     },
     danger: {
-      light: { text: '#A32435', bg: '#FFE3E1', border: '#F4B0AA', contrastText: '#FFFFFF' },
-      dark: { text: '#F87171', bg: 'rgba(239, 68, 68, 0.15)', border: 'rgba(239, 68, 68, 0.35)', contrastText: '#FFFFFF' }
+      light: { text: '#A8172B', bg: '#FFE1E3', border: '#F0A6AE', contrastText: '#FFFFFF' },
+      dark: { text: '#FF7F8C', bg: 'rgba(239, 68, 68, 0.23)', border: 'rgba(248, 113, 113, 0.48)', contrastText: '#FFFFFF' }
     },
       info: {
-      light: { text: '#355E78', bg: '#EAF1F5', border: '#C3D6E1', contrastText: '#FFFFFF' },
-      dark: { text: '#A8D2E8', bg: 'rgba(91, 153, 190, 0.16)', border: 'rgba(91, 153, 190, 0.34)', contrastText: '#FFFFFF' }
+      light: { text: '#145D82', bg: '#DCEFFA', border: '#9CCDE4', contrastText: '#FFFFFF' },
+      dark: { text: '#7DD3FC', bg: 'rgba(14, 165, 233, 0.2)', border: 'rgba(56, 189, 248, 0.42)', contrastText: '#FFFFFF' }
     },
     neutral: {
       light: { text: '#3A3D40', bg: '#EEF1F4', border: '#D6DEE6', contrastText: '#FFFFFF' },
-      dark: { text: '#94A3B8', bg: 'rgba(148, 163, 184, 0.12)', border: 'rgba(148, 163, 184, 0.25)', contrastText: '#FFFFFF' }
+      dark: { text: '#CBD5E1', bg: 'rgba(148, 163, 184, 0.12)', border: 'rgba(148, 163, 184, 0.25)', contrastText: '#FFFFFF' }
     }
   },
 
@@ -237,7 +237,7 @@ export function resolveUniversalStatus(status: string | null | undefined): {
   border: string;
   label: string;
 } {
-  const s = (status || '').toLocaleLowerCase('vi').trim();
+  const s = (status || '').normalize('NFC').toLocaleLowerCase('vi').trim().replaceAll('_', ' ');
 
   // Cancellation and unconfigured states are neutral; they are not errors.
   if (['canceled', 'cancelled', 'đã hủy', 'đã huỷ', 'not configured', 'not installed', 'chưa cài đặt', 'chưa thiết lập', 'chưa cấu hình', 'chưa đặt'].includes(s)) {
@@ -251,7 +251,7 @@ export function resolveUniversalStatus(status: string | null | undefined): {
   }
 
   // Success / Active / Running
-  if (['running', 'active', 'completed', 'complete', 'done', 'paid', 'verified', 'approved', 'success', 'settled', 'hoạt động', 'đang hoạt động', 'đang dùng', 'đang sử dụng', 'kích hoạt', 'đã nhận', 'đã thu', 'đã trả', 'đã thanh toán', 'đã ghi nhận', 'đã xác nhận', 'hoàn thành', 'hoàn tất', 'đã hoàn thành', 'đã tất toán', 'đã đối soát', 'thành công'].includes(s)) {
+  if (['running', 'active', 'completed', 'complete', 'done', 'paid', 'verified', 'approved', 'success', 'settled', 'hoạt động', 'đang hoạt động', 'đang chạy', 'đang bật', 'hoạt động tốt', 'đang dùng', 'đang sử dụng', 'kích hoạt', 'đã nhận', 'đã thu', 'đã trả', 'đã thanh toán', 'đã ghi nhận', 'đã xác nhận', 'hoàn thành', 'hoàn tất', 'đã hoàn thành', 'đã hoàn tất', 'đã tất toán', 'đã đối soát', 'thành công'].includes(s)) {
     return {
       type: 'success',
       color: FINORA_TOKENS.semantic.success.light.text,
@@ -262,7 +262,7 @@ export function resolveUniversalStatus(status: string | null | undefined): {
   }
 
   // Warning / Pending / Degraded / Maintenance
-  if (['pending', 'awaiting', 'paused', 'degraded', 'maintenance', 'partial', 'partially paid', 'chưa thanh toán', 'chưa trả', 'sắp đến hạn', 'đến hạn hôm nay', 'một phần', 'chờ', 'chờ xử lý', 'đang chờ', 'chờ duyệt', 'tạm dừng', 'cần chú ý'].includes(s)) {
+  if (['pending', 'awaiting', 'requires review', 'trialing', 'đang dùng thử', 'dùng thử gold', 'paused', 'degraded', 'maintenance', 'partial', 'partially paid', 'chưa thanh toán', 'chưa trả', 'sắp đến hạn', 'đến hạn hôm nay', 'một phần', 'chờ', 'chờ xử lý', 'đang chờ', 'chờ duyệt', 'tạm dừng', 'cần chú ý'].includes(s)) {
     return {
       type: 'warning',
       color: FINORA_TOKENS.semantic.warning.light.text,
@@ -273,7 +273,7 @@ export function resolveUniversalStatus(status: string | null | undefined): {
   }
 
   // Danger / Error / Failed / Expired
-  if (['error', 'failed', 'expired', 'stopped', 'rejected', 'bị từ chối', 'thất bại', 'quá hạn', 'trễ hạn', 'đã hết hạn', 'lỗi', 'lỗ'].includes(s)) {
+  if (['error', 'failed', 'expired', 'locked', 'suspended', 'đã khóa', 'tạm khóa', 'đã tạm khóa', 'hết hạn thử', 'stopped', 'rejected', 'bị từ chối', 'thất bại', 'quá hạn', 'trễ hạn', 'đã hết hạn', 'lỗi', 'lỗ'].includes(s)) {
     return {
       type: 'danger',
       color: FINORA_TOKENS.semantic.danger.light.text,
@@ -284,7 +284,7 @@ export function resolveUniversalStatus(status: string | null | undefined): {
   }
 
   // Info / Checking
-  if (['checking', 'draft', 'scheduled', 'processing', 'in progress', 'đang xử lý', 'đang thực hiện', 'đang đồng bộ', 'mới'].includes(s)) {
+  if (['checking', 'draft', 'created', 'refunded', 'scheduled', 'processing', 'in progress', 'đang xử lý', 'đang thực hiện', 'đang đồng bộ', 'mới'].includes(s)) {
     return {
       type: 'info',
       color: FINORA_TOKENS.semantic.info.light.text,

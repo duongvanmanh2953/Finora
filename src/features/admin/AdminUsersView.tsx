@@ -538,7 +538,7 @@ export function AdminUsersView() {
                         ) : isTrialing ? (
                           <StatusBadge label="Dùng thử Gold" status="warning" size="small" />
                         ) : user.subscription_status === 'expired' ? (
-                          <StatusBadge label="Hết hạn thử" status="neutral" size="small" />
+                          <StatusBadge label="Hết hạn thử" status="expired" size="small" />
                         ) : (
                           <StatusBadge label="Hoạt động" status="success" size="small" />
                         )}

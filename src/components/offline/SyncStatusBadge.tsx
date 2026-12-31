@@ -117,9 +117,9 @@ export function SyncStatusBadge() {
       return {
         icon: <HardDrive size={20} strokeWidth={2.4} />,
         headerIcon: <HardDrive size={26} strokeWidth={2.2} />,
-        color: '#10B981',
-        bgColor: 'rgba(16, 185, 129, 0.12)',
-        borderColor: 'rgba(16, 185, 129, 0.35)',
+        color: 'var(--status-success-text)',
+        bgColor: 'var(--status-success-bg)',
+        borderColor: 'var(--status-success-border)',
         glow: '0 0 20px rgba(16, 185, 129, 0.25)',
         title: 'Phiên dùng thử Ngoại tuyến',
         badgeText: 'Chế độ Khách',
@@ -130,9 +130,9 @@ export function SyncStatusBadge() {
       return {
         icon: <WifiOff size={20} strokeWidth={2.4} />,
         headerIcon: <WifiOff size={26} strokeWidth={2.2} />,
-        color: '#EF4444',
-        bgColor: 'rgba(239, 68, 68, 0.12)',
-        borderColor: 'rgba(239, 68, 68, 0.35)',
+        color: 'var(--status-error-text)',
+        bgColor: 'var(--status-error-bg)',
+        borderColor: 'var(--status-error-border)',
         glow: '0 0 20px rgba(239, 68, 68, 0.25)',
         title: 'Ngoại tuyến (Mất mạng)',
         badgeText: 'Chế độ Offline',
@@ -143,9 +143,9 @@ export function SyncStatusBadge() {
       return {
         icon: <RefreshCw size={20} className="spin-animate" strokeWidth={2.4} />,
         headerIcon: <RefreshCw size={26} className="spin-animate" strokeWidth={2.2} />,
-        color: '#3B82F6',
-        bgColor: 'rgba(59, 130, 246, 0.12)',
-        borderColor: 'rgba(59, 130, 246, 0.35)',
+        color: 'var(--status-info-text)',
+        bgColor: 'var(--status-info-bg)',
+        borderColor: 'var(--status-info-border)',
         glow: '0 0 20px rgba(59, 130, 246, 0.25)',
         title: 'Đang đồng bộ dữ liệu...',
         badgeText: 'Syncing',
@@ -156,9 +156,9 @@ export function SyncStatusBadge() {
       return {
         icon: <AlertTriangle size={20} strokeWidth={2.4} />,
         headerIcon: <AlertTriangle size={26} strokeWidth={2.2} />,
-        color: '#F59E0B',
-        bgColor: 'rgba(245, 158, 11, 0.12)',
-        borderColor: 'rgba(245, 158, 11, 0.35)',
+        color: 'var(--status-warning-text)',
+        bgColor: 'var(--status-warning-bg)',
+        borderColor: 'var(--status-warning-border)',
         glow: '0 0 20px rgba(245, 158, 11, 0.25)',
         title: 'Xung đột dữ liệu',
         badgeText: 'Cần chú ý',
@@ -173,9 +173,9 @@ export function SyncStatusBadge() {
       return {
         icon: conn.type === 'cellular' ? <Signal size={20} strokeWidth={2.4} /> : <Wifi size={20} strokeWidth={2.4} />,
         headerIcon: conn.type === 'cellular' ? <Signal size={26} strokeWidth={2.2} /> : <Wifi size={26} strokeWidth={2.2} />,
-        color: '#F59E0B',
-        bgColor: 'rgba(245, 158, 11, 0.12)',
-        borderColor: 'rgba(245, 158, 11, 0.35)',
+        color: 'var(--status-warning-text)',
+        bgColor: 'var(--status-warning-bg)',
+        borderColor: 'var(--status-warning-border)',
         glow: '0 0 20px rgba(245, 158, 11, 0.25)',
         title: 'Mạng yếu / Độ trễ cao',
         badgeText: 'Mạng yếu',
@@ -187,9 +187,9 @@ export function SyncStatusBadge() {
       return {
         icon: conn.type === 'cellular' ? <Signal size={20} strokeWidth={2.4} /> : <Wifi size={20} strokeWidth={2.4} />,
         headerIcon: conn.type === 'cellular' ? <Signal size={26} strokeWidth={2.2} /> : <Wifi size={26} strokeWidth={2.2} />,
-        color: '#10B981',
-        bgColor: 'rgba(16, 185, 129, 0.12)',
-        borderColor: 'rgba(16, 185, 129, 0.35)',
+        color: 'var(--status-success-text)',
+        bgColor: 'var(--status-success-bg)',
+        borderColor: 'var(--status-success-border)',
         glow: '0 0 20px rgba(16, 185, 129, 0.25)',
         title: 'Đã kết nối (Chờ đồng bộ)',
         badgeText: 'Trực tuyến',
@@ -200,9 +200,9 @@ export function SyncStatusBadge() {
     return {
       icon: conn.type === 'cellular' ? <Signal size={20} strokeWidth={2.4} /> : <Wifi size={20} strokeWidth={2.4} />,
       headerIcon: conn.type === 'cellular' ? <Signal size={26} strokeWidth={2.2} /> : <Wifi size={26} strokeWidth={2.2} />,
-      color: '#10B981',
-      bgColor: 'rgba(16, 185, 129, 0.12)',
-      borderColor: 'rgba(16, 185, 129, 0.35)',
+      color: 'var(--status-success-text)',
+      bgColor: 'var(--status-success-bg)',
+      borderColor: 'var(--status-success-border)',
       glow: '0 0 20px rgba(16, 185, 129, 0.25)',
       title: 'Đã kết nối Internet',
       badgeText: 'Mạng tốt',
@@ -456,7 +456,7 @@ export function SyncStatusBadge() {
                 <Typography variant="body1" sx={{ fontWeight: 600, fontSize: 15, textTransform: 'capitalize' }}>
                   {connDetails.type === 'cellular' ? '4G Di động' : connDetails.type === 'wifi' ? 'Wi-Fi' : connDetails.type === 'ethernet' ? 'Mạng LAN' : 'Internet'}
                 </Typography>
-                <Typography variant="caption" sx={{ fontSize: 11, color: 'text.secondary' }}>
+                <Typography variant="caption" sx={{ fontSize: 11, color: isOffline ? 'var(--status-error-text)' : 'var(--status-success-text)' }}>
                   {isOffline ? 'Offline' : 'Hoạt động'}
                 </Typography>
               </Box>

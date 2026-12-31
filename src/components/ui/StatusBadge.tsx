@@ -63,6 +63,7 @@ export function StatusBadge({
     <Box
       component="span"
       className={className}
+      data-status={semanticType}
       sx={{
         display: 'inline-flex',
         alignItems: 'center',
@@ -77,7 +78,7 @@ export function StatusBadge({
         fontSize,
         lineHeight: 1.2,
         letterSpacing: '0.005em',
-        whiteSpace: 'nowrap',
+        maxWidth: '100%',
         userSelect: 'none',
         transition: 'background-color 120ms ease, border-color 120ms ease'
       }}
@@ -105,7 +106,8 @@ export function StatusBadge({
           fontSize: 'inherit',
           fontWeight: 'inherit',
           color: 'inherit',
-          lineHeight: 'inherit'
+          lineHeight: 'inherit',
+          overflowWrap: 'anywhere'
         }}
       >
         {label}

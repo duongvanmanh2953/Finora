@@ -1,3 +1,4 @@
+import { StatusBadge } from '../../components/ui/StatusBadge';
 import React, { useState } from 'react';
 import { PrivateAmount } from '../../components/common/PrivateAmount';
 import { addDays, format, isMatch } from 'date-fns';
@@ -239,13 +240,7 @@ export default function Recurring() {
                       sx={{ height: 22, fontSize: 10, fontWeight: 600 }}
                     />
                   )}
-                  <Chip
-                    label={r.active ? 'Đang chạy' : 'Tạm dừng'}
-                    size="small"
-                    color={r.active ? 'primary' : 'default'}
-                    variant="outlined"
-                    sx={{ height: 22, fontSize: 11, fontWeight: 600 }}
-                  />
+                  <StatusBadge label={r.active ? 'Đang chạy' : 'Tạm dừng'} status={r.active ? 'active' : 'paused'} />
                 </Box>
               </Box>
 
@@ -274,7 +269,7 @@ export default function Recurring() {
               </Typography>
               {r.type === 'expense' && r.frequency === 'monthly' && (() => {
                 const paidThisMonth = data.transactions.some(tx => tx.recurringId === r.id && tx.status === 'completed' && tx.date.slice(0, 7) === currentMonth);
-                return <Box sx={{ mb: 1.25 }}><Chip size="small" icon={paidThisMonth ? <Check size={14} /> : undefined} color={paidThisMonth ? 'success' : 'warning'} variant="filled" label={paidThisMonth ? 'Tháng này đã thanh toán' : 'Tháng này chưa thanh toán'} /><Button size="small" startIcon={<History size={14} />} onClick={() => setHistoryItem(r)} sx={{ ml: 0.75 }}>Lịch sử</Button></Box>;
+                return <Box sx={{ mb: 1.25 }}><StatusBadge icon={paidThisMonth ? <Check size={14} /> : undefined} status={paidThisMonth ? 'paid' : 'pending'} label={paidThisMonth ? 'Tháng này đã thanh toán' : 'Tháng này chưa thanh toán'} /><Button size="small" startIcon={<History size={14} />} onClick={() => setHistoryItem(r)} sx={{ ml: 0.75 }}>Lịch sử</Button></Box>;
               })()}
               {r.type === 'expense' && (
                 <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5 }}>
@@ -283,7 +278,7 @@ export default function Recurring() {
               )}
 
               {/* Auto Execute Switch */}
-              <Box sx={{ mb: 1.5, p: 1, borderRadius: '4px', bgcolor: 'action.hover', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ mb: 1.5, p: 1, borderRadius: '4px', bgcolor: r.autoExecute ? 'var(--status-success-bg)' : 'var(--bg-surface-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Typography variant="caption" sx={{ fontWeight: 600 }}>
                   Tự động ghi nhận (Auto)
                 </Typography>
@@ -343,7 +338,7 @@ export default function Recurring() {
         <DialogContent dividers>
           {historyItem && data.transactions.filter(tx => tx.recurringId === historyItem.id).sort((a, b) => b.date.localeCompare(a.date)).length === 0
             ? <Typography color="text.secondary">Chưa có kỳ thanh toán nào được ghi nhận.</Typography>
-            : historyItem && data.transactions.filter(tx => tx.recurringId === historyItem.id).sort((a, b) => b.date.localeCompare(a.date)).map(tx => <Box key={tx.id} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', py: 1, borderBottom: '1px solid', borderColor: 'divider' }}><Box><Typography variant="body2">{dateLabel(tx.date)}</Typography><Typography variant="caption" color="text.secondary">{money(tx.amount)}</Typography></Box><Chip size="small" color={tx.status === 'completed' ? 'success' : 'warning'} icon={tx.status === 'completed' ? <Check size={13} /> : undefined} label={tx.status === 'completed' ? 'Đã thanh toán' : 'Chờ xử lý'} /> </Box>)}
+            : historyItem && data.transactions.filter(tx => tx.recurringId === historyItem.id).sort((a, b) => b.date.localeCompare(a.date)).map(tx => <Box key={tx.id} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', py: 1, borderBottom: '1px solid', borderColor: 'divider' }}><Box><Typography variant="body2">{dateLabel(tx.date)}</Typography><Typography variant="caption" color="text.secondary">{money(tx.amount)}</Typography></Box><StatusBadge status={tx.status} label={tx.status === 'completed' ? 'Đã thanh toán' : 'Chờ xử lý'} /> </Box>)}
         </DialogContent>
         <DialogActions><Button onClick={() => setHistoryItem(null)}>Đóng</Button></DialogActions>
       </Dialog>

@@ -1,3 +1,4 @@
+import { StatusBadge } from '../../components/ui/StatusBadge';
 import { FilterSummaryBar } from '../../components/ui/ResponsiveFilterPanel';
 import { useMemo, useState, useEffect } from 'react';
 import { PrivateAmount } from '../../components/common/PrivateAmount';
@@ -1424,14 +1425,8 @@ export default function Transactions() {
                               </> : <PrivateAmount>{money(t.amount)}</PrivateAmount>}
                             </Typography>
                             <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 0.5, mt: 0.25 }}>
-                              <Chip
-                                label={t.status === 'completed' ? 'Hoàn tất' : 'Chờ'}
-                                size="small"
-                                color={t.status === 'completed' ? 'success' : 'warning'}
-                                variant="outlined"
-                                sx={{ height: 18, fontSize: 9.5, fontWeight: 600 }}
-                              />
-                              {t.reconciledAt && <Chip label="Đã đối soát" size="small" color="info" variant="outlined" sx={{ height: 18, fontSize: 9.5 }} />}
+                              <StatusBadge label={t.status === 'completed' ? 'Hoàn tất' : 'Chờ xử lý'} status={t.status} />
+                              {t.reconciledAt && <StatusBadge label="Đã đối soát" status="success" />}
                             </Box>
                           </Box>
 
@@ -1611,14 +1606,8 @@ export default function Transactions() {
 
                     <TableCell>
                       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                        <Chip
-                          label={t.status === 'completed' ? 'Hoàn tất' : 'Chờ xử lý'}
-                          size="small"
-                          color={t.status === 'completed' ? 'success' : 'warning'}
-                          variant="outlined"
-                          sx={{ fontSize: 10.5, height: 20, fontWeight: 600 }}
-                        />
-                        {t.reconciledAt && <Chip label="Đã đối soát" size="small" color="info" variant="outlined" sx={{ fontSize: 10, height: 20 }} />}
+                        <StatusBadge label={t.status === 'completed' ? 'Hoàn tất' : 'Chờ xử lý'} status={t.status} />
+                        {t.reconciledAt && <StatusBadge label="Đã đối soát" status="success" />}
                       </Box>
                     </TableCell>
 
@@ -2481,12 +2470,7 @@ export default function Transactions() {
                   {detail.name}
                 </Typography>
                 <Box sx={{ mt: 0.75 }}>
-                  <Chip
-                    label={detail.status === 'completed' ? 'Đã hoàn tất' : 'Chờ xử lý'}
-                    size="small"
-                    color={detail.status === 'completed' ? 'success' : 'warning'}
-                    sx={{ height: 22, fontSize: '0.72rem', fontWeight: 600 }}
-                  />
+                  <StatusBadge label={detail.status === 'completed' ? 'Hoàn tất' : 'Chờ xử lý'} status={detail.status} />
                 </Box>
               </Box>
 
@@ -2874,13 +2858,7 @@ export default function Transactions() {
                           {dateLabel(t.date)}
                         </TableCell>
                         <TableCell>
-                          <Chip
-                            label={t.status === 'completed' ? 'Hoàn tất' : 'Chờ'}
-                            size="small"
-                            color={t.status === 'completed' ? 'success' : 'warning'}
-                            variant="outlined"
-                            sx={{ height: 20, fontSize: 10, fontWeight: 600 }}
-                          />
+                          <StatusBadge label={t.status === 'completed' ? 'Hoàn tất' : 'Chờ xử lý'} status={t.status} />
                         </TableCell>
                         <TableCell align="right">
                           <Typography

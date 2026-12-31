@@ -1,3 +1,4 @@
+import { StatusBadge } from '../../components/ui/StatusBadge';
 import { MuiMonthPicker, MuiSelect } from '../../components/mui/MuiInputs';
 import { ResponsiveFilterPanel } from '../../components/ui/ResponsiveFilterPanel';
 import { useState, useMemo, useEffect } from 'react';
@@ -9,7 +10,6 @@ import {
   Paper,
   Button,
   IconButton,
-  Chip,
   Tooltip,
   Drawer,
   Divider,
@@ -1115,7 +1115,7 @@ export function SmartCalendarView({
                               <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: '0.75rem' }}>
                                 {acc?.name || 'Tài khoản'}
                               </Typography>
-                              {tx.status === 'pending' && <Chip size="small" label="Chờ xử lý" variant="outlined" />}
+                              {tx.status === 'pending' && <StatusBadge label="Chờ xử lý" status={tx.status} />}
                             </Box>
                             {tx.note && (
                               <Typography
@@ -1492,7 +1492,7 @@ export function SmartCalendarView({
                               <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                                 {acc?.name || 'Tài khoản'}
                               </Typography>
-                              {tx.status === 'pending' && <Chip size="small" label="Chờ xử lý" variant="outlined" />}
+                              {tx.status === 'pending' && <StatusBadge label="Chờ xử lý" status={tx.status} />}
                             </Box>
                             {tx.note && (
                               <Typography

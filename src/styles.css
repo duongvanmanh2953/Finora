@@ -234,18 +234,18 @@ body {
   --text-disabled: #68756E;
 
   /* Semantic Colors - Rich, Accessible Tones on Light Backgrounds */
-  --status-success-text: #145B36;
-  --status-success-bg: #DDF5E4;
-  --status-success-border: #A9DDB8;
+  --status-success-text: #0B6335;
+  --status-success-bg: #D5F4DF;
+  --status-success-border: #8DCFA2;
   --status-warning-text: #744B00;
   --status-warning-bg: #FFF2C6;
   --status-warning-border: #E8CC74;
-  --status-error-text: #A32435;
-  --status-error-bg: #FFE3E1;
-  --status-error-border: #F4B0AA;
-  --status-info-text: #355E78;
-  --status-info-bg: #EAF1F5;
-  --status-info-border: #C3D6E1;
+  --status-error-text: #A8172B;
+  --status-error-bg: #FFE1E3;
+  --status-error-border: #F0A6AE;
+  --status-info-text: #145D82;
+  --status-info-bg: #DCEFFA;
+  --status-info-border: #9CCDE4;
   --status-neutral-text: #3A3D40;
   --status-neutral-bg: #EEF1F4;
   --status-neutral-border: #D6DEE6;
@@ -318,13 +318,13 @@ body {
 }
 
 .dark {
-  /* Neutral charcoal night mode keeps gold as a restrained accent. */
-  --bg-app: #17191A;
-  --bg-surface: #212426;
-  --bg-surface-secondary: #292D2F;
-  --bg-glass: rgba(33, 36, 38, 0.96);
-  --bg-subtle: #292D2F;
-  --bg-hover: #34393A;
+  /* Dark teal surfaces give the page and cards distinct layers. */
+  --bg-app: #171D1E;
+  --bg-surface: #253735;
+  --bg-surface-secondary: #304642;
+  --bg-glass: rgba(37, 55, 53, 0.98);
+  --bg-subtle: #304642;
+  --bg-hover: #3B534E;
 
   --border-subtle: rgba(236, 239, 238, 0.13);
   --border-strong: rgba(236, 239, 238, 0.24);
@@ -332,7 +332,7 @@ body {
   --glass-shadow: 0 10px 30px 0 rgba(0, 0, 0, 0.52);
 
   /* High-Contrast Card Surface */
-  --card-inset-bg: #242729;
+  --card-inset-bg: var(--bg-surface);
   --card-inset-shadow: 0 2px 0 rgba(0,0,0,.35), 0 8px 18px -10px rgba(0,0,0,.72), inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
 
   --text-primary: #F0F1EF;
@@ -354,18 +354,18 @@ body {
   --accent-warning: #E6C963;
   --accent-info: #69D7E3;
   --accent-neutral: #B5AC95;
-  --status-success-text: #34D399;
-  --status-success-bg: rgba(16, 185, 129, 0.15);
-  --status-success-border: rgba(16, 185, 129, 0.35);
+  --status-success-text: #52E6A1;
+  --status-success-bg: rgba(16, 185, 129, 0.22);
+  --status-success-border: rgba(52, 211, 153, 0.48);
   --status-warning-text: #FBBF24;
   --status-warning-bg: rgba(245, 158, 11, 0.15);
   --status-warning-border: rgba(245, 158, 11, 0.35);
-  --status-error-text: #F87171;
-  --status-error-bg: rgba(239, 68, 68, 0.15);
-  --status-error-border: rgba(239, 68, 68, 0.35);
-  --status-info-text: #A8D2E8;
-  --status-info-bg: rgba(91, 153, 190, 0.16);
-  --status-info-border: rgba(91, 153, 190, 0.34);
+  --status-error-text: #FF7F8C;
+  --status-error-bg: rgba(239, 68, 68, 0.23);
+  --status-error-border: rgba(248, 113, 113, 0.48);
+  --status-info-text: #7DD3FC;
+  --status-info-bg: rgba(14, 165, 233, 0.2);
+  --status-info-border: rgba(56, 189, 248, 0.42);
   --status-neutral-text: #CBD5E1;
   --status-neutral-bg: rgba(148, 163, 184, 0.12);
   --status-neutral-border: rgba(148, 163, 184, 0.25);
@@ -1743,12 +1743,6 @@ html:has(body[style*="overflow: hidden"]) {
   }
 }
 
-/* Keep filled status badges legible on charcoal surfaces. */
-.dark .MuiChip-filled.MuiChip-colorSuccess { background-color: #166B4D !important; color: #ECFDF5 !important; }
-.dark .MuiChip-filled.MuiChip-colorWarning { background-color: #80540A !important; color: #FFF7DB !important; }
-.dark .MuiChip-filled.MuiChip-colorError { background-color: #8F3038 !important; color: #FFF1F2 !important; }
-.dark .MuiChip-filled.MuiChip-colorInfo { background-color: #31566D !important; color: #EAF7FD !important; }
-
 /* Background scroll lock when Dialog or Modal is open */
 body:has(.MuiDialog-root:not([aria-hidden="true"])),
 body:has([role="dialog"]:not([aria-hidden="true"])) {
@@ -2920,22 +2914,22 @@ table th {
   border-radius: var(--radius-badge) !important;
   font-weight: 500 !important;
 }
-.main .MuiChip-colorSuccess {
+.MuiChip-colorSuccess {
   color: var(--status-success-text) !important;
   background-color: var(--status-success-bg) !important;
   border-color: var(--status-success-border) !important;
 }
-.main .MuiChip-colorWarning {
+.MuiChip-colorWarning {
   color: var(--status-warning-text) !important;
   background-color: var(--status-warning-bg) !important;
   border-color: var(--status-warning-border) !important;
 }
-.main .MuiChip-colorError {
+.MuiChip-colorError {
   color: var(--status-error-text) !important;
   background-color: var(--status-error-bg) !important;
   border-color: var(--status-error-border) !important;
 }
-.main .MuiChip-colorInfo {
+.MuiChip-colorInfo {
   color: var(--status-info-text) !important;
   background-color: var(--status-info-bg) !important;
   border-color: var(--status-info-border) !important;
@@ -2945,17 +2939,17 @@ table th {
   background-color: var(--status-neutral-bg) !important;
   border-color: var(--status-neutral-border) !important;
 }
-.main .MuiChip-outlined.MuiChip-colorSuccess,
-.main .MuiChip-outlined.MuiChip-colorWarning,
-.main .MuiChip-outlined.MuiChip-colorError,
-.main .MuiChip-outlined.MuiChip-colorInfo,
+.MuiChip-outlined.MuiChip-colorSuccess,
+.MuiChip-outlined.MuiChip-colorWarning,
+.MuiChip-outlined.MuiChip-colorError,
+.MuiChip-outlined.MuiChip-colorInfo,
 .main .MuiChip-outlined.MuiChip-colorDefault {
   background-color: transparent !important;
 }
-.main .MuiChip-outlined.MuiChip-colorSuccess { border-color: var(--status-success-border) !important; }
-.main .MuiChip-outlined.MuiChip-colorWarning { border-color: var(--status-warning-border) !important; }
-.main .MuiChip-outlined.MuiChip-colorError { border-color: var(--status-error-border) !important; }
-.main .MuiChip-outlined.MuiChip-colorInfo { border-color: var(--status-info-border) !important; }
+.MuiChip-outlined.MuiChip-colorSuccess { border-color: var(--status-success-border) !important; }
+.MuiChip-outlined.MuiChip-colorWarning { border-color: var(--status-warning-border) !important; }
+.MuiChip-outlined.MuiChip-colorError { border-color: var(--status-error-border) !important; }
+.MuiChip-outlined.MuiChip-colorInfo { border-color: var(--status-info-border) !important; }
 .main .MuiChip-outlined.MuiChip-colorDefault { border-color: var(--status-neutral-border) !important; }
 
 /* Chart descendants can receive focus directly after a pointer click. */
@@ -3806,21 +3800,6 @@ body .notification-popover .notification-tabs .MuiTab-root.Mui-selected {
   .savings-goal-grid .tile .MuiButton-contained:hover { background: #2D5C47 !important; }
 }
 
-.light .savings-goal-grid .MuiChip-colorError {
-  color: #8D3540 !important;
-  background-color: #F8E9E7 !important;
-  border-color: #E9C7C3 !important;
-}
-.light .savings-goal-grid .MuiChip-colorWarning {
-  color: #73551B !important;
-  background-color: #F7F0DC !important;
-  border-color: #E4D5A8 !important;
-}
-.light .savings-goal-grid .MuiChip-colorSuccess {
-  color: #315F48 !important;
-  background-color: #E7F0E9 !important;
-  border-color: #C6D9CB !important;
-}
 .light .savings-goal-grid .MuiChip-colorPrimary {
   color: #405E70 !important;
   background-color: #EDF2F4 !important;
@@ -3830,13 +3809,12 @@ body .notification-popover .notification-tabs .MuiTab-root.Mui-selected {
 /* Light theme clarity pass: restore boundaries removed by older flat-surface rules. */
 .light .main .MuiPaper-root:not(.MuiAlert-root):not([data-overview-tone]):not([data-tone]):not([data-health-tone="true"]),
 .light .main .MuiCard-root:not([data-tone]):not([data-overview-tone]),
-.light .main .card:not(.stat),
-.light .main .tile {
+.light .main .card:not(.stat) {
   border: 1px solid var(--border-subtle) !important;
   box-shadow: 0 1px 2px rgba(25, 45, 36, 0.05), 0 5px 14px -10px rgba(25, 45, 36, 0.28) !important;
 }
 .light .main .MuiDivider-root { border-color: var(--border-subtle) !important; }
-.light .main .MuiChip-outlined:not([data-active="true"]) { border-color: var(--border-strong) !important; }
+.light .main .MuiChip-outlined.MuiChip-colorDefault:not([data-active="true"]) { border-color: var(--border-strong) !important; }
 .light .main .MuiButton-outlined:not(.MuiButton-colorError) {
   border-color: var(--border-strong) !important;
 }
@@ -3844,10 +3822,32 @@ body .notification-popover .notification-tabs .MuiTab-root.Mui-selected {
   border-color: var(--brand-primary) !important;
 }
 .light .main .MuiCard-root:hover,
-.light .main .MuiPaper-root.MuiPaper-outlined:hover,
-.light .main .tile:hover {
+.light .main .MuiPaper-root.MuiPaper-outlined:hover {
   border-color: var(--border-strong) !important;
   box-shadow: 0 2px 4px rgba(25, 45, 36, 0.07), 0 8px 18px -10px rgba(25, 45, 36, 0.32) !important;
+}
+
+/* Record cards sit above the page surface in both themes. */
+:is(.light, .dark) .main .tile.tile:where(:not(.account-card, .debt-record-card)) {
+  border: 1px solid var(--border-subtle) !important;
+}
+:is(.light, .dark) .main .tile.tile {
+  box-shadow: var(--card-rest-shadow) !important;
+}
+:is(.light, .dark) .main .tile.tile:hover,
+:is(.light, .dark) .main .tile.tile:focus-within {
+  border-color: var(--border-strong) !important;
+}
+:is(.light, .dark) .main .category-type-tabs .MuiToggleButton-root.Mui-selected {
+  color: var(--brand-primary) !important;
+  background: color-mix(in srgb, var(--brand-primary) 12%, var(--bg-surface)) !important;
+  border: 1px solid color-mix(in srgb, var(--brand-primary) 44%, var(--bg-surface)) !important;
+  box-shadow: var(--card-rest-shadow) !important;
+}
+:is(.light, .dark) .main .category-type-tabs .MuiToggleButton-root:focus-visible,
+:is(.light, .dark) .main .category-card .MuiButton-root:focus-visible {
+  outline: 2px solid var(--brand-primary) !important;
+  outline-offset: 2px;
 }
 
 /* Keep the overview information dense on phones without shortening amounts. */

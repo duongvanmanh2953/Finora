@@ -888,7 +888,6 @@ export default function Dashboard() {
           <Box sx={{ mt: 1 }}>
             <SmartCalendarView
               onAddTransaction={(defaultDate: string) => navigate(`/transactions?newDate=${defaultDate}`)}
-              onViewTransaction={() => navigate('/transactions')}
             />
           </Box>
         )}
@@ -1048,18 +1047,8 @@ export default function Dashboard() {
                       <TableCell align="right" sx={{ whiteSpace: 'nowrap', minWidth: 100 }}>
                         <Typography
                           variant="body2"
-                          sx={{
-                            fontWeight: 600,
-                            fontFeatureSettings: '"tnum"',
-                            fontVariantNumeric: 'tabular-nums',
-                            fontSize: 13,
-                            color:
-                              t.type === 'income'
-                                ? 'var(--accent-income)'
-                                : t.type === 'expense'
-                                ? 'var(--accent-expense)'
-                                : 'var(--accent-info)'
-                          }}
+                          className="finance-amount finance-amount-value"
+                          data-money-tone={t.type === 'transfer' ? 'assets' : t.type}
                         >
                           {mask(
                             `${t.type === 'income' ? '+' : t.type === 'expense' ? '-' : ''}${money(t.amount)}`
@@ -1116,19 +1105,8 @@ export default function Dashboard() {
 
                   <Typography
                     variant="body2"
-                    sx={{
-                      fontWeight: 600,
-                      fontSize: 13.5,
-                      fontFeatureSettings: '"tnum"',
-                      fontVariantNumeric: 'tabular-nums',
-                      color:
-                        t.type === 'income'
-                          ? 'var(--accent-income)'
-                          : t.type === 'expense'
-                          ? 'var(--accent-expense)'
-                          : 'var(--accent-info)',
-                      flexShrink: 0
-                    }}
+                    className="finance-amount finance-amount-value"
+                    data-money-tone={t.type === 'transfer' ? 'assets' : t.type}
                   >
                     {mask(
                       `${t.type === 'income' ? '+' : t.type === 'expense' ? '-' : ''}${money(t.amount)}`

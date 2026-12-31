@@ -126,10 +126,10 @@ function getTransactionView(params: URLSearchParams): TransactionView {
   return 'timeline';
 }
 
-function matchesTransactionSearch(transaction: Transaction, search: string) {
-  const query = search.trim().toLowerCase();
+function matchesTransactionSearch(transaction: Transaction, query: string) {
   return (transaction.name + ' ' + (transaction.note || '')).toLowerCase().includes(query) ||
-    String(transaction.amount).includes(query);
+    String(transaction.amount).includes(query) ||
+    transaction.id.toLowerCase().includes(query);
 }
 
 export default function Transactions() {
@@ -305,8 +305,7 @@ export default function Transactions() {
     }
   };
 
-  const clearFilters = () => {
-    setSearch('');
+  const resetTransactionFilters = () => {
     setType('all');
     setStatus('all');
     setCategory('all');
@@ -316,6 +315,11 @@ export default function Transactions() {
     setDatePreset('all');
     setSort('new');
     setPage(0);
+  };
+
+  const clearFilters = () => {
+    setSearch('');
+    resetTransactionFilters();
     if (params.has('search')) {
       setParams(prev => {
         const next = new URLSearchParams(prev);
@@ -354,17 +358,18 @@ export default function Transactions() {
     });
   };
 
-  const matchingTransactions = useMemo(
-    () => data.transactions.filter(t =>
-      matchesTransactionSearch(t, search) &&
+  const matchingTransactions = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    const exactMatch = data.transactions.find(t => t.id.toLowerCase() === query);
+    return (exactMatch ? [exactMatch] : data.transactions).filter(t =>
+      (exactMatch || matchesTransactionSearch(t, query)) &&
       (status === 'all' || t.status === status) &&
       (category === 'all' || t.categoryId === category) &&
       (account === 'all' || t.accountId === account || t.toAccountId === account) &&
       (!from || t.date >= from) &&
       (!to || t.date <= to)
-    ),
-    [data.transactions, search, status, category, account, from, to]
-  );
+    );
+  }, [data.transactions, search, status, category, account, from, to]);
 
   const filtered = useMemo(
     () => matchingTransactions
@@ -676,6 +681,10 @@ export default function Transactions() {
           onEditTransaction={startEdit}
           onDeleteTransaction={setDeleting}
           onViewTransaction={setDetail}
+          onFindTransaction={transaction => {
+            resetTransactionFilters();
+            setSearch(transaction.id);
+          }}
         />
       ) : (
         <Box id="tour-tx-table">
@@ -746,7 +755,7 @@ export default function Transactions() {
           {/* Row 1: Search Box */}
           <MuiTextField
             label="Tìm giao dịch"
-            placeholder="Tên, ghi chú hoặc số tiền"
+            placeholder="Mã, tên, ghi chú hoặc số tiền"
             value={search}
             onChange={e => {
               setSearch(e.target.value);
@@ -799,7 +808,7 @@ export default function Transactions() {
           {/* Search Box */}
           <Box sx={{ flex: 1, minWidth: 260, maxWidth: { md: 460 } }}>
             <MuiTextField
-              placeholder="Tìm tên, ghi chú hoặc số tiền"
+              placeholder="Tìm theo mã, tên, ghi chú hoặc số tiền"
               value={search}
               onChange={e => {
                 setSearch(e.target.value);
@@ -1403,19 +1412,8 @@ export default function Transactions() {
                           <Box sx={{ textAlign: 'right' }}>
                             <Typography
                               variant="body1"
-                              sx={{
-                                fontWeight: 600,
-                                fontSize: { xs: 14.5, sm: 16.5 },
-                                letterSpacing: '-0.02em',
-                                fontFeatureSettings: '"tnum"',
-                                fontVariantNumeric: 'tabular-nums',
-                                color:
-                                  t.type === 'income'
-                                    ? 'var(--accent-income)'
-                                    : t.type === 'expense'
-                                    ? 'var(--accent-expense)'
-                                    : 'var(--accent-info)'
-                              }}
+                              className="finance-amount finance-amount-value"
+                              data-money-tone={t.type === 'transfer' ? 'assets' : t.type} sx={{ fontSize: { xs: 14, sm: 16 } }}
                             >
                               {t.type === 'income' ? '+' : t.type === 'expense' ? '-' : ''}
                               {t.currencyCode && t.originalAmount !== undefined ? <>
@@ -1613,17 +1611,8 @@ export default function Transactions() {
                     <TableCell align="right">
                       <Typography
                         variant="body2"
-                        sx={{
-                          fontWeight: 600,
-                          fontFeatureSettings: '"tnum"',
-                          fontVariantNumeric: 'tabular-nums',
-                          color:
-                            t.type === 'income'
-                              ? 'var(--accent-income)'
-                              : t.type === 'expense'
-                              ? 'var(--accent-expense)'
-                              : 'inherit'
-                        }}
+                        className="finance-amount finance-amount-value"
+                        data-money-tone={t.type === 'transfer' ? 'assets' : t.type}
                       >
                         {t.type === 'income' ? '+' : t.type === 'expense' ? '-' : ''}
                         {t.currencyCode && t.originalAmount !== undefined ? <>
@@ -1735,18 +1724,8 @@ export default function Transactions() {
 
                     <Typography
                       variant="body2"
-                      sx={{
-                        fontWeight: 600,
-                        fontSize: 14,
-                        fontFeatureSettings: '"tnum"',
-                        fontVariantNumeric: 'tabular-nums',
-                        color:
-                          t.type === 'income'
-                            ? 'var(--accent-income)'
-                            : t.type === 'expense'
-                            ? 'var(--accent-expense)'
-                            : 'inherit'
-                      }}
+                      className="finance-amount finance-amount-value"
+                      data-money-tone={t.type === 'transfer' ? 'assets' : t.type}
                     >
                       {t.type === 'income' ? '+' : t.type === 'expense' ? '-' : ''}
                       {t.currencyCode && t.originalAmount !== undefined ? <>
@@ -2418,52 +2397,20 @@ export default function Transactions() {
         >
           {detail && (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              {/* Hero Amount & Category Badge */}
               <Box
-                sx={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  py: 1.5,
-                  borderRadius: '8px',
-                  bgcolor:
-                    detail.type === 'income'
-                      ? 'rgba(22, 163, 74, 0.08)'
-                      : detail.type === 'expense'
-                      ? 'rgba(229, 72, 77, 0.08)'
-                      : 'rgba(181, 138, 42, 0.10)',
-                  border: '1px solid',
-                  borderColor:
-                    detail.type === 'income'
-                      ? 'rgba(22, 163, 74, 0.2)'
-                      : detail.type === 'expense'
-                      ? 'rgba(229, 72, 77, 0.2)'
-                      : 'rgba(181, 138, 42, 0.26)'
-                }}
+                className="money-surface finance-amount-panel"
+                data-money-tone={detail.type === 'transfer' ? 'assets' : detail.type}
+                sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', p: 1.5, borderRadius: '8px' }}
               >
                 <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: 11, textTransform: 'uppercase', mb: 0.25 }}>
                   {detail.type === 'income' ? 'Khoản thu' : detail.type === 'expense' ? 'Khoản chi' : 'Chuyển khoản'}
                 </Typography>
-                <Typography
-                  variant="h4"
-                  sx={{
-                    fontWeight: 600,
-                    fontSize: '1.75rem',
-                    fontVariantNumeric: 'tabular-nums',
-                    color:
-                      detail.type === 'income'
-                        ? '#16A34A'
-                        : detail.type === 'expense'
-                        ? '#E5484D'
-                        : 'var(--accent-transfer)',
-                    letterSpacing: '-0.02em',
-                    lineHeight: 1.2
-                  }}
-                >
-                  {detail.type === 'income' ? '+' : detail.type === 'expense' ? '-' : ''}
-                  {detail.currencyCode && detail.originalAmount !== undefined
-                    ? <PrivateAmount>{`${formatCurrencyAmount(detail.originalAmount, detail.currencyCode)} · ${money(detail.amount)}`}</PrivateAmount>
-                    : <PrivateAmount>{money(detail.amount)}</PrivateAmount>}
+                <Typography variant="h4" className="finance-amount-value" sx={{ fontSize: '1.75rem', textAlign: 'center' }}>
+                  <PrivateAmount>{`${detail.type === 'income' ? '+' : detail.type === 'expense' ? '−' : ''}${
+                    detail.currencyCode && detail.originalAmount !== undefined
+                      ? `${formatCurrencyAmount(detail.originalAmount, detail.currencyCode)} · ${money(detail.amount)}`
+                      : money(detail.amount)
+                  }`}</PrivateAmount>
                 </Typography>
                 <Typography variant="body2" sx={{ fontWeight: 600, mt: 0.5, color: 'text.primary', textAlign: 'center', px: 2 }}>
                   {detail.name}
@@ -2487,6 +2434,7 @@ export default function Transactions() {
                 }}
               >
                 {[
+                  ['Mã giao dịch', detail.id],
                   ['Danh mục', data.categories.find(c => c.id === detail.categoryId)?.name || 'Chung'],
                   ['Tài khoản nguồn', data.accounts.find(a => a.id === detail.accountId)?.name || ''],
                   ...(detail.toAccountId ? [['Tài khoản đích', data.accounts.find(a => a.id === detail.toAccountId)?.name || '']] : []),
@@ -2494,11 +2442,11 @@ export default function Transactions() {
                   ['Phương thức', detail.method],
                   ['Ghi chú', detail.note || '—']
                 ].map(([k, v]) => (
-                  <Box key={k} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', py: 0.25 }}>
+                  <Box key={k} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, py: 0.25 }}>
                     <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.78rem' }}>
                       {k}
                     </Typography>
-                    <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.82rem', textAlign: 'right' }}>
+                    <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.82rem', textAlign: 'right', minWidth: 0, overflowWrap: 'anywhere' }}>
                       {v}
                     </Typography>
                   </Box>
@@ -2557,10 +2505,16 @@ export default function Transactions() {
           <DialogContent dividers>
             {detail && (
               <Box sx={{ display: 'grid', gap: 1.5, fontSize: 13 }}>
+                <Box className="money-surface finance-amount-panel" data-money-tone={detail.type === 'transfer' ? 'assets' : detail.type} sx={{ p: 1.25, borderRadius: '8px' }}>
+                  <Typography variant="caption" color="text.secondary">Số tiền</Typography>
+                  <Typography className="finance-amount-value" sx={{ fontSize: '1.25rem' }}>
+                    <PrivateAmount>{`${detail.type === 'income' ? '+' : detail.type === 'expense' ? '−' : ''}${money(detail.amount)}`}</PrivateAmount>
+                  </Typography>
+                </Box>
                 {[
                   ['Tên giao dịch', detail.name],
-                  ['Số tiền', balanceVisible ? money(detail.amount) : '••••••'],
                   ['Loại', detail.type === 'income' ? 'Thu nhập' : detail.type === 'expense' ? 'Chi tiêu' : 'Chuyển khoản'],
+                  ['Mã giao dịch', detail.id],
                   ['Danh mục', data.categories.find(c => c.id === detail.categoryId)?.name || 'Chuyển khoản'],
                   ['Tài khoản', data.accounts.find(a => a.id === detail.accountId)?.name || ''],
                   ['Ngày', dateLabel(detail.date)],
@@ -2568,11 +2522,11 @@ export default function Transactions() {
                   ['Trạng thái', detail.status === 'completed' ? 'Hoàn tất' : 'Chờ xử lý'],
                   ['Ghi chú', detail.note || '—']
                 ].map(([k, v]) => (
-                  <Box key={k} sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <Box key={k} sx={{ display: 'flex', justifyContent: 'space-between', gap: 1 }}>
                     <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                       {k}
                     </Typography>
-                    <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                    <Typography variant="body2" sx={{ fontWeight: 600, minWidth: 0, overflowWrap: 'anywhere', textAlign: 'right' }}>
                       {v}
                     </Typography>
                   </Box>
@@ -2862,18 +2816,8 @@ export default function Transactions() {
                         <TableCell align="right">
                           <Typography
                             variant="body2"
-                            sx={{
-                              fontWeight: 600,
-                              fontSize: 13.5,
-                              fontFeatureSettings: '"tnum"',
-                              fontVariantNumeric: 'tabular-nums',
-                              color:
-                                t.type === 'income'
-                                  ? 'var(--accent-income)'
-                                  : t.type === 'expense'
-                                  ? 'var(--accent-expense)'
-                                  : 'inherit'
-                            }}
+                            className="finance-amount finance-amount-value"
+                            data-money-tone={t.type === 'transfer' ? 'assets' : t.type}
                           >
                             {t.type === 'income' ? '+' : t.type === 'expense' ? '-' : ''}
                             {<PrivateAmount>{money(t.amount)}</PrivateAmount>}

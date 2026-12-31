@@ -2,6 +2,7 @@ import { StatusBadge } from '../../components/ui/StatusBadge';
 import { MuiMonthPicker, MuiSelect } from '../../components/mui/MuiInputs';
 import { ResponsiveFilterPanel } from '../../components/ui/ResponsiveFilterPanel';
 import { useState, useMemo, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { PrivateAmount } from '../../components/common/PrivateAmount';
 import type { MouseEvent } from 'react';
 import {
@@ -9,6 +10,7 @@ import {
   Typography,
   Paper,
   Button,
+  ButtonBase,
   IconButton,
   Tooltip,
   Drawer,
@@ -57,6 +59,7 @@ export interface SmartCalendarViewProps {
   onEditTransaction?: (tx: Transaction) => void;
   onDeleteTransaction?: (tx: Transaction) => void;
   onViewTransaction?: (tx: Transaction) => void;
+  onFindTransaction?: (tx: Transaction) => void;
 }
 
 const WEEKDAY_NAMES = [
@@ -73,7 +76,8 @@ export function SmartCalendarView({
   onAddTransaction,
   onEditTransaction,
   onDeleteTransaction,
-  onViewTransaction
+  onViewTransaction,
+  onFindTransaction
 }: SmartCalendarViewProps) {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
@@ -167,6 +171,115 @@ export function SmartCalendarView({
       onAddTransaction(cell.date, type);
     }
   };
+
+  const dayAmounts = currentSelectedDayCell && (
+    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, minmax(0, 1fr))' }, gap: 1 }}>
+      {[
+        { label: 'Tổng thu', amount: currentSelectedDayCell.totalIncome, sign: '+', tone: 'income' },
+        { label: 'Tổng chi', amount: currentSelectedDayCell.totalExpense, sign: '−', tone: 'expense' },
+        {
+          label: 'Chênh lệch',
+          amount: Math.abs(currentSelectedDayCell.netDifference),
+          sign: currentSelectedDayCell.netDifference < 0 ? '−' : currentSelectedDayCell.netDifference > 0 ? '+' : '',
+          tone: currentSelectedDayCell.netDifference < 0 ? 'expense' : currentSelectedDayCell.netDifference > 0 ? 'income' : 'assets'
+        }
+      ].map(({ label, amount, sign, tone }) => (
+        <Box key={label} className="money-surface finance-amount-panel" data-money-tone={tone} sx={{ p: 1.25, minWidth: 0, borderRadius: '8px' }}>
+          <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary', fontWeight: 600 }}>
+            {label}
+          </Typography>
+          <Typography className="finance-amount-value" sx={{ fontSize: { xs: '1.1rem', sm: '1rem' }, mt: 0.25 }}>
+            <PrivateAmount>{`${amount ? sign : ''}${money(amount)}`}</PrivateAmount>
+          </Typography>
+        </Box>
+      ))}
+    </Box>
+  );
+
+  const dayTransactions = currentSelectedDayCell && (
+    <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 1 }}>
+      {currentSelectedDayCell.transactions.length === 0 ? (
+        <Box sx={{ textAlign: 'center', py: 3, color: 'text.secondary' }}>
+          <CalendarIcon size={32} style={{ margin: '0 auto 8px', opacity: 0.3 }} />
+          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+            Chưa có giao dịch trong ngày này
+          </Typography>
+          <Typography variant="caption" sx={{ fontSize: '0.78rem' }}>
+            Nhấn nút Chi tiêu hoặc Thu nhập phía trên để ghi nhận ngay
+          </Typography>
+        </Box>
+      ) : currentSelectedDayCell.transactions.map(tx => {
+        const cat = categories.find(c => c.id === tx.categoryId);
+        const acc = accounts.find(a => a.id === tx.accountId);
+        const tone = tx.type === 'transfer' ? 'assets' : tx.type;
+        const sign = tx.type === 'income' ? '+' : tx.type === 'expense' ? '−' : '';
+        const target = `/transactions?${new URLSearchParams({ view: 'timeline', search: tx.id })}`;
+        const name = <Typography variant="body2" sx={{ fontWeight: 700, overflowWrap: 'anywhere' }}>{tx.name}</Typography>;
+
+        return (
+          <Box
+            key={tx.id}
+            className="money-surface finance-amount-panel"
+            data-money-tone={tone}
+            onClick={onViewTransaction ? () => onViewTransaction(tx) : undefined}
+            sx={{ cursor: onViewTransaction ? 'pointer' : undefined, p: 1.25, borderRadius: '8px', display: 'grid', gap: 1 }}
+          >
+            <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}>
+              <CategoryAvatarBadge categoryId={cat?.id} categoryName={cat?.name || tx.name} txType={tx.type} />
+              <Box sx={{ minWidth: 0, flex: 1 }}>
+                {onViewTransaction ? (
+                  <ButtonBase sx={{ textAlign: 'left', borderRadius: 1, '&:focus-visible': { outline: '2px solid var(--brand-primary)' } }}>
+                    {name}
+                  </ButtonBase>
+                ) : (
+                  <ButtonBase component={Link} to={target} sx={{ textAlign: 'left', borderRadius: 1, '&:focus-visible': { outline: '2px solid var(--brand-primary)' } }}>
+                    {name}
+                  </ButtonBase>
+                )}
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexWrap: 'wrap' }}>
+                  <Typography variant="caption" color="text.secondary">
+                    {cat?.name || 'Chung'} · {acc?.name || 'Tài khoản'}
+                  </Typography>
+                  {tx.status === 'pending' && <StatusBadge label="Chờ xử lý" status={tx.status} />}
+                </Box>
+                {tx.note && (
+                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontStyle: 'italic', overflowWrap: 'anywhere' }}>
+                    {tx.note}
+                  </Typography>
+                )}
+              </Box>
+            </Box>
+
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 0.5 }}>
+              <Typography className="finance-amount-value finance-amount" sx={{ fontSize: '0.98rem' }}>
+                <PrivateAmount>{`${sign}${money(tx.amount)}`}</PrivateAmount>
+              </Typography>
+              <Box onClick={event => event.stopPropagation()} sx={{ display: 'flex', gap: 0.25, ml: 'auto' }}>
+                <IconButton component={Link} to={target} onClick={event => {
+                  if (!event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey) onFindTransaction?.(tx);
+                }} size="small" aria-label="Tìm giao dịch trong danh sách" title="Tìm giao dịch trong danh sách" sx={{ color: 'primary.main' }}>
+                  <Eye size={16} />
+                </IconButton>
+                {onEditTransaction && (
+                  <IconButton size="small" aria-label="Sửa giao dịch" title="Sửa" onClick={() => onEditTransaction(tx)}>
+                    <Pencil size={16} />
+                  </IconButton>
+                )}
+                {onDeleteTransaction && (
+                  <IconButton size="small" color="error" aria-label="Xóa giao dịch" title="Xóa" onClick={() => onDeleteTransaction(tx)}>
+                    <Trash2 size={16} />
+                  </IconButton>
+                )}
+              </Box>
+            </Box>
+            <Typography variant="caption" color="text.secondary" onClick={event => event.stopPropagation()} sx={{ overflowWrap: 'anywhere', userSelect: 'text' }}>
+              Mã giao dịch <Box component="code" sx={{ fontSize: 'inherit', color: 'text.primary' }}>{tx.id}</Box>
+            </Typography>
+          </Box>
+        );
+      })}
+    </Box>
+  );
 
   return (
     <Box sx={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 2.5 }}>
@@ -544,7 +657,7 @@ export function SmartCalendarView({
         <Box
           sx={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(7, 1fr)',
+            gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
             bgcolor: isDark ? 'rgba(255, 255, 255, 0.04)' : '#F8FAFC',
             borderBottom: '1px solid',
             borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0',
@@ -571,7 +684,7 @@ export function SmartCalendarView({
         <Box
           sx={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(7, 1fr)',
+            gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
             gap: { xs: '2px', sm: '4px' },
             p: { xs: 0.5, sm: 0.85 },
             bgcolor: isDark ? 'rgba(255, 255, 255, 0.02)' : '#F1F5F9'
@@ -582,37 +695,18 @@ export function SmartCalendarView({
             const hasExpense = cell.totalExpense > 0;
             const hasTransactions = cell.transactionCount > 0;
             const hasPending = cell.transactions.some(tx => tx.status === 'pending');
-            const isSelected = selectedDay?.date === cell.date;
-            const isSurplus = cell.netDifference > 0;
-            const isDeficit = cell.netDifference < 0;
-            const isEqual = hasTransactions && cell.netDifference === 0;
-            const hasRecurring = Boolean(cell.recurringBills && cell.recurringBills.length > 0);
-
-            // Translucent colors: "Xanh trong nếu thu nhập, đỏ trong nếu âm"
-            let cellBg = cell.isCurrentMonth
-              ? (isDark ? '#161B22' : '#FFFFFF')
-              : (isDark ? '#0D1117' : '#F8FAFC');
-            let cellBorder = `1px solid ${isDark ? 'rgba(255, 255, 255, 0.06)' : '#E2E8F0'}`;
-            let cellShadow = 'none';
-
-            if (isSelected) {
-              cellBg = isDark ? 'rgba(32, 65, 246, 0.2)' : 'rgba(32, 65, 246, 0.08)';
-              cellBorder = '2px solid var(--brand-primary, #2041F6)';
-              cellShadow = '0 0 0 1px var(--brand-primary, #2041F6)';
-            } else if (cell.isCurrentMonth && hasTransactions) {
-              if (isSurplus) {
-                // Xanh trong (translucent green)
-                cellBg = isDark ? 'rgba(16, 185, 129, 0.14)' : 'rgba(16, 185, 129, 0.08)';
-                cellBorder = `1px solid ${isDark ? 'rgba(52, 211, 153, 0.35)' : 'rgba(16, 185, 129, 0.28)'}`;
-              } else if (isDeficit) {
-                // Đỏ trong (translucent red)
-                cellBg = isDark ? 'rgba(239, 68, 68, 0.14)' : 'rgba(239, 68, 68, 0.08)';
-                cellBorder = `1px solid ${isDark ? 'rgba(248, 113, 113, 0.35)' : 'rgba(239, 68, 68, 0.28)'}`;
-              } else if (isEqual) {
-                cellBg = isDark ? 'rgba(59, 130, 246, 0.12)' : 'rgba(59, 130, 246, 0.06)';
-                cellBorder = `1px solid ${isDark ? 'rgba(96, 165, 250, 0.3)' : 'rgba(59, 130, 246, 0.25)'}`;
-              }
-            }
+            const isSelected = detailDrawerOpen && selectedDay?.date === cell.date;
+            const hasRecurring = Boolean(cell.recurringBills?.length);
+            const pendingOnly = !hasIncome && !hasExpense && hasPending;
+            const displayedNet = pendingOnly
+              ? cell.transactions.reduce((net, tx) => {
+                if (tx.status !== 'pending' || tx.type === 'transfer') return net;
+                return net + (tx.type === 'income' ? tx.amount : -tx.amount);
+              }, 0)
+              : cell.netDifference;
+            const tone = displayedNet > 0 ? 'income' : displayedNet < 0 ? 'expense' : 'assets';
+            const cellBg = hasTransactions ? 'var(--money-card-tone)' : 'var(--bg-surface)';
+            const cellBorder = hasTransactions ? 'var(--money-card-border)' : 'var(--border-subtle)';
 
             return (
               <Tooltip
@@ -621,6 +715,9 @@ export function SmartCalendarView({
                   formatVnDate(cell.date),
                   hasTransactions ? `${cell.transactionCount} giao dịch` : 'Chưa có giao dịch',
                   hasPending && 'Có giao dịch chờ xử lý',
+                  hasTransactions && (balanceVisible
+                    ? `${pendingOnly ? 'Chênh lệch chờ xử lý' : 'Chênh lệch'}: ${displayedNet > 0 ? '+' : ''}${money(displayedNet)}`
+                    : 'Chênh lệch: ••••••'),
                   hasRecurring && 'Có lịch định kỳ',
                   hasIncome && (balanceVisible ? `Thu: +${money(cell.totalIncome)}` : 'Thu: ••••••'),
                   hasExpense && (balanceVisible ? `Chi: -${money(cell.totalExpense)}` : 'Chi: ••••••')
@@ -630,6 +727,8 @@ export function SmartCalendarView({
               >
                 <Box
                   role="button"
+                  data-money-tone={tone}
+                  aria-pressed={isSelected}
                   tabIndex={0}
                   onClick={() => handleDayClick(cell)}
                   onKeyDown={event => {
@@ -648,16 +747,17 @@ export function SmartCalendarView({
                     flexDirection: 'column',
                     justifyContent: 'space-between',
                     borderRadius: { xs: '6px', sm: '8px' },
-                    border: cellBorder,
-                    boxShadow: cellShadow,
-                    transition: 'all 0.16s ease',
-                    opacity: 1,
+                    border: `1px solid ${cellBorder}`,
+                    outline: isSelected ? '2px solid var(--brand-primary)' : undefined,
+                    outlineOffset: -2,
+                    transition: 'opacity 0.16s ease, box-shadow 0.16s ease',
+                    opacity: hasTransactions || isSelected ? 1 : hasRecurring || cell.isToday ? 0.62 : 0.42,
                     '&:hover': {
-                      bgcolor: isDark ? 'rgba(255, 255, 255, 0.07)' : 'rgba(32, 65, 246, 0.04)',
                       boxShadow: '0 2px 10px rgba(0, 0, 0, 0.08)',
                       zIndex: 2,
-                      transform: 'translateY(-1px)'
-                    }
+                      opacity: 1
+                    },
+                    '&:focus-visible': { opacity: 1, outline: '2px solid var(--brand-primary)' }
                   }}
                 >
                   {/* Top: Day Number + Dots indicators */}
@@ -720,6 +820,7 @@ export function SmartCalendarView({
                           }}
                         />
                       )}
+                      {pendingOnly && <Clock size={10} aria-hidden="true" />}
                       {hasRecurring && (
                         <Box
                           component="span"
@@ -751,31 +852,34 @@ export function SmartCalendarView({
                       <Typography
                         variant="caption"
                         sx={{
-                          fontSize: { xs: '0.6rem', sm: '0.67rem' },
-                          fontWeight: 600,
+                          fontSize: { xs: '0.65rem', sm: '0.79rem' },
+                          fontWeight: 750,
                           fontVariantNumeric: 'tabular-nums',
-                          color: isSurplus
-                            ? (isDark ? '#34D399' : 'var(--accent-income)')
-                            : isDeficit
-                            ? (isDark ? '#F87171' : '#B91C1C')
-                            : 'text.secondary',
+                          color: displayedNet ? 'var(--money-card-ink)' : 'text.secondary',
                           lineHeight: 1,
                           whiteSpace: 'nowrap',
                           overflow: 'hidden',
                           textOverflow: 'ellipsis'
                         }}
                       >
-                        {!balanceVisible ? '••••••' : isSurplus
-                          ? formatCompactCalendarMoney(cell.netDifference, 'income')
-                          : isDeficit
-                          ? formatCompactCalendarMoney(cell.netDifference, 'expense')
-                          : hasPending && !hasIncome && !hasExpense ? 'Chờ' : '0₫'}
+                        {!balanceVisible ? '••••••' : (
+                          <>
+                            <Box component="span" sx={{ display: { xs: 'inline', md: 'none' } }}>
+                              {displayedNet
+                                ? formatCompactCalendarMoney(Math.abs(displayedNet), displayedNet > 0 ? 'income' : 'expense')
+                                : '0₫'}
+                            </Box>
+                            <Box component="span" sx={{ display: { xs: 'none', md: 'inline' } }}>
+                              {displayedNet > 0 ? '+' : ''}{money(displayedNet)}
+                            </Box>
+                          </>
+                        )}
                       </Typography>
 
                       {/* Desktop hover quick add */}
                       {!isMobile && (
                         <Box
-                          onClick={e => handleQuickAddForDay(cell, e, isSurplus ? 'income' : 'expense')}
+                          onClick={e => handleQuickAddForDay(cell, e, displayedNet > 0 ? 'income' : 'expense')}
                           sx={{
                             opacity: 0,
                             transition: 'opacity 0.15s ease',
@@ -824,56 +928,7 @@ export function SmartCalendarView({
         >
           {currentSelectedDayCell && (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.75 }}>
-              {/* Daily Net Summary */}
-              <Box
-                sx={{
-                  p: 1.5,
-                  borderRadius: '8px',
-                  bgcolor: isDark ? 'rgba(255, 255, 255, 0.03)' : '#F8FAFC',
-                  border: '1px solid',
-                  borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#E6E8ED',
-                  display: 'grid',
-                  gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(3, minmax(0, 1fr))' },
-                  gap: 1,
-                  textAlign: 'center'
-                }}
-              >
-                <Box>
-                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: 11, display: 'block' }}>
-                    Tổng thu
-                  </Typography>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 600, color: isDark ? '#34D399' : '#047857', fontSize: '0.88rem', fontVariantNumeric: 'tabular-nums' }}>
-                    +{<PrivateAmount>{money(currentSelectedDayCell.totalIncome)}</PrivateAmount>}
-                  </Typography>
-                </Box>
-                <Box>
-                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: 11, display: 'block' }}>
-                    Tổng chi
-                  </Typography>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 600, color: isDark ? '#F87171' : '#B91C1C', fontSize: '0.88rem', fontVariantNumeric: 'tabular-nums' }}>
-                    -{<PrivateAmount>{money(currentSelectedDayCell.totalExpense)}</PrivateAmount>}
-                  </Typography>
-                </Box>
-                <Box>
-                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: 11, display: 'block' }}>
-                    Chênh lệch
-                  </Typography>
-                  <Typography
-                    variant="subtitle2"
-                    sx={{
-                      fontWeight: 600,
-                      color: currentSelectedDayCell.netDifference >= 0
-                        ? (isDark ? '#34D399' : '#047857')
-                        : (isDark ? '#F87171' : '#B91C1C'),
-                      fontSize: '0.88rem',
-                      fontVariantNumeric: 'tabular-nums'
-                    }}
-                  >
-                    {currentSelectedDayCell.netDifference >= 0 ? '+' : ''}
-                    {<PrivateAmount>{money(currentSelectedDayCell.netDifference)}</PrivateAmount>}
-                  </Typography>
-                </Box>
-              </Box>
+              {dayAmounts}
 
               {/* Quick Action Buttons: + Thu, + Chi */}
               <Box
@@ -979,8 +1034,8 @@ export function SmartCalendarView({
                         <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.84rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                           {r.name}
                         </Typography>
-                        <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.74rem' }}>
-                          {r.type === 'income' ? 'Khoản thu' : 'Khoản chi'} · {<PrivateAmount>{money(r.amount)}</PrivateAmount>}
+                        <Typography component="div" className="finance-amount-value finance-amount" data-money-tone={r.type} sx={{ mt: 0.5, fontSize: '0.78rem' }}>
+                          <PrivateAmount>{`${r.type === 'income' ? '+' : '−'}${money(r.amount)}`}</PrivateAmount>
                         </Typography>
                       </Box>
                       <Button
@@ -1011,170 +1066,7 @@ export function SmartCalendarView({
 
               <Divider sx={{ my: 0.5 }} />
 
-              {/* Transaction List of the Day */}
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                {currentSelectedDayCell.transactions.length === 0 ? (
-                  <Box sx={{ textAlign: 'center', py: 3, color: 'text.secondary' }}>
-                    <CalendarIcon size={32} style={{ margin: '0 auto 8px', opacity: 0.3 }} />
-                    <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.9rem' }}>
-                      Chưa có giao dịch trong ngày này
-                    </Typography>
-                    <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.78rem' }}>
-                      Nhấn nút Chi tiêu hoặc Thu nhập phía trên để ghi nhận ngay
-                    </Typography>
-                  </Box>
-                ) : (
-                  currentSelectedDayCell.transactions.map(tx => {
-                    const cat = categories.find(c => c.id === tx.categoryId);
-                    const acc = accounts.find(a => a.id === tx.accountId);
-                    const isInc = tx.type === 'income';
-                    const isExp = tx.type === 'expense';
-
-                    return (
-                      <Paper
-                        key={tx.id}
-                        elevation={0}
-                        onClick={() => onViewTransaction && onViewTransaction(tx)}
-                        sx={{
-                          p: 1.5,
-                          borderRadius: '8px',
-                          border: '1px solid',
-                          borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#E6E8ED',
-                          bgcolor: isDark ? 'rgba(255, 255, 255, 0.02)' : '#FFFFFF',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          gap: 1.25,
-                          cursor: 'pointer',
-                          transition: 'all 0.15s ease',
-                          '&:hover': {
-                            borderColor: 'var(--brand-primary, #2041F6)',
-                            bgcolor: isDark ? 'rgba(255, 255, 255, 0.05)' : '#F8FAFC'
-                          },
-                          '&:active': {
-                            transform: 'scale(0.99)'
-                          }
-                        }}
-                      >
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0, flex: 1 }}>
-                          <CategoryAvatarBadge
-                            categoryId={cat?.id}
-                            categoryName={cat?.name || tx.name}
-                            txType={tx.type}
-                          />
-                          <Box sx={{ minWidth: 0, flex: 1 }}>
-                            <Typography
-                              variant="body2"
-                              sx={{
-                                fontWeight: 600,
-                                fontSize: '0.88rem',
-                                color: 'text.primary',
-                                whiteSpace: 'nowrap',
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis'
-                              }}
-                            >
-                              {tx.name}
-                            </Typography>
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexWrap: 'wrap' }}>
-                              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.75rem' }}>
-                                {cat?.name || 'Chung'}
-                              </Typography>
-                              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.75rem' }}>
-                                •
-                              </Typography>
-                              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: '0.75rem' }}>
-                                {acc?.name || 'Tài khoản'}
-                              </Typography>
-                              {tx.status === 'pending' && <StatusBadge label="Chờ xử lý" status={tx.status} />}
-                            </Box>
-                            {tx.note && (
-                              <Typography
-                                variant="caption"
-                                sx={{
-                                  color: 'text.secondary',
-                                  display: 'block',
-                                  fontStyle: 'italic',
-                                  fontSize: '0.72rem',
-                                  whiteSpace: 'nowrap',
-                                  overflow: 'hidden',
-                                  textOverflow: 'ellipsis'
-                                }}
-                              >
-                                "{tx.note}"
-                              </Typography>
-                            )}
-                          </Box>
-                        </Box>
-
-                        {/* Right Amount & Actions */}
-                        <Box sx={{ textAlign: 'right', flexShrink: 0 }}>
-                          <Typography
-                            variant="subtitle2"
-                            sx={{
-                              fontWeight: 600,
-                              fontSize: '0.92rem',
-                              fontVariantNumeric: 'tabular-nums',
-                              color: isInc
-                                ? (isDark ? '#34D399' : '#047857')
-                                : isExp
-                                ? (isDark ? '#F87171' : '#B91C1C')
-                                : (isDark ? '#38BDF8' : '#0284C7'),
-                              whiteSpace: 'nowrap'
-                            }}
-                          >
-                            {isInc ? '+' : isExp ? '-' : ''}
-                            {<PrivateAmount>{money(tx.amount)}</PrivateAmount>}
-                          </Typography>
-
-                          {/* Action buttons */}
-                          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 0.5, mt: 0.25 }}>
-                            {onViewTransaction && (
-                              <IconButton
-                                size="small"
-                                onClick={e => {
-                                  e.stopPropagation();
-                                  onViewTransaction(tx);
-                                }}
-                                sx={{ p: 0.5, color: '#3B82F6' }}
-                                title="Xem chi tiết"
-                              >
-                                <Eye size={15} />
-                              </IconButton>
-                            )}
-                            {onEditTransaction && (
-                              <IconButton
-                                size="small"
-                                onClick={e => {
-                                  e.stopPropagation();
-                                  onEditTransaction(tx);
-                                }}
-                                sx={{ p: 0.5, color: 'text.secondary' }}
-                                title="Sửa"
-                              >
-                                <Pencil size={15} />
-                              </IconButton>
-                            )}
-                            {onDeleteTransaction && (
-                              <IconButton
-                                size="small"
-                                onClick={e => {
-                                  e.stopPropagation();
-                                  onDeleteTransaction(tx);
-                                }}
-                                sx={{ p: 0.5, color: '#E5484D' }}
-                                title="Xóa"
-                              >
-                                <Trash2 size={15} />
-                              </IconButton>
-                            )}
-                          </Box>
-                        </Box>
-                      </Paper>
-                    );
-                  })
-                )}
-              </Box>
+              {dayTransactions}
             </Box>
           )}
         </MobileBottomSheet>
@@ -1215,55 +1107,7 @@ export function SmartCalendarView({
                 </IconButton>
               </Box>
 
-              {/* Daily Net Summary */}
-              <Box
-                sx={{
-                  p: 2,
-                  borderRadius: '8px',
-                  bgcolor: isDark ? 'rgba(255, 255, 255, 0.03)' : '#F8FAFC',
-                  border: '1px solid',
-                  borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0',
-                  display: 'grid',
-                  gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(3, minmax(0, 1fr))' },
-                  gap: 1,
-                  textAlign: 'center'
-                }}
-              >
-                <Box>
-                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
-                    Tổng thu
-                  </Typography>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 600, color: isDark ? '#34D399' : '#047857', fontVariantNumeric: 'tabular-nums' }}>
-                    +{<PrivateAmount>{money(currentSelectedDayCell.totalIncome)}</PrivateAmount>}
-                  </Typography>
-                </Box>
-                <Box>
-                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
-                    Tổng chi
-                  </Typography>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 600, color: isDark ? '#F87171' : '#B91C1C', fontVariantNumeric: 'tabular-nums' }}>
-                    -{<PrivateAmount>{money(currentSelectedDayCell.totalExpense)}</PrivateAmount>}
-                  </Typography>
-                </Box>
-                <Box>
-                  <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
-                    Chênh lệch
-                  </Typography>
-                  <Typography
-                    variant="subtitle2"
-                    sx={{
-                      fontWeight: 600,
-                      color: currentSelectedDayCell.netDifference >= 0
-                        ? (isDark ? '#34D399' : '#047857')
-                        : (isDark ? '#F87171' : '#B91C1C'),
-                      fontVariantNumeric: 'tabular-nums'
-                    }}
-                  >
-                    {currentSelectedDayCell.netDifference >= 0 ? '+' : ''}
-                    {<PrivateAmount>{money(currentSelectedDayCell.netDifference)}</PrivateAmount>}
-                  </Typography>
-                </Box>
-              </Box>
+              {dayAmounts}
 
               {/* Quick Action Buttons: + Thu, + Chi */}
               <Box
@@ -1369,8 +1213,8 @@ export function SmartCalendarView({
                         <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.84rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                           {r.name}
                         </Typography>
-                        <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.74rem' }}>
-                          {r.type === 'income' ? 'Khoản thu' : 'Khoản chi'} · {<PrivateAmount>{money(r.amount)}</PrivateAmount>}
+                        <Typography component="div" className="finance-amount-value finance-amount" data-money-tone={r.type} sx={{ mt: 0.5, fontSize: '0.78rem' }}>
+                          <PrivateAmount>{`${r.type === 'income' ? '+' : '−'}${money(r.amount)}`}</PrivateAmount>
                         </Typography>
                       </Box>
                       <Button
@@ -1401,153 +1245,7 @@ export function SmartCalendarView({
 
               <Divider sx={{ my: 0.5 }} />
 
-              {/* Transaction List of the Day */}
-              <Box sx={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 1.25 }}>
-                {currentSelectedDayCell.transactions.length === 0 ? (
-                  <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
-                    <CalendarIcon size={36} style={{ margin: '0 auto 8px', opacity: 0.3 }} />
-                    <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                      Chưa có giao dịch trong ngày này
-                    </Typography>
-                    <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.78rem' }}>
-                      Nhấn nút Chi tiêu hoặc Thu nhập phía trên để ghi nhận ngay
-                    </Typography>
-                  </Box>
-                ) : (
-                  currentSelectedDayCell.transactions.map(tx => {
-                    const cat = categories.find(c => c.id === tx.categoryId);
-                    const acc = accounts.find(a => a.id === tx.accountId);
-                    const isInc = tx.type === 'income';
-                    const isExp = tx.type === 'expense';
-
-                    return (
-                      <Paper
-                        key={tx.id}
-                        elevation={0}
-                        onClick={() => onViewTransaction && onViewTransaction(tx)}
-                        sx={{
-                          p: 1.5,
-                          borderRadius: '8px',
-                          border: '1px solid',
-                          borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          gap: 1.5,
-                          cursor: 'pointer',
-                          '&:hover': {
-                            bgcolor: isDark ? 'rgba(255, 255, 255, 0.04)' : '#F8FAFC'
-                          }
-                        }}
-                      >
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0, flex: 1 }}>
-                          <CategoryAvatarBadge
-                            categoryId={cat?.id}
-                            categoryName={cat?.name || tx.name}
-                            txType={tx.type}
-                          />
-                          <Box sx={{ minWidth: 0, flex: 1 }}>
-                            <Typography
-                              variant="body2"
-                              sx={{ fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
-                            >
-                              {tx.name}
-                            </Typography>
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
-                              <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                                {cat?.name || 'Chung'}
-                              </Typography>
-                              <Typography variant="caption" sx={{ color: 'text.disabled' }}>
-                                •
-                              </Typography>
-                              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
-                                {acc?.name || 'Tài khoản'}
-                              </Typography>
-                              {tx.status === 'pending' && <StatusBadge label="Chờ xử lý" status={tx.status} />}
-                            </Box>
-                            {tx.note && (
-                              <Typography
-                                variant="caption"
-                                sx={{
-                                  color: 'text.secondary',
-                                  display: 'block',
-                                  fontStyle: 'italic',
-                                  fontSize: '0.72rem'
-                                }}
-                              >
-                                "{tx.note}"
-                              </Typography>
-                            )}
-                          </Box>
-                        </Box>
-
-                        {/* Right Amount & Actions */}
-                        <Box sx={{ textAlign: 'right' }}>
-                          <Typography
-                            variant="subtitle2"
-                            sx={{
-                              fontWeight: 600,
-                              color: isInc
-                                ? (isDark ? '#34D399' : '#047857')
-                                : isExp
-                                ? (isDark ? '#F87171' : '#B91C1C')
-                                : (isDark ? '#38BDF8' : '#0284C7'),
-                              whiteSpace: 'nowrap',
-                              fontVariantNumeric: 'tabular-nums'
-                            }}
-                          >
-                            {isInc ? '+' : isExp ? '-' : ''}
-                            {<PrivateAmount>{money(tx.amount)}</PrivateAmount>}
-                          </Typography>
-
-                          {/* Action buttons */}
-                          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 0.25, mt: 0.5 }}>
-                            {onViewTransaction && (
-                              <IconButton
-                                size="small"
-                                onClick={e => {
-                                  e.stopPropagation();
-                                  onViewTransaction(tx);
-                                }}
-                                sx={{ p: 0.25, color: '#3B82F6' }}
-                                title="Xem chi tiết"
-                              >
-                                <Eye size={14} />
-                              </IconButton>
-                            )}
-                            {onEditTransaction && (
-                              <IconButton
-                                size="small"
-                                onClick={e => {
-                                  e.stopPropagation();
-                                  onEditTransaction(tx);
-                                }}
-                                sx={{ p: 0.25, color: 'text.secondary' }}
-                                title="Sửa"
-                              >
-                                <Pencil size={14} />
-                              </IconButton>
-                            )}
-                            {onDeleteTransaction && (
-                              <IconButton
-                                size="small"
-                                onClick={e => {
-                                  e.stopPropagation();
-                                  onDeleteTransaction(tx);
-                                }}
-                                sx={{ p: 0.25, color: '#E5484D' }}
-                                title="Xóa"
-                              >
-                                <Trash2 size={14} />
-                              </IconButton>
-                            )}
-                          </Box>
-                        </Box>
-                      </Paper>
-                    );
-                  })
-                )}
-              </Box>
+              {dayTransactions}
             </>
           )}
         </Drawer>

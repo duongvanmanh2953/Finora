@@ -1,3 +1,4 @@
+import { MoneyComparison } from '../../components/common/MoneyComparison';
 import { ResponsiveFilterPanel } from '../../components/ui/ResponsiveFilterPanel';
 import React, { useState } from 'react';
 import { PrivateAmount } from '../../components/common/PrivateAmount';
@@ -37,7 +38,7 @@ interface JarDefinition {
   code: string;
   defaultPct: number;
   description: string;
-  color: string;
+  tone: 'budget' | 'savings' | 'assets' | 'cashflow' | 'income' | 'debt';
   icon: React.ComponentType<{ size?: number }>;
 }
 
@@ -48,7 +49,7 @@ export const JARS_DATA: JarDefinition[] = [
     code: 'NEC (55%)',
     defaultPct: 55,
     description: 'Ăn uống, thuê nhà, điện nước, xăng xe, nhu yếu phẩm hàng ngày',
-    color: 'var(--accent-income)',
+    tone: 'budget',
     icon: ShoppingBag
   },
   {
@@ -57,7 +58,7 @@ export const JARS_DATA: JarDefinition[] = [
     code: 'LTSS (10%)',
     defaultPct: 10,
     description: 'Quỹ dự phòng khẩn cấp, mua sắm lớn, bảo hiểm, mục tiêu tương lai',
-    color: '#2563eb',
+    tone: 'savings',
     icon: PiggyBank
   },
   {
@@ -66,7 +67,7 @@ export const JARS_DATA: JarDefinition[] = [
     code: 'EDUC (10%)',
     defaultPct: 10,
     description: 'Mua sách, khóa học, hội thảo, rèn luyện kỹ năng chuyên môn',
-    color: '#0891b2',
+    tone: 'assets',
     icon: GraduationCap
   },
   {
@@ -75,7 +76,7 @@ export const JARS_DATA: JarDefinition[] = [
     code: 'PLAY (10%)',
     defaultPct: 10,
     description: 'Du lịch, cà phê bạn bè, nhà hàng, xem phim, nuông chiều bản thân',
-    color: '#b45309',
+    tone: 'cashflow',
     icon: PartyPopper
   },
   {
@@ -84,7 +85,7 @@ export const JARS_DATA: JarDefinition[] = [
     code: 'FFA (10%)',
     defaultPct: 10,
     description: 'Đầu tư sinh lời, cổ phiếu, vàng, kinh doanh (tiền để đẻ ra tiền)',
-    color: '#16a34a',
+    tone: 'income',
     icon: TrendingUp
   },
   {
@@ -93,7 +94,7 @@ export const JARS_DATA: JarDefinition[] = [
     code: 'GIVE (5%)',
     defaultPct: 5,
     description: 'Giúp đỡ người thân, từ thiện, quà cáp, hiếu hỉ, chia sẻ may mắn',
-    color: '#dc2626',
+    tone: 'debt',
     icon: HeartHandshake
   }
 ];
@@ -281,7 +282,7 @@ export const SixJarsView: React.FC = () => {
         }}
       >
         {/* Card 1: Target Allocatable Income */}
-        <Card
+        <Card className="money-surface" data-money-tone="income"
           variant="outlined"
           sx={{
             p: 2.25,
@@ -320,7 +321,7 @@ export const SixJarsView: React.FC = () => {
         </Card>
 
         {/* Card 2: ZBB 100% Status */}
-        <Card
+        <Card className="money-surface" data-money-tone="budget"
           variant="outlined"
           sx={{
             p: 2.25,
@@ -349,7 +350,7 @@ export const SixJarsView: React.FC = () => {
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, mt: 0.5 }}>
               <CheckCircle2 size={24} style={{ color: totalAllocated === 100 ? 'var(--accent-income)' : '#EF4444', flexShrink: 0 }} />
               <Box>
-                <Typography variant="h6" sx={{ fontWeight: 600, fontSize: '1.05rem', color: 'text.primary', lineHeight: 1.3 }}>
+                <Typography variant="h6" sx={{ fontWeight: 600, fontSize: '1.05rem', color: 'var(--money-card-ink)', lineHeight: 1.3 }}>
                   {<PrivateAmount>{money(totalIncomeForJars)}</PrivateAmount>}
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.74rem' }}>
@@ -364,7 +365,7 @@ export const SixJarsView: React.FC = () => {
         </Card>
 
         {/* Card 3: Actual Spending Velocity */}
-        <Card
+        <Card className="money-surface" data-money-tone="expense"
           variant="outlined"
           sx={{
             p: 2.25,
@@ -394,8 +395,8 @@ export const SixJarsView: React.FC = () => {
                 }}
               />
             </Box>
-            <Typography variant="h5" sx={{ fontWeight: 600, color: 'text.primary', mb: 0.5, fontFeatureSettings: '"tnum"', fontVariantNumeric: 'tabular-nums' }}>
-              {<PrivateAmount>{money(monthExpense)}</PrivateAmount>}
+            <Typography variant="h5" sx={{ fontWeight: 600, color: 'var(--money-expense-accent)', mb: 0.5, fontFeatureSettings: '"tnum"', fontVariantNumeric: 'tabular-nums' }}>
+              <MoneyComparison actual={<PrivateAmount>{money(monthExpense)}</PrivateAmount>} reference={<PrivateAmount>{money(totalIncomeForJars)}</PrivateAmount>} color="var(--money-expense-accent)" />
             </Typography>
             <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.74rem' }}>
               Còn lại khả dụng: <strong>{<PrivateAmount>{money(Math.max(0, totalIncomeForJars - monthExpense))}</PrivateAmount>}</strong>
@@ -404,7 +405,8 @@ export const SixJarsView: React.FC = () => {
           <Box sx={{ pt: 1, borderTop: '1px solid var(--border-subtle)' }}>
             <Progress
               value={totalIncomeForJars > 0 ? Math.min(100, Math.round((monthExpense / totalIncomeForJars) * 100)) : 0}
-              color={monthExpense > totalIncomeForJars ? '#EF4444' : 'var(--accent-income)'}
+              color="var(--money-expense-accent)"
+              label="Tỷ lệ thực chi so với thu nhập"
             />
           </Box>
         </Card>
@@ -424,11 +426,14 @@ export const SixJarsView: React.FC = () => {
           const spentMoney = getJarSpending(jar.key);
           const spentPct = allocatedMoney > 0 ? Math.round((spentMoney / allocatedMoney) * 100) : 0;
           const remainingMoney = Math.max(0, allocatedMoney - spentMoney);
+          const usageColor = spentPct >= 100 ? 'var(--money-expense-accent)' : spentPct >= 80 ? 'var(--money-budget-accent)' : `var(--money-${jar.tone}-accent)`;
 
           return (
             <Card
               variant="outlined"
               key={jar.key}
+              className="money-surface"
+              data-money-tone={jar.tone}
               sx={{
                 borderRadius: '8px',
                 p: 2.5,
@@ -439,8 +444,8 @@ export const SixJarsView: React.FC = () => {
                 justifyContent: 'space-between',
                 transition: 'border-color 0.2s ease, box-shadow 0.2s ease',
                 '&:hover': {
-                  borderColor: jar.color,
-                  boxShadow: `0 4px 16px ${jar.color}15`
+                  borderColor: `var(--money-${jar.tone}-accent)`,
+                  boxShadow: 'var(--card-rest-shadow)'
                 }
               }}
             >
@@ -454,9 +459,9 @@ export const SixJarsView: React.FC = () => {
                     sx={{
                       fontWeight: 600,
                       fontSize: '0.72rem',
-                      bgcolor: `${jar.color}15`,
-                      color: jar.color,
-                      border: `1px solid ${jar.color}30`
+                      bgcolor: `var(--money-${jar.tone}-bg)`,
+                      color: `var(--money-${jar.tone}-accent)`,
+                      border: `1px solid var(--money-${jar.tone}-border)`
                     }}
                   />
                 </Box>
@@ -492,11 +497,12 @@ export const SixJarsView: React.FC = () => {
                 {/* Visual Progress Bar */}
                 <Progress
                   value={spentPct}
-                  color={spentPct >= 100 ? '#dc2626' : spentPct >= 80 ? '#d97706' : jar.color}
+                  color={usageColor}
+                  label={`Mức sử dụng ${jar.name}`}
                 />
 
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1, fontSize: 11.5, color: 'text.secondary' }}>
-                  <span>Tỷ lệ đã dùng: <strong>{spentPct}%</strong> · Đã chi: <strong>{<PrivateAmount>{money(spentMoney)}</PrivateAmount>}</strong></span>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 0.5, mt: 1, fontSize: 11.5, color: 'text.secondary' }}>
+                  <span>Đã chi <MoneyComparison actual={<PrivateAmount>{money(spentMoney)}</PrivateAmount>} reference={<PrivateAmount>{money(allocatedMoney)}</PrivateAmount>} color={usageColor} /> <strong style={{ color: usageColor }}>({spentPct}%)</strong></span>
                   <span>Còn: <strong>{<PrivateAmount>{money(remainingMoney)}</PrivateAmount>}</strong></span>
                 </Box>
               </Box>
@@ -504,7 +510,7 @@ export const SixJarsView: React.FC = () => {
               {/* Status Note Footer */}
               <Box sx={{ mt: 2, pt: 1.25, borderTop: '1px solid var(--border-subtle)' }}>
                 {spentPct > 100 ? (
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, color: '#dc2626', fontSize: 11.5, fontWeight: 600 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, color: 'var(--money-expense-accent)', fontSize: 11.5, fontWeight: 600 }}>
                     <AlertTriangle size={14} />
                     <span>Đã vượt hũ {<PrivateAmount>{money(spentMoney - allocatedMoney)}</PrivateAmount>}</span>
                   </Box>
@@ -536,7 +542,7 @@ export const SixJarsView: React.FC = () => {
                 <Typography variant="body2" sx={{ fontWeight: 600 }}>
                   {jar.name} ({jar.key.toUpperCase()})
                 </Typography>
-                <Typography variant="body2" sx={{ fontWeight: 600, color: jar.color }}>
+                <Typography variant="body2" sx={{ fontWeight: 600, color: `var(--money-${jar.tone}-accent)` }}>
                   {percentages[jar.key]}%
                 </Typography>
               </Box>
@@ -546,7 +552,7 @@ export const SixJarsView: React.FC = () => {
                 max={80}
                 step={1}
                 onChange={(_, val) => setPercentages({ ...percentages, [jar.key]: val as number })}
-                sx={{ color: jar.color }}
+                sx={{ color: `var(--money-${jar.tone}-accent)` }}
               />
             </Box>
           ))}

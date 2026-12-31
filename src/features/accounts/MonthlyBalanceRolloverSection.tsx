@@ -154,19 +154,19 @@ export function MonthlyBalanceRolloverSection({ defaultAccountId = 'all' }: Prop
           }}
         >
           {[
-            { label: 'Đầu kỳ', value: money(summary.openingBalance) },
-            { label: 'Thu nhập', value: `+${money(summary.totalIncome)}`, color: 'var(--accent-income)' },
-            { label: 'Chi tiêu', value: `−${money(summary.totalExpense)}`, color: 'var(--accent-expense)' },
-            { label: 'Chuyển ví ròng', value: money(summary.netTransfers) }
-          ].map(({ label, value, color }) => (
-            <Box key={label}>
+            { label: 'Đầu kỳ', value: money(summary.openingBalance), tone: 'assets' },
+            { label: 'Thu nhập', value: `+${money(summary.totalIncome)}`, tone: 'income' },
+            { label: 'Chi tiêu', value: `−${money(summary.totalExpense)}`, tone: 'expense' },
+            { label: 'Chuyển ví ròng', value: money(summary.netTransfers), tone: 'cashflow' }
+          ].map(({ label, value, tone }) => (
+            <Box key={label} className="money-surface" data-money-tone={tone} sx={{ borderRadius: '6px' }}>
               <Typography component="dt" variant="body2" color="text.secondary">{label}</Typography>
-              <Typography component="dd" variant="body2" sx={{ fontWeight: 600, color }}><PrivateAmount>{value}</PrivateAmount></Typography>
+              <Typography component="dd" variant="body2" sx={{ fontWeight: 600, color: 'var(--money-card-ink)' }}><PrivateAmount>{value}</PrivateAmount></Typography>
             </Box>
           ))}
           <Box sx={{ '&&': { gridColumn: '1 / -1', flexDirection: 'row', alignItems: 'center', borderBottom: 0, bgcolor: 'action.hover', p: 1.25 } }}>
             <Typography component="dt" variant="body2" sx={{ fontWeight: 600 }}>Cuối kỳ</Typography>
-            <Typography component="dd" sx={{ fontWeight: 600, color: 'primary.main', fontSize: { xs: '1.1rem', sm: '1.35rem' } }}>
+            <Typography component="dd" sx={{ fontWeight: 600, color: 'var(--money-assets-accent)', fontSize: { xs: '1.1rem', sm: '1.35rem' } }}>
               {<PrivateAmount>{money(summary.closingBalance)}</PrivateAmount>}
             </Typography>
           </Box>

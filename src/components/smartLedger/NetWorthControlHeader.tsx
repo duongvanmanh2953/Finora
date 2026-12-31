@@ -1,3 +1,4 @@
+import { MoneyComparison } from '../common/MoneyComparison';
 import {
   Box,
   Paper,
@@ -137,8 +138,11 @@ export function NetWorthControlHeader({
           { label: 'Thanh khoản danh mục', value: `${summary.highLiquidityRatio}%` }
         ], detail: 'Số dư hiện tại của các tài khoản' },
         { label: 'Vốn chưa thu hồi', value: summary.unrecoveredCapital, tone: 'budget', rows: [
-          { label: 'Tổng vốn đã góp', value: <PrivateAmount>{money(summary.totalInvestedCapital)}</PrivateAmount> },
-          { label: 'Vốn đã thu hồi', value: <PrivateAmount>{money(summary.totalRecoveredCapital)}</PrivateAmount> }
+          {
+            label: 'Vốn thu hồi / vốn đã góp',
+            value: <MoneyComparison actual={<PrivateAmount>{money(summary.totalRecoveredCapital)}</PrivateAmount>}
+              reference={<PrivateAmount>{money(summary.totalInvestedCapital)}</PrivateAmount>} color="var(--money-budget-accent)" />
+          }
         ], progress: summary.totalInvestedCapital > 0 ? summary.totalRecoveredCapital / summary.totalInvestedCapital * 100 : undefined, progressLabel: 'Đã thu hồi vốn', detail: summary.totalInvestedCapital > 0 ? 'Phần vốn còn nằm trong các khoản đầu tư' : 'Chưa ghi nhận vốn đầu tư' },
         { label: 'Giá trị đầu tư', value: summary.totalInvestmentValue, tone: 'cashflow', rows: [
           { label: 'Lãi / lỗ toàn danh mục', value: <PrivateAmount>{money(summary.unrealizedPnL)}</PrivateAmount> },

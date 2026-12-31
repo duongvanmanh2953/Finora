@@ -1,3 +1,4 @@
+import { MoneyComparison } from '../../components/common/MoneyComparison';
 import { InteractiveDonut } from '../../components/charts/InteractiveDonut';
 import { ResponsiveTabs } from '../../components/ui/ResponsiveTabs';
 import React, { useState } from 'react';
@@ -517,16 +518,16 @@ export default function Debts() {
                     </Typography>
 
                     <Typography variant="h5" sx={{ fontWeight: 600, mb: 1 }}>
-                      {<PrivateAmount>{money(remaining)}</PrivateAmount>}
+                      <MoneyComparison actual={<PrivateAmount>{money(remaining)}</PrivateAmount>} reference={<PrivateAmount>{money(d.principal)}</PrivateAmount>} color="var(--metric-accent)" />
                     </Typography>
 
                     <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5 }}>
-                      Còn lại từ {<PrivateAmount>{money(d.principal)}</PrivateAmount>}
+                      Còn lại / Gốc ban đầu
                       {d.interestType === 'none' || (!d.interestType && !d.interestRate) ? ' · Không lãi' : ` · ${d.interestRate || 0}%/năm · ${d.interestType === 'simple' ? 'lãi đơn' : 'lãi kép'}`}
                     </Typography>
 
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, mb: 0.5, fontSize: 13 }}>
-                      <span>{d.kind === 'owed' ? 'Đã trả' : 'Đã thu'} <PrivateAmount>{money(Math.max(0, d.principal - remaining))}</PrivateAmount></span>
+                      <span>{d.kind === 'owed' ? 'Đã trả' : 'Đã thu'} <strong style={{ color: d.kind === 'owed' ? 'var(--money-debt-accent)' : 'var(--money-income-accent)' }}><PrivateAmount>{money(Math.max(0, d.principal - remaining))}</PrivateAmount></strong></span>
                       <strong>{Math.round(d.principal > 0 ? ((d.principal - remaining) / d.principal) * 100 : 0)}%</strong>
                     </Box>
                     <Progress
@@ -691,7 +692,7 @@ export default function Debts() {
                           {<PrivateAmount>{money(d.principal)}</PrivateAmount>}
                         </TableCell>
 
-                        <TableCell align="right" sx={{ fontWeight: 600, color: d.kind === 'owed' ? '#F59E0B' : 'var(--accent-income)' }}>
+                        <TableCell align="right" sx={{ fontWeight: 600, color: d.kind === 'owed' ? 'var(--money-debt-accent)' : 'var(--money-income-accent)' }}>
                           {<PrivateAmount>{money(remaining)}</PrivateAmount>}
                         </TableCell>
 
@@ -702,7 +703,8 @@ export default function Debts() {
                             </Box>
                             <Progress
                               value={pct}
-                              color={d.kind === 'owed' ? '#f59e0b' : '#10b981'}
+                              color={d.kind === 'owed' ? 'var(--money-debt-accent)' : 'var(--money-income-accent)'}
+                              label={d.kind === 'owed' ? `Tiến độ trả nợ ${d.name}` : `Tiến độ thu hồi ${d.name}`}
                             />
                           </Box>
                         </TableCell>

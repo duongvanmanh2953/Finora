@@ -301,7 +301,7 @@ export function SmartCalendarView({
               textAlign: 'center'
             }}
           >
-            <Box>
+            <Box className="money-surface" data-money-tone="income" sx={{ p: 1, borderRadius: '6px', minWidth: 0 }}>
               <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: 11, display: 'block' }}>
                 Tổng thu
               </Typography>
@@ -309,7 +309,7 @@ export function SmartCalendarView({
                 variant="subtitle2"
                 sx={{
                   fontWeight: 600,
-                  color: isDark ? '#34D399' : 'var(--accent-income)',
+                  color: 'var(--money-card-ink)',
                   fontSize: '0.88rem',
                   fontVariantNumeric: 'tabular-nums',
                   whiteSpace: 'nowrap'
@@ -318,7 +318,7 @@ export function SmartCalendarView({
                 +{<PrivateAmount>{money(calendarSummary.totalMonthIncome)}</PrivateAmount>}
               </Typography>
             </Box>
-            <Box>
+            <Box className="money-surface" data-money-tone="expense" sx={{ p: 1, borderRadius: '6px', minWidth: 0 }}>
               <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: 11, display: 'block' }}>
                 Tổng chi
               </Typography>
@@ -326,7 +326,7 @@ export function SmartCalendarView({
                 variant="subtitle2"
                 sx={{
                   fontWeight: 600,
-                  color: isDark ? '#F87171' : '#B91C1C',
+                  color: 'var(--money-card-ink)',
                   fontSize: '0.88rem',
                   fontVariantNumeric: 'tabular-nums',
                   whiteSpace: 'nowrap'
@@ -335,7 +335,7 @@ export function SmartCalendarView({
                 -{<PrivateAmount>{money(calendarSummary.totalMonthExpense)}</PrivateAmount>}
               </Typography>
             </Box>
-            <Box>
+            <Box className="money-surface" data-money-tone={calendarSummary.netCashflow >= 0 ? 'cashflow' : 'expense'} sx={{ p: 1, borderRadius: '6px', minWidth: 0 }}>
               <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: 11, display: 'block' }}>
                 Chênh lệch
               </Typography>
@@ -343,9 +343,7 @@ export function SmartCalendarView({
                 variant="subtitle2"
                 sx={{
                   fontWeight: 600,
-                  color: calendarSummary.netCashflow >= 0
-                    ? (isDark ? '#34D399' : 'var(--accent-income)')
-                    : (isDark ? '#F87171' : '#B91C1C'),
+                  color: 'var(--money-card-ink)',
                   fontSize: '0.88rem',
                   fontVariantNumeric: 'tabular-nums',
                   whiteSpace: 'nowrap'
@@ -364,14 +362,8 @@ export function SmartCalendarView({
             }}
           >
             {/* Total Income */}
-            <Box
-              sx={{
-                p: 1.5,
-                borderRadius: '8px',
-                bgcolor: isDark ? 'rgba(16, 185, 129, 0.1)' : 'rgba(22, 163, 74, 0.06)',
-                border: '1px solid',
-                borderColor: isDark ? 'rgba(52, 211, 153, 0.3)' : 'rgba(22, 163, 74, 0.2)'
-              }}
+            <Box className="money-surface" data-money-tone="income"
+              sx={{ p: 1.5, borderRadius: '8px', minWidth: 0, overflowWrap: 'anywhere' }}
             >
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.5 }}>
                 <TrendingUp size={16} color={isDark ? '#34D399' : 'var(--accent-income)'} />
@@ -383,7 +375,7 @@ export function SmartCalendarView({
                 variant="subtitle1"
                 sx={{
                   fontWeight: 600,
-                  color: isDark ? '#34D399' : 'var(--accent-income)',
+                  color: 'var(--money-card-ink)',
                   fontSize: { xs: '1rem', sm: '1.18rem' },
                   fontVariantNumeric: 'tabular-nums'
                 }}
@@ -393,14 +385,8 @@ export function SmartCalendarView({
             </Box>
 
             {/* Total Expense */}
-            <Box
-              sx={{
-                p: 1.5,
-                borderRadius: '8px',
-                bgcolor: isDark ? 'rgba(239, 68, 68, 0.1)' : 'rgba(229, 72, 77, 0.06)',
-                border: '1px solid',
-                borderColor: isDark ? 'rgba(248, 113, 113, 0.3)' : 'rgba(229, 72, 77, 0.2)'
-              }}
+            <Box className="money-surface" data-money-tone="expense"
+              sx={{ p: 1.5, borderRadius: '8px', minWidth: 0, overflowWrap: 'anywhere' }}
             >
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.5 }}>
                 <TrendingDown size={16} color={isDark ? '#F87171' : '#B91C1C'} />
@@ -412,7 +398,7 @@ export function SmartCalendarView({
                 variant="subtitle1"
                 sx={{
                   fontWeight: 600,
-                  color: isDark ? '#F87171' : '#B91C1C',
+                  color: 'var(--money-card-ink)',
                   fontSize: { xs: '1rem', sm: '1.18rem' },
                   fontVariantNumeric: 'tabular-nums'
                 }}
@@ -422,28 +408,13 @@ export function SmartCalendarView({
             </Box>
 
             {/* Net Cashflow */}
-            <Box
-              sx={{
-                p: 1.5,
-                borderRadius: '8px',
-                bgcolor: isDark
-                  ? calendarSummary.netCashflow >= 0
-                    ? 'rgba(52, 211, 153, 0.08)'
-                    : 'rgba(239, 68, 68, 0.08)'
-                  : calendarSummary.netCashflow >= 0
-                  ? 'rgba(22, 163, 74, 0.06)'
-                  : 'rgba(229, 72, 77, 0.06)',
-                border: '1px solid',
-                borderColor:
-                  calendarSummary.netCashflow >= 0
-                    ? isDark ? 'rgba(52, 211, 153, 0.3)' : 'rgba(22, 163, 74, 0.25)'
-                    : isDark ? 'rgba(248, 113, 113, 0.3)' : 'rgba(229, 72, 77, 0.25)'
-              }}
+            <Box className="money-surface" data-money-tone={calendarSummary.netCashflow >= 0 ? 'cashflow' : 'expense'}
+              sx={{ p: 1.5, borderRadius: '8px', minWidth: 0, overflowWrap: 'anywhere' }}
             >
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.5 }}>
                 <Scale
                   size={16}
-                  color={calendarSummary.netCashflow >= 0 ? (isDark ? '#34D399' : 'var(--accent-income)') : (isDark ? '#F87171' : 'var(--accent-expense)')}
+                  color="var(--money-card-ink)"
                 />
                 <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                   Chênh lệch thu chi
@@ -453,7 +424,7 @@ export function SmartCalendarView({
                 variant="subtitle1"
                 sx={{
                   fontWeight: 600,
-                  color: calendarSummary.netCashflow >= 0 ? (isDark ? '#34D399' : 'var(--accent-income)') : (isDark ? '#F87171' : 'var(--accent-expense)'),
+                  color: 'var(--money-card-ink)',
                   fontSize: { xs: '1rem', sm: '1.18rem' },
                   fontVariantNumeric: 'tabular-nums'
                 }}

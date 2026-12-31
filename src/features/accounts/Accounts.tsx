@@ -1,3 +1,4 @@
+import { MoneyComparison } from '../../components/common/MoneyComparison';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import React, { useState } from 'react';
 import { PrivateAmount } from '../../components/common/PrivateAmount';
@@ -472,42 +473,44 @@ export default function Accounts() {
                   >
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', mb: 0.5 }}>
                       <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
-                        Dư nợ hiện tại:
+                        Dư nợ / Hạn mức
                       </Typography>
                       <Typography
                         variant="h6"
                         sx={{
                           fontWeight: 600,
-                          color: isDark ? '#F87171' : '#B91C1C',
+                          color: 'var(--money-expense-accent)',
                           fontVariantNumeric: 'tabular-nums'
                         }}
                       >
-                        {<PrivateAmount>{money(Math.abs(Math.min(0, currentBal)))}</PrivateAmount>}
+                        <MoneyComparison actual={<PrivateAmount>{money(Math.abs(Math.min(0, currentBal)))}</PrivateAmount>} reference={<PrivateAmount>{money(a.creditLimit || 0)}</PrivateAmount>} color="var(--money-expense-accent)" />
                       </Typography>
                     </Box>
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: 'text.secondary', mb: 0.75 }}>
                       <span>Khả dụng: <strong>{<PrivateAmount>{money(Math.max(0, (a.creditLimit || 0) + currentBal))}</PrivateAmount>}</strong></span>
-                      <span>Hạn mức: {<PrivateAmount>{money(a.creditLimit || 0)}</PrivateAmount>}</span>
+
                     </Box>
                     {(() => {
                       const used = Math.abs(Math.min(0, currentBal));
                       const limit = a.creditLimit || 1;
                       const pct = Math.min(100, Math.round((used / limit) * 100));
+                      const usageColor = pct > 70 ? 'var(--money-expense-accent)' : pct > 40 ? 'var(--money-budget-accent)' : 'var(--money-assets-accent)';
                       return (
                         <Box sx={{ mt: 0.5 }}>
                           <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, mb: 0.25 }}>
-                            <span style={{ color: 'text.secondary' }}>Tỷ lệ sử dụng tín dụng:</span>
-                            <strong style={{ color: pct > 70 ? (isDark ? '#F87171' : '#DC2626') : pct > 40 ? '#f59e0b' : (isDark ? '#34D399' : 'var(--accent-income)') }}>{pct}%</strong>
+                            <span style={{ color: 'var(--text-secondary)' }}>Tỷ lệ sử dụng tín dụng:</span>
+                            <strong style={{ color: usageColor }}>{pct}%</strong>
                           </Box>
                           <LinearProgress
                             variant="determinate"
                             value={pct}
+                            aria-label={`Tỷ lệ sử dụng tín dụng ${a.name}`}
                             sx={{
                               height: 6,
                               borderRadius: '6px',
-                              bgcolor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'action.hover',
+                              bgcolor: 'var(--progress-track)',
                               '& .MuiLinearProgress-bar': {
-                                bgcolor: pct > 70 ? '#ef4444' : pct > 40 ? '#f59e0b' : '#10b981',
+                                bgcolor: usageColor,
                                 borderRadius: '4px'
                               }
                             }}
@@ -529,13 +532,9 @@ export default function Accounts() {
                       mb: 2,
                       p: 1.5,
                       borderRadius: '8px',
-                      bgcolor: isDark
-                        ? currentBal >= 0 ? 'rgba(16, 185, 129, 0.08)' : 'rgba(239, 68, 68, 0.08)'
-                        : currentBal >= 0 ? 'rgba(16, 185, 129, 0.05)' : 'rgba(239, 68, 68, 0.05)',
+                      bgcolor: currentBal < 0 ? 'var(--money-expense-bg)' : 'var(--bg-surface)',
                       border: '1px solid',
-                      borderColor: isDark
-                        ? currentBal >= 0 ? 'rgba(52, 211, 153, 0.25)' : 'rgba(248, 113, 113, 0.25)'
-                        : currentBal >= 0 ? 'rgba(16, 185, 129, 0.2)' : 'rgba(239, 68, 68, 0.2)',
+                      borderColor: currentBal < 0 ? 'var(--money-expense-border)' : 'var(--account-border, var(--border-subtle))',
                       display: 'flex',
                       flexDirection: 'column',
                       gap: 0.25
@@ -548,7 +547,7 @@ export default function Accounts() {
                       variant="h5"
                       sx={{
                         fontWeight: 600,
-                        color: currentBal >= 0 ? (isDark ? '#34D399' : 'var(--accent-income)') : (isDark ? '#F87171' : '#B91C1C'),
+                        color: currentBal < 0 ? 'var(--money-expense-accent)' : 'var(--account-border, var(--money-assets-accent))',
                         fontVariantNumeric: 'tabular-nums',
                         letterSpacing: '-0.02em',
                         fontSize: { xs: '1.25rem', sm: '1.45rem' }

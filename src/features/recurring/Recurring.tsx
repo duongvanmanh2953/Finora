@@ -211,7 +211,8 @@ export default function Recurring() {
           .map(r => (
             <Card
               variant="outlined"
-              className="card tile"
+              className="card tile money-surface"
+              data-money-tone={r.type}
               key={r.id}
               sx={{ borderRadius: '6px', p: 2.5 }}
             >
@@ -255,7 +256,7 @@ export default function Recurring() {
                 variant="h5"
                 sx={{
                   fontWeight: 600,
-                  color: r.type === 'income' ? '#059669' : '#ef4444',
+                  color: 'var(--money-card-ink)',
                   mb: 1
                 }}
               >

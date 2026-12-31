@@ -1,3 +1,4 @@
+import { MoneyComparison } from '../../components/common/MoneyComparison';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { MoneyMetrics } from '../../components/common/MoneyMetrics';
 import { ResponsiveFilterPanel } from '../../components/ui/ResponsiveFilterPanel';
@@ -662,7 +663,7 @@ function IncomeContractsView() {
 
                 <MoneyMetrics compact className="contract-money-metrics" items={[
                   { label: 'Tổng giá trị', value: progress.totalValue, tone: 'assets' },
-                  { label: 'Đã nhận', value: progress.receivedAmount, tone: 'income', detail: `${progress.progressPercent}% giá trị hợp đồng` },
+                  { label: 'Đã nhận', value: progress.receivedAmount, tone: 'income', progress: progress.progressPercent, progressLabel: 'Tỷ lệ đã nhận' },
                   { label: 'Còn phải thu', value: progress.receivableAmount, tone: 'budget' }
                 ]} />
 
@@ -900,7 +901,7 @@ function IncomeContractsView() {
                   color: isMilestonesBalanced ? '#10b981' : '#f59e0b'
                 }}
               >
-                Tổng các đợt: {<PrivateAmount>{formatCurrencyAmount(draftMilestonesSum, contractCurrency)}</PrivateAmount>} / {<PrivateAmount>{formatCurrencyAmount(targetDraftTotal, contractCurrency)}</PrivateAmount>}
+                Tổng các đợt: <MoneyComparison actual={<PrivateAmount>{formatCurrencyAmount(draftMilestonesSum, contractCurrency)}</PrivateAmount>} reference={<PrivateAmount>{formatCurrencyAmount(targetDraftTotal, contractCurrency)}</PrivateAmount>} color={isMilestonesBalanced ? 'var(--money-income-accent)' : 'var(--money-budget-accent)'} />
                 {!isMilestonesBalanced && <> (Chênh lệch: <PrivateAmount>{formatCurrencyAmount(Math.abs(draftMilestonesSum - targetDraftTotal), contractCurrency)}</PrivateAmount>)</>}
               </Typography>
             </Box>

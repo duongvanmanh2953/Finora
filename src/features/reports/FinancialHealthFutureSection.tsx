@@ -1,3 +1,4 @@
+import { MoneyComparison } from '../../components/common/MoneyComparison';
 import { ResponsiveFilterPanel } from '../../components/ui/ResponsiveFilterPanel';
 import { useMemo, useState } from 'react';
 import { PrivateAmount } from '../../components/common/PrivateAmount';
@@ -553,7 +554,7 @@ export function FinancialHealthFutureSection() {
                       {g.name}
                     </Typography>
                     <Typography variant="caption" sx={{ fontWeight: 600, color: 'var(--accent-income)' }}>
-                      {<PrivateAmount>{money(goalSaved(g))}</PrivateAmount>} / {<PrivateAmount>{money(g.target)}</PrivateAmount>} (100%)
+                      <MoneyComparison actual={<PrivateAmount>{money(goalSaved(g))}</PrivateAmount>} reference={<PrivateAmount>{money(g.target)}</PrivateAmount>} color="var(--money-savings-accent)" /> (100%)
                     </Typography>
                   </Box>
                 ))}
@@ -594,18 +595,19 @@ export function FinancialHealthFutureSection() {
                         <Typography variant="caption" sx={{ fontWeight: 600 }}>
                           {g.name}
                         </Typography>
-                        <Typography variant="caption" sx={{ fontWeight: 600, color: 'var(--finance-cash)' }}>
-                          {pct}% ({<PrivateAmount>{money(saved)}</PrivateAmount>})
+                        <Typography variant="caption" sx={{ fontWeight: 600, color: 'var(--money-savings-accent)' }}>
+                          <MoneyComparison actual={<PrivateAmount>{money(saved)}</PrivateAmount>} reference={<PrivateAmount>{money(g.target)}</PrivateAmount>} color="var(--money-savings-accent)" /> ({pct}%)
                         </Typography>
                       </Box>
                       <LinearProgress
                         variant="determinate"
                         value={pct}
+                        aria-label={`Tiến độ mục tiêu ${g.name}`}
                         sx={{
                           height: 6,
                           borderRadius: 3,
-                          bgcolor: 'var(--finance-cash-surface)',
-                          '& .MuiLinearProgress-bar': { bgcolor: 'var(--finance-cash)', borderRadius: 3 }
+                          bgcolor: 'var(--progress-track)',
+                          '& .MuiLinearProgress-bar': { bgcolor: 'var(--money-savings-accent)', borderRadius: 3 }
                         }}
                       />
                     </Box>

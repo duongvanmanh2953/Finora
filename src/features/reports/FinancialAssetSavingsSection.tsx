@@ -413,19 +413,20 @@ export function FinancialAssetSavingsSection({
                       <span>Thiết yếu</span>
                       <Chip label="≤ 50%" size="small" sx={{ height: 18, fontSize: 10, fontWeight: 600 }} />
                     </Typography>
-                    <Typography variant="body2" sx={{ fontWeight: 600, color: rule503020.needsPct > 55 ? '#EF4444' : 'text.primary' }}>
+                    <Typography variant="body2" sx={{ fontWeight: 600, color: rule503020.needsPct > 55 ? 'var(--money-expense-accent)' : 'var(--money-assets-accent)' }}>
                       {<PrivateAmount>{money(rule503020.needsSpent)}</PrivateAmount>} ({rule503020.needsPct}%)
                     </Typography>
                   </Box>
                   <LinearProgress
                     variant="determinate"
-                    value={Math.min(100, rule503020.needsPct)}
+                    value={Math.max(0, Math.min(100, rule503020.needsPct))}
+                    aria-label="Tỷ lệ chi thiết yếu"
                     sx={{
                       height: 8,
                       borderRadius: 4,
-                      bgcolor: 'action.hover',
+                      bgcolor: 'var(--progress-track)',
                       '& .MuiLinearProgress-bar': {
-                        bgcolor: rule503020.needsPct > 55 ? 'var(--finance-expense)' : 'var(--finance-cash)',
+                        bgcolor: rule503020.needsPct > 55 ? 'var(--money-expense-accent)' : 'var(--money-assets-accent)',
                         borderRadius: 4
                       }
                     }}
@@ -442,19 +443,20 @@ export function FinancialAssetSavingsSection({
                       <span>Chi linh hoạt</span>
                       <Chip label="≤ 30%" size="small" sx={{ height: 18, fontSize: 10, fontWeight: 600 }} />
                     </Typography>
-                    <Typography variant="body2" sx={{ fontWeight: 600, color: rule503020.wantsPct > 35 ? '#EF4444' : 'text.primary' }}>
+                    <Typography variant="body2" sx={{ fontWeight: 600, color: rule503020.wantsPct > 35 ? 'var(--money-expense-accent)' : 'var(--money-budget-accent)' }}>
                       {<PrivateAmount>{money(rule503020.wantsSpent)}</PrivateAmount>} ({rule503020.wantsPct}%)
                     </Typography>
                   </Box>
                   <LinearProgress
                     variant="determinate"
-                    value={Math.min(100, rule503020.wantsPct)}
+                    value={Math.max(0, Math.min(100, rule503020.wantsPct))}
+                    aria-label="Tỷ lệ chi linh hoạt"
                     sx={{
                       height: 8,
                       borderRadius: 4,
-                      bgcolor: 'action.hover',
+                      bgcolor: 'var(--progress-track)',
                       '& .MuiLinearProgress-bar': {
-                        bgcolor: rule503020.wantsPct > 35 ? '#EF4444' : '#F59E0B',
+                        bgcolor: rule503020.wantsPct > 35 ? 'var(--money-expense-accent)' : 'var(--money-budget-accent)',
                         borderRadius: 4
                       }
                     }}
@@ -471,19 +473,20 @@ export function FinancialAssetSavingsSection({
                       <span>Tiết kiệm & tích sản</span>
                       <Chip label="≥ 20%" size="small" sx={{ height: 18, fontSize: 10, fontWeight: 600 }} />
                     </Typography>
-                    <Typography variant="body2" sx={{ fontWeight: 600, color: 'var(--accent-income)' }}>
+                    <Typography variant="body2" sx={{ fontWeight: 600, color: 'var(--money-savings-accent)' }}>
                       {<PrivateAmount>{money(rule503020.savingsAmount)}</PrivateAmount>} ({rule503020.actualSavingsPct}%)
                     </Typography>
                   </Box>
                   <LinearProgress
                     variant="determinate"
-                    value={Math.min(100, rule503020.actualSavingsPct)}
+                    value={Math.max(0, Math.min(100, rule503020.actualSavingsPct))}
+                    aria-label="Tỷ lệ tiết kiệm và tích sản"
                     sx={{
                       height: 8,
                       borderRadius: 4,
-                      bgcolor: 'action.hover',
+                      bgcolor: 'var(--progress-track)',
                       '& .MuiLinearProgress-bar': {
-                        bgcolor: 'var(--accent-income-fill)',
+                        bgcolor: 'var(--money-savings-accent)',
                         borderRadius: 4
                       }
                     }}

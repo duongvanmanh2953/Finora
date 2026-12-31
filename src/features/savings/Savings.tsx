@@ -1,3 +1,4 @@
+import { MoneyComparison } from '../../components/common/MoneyComparison';
 import React, { useMemo, useState } from 'react';
 import { InfoButton } from '../../components/common/InfoButton';
 import { PrivateAmount } from '../../components/common/PrivateAmount';
@@ -720,11 +721,8 @@ export default function Savings() {
                       Tài khoản: {data.accounts.find(a => a.id === g.accountId)?.name}
                     </Typography>
 
-                    <Typography variant="h5" component="div" className="money-progress-amount" sx={{ fontWeight: 700, mb: 1, color: savingsProgressColor }}>
-                      <span><PrivateAmount>{money(saved)}</PrivateAmount></span>
-                      <Typography component="span" variant="caption" sx={{ color: 'text.secondary', fontSize: 12 }}>
-                        {'/ '}<PrivateAmount>{money(g.target)}</PrivateAmount>
-                      </Typography>
+                    <Typography variant="h5" component="div" sx={{ mb: 1 }}>
+                      <MoneyComparison actual={<PrivateAmount>{money(saved)}</PrivateAmount>} reference={<PrivateAmount>{money(g.target)}</PrivateAmount>} color={savingsProgressColor} />
                     </Typography>
 
                     <Progress value={(saved / g.target) * 100} color={savingsProgressColor} label={`Tiến độ mục tiêu ${g.name}`} />

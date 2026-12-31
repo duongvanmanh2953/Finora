@@ -1,3 +1,4 @@
+import { MoneyComparison } from '../../components/common/MoneyComparison';
 import { useEffect, useMemo, useState } from 'react';
 import type { ChangeEvent, ReactNode } from 'react';
 import {
@@ -238,7 +239,7 @@ function RetirementSimulatorPanel() {
       {validAges ? <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(4, 1fr)' }, gap: 1.25, mt: 1.5 }}>
         <Metric label="Tài sản trung vị lúc nghỉ hưu" value={`${money(result.retirementMedian)}`} />
         <Metric label="Tỷ lệ kịch bản còn tiền đến mốc tuổi" value={`${result.successPct}%`} />
-        <Metric label="Tài sản cuối kỳ · P10 / trung vị" value={`${money(result.finalP10)} / ${money(result.finalMedian)}`} />
+        <Metric label="Tài sản cuối kỳ · P10 / trung vị" value={<MoneyComparison actual={money(result.finalP10)} reference={money(result.finalMedian)} color="var(--money-assets-accent)" />} />
         <Metric label="Tài sản cuối kỳ · P90" value={`${money(result.finalP90)}`} />
       </Box> : <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>Nhập lại độ tuổi để xem kết quả mô phỏng.</Typography>}
     </Card>
@@ -285,11 +286,11 @@ function HouseholdScenarioPanel() {
         <MuiCurrencyInput label="Chi phí phát sinh (₫)" value={emergency} onChange={setEmergency} showCalculator={false} conceal={!balanceVisible} />
       </Box>
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(4, 1fr)' }, gap: 1.25, mt: 1 }}>
-        <Metric label="Thu nhập chung / tháng" value={`${money(household.income)}`} />
-        <Metric label="Chi phí chung / tháng" value={`${money(household.expense)}`} />
-        <Metric label="Tiền dự phòng chung" value={`${money(household.liquid)}`} />
+        <Metric tone="income" label="Thu nhập chung / tháng" value={`${money(household.income)}`} />
+        <Metric tone="expense" label="Chi phí chung / tháng" value={`${money(household.expense)}`} />
+        <Metric tone="savings" label="Tiền dự phòng chung" value={`${money(household.liquid)}`} />
         <Metric label="Runway sau cú sốc" value={Number.isFinite(runway) ? `${runway.toFixed(1)} tháng` : 'Chưa thâm hụt'} />
-        <Metric label="Dòng tiền sau mục tiêu chung" value={`${afterGoals >= 0 ? '+' : '-'}${money(Math.abs(afterGoals))}`} />
+        <Metric tone={afterGoals >= 0 ? 'cashflow' : 'expense'} label="Dòng tiền sau mục tiêu chung" value={`${afterGoals >= 0 ? '+' : '-'}${money(Math.abs(afterGoals))}`} />
       </Box>
       {afterGoals < 0 && household.sharedGoalMonthly > 0 && <Alert severity="warning" sx={{ mt: 1 }}>Nếu giữ nguyên mức góp cho mục tiêu chung, kịch bản này tạo thiếu hụt khoảng {balanceVisible ? `${money(Math.abs(afterGoals))}` : '••••••'} mỗi tháng.</Alert>}
       {household.members.length > 0 && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.25 }}>Thành viên khai báo: {household.members.join(', ')}</Typography>}
@@ -342,12 +343,12 @@ function NumberField({ label, value, onChange, conceal = false }: { label: strin
   return <TextField label={label} type={conceal ? 'password' : 'number'} size="small" value={value} onChange={onChange} slotProps={{ htmlInput: { min: 0 } }} />;
 }
 
-function Metric({ label, value }: { label: string; value: string }) {
+function Metric({ label, value, tone = 'assets' }: { label: string; value: React.ReactNode; tone?: 'assets' | 'income' | 'expense' | 'cashflow' | 'savings' }) {
   const balanceVisible = useFinance(state => state.balanceVisible);
   return (
-    <Box sx={{ p: 1.25, borderRadius: '4px', border: '1px solid', borderColor: 'divider', bgcolor: 'transparent', minWidth: 0 }}>
+    <Box className="money-surface" data-money-tone={tone} sx={{ p: 1.25, borderRadius: '4px', minWidth: 0 }}>
       <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{label}</Typography>
-      <Typography variant="body2" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{balanceVisible ? value : '••••••'}</Typography>
+      <Typography variant="body2" sx={{ fontWeight: 600, color: 'var(--money-card-ink)', overflowWrap: 'anywhere' }}>{balanceVisible ? value : '••••••'}</Typography>
     </Box>
   );
 }

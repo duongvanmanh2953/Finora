@@ -1,3 +1,4 @@
+import { MoneyComparison } from '../../components/common/MoneyComparison';
 import { ResponsiveFilterPanel } from '../../components/ui/ResponsiveFilterPanel';
 import React, { useState } from 'react';
 import { PrivateAmount } from '../../components/common/PrivateAmount';
@@ -366,7 +367,8 @@ export default function Budgets() {
                     return (
                       <Card
                         variant="outlined"
-                        className="card tile"
+                        className="card tile money-surface"
+                        data-money-tone={pct >= 100 ? 'expense' : 'budget'}
                         key={b.id}
                         sx={{
                           borderRadius: '6px',
@@ -398,11 +400,8 @@ export default function Budgets() {
                           · Tháng {b.month}
                         </Typography>
 
-                        <Typography variant="h5" component="div" className="money-progress-amount" sx={{ fontWeight: 700, mb: 1, color: usageColor }}>
-                          <span><PrivateAmount>{money(n)}</PrivateAmount></span>
-                          <Typography component="span" variant="caption" sx={{ color: 'text.secondary', fontSize: 12 }}>
-                            {'/ '}<PrivateAmount>{money(b.limit)}</PrivateAmount>
-                          </Typography>
+                        <Typography variant="h5" component="div" sx={{ mb: 1 }}>
+                          <MoneyComparison actual={<PrivateAmount>{money(n)}</PrivateAmount>} reference={<PrivateAmount>{money(b.limit)}</PrivateAmount>} color={usageColor} />
                         </Typography>
 
                         <Progress

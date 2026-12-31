@@ -363,7 +363,7 @@ interface MuiSelectOption {
   label: string;
   icon?: React.ReactNode;
   color?: string;
-  subtitle?: string;
+  subtitle?: React.ReactNode;
 }
 
 interface MuiSelectProps extends Omit<SelectProps, 'onChange'> {

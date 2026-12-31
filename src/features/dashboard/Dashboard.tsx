@@ -1,3 +1,4 @@
+import { MoneyComparison } from '../../components/common/MoneyComparison';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { InteractiveDonut } from '../../components/charts/InteractiveDonut';
 import ReactECharts from 'echarts-for-react';
@@ -1161,8 +1162,8 @@ export default function Dashboard() {
                   Ngân sách tháng này
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11.5 }}>
-                  Đã chi <Box component="strong" sx={{ color: budgetUsagePct >= 100 ? 'var(--money-expense-accent)' : 'var(--money-budget-accent)' }}>{mask(money(totalBudgetSpent))}</Box>
-                  {' / '}{mask(money(totalBudgetLimit))}
+                  Đã chi <MoneyComparison actual={mask(money(totalBudgetSpent))} reference={mask(money(totalBudgetLimit))}
+                    color={budgetUsagePct >= 100 ? 'var(--money-expense-accent)' : 'var(--money-budget-accent)'} />
                 </Typography>
               </Box>
               <Link to="/budgets" style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 12, fontWeight: 600, color: 'var(--brand-primary)', textDecoration: 'none' }}>
@@ -1209,12 +1210,11 @@ export default function Dashboard() {
                 {activeBudgets.slice(0, 3).map(b => {
                   const spent = budgetSpent(b, data.transactions);
                   const pct = Math.round((spent / b.limit) * 100);
-                  const isExceeded = pct >= 100;
-                  const isWarning = pct >= 80;
+                  const usageColor = pct >= 100 ? 'var(--money-expense-accent)' : 'var(--money-budget-accent)';
 
                   return (
                     <Box key={b.id}>
-                      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.25 }}>
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.25, flexWrap: 'wrap', gap: 0.5 }}>
                         <Typography variant="body2" sx={{ fontWeight: 600, fontSize: 12.5 }}>
                           {b.name}
                         </Typography>
@@ -1222,10 +1222,10 @@ export default function Dashboard() {
                           variant="caption"
                           sx={{
                             fontWeight: 600,
-                            color: isExceeded ? 'var(--accent-expense)' : isWarning ? 'var(--accent-warning)' : 'text.secondary'
+                            color: usageColor
                           }}
                         >
-                          {mask(shortMoney(spent))} / {mask(shortMoney(b.limit))} ({pct}%)
+                          <MoneyComparison actual={mask(shortMoney(spent))} reference={mask(shortMoney(b.limit))} color={usageColor} /> ({pct}%)
                         </Typography>
                       </Box>
                       <LinearProgress
@@ -1237,7 +1237,7 @@ export default function Dashboard() {
                           borderRadius: '6px',
                           bgcolor: 'var(--progress-track)',
                           '& .MuiLinearProgress-bar': {
-                            bgcolor: isExceeded ? 'var(--money-expense-accent)' : isWarning ? 'var(--money-budget-accent)' : 'var(--money-cashflow-accent)',
+                            bgcolor: usageColor,
                             borderRadius: '4px'
                           }
                         }}
@@ -1328,7 +1328,7 @@ export default function Dashboard() {
 
                   return (
                     <Box key={g.id} sx={{ mb: 1 }}>
-                      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.25 }}>
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.25, flexWrap: 'wrap', gap: 0.5 }}>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
                           <FundLogoBadge name={g.name} kind={g.icon} size="small" />
                           <Typography variant="body2" sx={{ fontWeight: 600, fontSize: 12 }}>
@@ -1336,7 +1336,7 @@ export default function Dashboard() {
                           </Typography>
                         </Box>
                         <Typography variant="caption" sx={{ fontWeight: 600, color: 'var(--money-savings-accent)' }}>
-                          {mask(money(saved))} ({formatPercent(pct)})
+                          <MoneyComparison actual={mask(money(saved))} reference={mask(money(g.target))} color="var(--money-savings-accent)" /> ({formatPercent(pct)})
                         </Typography>
                       </Box>
                       <LinearProgress

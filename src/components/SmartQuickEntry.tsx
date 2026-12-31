@@ -1,3 +1,4 @@
+import { MoneyComparison } from './common/MoneyComparison';
 import { useState, useMemo, useRef, useEffect, forwardRef } from 'react';
 import { PrivateAmount } from './common/PrivateAmount';
 import type { FormEvent } from 'react';
@@ -2395,10 +2396,10 @@ export function SmartQuickEntryModal({
                 }}
               >
                 {[
-                  { type: 'expense' as const, label: 'Chi tiêu', detail: 'Khoản tiền đi ra', color: isDark ? '#FF9CA3' : '#A51F32', activeBg: isDark ? '#71313A' : '#A51F32', bg: isDark ? 'rgba(220, 58, 66, 0.19)' : '#F7DEDE', icon: <ArrowUpRight size={19} strokeWidth={1.75} /> },
-                  { type: 'income' as const, label: 'Thu nhập', detail: 'Khoản tiền đi vào', color: isDark ? '#8FE5A8' : '#126B3A', activeBg: isDark ? '#28583B' : '#126B3A', bg: isDark ? 'rgba(33, 150, 83, 0.2)' : '#DDEFE1', icon: <ArrowDownLeft size={19} strokeWidth={1.75} /> },
-                  { type: 'saving' as const, label: 'Tiết kiệm', detail: 'Góp vào mục tiêu', color: isDark ? '#D0B2FF' : '#62418D', activeBg: isDark ? '#51406A' : '#62418D', bg: isDark ? 'rgba(133, 91, 187, 0.2)' : '#ECE3F5', icon: <SavingsRounded sx={{ fontSize: 19 }} /> },
-                  { type: 'invest' as const, label: 'Đầu tư', detail: 'Ghi nhận tài sản', color: isDark ? '#F0D36D' : '#795B12', activeBg: isDark ? '#675120' : '#795B12', bg: isDark ? 'rgba(186, 145, 37, 0.2)' : '#F3E9C8', icon: <ShowChartRounded sx={{ fontSize: 19 }} /> }
+                  { type: 'expense' as const, label: 'Chi tiêu', detail: 'Khoản tiền đi ra', color: 'var(--money-expense-accent)', bg: 'var(--money-expense-bg)', border: 'var(--money-expense-border)', icon: <ArrowUpRight size={19} strokeWidth={1.75} /> },
+                  { type: 'income' as const, label: 'Thu nhập', detail: 'Khoản tiền đi vào', color: 'var(--money-income-accent)', bg: 'var(--money-income-bg)', border: 'var(--money-income-border)', icon: <ArrowDownLeft size={19} strokeWidth={1.75} /> },
+                  { type: 'saving' as const, label: 'Tiết kiệm', detail: 'Góp vào mục tiêu', color: 'var(--money-savings-accent)', bg: 'var(--money-savings-bg)', border: 'var(--money-savings-border)', icon: <SavingsRounded sx={{ fontSize: 19 }} /> },
+                  { type: 'invest' as const, label: 'Đầu tư', detail: 'Ghi nhận tài sản', color: 'var(--money-assets-accent)', bg: 'var(--money-assets-bg)', border: 'var(--money-assets-border)', icon: <ShowChartRounded sx={{ fontSize: 19 }} /> }
                 ].map(tab => {
                   const isSelected = entryType === tab.type;
                   return (
@@ -2433,9 +2434,9 @@ export function SmartQuickEntryModal({
                         whiteSpace: 'normal',
                         textTransform: 'none',
                         color: 'text.primary',
-                        bgcolor: isSelected ? (isDark ? '#343D39' : '#E4E9E1') : (isDark ? '#252A2C' : '#FFFFFF'),
+                        bgcolor: isSelected ? tab.bg : 'var(--bg-surface)',
                         borderRadius: '8px',
-                        border: isSelected ? `1px solid ${isDark ? '#596760' : '#B8C4B7'}` : '1px solid var(--border-subtle)',
+                        border: isSelected ? `1px solid ${tab.border}` : '1px solid var(--border-subtle)',
                         boxShadow: 'none',
                         transition: 'color 140ms ease, background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease',
                         '& .MuiButton-startIcon': {
@@ -2445,7 +2446,7 @@ export function SmartQuickEntryModal({
                           flexShrink: 0
                         },
                         '&:hover': {
-                          bgcolor: isSelected ? (isDark ? '#343D39' : '#E4E9E1') : tab.bg,
+                          bgcolor: tab.bg,
                           color: 'text.primary'
                         }
                       }}
@@ -3104,7 +3105,7 @@ export function SmartQuickEntryModal({
                           return {
                             value: g.id,
                             label: `${g.name} (${pct}%)`,
-                            subtitle: balanceVisible ? `${money(saved)} / ${money(g.target)}` : '•••••• / ••••••'
+                            subtitle: <MoneyComparison actual={balanceVisible ? money(saved) : '••••••'} reference={balanceVisible ? money(g.target) : '••••••'} color="var(--money-savings-accent)" />
                           };
                         })}
                       />

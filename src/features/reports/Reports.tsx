@@ -527,9 +527,12 @@ export default function Reports() {
           }}
         >
           {/* Card 1: Số dư đầu kỳ */}
-          <Box
+          <Box className="money-surface" data-money-tone="assets"
             sx={{
-              p: { xs: 0.75, sm: 1 },
+              p: 1.25,
+              borderRadius: '6px',
+              minWidth: 0,
+              overflowWrap: 'anywhere',
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'center'
@@ -538,15 +541,18 @@ export default function Reports() {
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 550, fontSize: { xs: 12, sm: 13 }, lineHeight: 1.25 }}>
               Số dư đầu kỳ · {formatVnDate(bounds.from)}
             </Typography>
-            <Typography variant="subtitle1" sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums', mt: 0.5, fontSize: { xs: '0.92rem', sm: 15 } }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 600, color: 'var(--money-card-ink)', fontVariantNumeric: 'tabular-nums', mt: 0.5, fontSize: { xs: '0.92rem', sm: 15 } }}>
               {<PrivateAmount>{money(startNetWorth)}</PrivateAmount>}
             </Typography>
           </Box>
 
           {/* Card 2: Dòng thu */}
-          <Box
+          <Box className="money-surface" data-money-tone="income"
             sx={{
-              p: { xs: 0.75, sm: 1 },
+              p: 1.25,
+              borderRadius: '6px',
+              minWidth: 0,
+              overflowWrap: 'anywhere',
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'center'
@@ -561,9 +567,12 @@ export default function Reports() {
           </Box>
 
           {/* Card 3: Dòng chi */}
-          <Box
+          <Box className="money-surface" data-money-tone="expense"
             sx={{
-              p: { xs: 0.75, sm: 1 },
+              p: 1.25,
+              borderRadius: '6px',
+              minWidth: 0,
+              overflowWrap: 'anywhere',
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'center'
@@ -578,9 +587,12 @@ export default function Reports() {
           </Box>
 
           {/* Card 4: Số dư cuối kỳ */}
-          <Box
+          <Box className="money-surface" data-money-tone="assets"
             sx={{
-              p: { xs: 0.75, sm: 1 },
+              p: 1.25,
+              borderRadius: '6px',
+              minWidth: 0,
+              overflowWrap: 'anywhere',
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'center'
@@ -590,7 +602,7 @@ export default function Reports() {
               Số dư cuối kỳ · {formatVnDate(bounds.to)}
             </Typography>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 0.5, mt: 0.5, flexWrap: 'wrap' }}>
-              <Typography variant="subtitle1" sx={{ fontWeight: 600, color: 'text.primary', fontVariantNumeric: 'tabular-nums', fontSize: { xs: '0.92rem', sm: 15 } }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 600, color: 'var(--money-card-ink)', fontVariantNumeric: 'tabular-nums', fontSize: { xs: '0.92rem', sm: 15 } }}>
                 {<PrivateAmount>{money(endNetWorth)}</PrivateAmount>}
               </Typography>
               <Chip

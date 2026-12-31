@@ -375,7 +375,7 @@ export function UnifiedPortfolioDashboard({
                       variant="subtitle2"
                       sx={{
                         fontWeight: 600,
-                        color: 'text.primary',
+                        color: 'var(--metric-accent)',
                         fontVariantNumeric: 'tabular-nums',
                         fontSize: '0.92rem'
                       }}

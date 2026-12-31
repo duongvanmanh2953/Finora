@@ -2393,8 +2393,8 @@ table th {
 }
 
 /* Light surfaces use their fill and soft lift for separation; outlines are reserved for selection. */
-.light .main .MuiPaper-root:not([data-overview-tone]):not([data-health-tone="true"]):not([data-active="true"]):not([aria-selected="true"]):not(.Mui-selected),
-.light .main .MuiCard-root:not([data-active="true"]):not([aria-selected="true"]):not(.Mui-selected) {
+.light .main .MuiPaper-root:not([data-overview-tone]):not([data-health-tone="true"]):not([data-active="true"]):not([aria-selected="true"]):not(.Mui-selected):where(:not(.money-surface)),
+.light .main .MuiCard-root:not([data-active="true"]):not([aria-selected="true"]):not(.Mui-selected):where(:not(.money-surface)) {
   border: 0 !important;
 }
 
@@ -3425,7 +3425,8 @@ body .MuiMenu-paper.MuiMenu-paper { border-radius: 8px !important; }
 .compact-filter-summary .filter-summary-reset { grid-column: 1 / -1; justify-self: start; padding-inline: 0; min-height: 36px; font-size: 12px; }
 /* Shared palette also covers legacy financial summaries. */
 :is(.light, .dark) .main .card.stat[class*="finance-tone-"] { background: var(--metric-bg) !important; color: var(--metric-text); border: 1px solid var(--metric-border) !important; border-radius: 12px !important; }
-:is(.light, .dark) .main .card.stat[class*="finance-tone-"] :is(.stat-label, .stat-value, .stat-meta) { color: inherit; }
+:is(.light, .dark) .main .card.stat[class*="finance-tone-"] :is(.stat-label, .stat-meta) { color: inherit; }
+:is(.light, .dark) .main .card.stat[class*="finance-tone-"] .stat-value:not(.positive, .negative) { color: var(--metric-accent, var(--metric-text)); }
 
 :is(.light, .dark) .main .mobile-money-grid .MuiTypography-caption { font-size: 13px; }
 :is(.light, .dark) .main .transaction-money-grid .MuiTypography-subtitle1 { display: flex; align-items: baseline; gap: 2px; }
@@ -3462,13 +3463,13 @@ body .smart-quick-entry-dialog .MuiOutlinedInput-notchedOutline { border-radius:
 /* Small monetary text needs the full 4.5:1 contrast ratio on white surfaces. */
 .light { --finance-yellow: #785912; --finance-orange: #9A4D17; }
 
-.finance-tone-cash { --metric-bg: var(--money-assets-bg); --metric-text: var(--money-assets-text); --metric-border: var(--money-assets-border); }
-.finance-tone-income { --metric-bg: var(--money-income-bg); --metric-text: var(--money-income-text); --metric-border: var(--money-income-border); }
-.finance-tone-expense { --metric-bg: var(--money-expense-bg); --metric-text: var(--money-expense-text); --metric-border: var(--money-expense-border); }
-.finance-tone-green { --metric-bg: var(--money-cashflow-bg); --metric-text: var(--money-cashflow-text); --metric-border: var(--money-cashflow-border); }
-.finance-tone-purple { --metric-bg: var(--money-savings-bg); --metric-text: var(--money-savings-text); --metric-border: var(--money-savings-border); }
-.finance-tone-budget { --metric-bg: var(--money-budget-bg); --metric-text: var(--money-budget-text); --metric-border: var(--money-budget-border); }
-.finance-tone-orange { --metric-bg: var(--money-debt-bg); --metric-text: var(--money-debt-text); --metric-border: var(--money-debt-border); }
+.finance-tone-cash { --metric-bg: var(--money-assets-bg); --metric-accent: var(--money-assets-accent); --metric-text: var(--money-assets-text); --metric-border: var(--money-assets-border); }
+.finance-tone-income { --metric-bg: var(--money-income-bg); --metric-accent: var(--money-income-accent); --metric-text: var(--money-income-text); --metric-border: var(--money-income-border); }
+.finance-tone-expense { --metric-bg: var(--money-expense-bg); --metric-accent: var(--money-expense-accent); --metric-text: var(--money-expense-text); --metric-border: var(--money-expense-border); }
+.finance-tone-green { --metric-bg: var(--money-cashflow-bg); --metric-accent: var(--money-cashflow-accent); --metric-text: var(--money-cashflow-text); --metric-border: var(--money-cashflow-border); }
+.finance-tone-purple { --metric-bg: var(--money-savings-bg); --metric-accent: var(--money-savings-accent); --metric-text: var(--money-savings-text); --metric-border: var(--money-savings-border); }
+.finance-tone-budget { --metric-bg: var(--money-budget-bg); --metric-accent: var(--money-budget-accent); --metric-text: var(--money-budget-text); --metric-border: var(--money-budget-border); }
+.finance-tone-orange { --metric-bg: var(--money-debt-bg); --metric-accent: var(--money-debt-accent); --metric-text: var(--money-debt-text); --metric-border: var(--money-debt-border); }
 
 /* Recognizable navigation icons share the financial colour vocabulary. */
 .nav-icon { display: grid; place-items: center; width: 32px; height: 32px; flex-shrink: 0; border-radius: 8px; background: color-mix(in srgb, var(--metric-accent) 14%, var(--bg-surface)); color: var(--metric-accent); }
@@ -3683,6 +3684,11 @@ body .notification-popover .notification-tabs .MuiTab-root.Mui-selected {
 .navlink.active .nav-icon { background: var(--brand-primary); color: #fff; }
 .navlink:hover .nav-icon { color: var(--brand-primary); background: var(--brand-primary-tint); }
 .navlink.active:hover .nav-icon { color: #fff; background: var(--brand-primary); }
+.account-card[data-account-type="bank"] { --account-bg: color-mix(in srgb, var(--money-assets-bg) 72%, var(--bg-surface)); --account-border: var(--money-assets-accent); }
+.account-card[data-account-type="cash"] { --account-bg: color-mix(in srgb, var(--money-income-bg) 72%, var(--bg-surface)); --account-border: var(--money-income-accent); }
+.account-card[data-account-type="credit_card"] { --account-bg: color-mix(in srgb, var(--money-expense-bg) 72%, var(--bg-surface)); --account-border: var(--money-expense-accent); }
+.account-card[data-account-type="savings"] { --account-bg: color-mix(in srgb, var(--money-savings-bg) 72%, var(--bg-surface)); --account-border: var(--money-savings-accent); }
+.account-card[data-account-type="investment"], .account-card[data-account-type="ewallet"] { --account-bg: color-mix(in srgb, var(--money-cashflow-bg) 72%, var(--bg-surface)); --account-border: var(--money-cashflow-accent); }
 .mobile-bottom-item.active > svg { background: var(--brand-primary-tint); border-radius: 8px; outline: 6px solid var(--brand-primary-tint); }
 @media (min-width: 1600px) { .savings-goal-grid.tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 700px) {
@@ -3808,9 +3814,9 @@ body .notification-popover .notification-tabs .MuiTab-root.Mui-selected {
 }
 
 /* Light theme clarity pass: restore boundaries removed by older flat-surface rules. */
-.light .main .MuiPaper-root:not(.MuiAlert-root):not([data-overview-tone]):not([data-tone]):not([data-health-tone="true"]),
-.light .main .MuiCard-root:not([data-tone]):not([data-overview-tone]),
-.light .main .card:not(.stat) {
+.light .main .MuiPaper-root:not(.MuiAlert-root):not([data-overview-tone]):not([data-tone]):not([data-health-tone="true"]):where(:not(.money-surface)),
+.light .main .MuiCard-root:not([data-tone]):not([data-overview-tone]):where(:not(.money-surface)),
+.light .main .card:not(.stat):where(:not(.money-surface)) {
   border: 1px solid var(--border-subtle) !important;
   box-shadow: 0 1px 2px rgba(25, 45, 36, 0.05), 0 5px 14px -10px rgba(25, 45, 36, 0.28) !important;
 }
@@ -3915,10 +3921,26 @@ body .notification-popover .notification-tabs .MuiTab-root.Mui-selected {
 }
 
 .money-progress-amount {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 2px 6px;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
+  white-space: normal;
 }
+
+.money-progress-reference { color: var(--text-secondary); }
+
+[data-money-tone="assets"] { --money-card-tone: var(--money-assets-bg); --money-card-ink: var(--money-assets-accent); --money-card-border: var(--money-assets-border); }
+[data-money-tone="income"] { --money-card-tone: var(--money-income-bg); --money-card-ink: var(--money-income-accent); --money-card-border: var(--money-income-border); }
+[data-money-tone="expense"] { --money-card-tone: var(--money-expense-bg); --money-card-ink: var(--money-expense-accent); --money-card-border: var(--money-expense-border); }
+[data-money-tone="cashflow"] { --money-card-tone: var(--money-cashflow-bg); --money-card-ink: var(--money-cashflow-accent); --money-card-border: var(--money-cashflow-border); }
+[data-money-tone="savings"] { --money-card-tone: var(--money-savings-bg); --money-card-ink: var(--money-savings-accent); --money-card-border: var(--money-savings-border); }
+[data-money-tone="budget"] { --money-card-tone: var(--money-budget-bg); --money-card-ink: var(--money-budget-accent); --money-card-border: var(--money-budget-border); }
+[data-money-tone="debt"] { --money-card-tone: var(--money-debt-bg); --money-card-ink: var(--money-debt-accent); --money-card-border: var(--money-debt-border); }
+
+:is(.light, .dark) .main .money-surface[data-money-tone] {
+  background: color-mix(in srgb, var(--money-card-tone) 68%, var(--bg-surface)) !important;
+  border: 1px solid var(--money-card-border) !important;
+  border-inline-start: 3px solid var(--money-card-ink) !important;
+}
+
+.MuiTypography-h5 .money-progress-reference,
+.MuiTypography-h6 .money-progress-reference { font-size: 0.8em; }

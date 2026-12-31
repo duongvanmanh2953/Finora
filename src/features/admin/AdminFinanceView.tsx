@@ -51,10 +51,10 @@ export function AdminFinanceView() {
   const currentMonth = overview.data?.history.at(-1);
   return (
     <Box sx={{ display: 'grid', gap: 2 }}>
-      <BaseCard>
+      <BaseCard sx={{ bgcolor: 'var(--money-income-bg)', borderColor: 'var(--money-income-border)' }}>
         <Typography variant="h6">Doanh thu tháng này</Typography>
         {overview.error ? <Alert severity="error">{overview.error}</Alert> : currentMonth ? (
-          <Typography>{<PrivateAmount>{money(currentMonth.revenue)}</PrivateAmount>} · {currentMonth.paidOrders} đơn có trạng thái đã thanh toán trong sổ hệ thống</Typography>
+          <Typography><strong style={{ color: 'var(--money-income-accent)' }}><PrivateAmount>{money(currentMonth.revenue)}</PrivateAmount></strong> · {currentMonth.paidOrders} đơn có trạng thái đã thanh toán trong sổ hệ thống</Typography>
         ) : <LinearProgress aria-label="Đang tải doanh thu" />}
       </BaseCard>
       <BaseCard>
@@ -79,7 +79,7 @@ export function AdminFinanceView() {
                 <TableRow key={cost.id}>
                   <TableCell>{cost.provider}</TableCell><TableCell>{categories[cost.category]}</TableCell>
                   <TableCell>{cycles[cost.billingCycle]}</TableCell><TableCell>{formatVnDate(cost.dueDate)}</TableCell>
-                  <TableCell align="right">{new Intl.NumberFormat('vi-VN', { style: 'currency', currency: cost.currency }).format(cost.amount)}</TableCell>
+                  <TableCell align="right" sx={{ color: 'var(--money-expense-accent)', fontWeight: 600 }}>{new Intl.NumberFormat('vi-VN', { style: 'currency', currency: cost.currency }).format(cost.amount)}</TableCell>
                   <TableCell>{statuses[cost.status]}</TableCell>
                 </TableRow>
               ))}</TableBody>
